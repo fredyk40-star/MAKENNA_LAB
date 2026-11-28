@@ -75,7 +75,7 @@ export function StudentLoginForm({ next }: { next?: string }) {
         Start learning
       </SubmitButton>
 
-      <p className="text-center text-sm text-white/55">
+      <p className="text-center text-sm text-foreground/55">
         Are you a parent?{" "}
         <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
           Go to the parent portal

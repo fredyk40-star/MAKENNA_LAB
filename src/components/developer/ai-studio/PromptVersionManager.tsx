@@ -177,14 +177,14 @@ export function PromptVersionManager({
           type="button"
           onClick={openCreate}
           disabled={!auth.ready || busy}
-          className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-3 py-2 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-3 py-2 text-xs font-semibold text-foreground transition disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="size-3.5" aria-hidden /> New version
         </button>
       }
     >
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
-        <label className="flex min-w-[220px] flex-1 items-center gap-2 text-xs text-white/50">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
+        <label className="flex min-w-[220px] flex-1 items-center gap-2 text-xs text-foreground/50">
           <span className="shrink-0">Generator</span>
           <select
             value={generatorFilter}
@@ -203,7 +203,7 @@ export function PromptVersionManager({
         <button
           type="button"
           onClick={() => void load()}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:text-white"
+          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground"
         >
           <RefreshCw className="size-3.5" aria-hidden /> Refresh
         </button>
@@ -220,11 +220,11 @@ export function PromptVersionManager({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
         {loading ? (
           <div className="space-y-3 p-4">
             {[0, 1, 2].map((index) => (
-              <div key={index} className="h-11 animate-pulse rounded-lg bg-white/5" />
+              <div key={index} className="h-11 animate-pulse rounded-lg bg-foreground/5" />
             ))}
           </div>
         ) : prompts.length === 0 ? (
@@ -234,7 +234,7 @@ export function PromptVersionManager({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[660px] text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wide text-white/45">
+              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3 font-medium">Prompt</th>
                   <th className="px-4 py-3 font-medium">Generator</th>
@@ -248,25 +248,25 @@ export function PromptVersionManager({
                 {prompts.map((prompt) => (
                   <tr key={prompt.id} className={prompt.isActive ? "bg-emerald-400/[0.06]" : undefined}>
                     <td className="px-4 py-3">
-                      <span className="font-medium text-white">{prompt.name}</span>
-                      <span className="mt-1 block max-w-[220px] truncate font-mono text-[10px] text-white/35" title={prompt.code}>
+                      <span className="font-medium text-foreground">{prompt.name}</span>
+                      <span className="mt-1 block max-w-[220px] truncate font-mono text-[10px] text-foreground/35" title={prompt.code}>
                         {prompt.code}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-white/70">{prompt.generatorKey?.replaceAll("_", " ") ?? "general"}</td>
-                    <td className="px-4 py-3 text-white/70">v{prompt.version}</td>
+                    <td className="px-4 py-3 text-foreground/70">{prompt.generatorKey?.replaceAll("_", " ") ?? "general"}</td>
+                    <td className="px-4 py-3 text-foreground/70">v{prompt.version}</td>
                     <td className="px-4 py-3">
                       {prompt.isActive ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-200">
                           <Check className="size-3" aria-hidden /> Active
                         </span>
                       ) : (
-                        <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs text-white/50">
+                        <span className="rounded-full border border-foreground/15 bg-foreground/5 px-2.5 py-1 text-xs text-foreground/50">
                           Inactive
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-white/55">{formatDate(prompt.updatedAt)}</td>
+                    <td className="px-4 py-3 text-xs text-foreground/55">{formatDate(prompt.updatedAt)}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex gap-2">
                         <button
@@ -274,7 +274,7 @@ export function PromptVersionManager({
                           onClick={() => openEdit(prompt)}
                           disabled={busy}
                           aria-label={`Edit ${prompt.name} version ${prompt.version}`}
-                          className="rounded-lg border border-white/15 p-2 text-white/60 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
                         >
                           <Pencil className="size-3.5" aria-hidden />
                         </button>
@@ -283,7 +283,7 @@ export function PromptVersionManager({
                           onClick={() => void activate(prompt)}
                           disabled={!auth.ready || busy || prompt.isActive}
                           aria-label={`Activate ${prompt.name} version ${prompt.version}`}
-                          className="rounded-lg border border-white/15 p-2 text-white/60 transition hover:border-sky-400/40 hover:text-sky-200 disabled:opacity-40"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-200 disabled:opacity-40"
                         >
                           <Check className="size-3.5" aria-hidden />
                         </button>
@@ -298,13 +298,13 @@ export function PromptVersionManager({
       </div>
 
       {mode && (
-        <form onSubmit={submit} className="mt-5 rounded-2xl border border-white/15 bg-white/[0.03] p-4">
+        <form onSubmit={submit} className="mt-5 rounded-2xl border border-foreground/15 bg-white/[0.03] p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-foreground">
                 {mode === "create" ? "Create prompt version" : `Edit ${editing?.name} v${editing?.version}`}
               </h3>
-              <p className="mt-1 text-xs text-white/45">
+              <p className="mt-1 text-xs text-foreground/45">
                 {mode === "edit" && (!editing?.systemPrompt || !editing?.userPromptTemplate)
                   ? "The prompt body is not included in the version list. Enter the replacement text below (at least 10 characters each)."
                   : "Prompt bodies are stored as plain text. Never include API keys or secrets."}
@@ -314,7 +314,7 @@ export function PromptVersionManager({
               type="button"
               onClick={closeForm}
               aria-label="Close prompt form"
-              className="rounded-lg border border-white/15 p-2 text-white/60"
+              className="rounded-lg border border-foreground/15 p-2 text-foreground/60"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -356,7 +356,7 @@ export function PromptVersionManager({
                 disabled={mode === "edit"}
               />
             </Field>
-            <label className="flex items-center gap-2 text-sm text-white/75">
+            <label className="flex items-center gap-2 text-sm text-foreground/75">
               <input
                 type="checkbox"
                 checked={form.activate}
@@ -372,7 +372,7 @@ export function PromptVersionManager({
                   value={form.systemPrompt}
                   onChange={(event) => change("systemPrompt", event.target.value)}
                   rows={5}
-                  className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+                  className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                   maxLength={8000}
                 />
               </Field>
@@ -384,7 +384,7 @@ export function PromptVersionManager({
                   value={form.userPromptTemplate}
                   onChange={(event) => change("userPromptTemplate", event.target.value)}
                   rows={5}
-                  className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 font-mono text-xs text-white outline-none focus:border-emerald-400/50"
+                  className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 font-mono text-xs text-foreground outline-none focus:border-emerald-400/50"
                   maxLength={8000}
                 />
               </Field>
@@ -396,7 +396,7 @@ export function PromptVersionManager({
                   value={form.description}
                   onChange={(event) => change("description", event.target.value)}
                   rows={2}
-                  className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+                  className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                   maxLength={2000}
                 />
               </Field>
@@ -407,14 +407,14 @@ export function PromptVersionManager({
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-xl border border-white/15 px-4 py-2.5 text-xs text-white/70"
+              className="rounded-xl border border-foreground/15 px-4 py-2.5 text-xs text-foreground/70"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!auth.ready || busy}
-              className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-xs font-semibold text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? "Saving…" : mode === "create" ? "Create version" : "Save changes"}
             </button>

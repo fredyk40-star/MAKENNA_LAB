@@ -66,18 +66,18 @@ export function About() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="rounded-3xl border border-white/10 bg-white/5 p-8 shadow-xl backdrop-blur-xl"
+            className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-indigo-600">
-              <point.icon className="h-6 w-6 text-white" aria-hidden />
+              <point.icon className="h-6 w-6 text-foreground" aria-hidden />
             </span>
-            <h3 className="mt-5 text-xl font-bold text-white">{point.title}</h3>
-            <p className="mt-3 text-sm leading-6 text-white/70">{point.text}</p>
+            <h3 className="mt-5 text-xl font-bold text-foreground">{point.title}</h3>
+            <p className="mt-3 text-sm leading-6 text-foreground/70">{point.text}</p>
           </motion.div>
         ))}
       </div>
 
-      <div className="mx-auto mt-12 flex max-w-7xl items-center justify-center gap-2 text-sm text-white/60">
+      <div className="mx-auto mt-12 flex max-w-7xl items-center justify-center gap-2 text-sm text-foreground/60">
         <Check className="h-4 w-4 text-emerald-400" aria-hidden />
         <span>No prior school experience required — playful onboarding for absolute beginners.</span>
       </div>

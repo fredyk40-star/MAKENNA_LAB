@@ -8,9 +8,9 @@ import type { StudioConfig } from "./types";
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-      <p className="text-xs uppercase tracking-wide text-white/45">{label}</p>
-      <p className="mt-1.5 truncate text-sm font-semibold text-white" title={value}>
+    <div className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+      <p className="text-xs uppercase tracking-wide text-foreground/45">{label}</p>
+      <p className="mt-1.5 truncate text-sm font-semibold text-foreground" title={value}>
         {value}
       </p>
     </div>
@@ -41,7 +41,7 @@ export function StudioStatusCard({
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:text-white"
+          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground"
         >
           <RefreshCw className="size-3.5" aria-hidden /> Refresh
         </button>
@@ -73,10 +73,10 @@ export function StudioStatusCard({
         <Metric label="Active prompts" value={loading ? "Loading…" : `${prompts.length} version${prompts.length === 1 ? "" : "s"}`} />
       </div>
 
-      <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <h3 className="text-sm font-medium text-white">Active prompt versions</h3>
+      <div className="mt-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+        <h3 className="text-sm font-medium text-foreground">Active prompt versions</h3>
         {prompts.length === 0 ? (
-          <p className="mt-2 text-sm text-white/50">
+          <p className="mt-2 text-sm text-foreground/50">
             No active prompts. Create and activate a version below before generating content.
           </p>
         ) : (

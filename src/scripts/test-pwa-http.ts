@@ -27,7 +27,7 @@ async function main() {
   assert.ok(worker.body.includes('pathname.startsWith("/api/student/")'));
   assert.ok(worker.body.includes("x-makenna-offline-lesson"));
 
-  for (const route of ["/", "/offline", "/install", "/offline/lessons", "/login"]) {
+  for (const route of ["/", "/offline", "/install", "/offline/lessons", "/login", "/contact"]) {
     await fetchText({ path: route });
   }
 
@@ -36,6 +36,9 @@ async function main() {
   const gatedStudentLaunch = await fetchText({ path: "/student/login?pwa=1", expected: 307 });
   assert.ok(gatedStudentLaunch.response.headers.get("location"), "gated student launch should redirect");
   const redirectUrl = new URL(gatedStudentLaunch.response.headers.get("location") ?? "/login", baseUrl);
+  assert.equal(redirectUrl.pathname, "/login");
+  assert.match(decodeURIComponent(redirectUrl.search), /next=\/student\/login\?pwa=1/);
+  assert.match(redirectUrl.searchParams.get("pwa") ?? "", /^1$/);
   const splash = await fetchText({ path: `${redirectUrl.pathname}${redirectUrl.search}` });
   assert.ok(splash.body.includes("Warming up your learning lab"), "splash progress indicator must render");
   assert.ok(splash.body.includes("makenna-splash"), "splash progress indicator must render");

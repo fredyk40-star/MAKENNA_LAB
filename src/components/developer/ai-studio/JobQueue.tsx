@@ -77,24 +77,24 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
         <button
           type="button"
           onClick={() => void load()}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:text-white"
+          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground"
         >
           <RefreshCw className="size-3.5" aria-hidden /> Refresh
         </button>
       }
     >
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
         <label className="relative min-w-[200px] flex-1">
           <span className="sr-only">Search jobs</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/35" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search jobs, models or errors…"
-            className="w-full rounded-xl border border-white/15 bg-[#080d24] py-2.5 pl-10 pr-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/50"
+            className="w-full rounded-xl border border-foreground/15 bg-card py-2.5 pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-emerald-400/50"
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-white/50">
+        <label className="flex items-center gap-2 text-xs text-foreground/50">
           <span className="sr-only">Filter jobs by status</span>
           <select
             value={filter}
@@ -120,11 +120,11 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="h-10 animate-pulse rounded-lg bg-white/5" />
+              <div key={index} className="h-10 animate-pulse rounded-lg bg-foreground/5" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -134,7 +134,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1080px] text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wide text-white/45">
+              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Type</th>
@@ -155,47 +155,47 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
                           {job.status.replaceAll("_", " ")}
                         </span>
                         {job.duplicate && (
-                          <span className="rounded-full border border-white/15 bg-white/5 px-2 py-1 text-[10px] text-white/50">
+                          <span className="rounded-full border border-foreground/15 bg-foreground/5 px-2 py-1 text-[10px] text-foreground/50">
                             deduplicated
                           </span>
                         )}
                       </div>
-                      <p className="mt-1.5 font-mono text-[10px] text-white/35" title={job.id}>
+                      <p className="mt-1.5 font-mono text-[10px] text-foreground/35" title={job.id}>
                         {job.id.slice(0, 8)}…
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-white/75">
+                    <td className="px-4 py-3 text-foreground/75">
                       <span className="capitalize">{job.generationType}</span>
-                      <p className="mt-1 text-[11px] text-white/40">{job.jobType.replaceAll("_", " ")}</p>
+                      <p className="mt-1 text-[11px] text-foreground/40">{job.jobType.replaceAll("_", " ")}</p>
                     </td>
-                    <td className="px-4 py-3 text-white/75">
+                    <td className="px-4 py-3 text-foreground/75">
                       <span className="block max-w-[180px] truncate" title={job.modelName ?? ""}>
                         {job.modelName ?? "—"}
                       </span>
-                      <span className="block max-w-[180px] truncate text-[11px] text-white/40" title={job.promptCode ?? ""}>
+                      <span className="block max-w-[180px] truncate text-[11px] text-foreground/40" title={job.promptCode ?? ""}>
                         {job.promptCode ? `${job.promptCode} · v${job.promptVersion ?? "?"}` : "—"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-white/75">
+                    <td className="px-4 py-3 text-foreground/75">
                       <span>{job.tokensTotal.toLocaleString()}</span>
-                      <span className="block text-[11px] text-white/40">
+                      <span className="block text-[11px] text-foreground/40">
                         {job.tokensInput.toLocaleString()} in / {job.tokensOutput.toLocaleString()} out
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-white/75">
-                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10">
+                    <td className="px-4 py-3 text-foreground/75">
+                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-foreground/10">
                         <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.min(100, Math.max(0, job.progress))}%` }} />
                       </div>
-                      <span className="mt-1 block text-[11px] text-white/40">
+                      <span className="mt-1 block text-[11px] text-foreground/40">
                         {job.progress}% · {job.attempts} attempt{job.attempts === 1 ? "" : "s"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-white/60">{formatDate(job.createdAt)}</td>
-                    <td className="px-4 py-3 text-xs text-white/60">
+                    <td className="px-4 py-3 text-xs text-foreground/60">{formatDate(job.createdAt)}</td>
+                    <td className="px-4 py-3 text-xs text-foreground/60">
                       <span className="block">{formatDate(job.startedAt)}</span>
                       <span className="block">{formatDate(job.completedAt)}</span>
                     </td>
-                    <td className="max-w-[260px] px-4 py-3 text-xs text-white/60">
+                    <td className="max-w-[260px] px-4 py-3 text-xs text-foreground/60">
                       {job.errorDetails ? (
                         <span className="block break-words text-rose-300" title={job.errorDetails}>
                           {job.errorDetails.slice(0, 140)}
@@ -214,7 +214,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
       </div>
 
       {pagination.totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3 text-sm text-white/55">
+        <div className="mt-4 flex items-center justify-between gap-3 text-sm text-foreground/55">
           <span>
             Page {pagination.page} of {pagination.totalPages} · {pagination.total} jobs
           </span>
@@ -223,7 +223,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={pagination.page <= 1}
-              className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40"
+              className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40"
             >
               Previous
             </button>
@@ -231,7 +231,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
               type="button"
               onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
               disabled={pagination.page >= pagination.totalPages}
-              className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40"
+              className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40"
             >
               Next
             </button>

@@ -30,12 +30,12 @@ function StatTile({
   tone: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+    <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
       <span className={`flex size-9 items-center justify-center rounded-xl border ${tone}`}>
         <Icon className="size-4.5" aria-hidden />
       </span>
-      <p className="mt-3 text-xl font-bold text-white">{value}</p>
-      <p className="mt-0.5 text-xs text-white/50">{label}</p>
+      <p className="mt-3 text-xl font-bold text-foreground">{value}</p>
+      <p className="mt-0.5 text-xs text-foreground/50">{label}</p>
     </div>
   );
 }
@@ -61,10 +61,10 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               Welcome back, {identity.firstName}!
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-white">
+            <h2 className="mt-1 text-2xl font-bold text-foreground">
               {tone.tagline}
             </h2>
-            <p className="mt-2 text-sm text-white/60">{tone.instructions}</p>
+            <p className="mt-2 text-sm text-foreground/60">{tone.instructions}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-xs font-semibold text-violet-100">
                 Level {stats.level}
@@ -75,18 +75,18 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
               <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100">
                 {stats.stars} stars
               </span>
-              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/60">
+              <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/60">
                 {identity.ageGroup.name} · Age {identity.ageYears}
               </span>
             </div>
           </div>
         </div>
         <div className="mt-5">
-          <div className="mb-1.5 flex justify-between text-xs text-white/55">
+          <div className="mb-1.5 flex justify-between text-xs text-foreground/55">
             <span>Progress to Level {stats.level + 1}</span>
             <span>{stats.xpToNext} XP to go</span>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={levelProgress} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-2.5 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-valuenow={levelProgress} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-linear-to-r from-emerald-400 via-cyan-300 to-violet-400" style={{ width: `${levelProgress}%` }} />
           </div>
         </div>
@@ -108,7 +108,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
             description="Pick a subject and keep your learning streak going."
             icon={BookOpen}
             action={
-              <Link href="/student/subjects" className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10">
+              <Link href="/student/subjects" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">
                 See all
               </Link>
             }
@@ -121,19 +121,19 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                   <li key={subject.id}>
                     <Link
                       href={`/student/subjects/${subject.id}`}
-                      className={`block rounded-xl border p-4 transition hover:border-white/30 hover:bg-white/5 ${tone.buttonSize}`}
+                      className={`block rounded-xl border p-4 transition hover:border-foreground/30 hover:bg-foreground/5 ${tone.buttonSize}`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-lg font-bold text-emerald-200">
+                        <span className="flex size-10 items-center justify-center rounded-xl bg-foreground/10 text-lg font-bold text-emerald-200">
                           {(subject.name ?? "?").charAt(0)}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-white">{subject.name}</p>
-                          <p className="text-xs text-white/45">{subject.completedLessons}/{subject.lessonCount} lessons</p>
+                          <p className="truncate font-semibold text-foreground">{subject.name}</p>
+                          <p className="text-xs text-foreground/45">{subject.completedLessons}/{subject.lessonCount} lessons</p>
                         </div>
                         <span className="ml-auto text-xs font-bold text-emerald-300">{subject.progressPercent}%</span>
                       </div>
-                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/10">
                         <div className="h-full rounded-full bg-emerald-400" style={{ width: `${subject.progressPercent}%` }} />
                       </div>
                     </Link>
@@ -150,14 +150,14 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
           ) : (
             <ul className="space-y-3">
               {data.dailyChallenges.map((challenge) => (
-                <li key={challenge.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <li key={challenge.id} className="rounded-xl border border-foreground/10 bg-black/20 p-3">
                   <div className="flex items-start gap-2">
-                    <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${challenge.completed ? "bg-emerald-400/20 text-emerald-300" : "bg-white/10 text-white/50"}`}>
+                    <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${challenge.completed ? "bg-emerald-400/20 text-emerald-300" : "bg-foreground/10 text-foreground/50"}`}>
                       {challenge.completed ? <CheckCircle2 className="size-4" aria-hidden /> : <Target className="size-3.5" aria-hidden />}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-white">{challenge.title}</p>
-                      <p className="text-xs text-white/45">{challenge.progress}/{challenge.targetValue} · +{challenge.rewardXp} XP · +{challenge.rewardStars} ★</p>
+                      <p className="text-sm font-medium text-foreground">{challenge.title}</p>
+                      <p className="text-xs text-foreground/45">{challenge.progress}/{challenge.targetValue} · +{challenge.rewardXp} XP · +{challenge.rewardStars} ★</p>
                     </div>
                   </div>
                 </li>
@@ -184,11 +184,11 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
             <ul className="space-y-3">
               {data.continueLearning.map((lesson) => (
                 <li key={lesson.id}>
-                  <Link href={`/student/lessons/${lesson.id}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10">
+                  <Link href={`/student/lessons/${lesson.id}`} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300"><BookOpen className="size-4" aria-hidden /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{lesson.title}</p>
-                      <p className="text-xs text-white/45">{lesson.subjectName} · {lesson.xpReward} XP</p>
+                      <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
+                      <p className="text-xs text-foreground/45">{lesson.subjectName} · {lesson.xpReward} XP</p>
                     </div>
                     <span className="text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
                   </Link>
@@ -212,13 +212,13 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                 const Icon = item.type === "quiz" ? Target : item.type === "game" ? Gamepad2 : BookOpen;
                 return (
                   <li key={`${item.type}-${item.id}`}>
-                    <Link href={href} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10">
+                    <Link href={href} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-400/15 text-violet-300"><Icon className="size-4" aria-hidden /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-white">{item.title}</p>
-                        <p className="text-xs text-white/45">{item.reason}</p>
+                        <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+                        <p className="text-xs text-foreground/45">{item.reason}</p>
                       </div>
-                      <span className="text-[10px] uppercase tracking-wider text-white/35">{item.type}</span>
+                      <span className="text-[10px] uppercase tracking-wider text-foreground/35">{item.type}</span>
                     </Link>
                   </li>
                 );
@@ -234,7 +234,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
           description="Every badge comes from something you really did."
           icon={Award}
           tone="amber"
-          action={<Link href="/student/achievements" className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10">All badges</Link>}
+          action={<Link href="/student/achievements" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">All badges</Link>}
         >
           {data.achievements.length === 0 ? (
             <EmptyState>Complete a lesson, quiz or game to unlock your first badge.</EmptyState>
@@ -259,7 +259,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                   <div className="flex w-full flex-1 items-end">
                     <div className="w-full rounded-t-lg bg-linear-to-t from-emerald-500/40 to-cyan-300" style={{ height: `${Math.max(8, (point.xp / maxXp) * 100)}%` }} />
                   </div>
-                  <span className="text-[10px] text-white/40">{point.date.slice(8)}</span>
+                  <span className="text-[10px] text-foreground/40">{point.date.slice(8)}</span>
                 </div>
               ))}
             </div>
@@ -269,10 +269,10 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
         <StudentCard title="AI Tutor" description="Ask a question whenever you are stuck." icon={Bot} tone="emerald">
           {identity.permissions.aiTutorEnabled ? (
             <div className="flex h-full flex-col items-start gap-4">
-              <p className="text-sm leading-relaxed text-white/60">
+              <p className="text-sm leading-relaxed text-foreground/60">
                 Your tutor explains things in a way that fits your learning level and never makes up your progress.
               </p>
-              <Link href="/student/ai-tutor" className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 font-semibold text-white ${tone.buttonSize}`}>
+              <Link href="/student/ai-tutor" className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 font-semibold text-foreground ${tone.buttonSize}`}>
                 <Bot className="size-4" aria-hidden /> Chat with tutor
               </Link>
             </div>

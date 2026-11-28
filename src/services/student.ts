@@ -329,6 +329,7 @@ export type StudentLoginResult = {
 export async function loginStudent(
   input: StudentLoginInput,
   context: SessionContext = {},
+  expectedParentUserId?: string,
 ): Promise<StudentLoginResult> {
   const [row] = await db
     .select({
@@ -382,6 +383,12 @@ export async function loginStudent(
   // loadStudent re-checks child/parent status, consent, permissions and the
   // current admin eligibility policy before a session is issued.
   const loaded = await loadStudent(row.childId);
+
+  // When called from the HTTP route, only the signed-in parent may collect a
+  // child session. Service-level tests call this without a parent context.
+  if (expectedParentUserId && loaded.parentUserId !== expectedParentUserId) {
+    throw new AuthError("unauthorized", "This learner belongs to a different parent account.");
+  }
 
   await db
     .update(childCredentials)

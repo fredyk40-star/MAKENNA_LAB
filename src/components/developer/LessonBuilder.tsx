@@ -62,8 +62,8 @@ function lines(value: string): string[] {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/25 focus:border-emerald-400/50";
-const labelClass = "block text-xs font-semibold uppercase tracking-widest text-white/45";
+  "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
+const labelClass = "block text-xs font-semibold uppercase tracking-widest text-foreground/45";
 
 export function LessonBuilder() {
   const { post, ready, csrfError } = useAuthFetch();
@@ -193,8 +193,8 @@ export function LessonBuilder() {
       <DeveloperCsrfNotice csrfError={csrfError} />
 
       <form onSubmit={submit} className="space-y-5">
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <h2 className="text-lg font-semibold text-white">Lesson details</h2>
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+          <h2 className="text-lg font-semibold text-foreground">Lesson details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1">
               <span className={labelClass}>Subject</span>
@@ -226,7 +226,7 @@ export function LessonBuilder() {
             >
               {classes.map((schoolClass) => <option key={schoolClass.id} value={schoolClass.id}>{schoolClass.name}</option>)}
             </select>
-            <span className="text-xs text-white/40">Leave empty to make the lesson available by age only.</span>
+            <span className="text-xs text-foreground/40">Leave empty to make the lesson available by age only.</span>
           </label>
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="space-y-1"><span className={labelClass}>Min age</span><input type="number" min={3} max={18} value={minAge} onChange={(event) => setMinAge(event.target.value)} className={inputClass} /></label>
@@ -238,18 +238,18 @@ export function LessonBuilder() {
           </div>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-white">Learning objectives</h2>
-              <p className="text-xs text-white/45">Optional links to curriculum indicators or learning objectives.</p>
+              <h2 className="text-lg font-semibold text-foreground">Learning objectives</h2>
+              <p className="text-xs text-foreground/45">Optional links to curriculum indicators or learning objectives.</p>
             </div>
-            <button type="button" onClick={() => setObjectives((rows) => [...rows, { ...emptyObjective }])} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70">
+            <button type="button" onClick={() => setObjectives((rows) => [...rows, { ...emptyObjective }])} className="inline-flex items-center gap-1 rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/70">
               <Plus className="size-3.5" aria-hidden /> Add
             </button>
           </div>
           {objectives.map((objective, index) => (
-            <div key={index} className="space-y-3 rounded-xl border border-white/10 bg-[#070b1d] p-4">
+            <div key={index} className="space-y-3 rounded-xl border border-foreground/10 bg-card p-4">
               <label className="block space-y-1">
                 <span className={labelClass}>Objective</span>
                 <textarea value={objective.description} onChange={(event) => updateObjective(index, { description: event.target.value })} rows={2} className={inputClass} />
@@ -267,19 +267,19 @@ export function LessonBuilder() {
           ))}
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-white">Curriculum mapping</h2>
-              <p className="text-xs text-white/45">Enter IDs from the taxonomy. Source-backed codes stay with the standard record.</p>
+              <h2 className="text-lg font-semibold text-foreground">Curriculum mapping</h2>
+              <p className="text-xs text-foreground/45">Enter IDs from the taxonomy. Source-backed codes stay with the standard record.</p>
             </div>
-            <button type="button" onClick={() => setMappings((rows) => [...rows, { ...emptyMapping }])} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70">
+            <button type="button" onClick={() => setMappings((rows) => [...rows, { ...emptyMapping }])} className="inline-flex items-center gap-1 rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/70">
               <Plus className="size-3.5" aria-hidden /> Add
             </button>
           </div>
-          {mappings.length === 0 && <p className="text-sm text-white/40">No mapping added. Internal lessons can be created without an official standard.</p>}
+          {mappings.length === 0 && <p className="text-sm text-foreground/40">No mapping added. Internal lessons can be created without an official standard.</p>}
           {mappings.map((mapping, index) => (
-            <div key={index} className="grid gap-3 rounded-xl border border-white/10 bg-[#070b1d] p-4 sm:grid-cols-2">
+            <div key={index} className="grid gap-3 rounded-xl border border-foreground/10 bg-card p-4 sm:grid-cols-2">
               <input value={mapping.curriculumSubjectId} onChange={(event) => updateMapping(index, { curriculumSubjectId: event.target.value })} placeholder="Curriculum subject ID" className={inputClass} />
               <input value={mapping.strandId} onChange={(event) => updateMapping(index, { strandId: event.target.value })} placeholder="Strand ID" className={inputClass} />
               <input value={mapping.subStrandId} onChange={(event) => updateMapping(index, { subStrandId: event.target.value })} placeholder="Sub-strand ID" className={inputClass} />
@@ -294,20 +294,20 @@ export function LessonBuilder() {
           ))}
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-white">Sections</h2>
-              <p className="text-xs text-white/45">
+              <h2 className="text-lg font-semibold text-foreground">Sections</h2>
+              <p className="text-xs text-foreground/45">
                 Examples are one per line. Resources use <code>type|url|title</code>. Exercises use <code>prompt|expected answer</code>.
               </p>
             </div>
-            <button type="button" onClick={() => setSections((rows) => [...rows, emptySection(rows.length + 1)])} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70">
+            <button type="button" onClick={() => setSections((rows) => [...rows, emptySection(rows.length + 1)])} className="inline-flex items-center gap-1 rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/70">
               <Plus className="size-3.5" aria-hidden /> Add
             </button>
           </div>
           {sections.map((section, index) => (
-            <div key={index} className="space-y-3 rounded-xl border border-white/10 bg-[#070b1d] p-4">
+            <div key={index} className="space-y-3 rounded-xl border border-foreground/10 bg-card p-4">
               <div className="grid gap-3 sm:grid-cols-3">
                 <input type="number" min={1} value={section.position} onChange={(event) => updateSection(index, { position: Number(event.target.value) })} className={inputClass} aria-label="Section position" />
                 <input value={section.title} onChange={(event) => updateSection(index, { title: event.target.value })} placeholder="Section title" className={`${inputClass} sm:col-span-2`} />
@@ -337,7 +337,7 @@ export function LessonBuilder() {
         <button
           type="submit"
           disabled={!ready || busy}
-          className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+          className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/20 disabled:opacity-40"
         >
           {busy ? "Creating…" : "Create draft lesson"}
         </button>

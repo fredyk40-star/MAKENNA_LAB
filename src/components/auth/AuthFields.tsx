@@ -3,7 +3,7 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 
 export const inputClass =
-  "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30";
+  "w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30";
 
 export function Field({
   label,
@@ -20,11 +20,11 @@ export function Field({
 }) {
   return (
     <div className="space-y-2" suppressHydrationWarning>
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-white/80">
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-foreground/80">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-white/45">{hint}</p>}
+      {hint && !error && <p className="text-xs text-foreground/45">{hint}</p>}
       {error && <p className="text-xs text-rose-300">{error}</p>}
     </div>
   );
@@ -49,7 +49,7 @@ export function CheckboxField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-white/75">
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-foreground/75">
         <input
           id={id}
           type="checkbox"
@@ -78,7 +78,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={disabled || busy}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/25 transition hover:from-emerald-600 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/25 transition hover:from-emerald-600 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
       suppressHydrationWarning
     >
       {busy ? "Please wait…" : children}

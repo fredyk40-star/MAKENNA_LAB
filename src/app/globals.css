@@ -32,8 +32,30 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  /* Prevent accidental horizontal scrolling on small screens without creating a scroll container. */
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Light brand theme (Pearl/Ink and Graphite/Ice blends) for the theme toggle. */
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #f5f2ff;
+  --foreground: #0a0618;
+  --muted: rgba(10, 6, 24, 0.72);
+  --muted-foreground: rgba(10, 6, 24, 0.62);
+  --card: rgba(255, 255, 255, 0.72);
+  --card-border: rgba(10, 6, 24, 0.12);
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --ring: #7c3aed;
+}
+
 body {
   background-color: var(--background);
+  transition: background-color 500ms ease, color 500ms ease;
   background-image:
     radial-gradient(ellipse 80% 50% at 50% -20%, rgba(139, 92, 246, 0.35), transparent),
     radial-gradient(ellipse 60% 40% at 85% 0%, rgba(56, 189, 248, 0.22), transparent),
@@ -42,6 +64,35 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   min-height: 100vh;
+  overflow-x: clip;
+}
+
+/* iOS Safari zooms any focused control smaller than 16px. Keep touch inputs
+   readable on phones and tablets, including wide iPad split-screen layouts. */
+@media (max-width: 767px), (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+  }
+}
+
+/* Wide min-widths on developer toolbars force horizontal clipping on phones. */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
 }
 
 :focus-visible {

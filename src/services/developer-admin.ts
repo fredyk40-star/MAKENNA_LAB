@@ -71,7 +71,17 @@ const SETTING_ALLOWLIST = new Set([
 ]);
 const USER_STATUSES = new Set(["active", "suspended", "inactive", "pending"]);
 
+export type DeveloperNavCounts = {
+  pendingDeletionRequests: number;
+  aiPendingReview: number;
+  unresolvedSafetyEvents: number;
+  unreadNotifications: number;
+  draftLessons: number;
+  auditLogsTotal: number;
+};
+
 export type DeveloperDashboard = {
+  counts: DeveloperNavCounts;
   stats: {
     parentAccounts: number;
     studentProfiles: number;
@@ -456,8 +466,45 @@ async function requireUser(userId: string): Promise<void> {
   if (!user) notFound("User");
 }
 
+/** Counts used by navigation badges and dashboard quick actions. */
+export async function getDeveloperNavCounts(): Promise<DeveloperNavCounts> {
+  const [deletion, aiReview, safety, notificationRow, drafts, audit] = await Promise.all([
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(dataDeletionRequests)
+      .where(eq(dataDeletionRequests.status, "pending")),
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(aiGeneratedContent)
+      .where(eq(aiGeneratedContent.reviewStatus, "draft")),
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(aiSafetyEvents)
+      .where(eq(aiSafetyEvents.resolved, false)),
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(notifications)
+      .where(eq(notifications.read, false)),
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(lessons)
+      .where(eq(lessons.status, "draft")),
+    db.select({ value: sql<number>`count(*)` }).from(auditLogs),
+  ]);
+
+  return {
+    pendingDeletionRequests: toNumber(deletion[0]?.value),
+    aiPendingReview: toNumber(aiReview[0]?.value),
+    unresolvedSafetyEvents: toNumber(safety[0]?.value),
+    unreadNotifications: toNumber(notificationRow[0]?.value),
+    draftLessons: toNumber(drafts[0]?.value),
+    auditLogsTotal: toNumber(audit[0]?.value),
+  };
+}
+
 /** Dashboard counters and the 12 most recent audit entries. */
 export async function getDeveloperDashboard(): Promise<DeveloperDashboard> {
+  const counts = await getDeveloperNavCounts();
   const [
     parentRow,
     studentRow,
@@ -506,6 +553,7 @@ export async function getDeveloperDashboard(): Promise<DeveloperDashboard> {
   ]);
 
   return {
+    counts,
     stats: {
       parentAccounts: toNumber(parentRow[0]?.value),
       studentProfiles: toNumber(studentRow[0]?.value),

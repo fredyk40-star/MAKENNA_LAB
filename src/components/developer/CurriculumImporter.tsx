@@ -59,12 +59,12 @@ export function CurriculumImporter() {
     <div className="space-y-5">
       <DeveloperCsrfNotice csrfError={csrfError} />
 
-      <form onSubmit={submit} className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <form onSubmit={submit} className="space-y-5 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
         <div>
-          <label htmlFor="curriculum-csv" className="block text-sm font-medium text-white/80">
+          <label htmlFor="curriculum-csv" className="block text-sm font-medium text-foreground/80">
             Controlled curriculum CSV
           </label>
-          <p className="mt-1 text-xs text-white/45">
+          <p className="mt-1 text-xs text-foreground/45">
             Every row must carry its own source reference. MAKENNA LAB validates codes and duplicates, and never
             invents official NaCCA/GES identifiers.
           </p>
@@ -74,12 +74,12 @@ export function CurriculumImporter() {
             onChange={(event) => setCsv(event.target.value)}
             rows={14}
             placeholder={`${REQUIRED_COLUMNS.join(",")}\n...`}
-            className="mt-3 w-full rounded-xl border border-white/15 bg-[#080d24] p-3 font-mono text-xs text-white outline-none placeholder:text-white/25 focus:border-emerald-400/50"
+            className="mt-3 w-full rounded-xl border border-foreground/15 bg-card p-3 font-mono text-xs text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-white/70">
+          <label className="flex items-center gap-2 text-sm text-foreground/70">
             <input
               type="file"
               accept=".csv,text/csv"
@@ -87,30 +87,30 @@ export function CurriculumImporter() {
               className="hidden"
               id="curriculum-file"
             />
-            <span className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5">
+            <span className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-2.5">
               <Upload className="size-4" aria-hidden /> Choose CSV file
             </span>
           </label>
-          <label className="flex items-center gap-2 text-sm text-white/70">
+          <label className="flex items-center gap-2 text-sm text-foreground/70">
             <input
               type="checkbox"
               checked={dryRun}
               onChange={(event) => setDryRun(event.target.checked)}
-              className="size-4 rounded border-white/20 bg-[#080d24]"
+              className="size-4 rounded border-foreground/20 bg-card"
             />
             Validate only (dry run)
           </label>
           <button
             type="submit"
             disabled={!ready || busy || csv.trim().length === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/20 disabled:opacity-40"
           >
             {busy ? "Validating…" : dryRun ? "Validate import" : "Run import"}
           </button>
         </div>
 
-        <details className="text-xs text-white/45">
-          <summary className="cursor-pointer text-white/60">Required columns</summary>
+        <details className="text-xs text-foreground/45">
+          <summary className="cursor-pointer text-foreground/60">Required columns</summary>
           <p className="mt-2 font-mono leading-relaxed">{REQUIRED_COLUMNS.join(", ")}</p>
         </details>
       </form>
@@ -122,11 +122,11 @@ export function CurriculumImporter() {
           <p className="font-semibold text-emerald-200">
             {dryRun ? "Validation complete" : "Import complete"}
           </p>
-          <dl className="mt-3 grid gap-3 text-sm text-white/70 sm:grid-cols-4">
-            <div><dt className="text-white/40">Rows</dt><dd>{result.rowCount}</dd></div>
-            <div><dt className="text-white/40">Created</dt><dd>{result.createdCount}</dd></div>
-            <div><dt className="text-white/40">Duplicates</dt><dd>{result.duplicateCount}</dd></div>
-            <div><dt className="text-white/40">Errors</dt><dd>{result.errorCount}</dd></div>
+          <dl className="mt-3 grid gap-3 text-sm text-foreground/70 sm:grid-cols-4">
+            <div><dt className="text-foreground/40">Rows</dt><dd>{result.rowCount}</dd></div>
+            <div><dt className="text-foreground/40">Created</dt><dd>{result.createdCount}</dd></div>
+            <div><dt className="text-foreground/40">Duplicates</dt><dd>{result.duplicateCount}</dd></div>
+            <div><dt className="text-foreground/40">Errors</dt><dd>{result.errorCount}</dd></div>
           </dl>
           {result.errors.length > 0 && (
             <ul className="mt-4 space-y-1 text-sm text-rose-200">

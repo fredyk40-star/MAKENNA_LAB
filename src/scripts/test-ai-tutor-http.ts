@@ -56,6 +56,15 @@ class Jar {
     }
   }
 
+  get(name: string): string | undefined {
+    return this.values.get(name);
+  }
+
+  addParentSessionFrom(other: Jar): void {
+    const token = other.get("makenna_session");
+    if (token) this.values.set("makenna_session", token);
+  }
+
   header(): string {
     return [...this.values].map(([name, value]) => `${name}=${value}`).join("; ");
   }
@@ -148,8 +157,13 @@ async function csrfJar(): Promise<{ jar: Jar; csrfToken: string }> {
   return { jar, csrfToken };
 }
 
-async function loginChildHttp(username: string, pin: string): Promise<{ jar: Jar; csrfToken: string }> {
+async function loginChildHttp(
+  username: string,
+  pin: string,
+  parentSession: Jar,
+): Promise<{ jar: Jar; csrfToken: string }> {
   const { jar, csrfToken } = await csrfJar();
+  jar.addParentSessionFrom(parentSession);
   const response = await request(jar, "/api/student/login", { username, pin }, csrfToken);
   assert.equal(response.status, 200, "Child login did not succeed");
   jar.absorb(response);
@@ -293,9 +307,9 @@ async function main(): Promise<void> {
 
     // 2. A parent must explicitly enable the tutor for the child.
     const parentId = await createVerifiedParent();
-    await loginParentHttp(`${emailPrefix}@example.com`);
+    const parentSession = await loginParentHttp(`${emailPrefix}@example.com`);
     const child = await createTutorTestChild(parentId);
-    const childSession = await loginChildHttp(child.username, childPin);
+    const childSession = await loginChildHttp(child.username, childPin, parentSession.jar);
 
     const disabled = await request(
       childSession.jar,

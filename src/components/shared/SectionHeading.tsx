@@ -21,14 +21,14 @@ export function SectionHeading({
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
     >
-      <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
+      <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
         {eyebrow}
       </span>
-      <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+      <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
         {title}
       </h2>
       {description ? (
-        <p className="mt-4 text-base leading-7 text-white/70">{description}</p>
+        <p className="mt-4 text-base leading-7 text-foreground/70">{description}</p>
       ) : null}
     </motion.div>
   );

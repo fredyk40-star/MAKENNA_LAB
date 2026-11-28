@@ -87,14 +87,14 @@ export function OfflineLessonReader() {
         <Link href="/student/login" className="text-sm text-emerald-300 hover:underline">
           ← Student sign in
         </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/60">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/60">
           {online ? <Wifi className="size-3.5" aria-hidden /> : <CloudOff className="size-3.5 text-amber-300" aria-hidden />}
           {online ? "Online" : "Offline"}
         </span>
       </div>
 
       {loading ? (
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-8 text-sm text-white/60">
+        <div className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 text-sm text-foreground/60">
           Opening your saved lesson…
         </div>
       ) : error ? (
@@ -107,18 +107,18 @@ export function OfflineLessonReader() {
         </div>
       ) : lesson ? (
         <>
-          <header className="rounded-3xl border border-white/10 bg-linear-to-br from-white/10 to-white/[0.03] p-6 sm:p-8">
+          <header className="rounded-3xl border border-foreground/10 bg-linear-to-br from-white/10 to-white/[0.03] p-6 sm:p-8">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-300">
               <BookOpen className="size-4" aria-hidden /> {lesson.subjectName} · {lesson.estimatedMinutes} min
             </p>
-            <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">{lesson.title}</h1>
-            {lesson.description && <p className="mt-2 text-sm text-white/65">{lesson.description}</p>}
+            <h1 className="mt-3 text-2xl font-bold text-foreground sm:text-3xl">{lesson.title}</h1>
+            {lesson.description && <p className="mt-2 text-sm text-foreground/65">{lesson.description}</p>}
           </header>
 
           {lesson.objectives.length > 0 && (
-            <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
-              <h2 className="text-sm font-semibold uppercase tracking-widest text-white/45">What you will learn</h2>
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-white/75">
+            <section className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6">
+              <h2 className="text-sm font-semibold uppercase tracking-widest text-foreground/45">What you will learn</h2>
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground/75">
                 {lesson.objectives.map((objective, index) => (
                   <li key={`${objective}-${index}`}>{objective}</li>
                 ))}
@@ -128,15 +128,15 @@ export function OfflineLessonReader() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             {lesson.sections.map((section) => (
-              <section key={section.id} className="rounded-3xl border border-white/10 bg-white/5 p-6">
-                <h2 className="text-lg font-bold text-white">{section.title}</h2>
+              <section key={section.id} className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6">
+                <h2 className="text-lg font-bold text-foreground">{section.title}</h2>
                 {section.content && (
-                  <p className="mt-3 text-sm leading-relaxed text-white/75">{section.content}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-foreground/75">{section.content}</p>
                 )}
                 {section.examples.length > 0 && (
-                  <div className="mt-4 border-t border-white/10 pt-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-white/40">Examples</h3>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-white/70">
+                  <div className="mt-4 border-t border-foreground/10 pt-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Examples</h3>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground/70">
                       {section.examples.map((example, index) => (
                         <li key={`${section.id}-example-${index}`}>{example}</li>
                       ))}
@@ -144,12 +144,12 @@ export function OfflineLessonReader() {
                   </div>
                 )}
                 {section.exercises.length > 0 && (
-                  <div className="mt-4 border-t border-white/10 pt-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-white/40">Try it</h3>
-                    <ol className="mt-2 space-y-2 text-sm text-white/75">
+                  <div className="mt-4 border-t border-foreground/10 pt-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Try it</h3>
+                    <ol className="mt-2 space-y-2 text-sm text-foreground/75">
                       {section.exercises.map((exercise, index) => (
                         <li key={exercise.id}>
-                          <span className="font-semibold text-white/90">{index + 1}. </span>
+                          <span className="font-semibold text-foreground/90">{index + 1}. </span>
                           {exercise.prompt}
                         </li>
                       ))}
@@ -157,7 +157,7 @@ export function OfflineLessonReader() {
                   </div>
                 )}
                 {section.resources.length > 0 && (
-                  <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                  <ul className="mt-4 space-y-2 border-t border-foreground/10 pt-4">
                     {section.resources.map((resource, index) => (
                       <li key={`${resource.url}-${index}`}>
                         <a

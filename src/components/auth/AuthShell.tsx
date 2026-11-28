@@ -23,7 +23,7 @@ export function AuthShell({
   wide = false,
 }: AuthShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#050816] text-white">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Navbar />
       <main className="relative flex flex-1 items-start justify-center px-6 pb-24 pt-32 sm:pt-36">
         <div
@@ -34,7 +34,7 @@ export function AuthShell({
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
-          className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl border border-white/15 bg-white/5 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10`}
+          className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10`}
         >
           <div className="mb-6 flex flex-col items-center text-center">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
@@ -42,13 +42,13 @@ export function AuthShell({
             </span>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
             {description && (
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/60">
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-foreground/60">
                 {description}
               </p>
             )}
           </div>
           {children}
-          <p className="mt-6 border-t border-white/10 pt-6 text-center text-xs text-white/45">
+          <p className="mt-6 border-t border-foreground/10 pt-6 text-center text-xs text-foreground/45">
             By continuing you agree to MAKENNA LAB&apos;s{" "}
             <Link href="/terms" className="text-emerald-300 hover:underline">
               Terms

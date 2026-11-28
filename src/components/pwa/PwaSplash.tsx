@@ -27,7 +27,7 @@ export function PwaSplash({
     <main
       role="status"
       aria-live="polite"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#050816] px-8 text-center text-white"
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-8 text-center text-foreground"
     >
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="absolute -top-1/3 left-1/2 size-[38rem] -translate-x-1/2 rounded-full bg-[#f5f2ff]/10 blur-3xl" />
@@ -46,8 +46,8 @@ export function PwaSplash({
       <p className="relative mt-8 text-2xl font-black tracking-[0.24em]">
         MAKENNA<span className="text-emerald-300">LAB</span>
       </p>
-      <p className="relative mt-2 text-sm text-white/60">Warming up your learning lab…</p>
-      <div className="relative mt-8 h-1 w-48 overflow-hidden rounded-full bg-white/10" aria-hidden>
+      <p className="relative mt-2 text-sm text-foreground/60">Warming up your learning lab…</p>
+      <div className="relative mt-8 h-1 w-48 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
         <div className="h-full rounded-full bg-linear-to-r from-[#f5f2ff] via-[#d8f3ff] to-[#6e7a3b] [animation:makenna-splash_10s_linear_forwards]" />
       </div>
       <style jsx global>{`

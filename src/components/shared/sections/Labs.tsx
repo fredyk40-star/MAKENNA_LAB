@@ -61,13 +61,13 @@ export function Labs() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: index * 0.06, ease: "easeOut" }}
-              className="group rounded-3xl border border-white/10 bg-white/5 p-8 shadow-xl backdrop-blur-xl transition-colors hover:border-cyan-400/40"
+              className="group rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl transition-colors hover:border-cyan-400/40"
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-cyan-400 to-blue-500 shadow-lg shadow-cyan-500/30 transition-transform group-hover:scale-105">
-                <lab.icon className="h-7 w-7 text-white" aria-hidden />
+                <lab.icon className="h-7 w-7 text-foreground" aria-hidden />
               </span>
-              <h3 className="mt-5 text-xl font-bold text-white">{lab.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-white/70">{lab.description}</p>
+              <h3 className="mt-5 text-xl font-bold text-foreground">{lab.title}</h3>
+              <p className="mt-3 text-sm leading-6 text-foreground/70">{lab.description}</p>
             </motion.article>
           ))}
         </div>

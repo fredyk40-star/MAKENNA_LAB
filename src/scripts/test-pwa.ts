@@ -52,7 +52,8 @@ async function main() {
     'pathname.startsWith("/api/student/")',
     "x-makenna-offline-lesson",
     'url("./offline")',
-    'url("./student/login?pwa=1")',
+    'url("./contact")',
+    'pathname.startsWith("/student/")',
     'event.tag === "makenna-update"',
     "skipWaiting",
   ]) {
@@ -107,6 +108,20 @@ async function main() {
   const nav = await read("src/components/student/StudentNav.tsx");
   assert.ok(nav.includes('aria-current={active ? "page" : undefined}'));
   assert.ok(nav.includes("safe-area-inset-bottom"));
+
+  const navbar = await read("src/components/shared/Navbar.tsx");
+  assert.ok(navbar.includes('href: "/contact"'));
+  assert.ok(navbar.includes("/api/auth/session-state"));
+  assert.ok(!navbar.includes('href: "#contact"'));
+
+  const contactPage = await read("src/app/contact/page.tsx");
+  assert.ok(contactPage.includes("ContactForm"));
+  assert.ok(contactPage.includes('id="office"'));
+
+  const layoutWithToast = await read("src/app/layout.tsx");
+  assert.ok(layoutWithToast.includes("ToastProvider"));
+  assert.ok(css.includes("(pointer: coarse)"));
+  assert.ok(css.includes("font-size: 16px !important"));
 
   const config = await read("next.config.ts");
   assert.ok(config.includes('source: "/sw.js"'));

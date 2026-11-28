@@ -18,7 +18,7 @@ export function StudentCard({
   tone?: "default" | "emerald" | "violet" | "amber" | "rose" | "sky";
 }) {
   const tones = {
-    default: "border-white/12 bg-white/5",
+    default: "border-foreground/12 bg-foreground/5",
     emerald: "border-emerald-400/20 bg-emerald-400/5",
     violet: "border-violet-400/20 bg-violet-400/5",
     amber: "border-amber-400/20 bg-amber-400/5",
@@ -32,13 +32,13 @@ export function StudentCard({
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             {Icon && (
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-emerald-300">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 text-emerald-300">
                 <Icon className="size-5" aria-hidden />
               </span>
             )}
             <div>
-              {title && <h2 className="text-lg font-semibold text-white">{title}</h2>}
-              {description && <p className="mt-1 text-sm text-white/55">{description}</p>}
+              {title && <h2 className="text-lg font-semibold text-foreground">{title}</h2>}
+              {description && <p className="mt-1 text-sm text-foreground/55">{description}</p>}
             </div>
           </div>
           {action}
@@ -51,13 +51,13 @@ export function StudentCard({
 
 export function EmptyState({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-white/15 p-6 sm:flex-row sm:items-center">
+    <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-foreground/15 p-6 sm:flex-row sm:items-center">
       {Icon && (
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-white/40">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-foreground/5 text-foreground/40">
           <Icon className="size-6" aria-hidden />
         </span>
       )}
-      <p className="text-sm leading-relaxed text-white/55">{children}</p>
+      <p className="text-sm leading-relaxed text-foreground/55">{children}</p>
     </div>
   );
 }

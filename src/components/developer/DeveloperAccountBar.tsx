@@ -20,10 +20,10 @@ export function DeveloperAccountBar({ user }: { user: DeveloperUser }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-xl">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 px-4 py-3 backdrop-blur-xl">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-white">{user.fullName ?? "Developer administrator"}</p>
-        <p className="truncate text-xs text-white/50">{user.email}</p>
+        <p className="truncate text-sm font-medium text-foreground">{user.fullName ?? "Developer administrator"}</p>
+        <p className="truncate text-xs text-foreground/50">{user.email}</p>
       </div>
       <div className="flex items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-200">
@@ -34,7 +34,7 @@ export function DeveloperAccountBar({ user }: { user: DeveloperUser }) {
           type="button"
           onClick={logout}
           disabled={!ready}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/70 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
         >
           <LogOut className="size-3.5" aria-hidden />
           Sign out

@@ -1,7 +1,7 @@
 import type { ApiError, ListEnvelope, OptionRecord } from "./types";
 
 export const controlClass =
-  "w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/30 transition focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/30 transition focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const sectionClass = `${controlClass} appearance-none`;
 
@@ -90,6 +90,6 @@ export function statusClass(status: string): string {
     case "published":
       return "border-amber-400/30 bg-amber-400/10 text-amber-200";
     default:
-      return "border-white/15 bg-white/5 text-white/60";
+      return "border-foreground/15 bg-foreground/5 text-foreground/60";
   }
 }

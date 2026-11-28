@@ -21,7 +21,7 @@ export function Hero() {
           transition={{ duration: 0.7, ease: "easeOut" }}
           className="relative z-10 text-center lg:text-left"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
             <Sparkles className="h-4 w-4" aria-hidden />
             AI-Powered Learning Lab
           </span>
@@ -30,7 +30,7 @@ export function Hero() {
             Discover. Learn. Experiment. Create.
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-white/70 lg:mx-0">
+          <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-foreground/70 lg:mx-0">
             MAKENNA LAB is an AI-powered educational playground that turns play
             into learning for children aged 5–15, aligned with the Ghanaian
             curriculum.
@@ -39,21 +39,21 @@ export function Hero() {
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
             <a
               href="#learning"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-8 text-base font-semibold text-white backdrop-blur-xl transition-transform hover:-translate-y-0.5"
+              className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl transition-transform hover:-translate-y-0.5"
             >
               Explore Learning
               <ArrowDown className="h-5 w-5" aria-hidden />
             </a>
             <Link
               href="/register"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-500/30 transition-transform hover:-translate-y-0.5"
+              className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30 transition-transform hover:-translate-y-0.5"
             >
               Get Started
               <ArrowRight className="h-5 w-5" aria-hidden />
             </Link>
           </div>
 
-          <p className="mt-6 text-sm text-white/50">
+          <p className="mt-6 text-sm text-foreground/50">
             Ages 5–15 · AI tutor · Safe parent-managed accounts
           </p>
         </motion.div>
@@ -80,14 +80,14 @@ export function Hero() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.5 }}
-            className="absolute -left-4 top-8 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 shadow-xl backdrop-blur-xl sm:-left-10"
+            className="absolute -left-4 top-8 flex items-center gap-3 rounded-2xl border border-foreground/15 bg-foreground/10 px-4 py-3 shadow-xl backdrop-blur-xl sm:-left-10"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-emerald-500 to-indigo-600">
-              <FlaskConical className="h-5 w-5 text-white" aria-hidden />
+              <FlaskConical className="h-5 w-5 text-foreground" aria-hidden />
             </span>
             <div>
-              <p className="text-sm font-semibold text-white">Science Lab</p>
-              <p className="text-xs text-white/60">Experiment safely</p>
+              <p className="text-sm font-semibold text-foreground">Science Lab</p>
+              <p className="text-xs text-foreground/60">Experiment safely</p>
             </div>
           </motion.div>
 
@@ -95,14 +95,14 @@ export function Hero() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.65 }}
-            className="absolute -bottom-6 -right-2 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 shadow-xl backdrop-blur-xl sm:-right-6"
+            className="absolute -bottom-6 -right-2 flex items-center gap-3 rounded-2xl border border-foreground/15 bg-foreground/10 px-4 py-3 shadow-xl backdrop-blur-xl sm:-right-6"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-blue-500">
-              <Sigma className="h-5 w-5 text-white" aria-hidden />
+              <Sigma className="h-5 w-5 text-foreground" aria-hidden />
             </span>
             <div>
-              <p className="text-sm font-semibold text-white">Math Lab</p>
-              <p className="text-xs text-white/60">Numbers unlocked</p>
+              <p className="text-sm font-semibold text-foreground">Math Lab</p>
+              <p className="text-xs text-foreground/60">Numbers unlocked</p>
             </div>
           </motion.div>
         </motion.div>

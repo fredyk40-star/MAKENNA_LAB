@@ -69,7 +69,7 @@ export function StudentNav({
     return (
       <nav
         aria-label="Student quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-white/10 bg-[#070b1d]/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-foreground/10 bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
         {bottomLinks.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
@@ -78,8 +78,8 @@ export function StudentNav({
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition ${
-                active ? "bg-emerald-400/15 text-emerald-200" : "text-white/55 hover:text-white"
+              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold transition sm:text-xs ${
+                active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
               }`}
             >
               <Icon className="size-5" aria-hidden />
@@ -99,7 +99,7 @@ export function StudentNav({
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls="student-tablet-navigation"
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+          className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10"
         >
           {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
           Learning menu
@@ -108,7 +108,7 @@ export function StudentNav({
           <nav
             id="student-tablet-navigation"
             aria-label="Student portal navigation"
-            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/30 p-3"
+            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-foreground/10 bg-black/30 p-3"
           >
             {links.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
@@ -121,7 +121,7 @@ export function StudentNav({
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
                     active
                       ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
-                      : "border-white/10 bg-white/5 text-white/65 hover:text-white"
+                      : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:text-foreground"
                   }`}
                 >
                   <Icon className="size-4" aria-hidden /> {label}
@@ -145,8 +145,8 @@ export function StudentNav({
             aria-current={active ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
               active
-                ? "bg-linear-to-r from-emerald-400/20 to-cyan-400/10 text-white ring-1 ring-emerald-300/25"
-                : "text-white/55 hover:bg-white/5 hover:text-white"
+                ? "bg-linear-to-r from-emerald-400/20 to-cyan-400/10 text-foreground ring-1 ring-emerald-300/25"
+                : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground"
             }`}
           >
             <Icon className="size-5 shrink-0" aria-hidden />
@@ -155,7 +155,7 @@ export function StudentNav({
           </Link>
         );
       })}
-      <p className="flex items-center gap-2 px-4 pt-5 text-[11px] uppercase tracking-widest text-white/25">
+      <p className="flex items-center gap-2 px-4 pt-5 text-[11px] uppercase tracking-widest text-foreground/25">
         <Sparkles className="size-3" aria-hidden /> Keep exploring
       </p>
     </nav>

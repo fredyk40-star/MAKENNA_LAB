@@ -31,14 +31,14 @@ export function Features() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="mt-16 grid gap-6 rounded-3xl border border-white/10 bg-white/5 p-10 shadow-xl backdrop-blur-xl sm:grid-cols-3"
+          className="mt-16 grid gap-6 rounded-3xl border border-foreground/10 bg-foreground/5 p-10 shadow-xl backdrop-blur-xl sm:grid-cols-3"
         >
           {STATS.map((stat) => (
             <div key={stat.label} className="text-center">
               <p className="bg-linear-to-r from-emerald-300 via-fuchsia-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">
                 {stat.value}
               </p>
-              <p className="mt-2 text-sm text-white/60">{stat.label}</p>
+              <p className="mt-2 text-sm text-foreground/60">{stat.label}</p>
             </div>
           ))}
         </motion.div>
@@ -51,13 +51,13 @@ export function Features() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: index * 0.1, ease: "easeOut" }}
-              className="rounded-3xl border border-white/10 bg-white/5 p-8 shadow-xl backdrop-blur-xl"
+              className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl"
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-fuchsia-500 to-emerald-600">
-                <feature.icon className="h-7 w-7 text-white" aria-hidden />
+                <feature.icon className="h-7 w-7 text-foreground" aria-hidden />
               </span>
-              <h3 className="mt-5 text-xl font-bold text-white">{feature.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-white/70">{feature.text}</p>
+              <h3 className="mt-5 text-xl font-bold text-foreground">{feature.title}</h3>
+              <p className="mt-3 text-sm leading-6 text-foreground/70">{feature.text}</p>
             </motion.div>
           ))}
         </div>

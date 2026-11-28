@@ -36,41 +36,41 @@ export default async function StudentProfilePage() {
               {look.emoji}
             </span>
             <div>
-              <p className="text-lg font-semibold text-white">
+              <p className="text-lg font-semibold text-foreground">
                 {profile.identity.firstName} {profile.identity.lastName ?? ""}
               </p>
-              <p className="text-sm text-white/50">@{profile.identity.username}</p>
-              <p className="mt-1 text-xs text-white/45">
+              <p className="text-sm text-foreground/50">@{profile.identity.username}</p>
+              <p className="mt-1 text-xs text-foreground/45">
                 {profile.identity.ageGroup.name} · Age {profile.identity.ageYears} · {profile.identity.schoolClass}
               </p>
             </div>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <dt className="text-xs text-white/45">Learning level</dt>
-              <dd className="mt-1 font-semibold text-white">Level {profile.level.level}</dd>
+            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+              <dt className="text-xs text-foreground/45">Learning level</dt>
+              <dd className="mt-1 font-semibold text-foreground">Level {profile.level.level}</dd>
             </div>
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <dt className="text-xs text-white/45">Total XP</dt>
-              <dd className="mt-1 font-semibold text-white">{profile.level.xpTotal}</dd>
+            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+              <dt className="text-xs text-foreground/45">Total XP</dt>
+              <dd className="mt-1 font-semibold text-foreground">{profile.level.xpTotal}</dd>
             </div>
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <dt className="text-xs text-white/45">Stars</dt>
-              <dd className="mt-1 flex items-center gap-1.5 font-semibold text-white">
+            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+              <dt className="text-xs text-foreground/45">Stars</dt>
+              <dd className="mt-1 flex items-center gap-1.5 font-semibold text-foreground">
                 <Star className="size-4 text-amber-300" aria-hidden /> {profile.level.stars}
               </dd>
             </div>
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <dt className="text-xs text-white/45">Parent</dt>
-              <dd className="mt-1 truncate font-semibold text-white">{profile.parentName ?? "Not available"}</dd>
+            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+              <dt className="text-xs text-foreground/45">Parent</dt>
+              <dd className="mt-1 truncate font-semibold text-foreground">{profile.parentName ?? "Not available"}</dd>
             </div>
           </dl>
           {profile.identity.learningInterests.length > 0 && (
             <div className="mt-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Interests</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Interests</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {profile.identity.learningInterests.map((interest) => (
-                  <span key={interest} className="rounded-full border border-white/12 bg-white/5 px-3 py-1 text-xs text-white/65">
+                  <span key={interest} className="rounded-full border border-foreground/12 bg-foreground/5 px-3 py-1 text-xs text-foreground/65">
                     {interest}
                   </span>
                 ))}
@@ -83,9 +83,9 @@ export default async function StudentProfilePage() {
           <StudentCard title="Parent permissions" description="Your parent controls which learning areas you can use." icon={ShieldCheck} tone="violet">
             <ul className="space-y-2">
               {permissions.map((permission) => (
-                <li key={permission.label} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-4 py-3">
-                  <span className="text-sm text-white/75">{permission.label}</span>
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${permission.enabled ? "text-emerald-300" : "text-white/40"}`}>
+                <li key={permission.label} className="flex items-center justify-between rounded-xl border border-foreground/10 bg-black/20 px-4 py-3">
+                  <span className="text-sm text-foreground/75">{permission.label}</span>
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${permission.enabled ? "text-emerald-300" : "text-foreground/40"}`}>
                     {permission.enabled ? <CheckCircle2 className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}
                     {permission.enabled ? "Enabled" : "Disabled"}
                   </span>
@@ -97,20 +97,20 @@ export default async function StudentProfilePage() {
           <StudentCard title="Consent and eligibility" description="Access is checked every time you open a page." icon={Sparkles} tone="sky">
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-white/50">Parent consent</dt>
+                <dt className="text-foreground/50">Parent consent</dt>
                 <dd className="font-semibold text-emerald-300">{profile.consent.status}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-white/50">Consent version</dt>
-                <dd className="font-semibold text-white">{profile.consent.version}</dd>
+                <dt className="text-foreground/50">Consent version</dt>
+                <dd className="font-semibold text-foreground">{profile.consent.version}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-white/50">Granted on</dt>
-                <dd className="font-semibold text-white">{formatDate(profile.consent.grantedAt)}</dd>
+                <dt className="text-foreground/50">Granted on</dt>
+                <dd className="font-semibold text-foreground">{formatDate(profile.consent.grantedAt)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-white/50">Supported ages</dt>
-                <dd className="font-semibold text-white">
+                <dt className="text-foreground/50">Supported ages</dt>
+                <dd className="font-semibold text-foreground">
                   {profile.identity.eligibility.minAge}–{profile.identity.eligibility.maxAge}
                 </dd>
               </div>

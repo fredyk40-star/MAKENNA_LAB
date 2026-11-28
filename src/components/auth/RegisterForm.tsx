@@ -109,20 +109,20 @@ export function RegisterForm() {
       </Field>
 
       {password.length > 0 && (
-        <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-4">
+        <div className="space-y-2 rounded-xl border border-foreground/10 bg-black/20 p-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-white/60">Password strength</span>
-            <span className="font-semibold text-white/85">{strength.label}</span>
+            <span className="text-foreground/60">Password strength</span>
+            <span className="font-semibold text-foreground/85">{strength.label}</span>
           </div>
           <div className="flex gap-1.5">
             {[0, 1, 2, 3].map((segment) => (
               <span
                 key={segment}
-                className={`h-1.5 flex-1 rounded-full ${segment <= strength.score ? strengthColor : "bg-white/10"}`}
+                className={`h-1.5 flex-1 rounded-full ${segment <= strength.score ? strengthColor : "bg-foreground/10"}`}
               />
             ))}
           </div>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-white/55">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-foreground/55">
             <li className={strength.checks.length ? "text-emerald-300" : ""}>12+ characters</li>
             <li className={strength.checks.mixedCase ? "text-emerald-300" : ""}>Upper &amp; lowercase</li>
             <li className={strength.checks.number ? "text-emerald-300" : ""}>A number</li>
@@ -146,7 +146,7 @@ export function RegisterForm() {
         />
       </Field>
 
-      <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-4">
+      <div className="space-y-3 rounded-xl border border-foreground/10 bg-black/20 p-4">
         <CheckboxField
           id="acceptTerms"
           checked={acceptTerms}
@@ -177,7 +177,7 @@ export function RegisterForm() {
         Create parent account
       </SubmitButton>
 
-      <p className="text-center text-sm text-white/55">
+      <p className="text-center text-sm text-foreground/55">
         Already have an account?{" "}
         <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
           Sign in

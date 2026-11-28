@@ -80,7 +80,7 @@ export function MfaVerifyForm({ next }: { next?: string }) {
         Verify and continue
       </SubmitButton>
 
-      <p className="text-center text-sm text-white/55">
+      <p className="text-center text-sm text-foreground/55">
         Need to start over?{" "}
         <Link href="/developer/login" className="font-semibold text-emerald-300 hover:underline">
           Back to sign in

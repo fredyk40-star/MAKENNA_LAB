@@ -49,7 +49,7 @@ export function VerifyEmailClient({ token }: { token: string | null }) {
           <Alert tone="success">{message ?? "Email verified."}</Alert>
           <Link
             href="/login"
-            className="block rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-center text-sm font-semibold text-white"
+            className="block rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-center text-sm font-semibold text-foreground"
           >
             Continue to sign in
           </Link>
@@ -60,8 +60,8 @@ export function VerifyEmailClient({ token }: { token: string | null }) {
         <Alert tone="info">Open the link from your verification email, or request a new one below.</Alert>
       )}
 
-      <div className="rounded-xl border border-white/10 bg-black/20 p-5">
-        <h2 className="mb-3 text-sm font-semibold text-white/85">Need a new verification link?</h2>
+      <div className="rounded-xl border border-foreground/10 bg-black/20 p-5">
+        <h2 className="mb-3 text-sm font-semibold text-foreground/85">Need a new verification link?</h2>
         <form onSubmit={handleResend} className="space-y-4" suppressHydrationWarning>
           <Field label="Account email" htmlFor="resend-email">
             <TextInput

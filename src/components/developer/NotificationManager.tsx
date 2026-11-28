@@ -46,40 +46,40 @@ export function NotificationManager() {
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         <DeveloperCsrfNotice csrfError={csrfError} />
         <form onSubmit={broadcast} className="grid gap-4 sm:grid-cols-2" suppressHydrationWarning>
-          <label className="text-sm text-white/60">
+          <label className="text-sm text-foreground/60">
             Title
             <input
               required
               maxLength={150}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
             />
           </label>
-          <label className="text-sm text-white/60">
+          <label className="text-sm text-foreground/60">
             Specific user ID (optional)
             <input
               value={userId}
               onChange={(event) => setUserId(event.target.value)}
               placeholder="Leave blank for all active parents"
-              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
             />
           </label>
-          <label className="text-sm text-white/60 sm:col-span-2">
+          <label className="text-sm text-foreground/60 sm:col-span-2">
             Message
             <textarea
               required
               rows={3}
               value={body}
               onChange={(event) => setBody(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
             />
           </label>
           <div className="sm:col-span-2">
             <button
               type="submit"
               disabled={!ready || busy}
-              className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
             >
               <Send className="size-4" aria-hidden /> Send notification
             </button>

@@ -8,8 +8,8 @@ import { Alert } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 
 const inputClass =
-  "w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/25 focus:border-emerald-400/50";
-const labelClass = "block text-xs font-semibold uppercase tracking-widest text-white/45";
+  "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
+const labelClass = "block text-xs font-semibold uppercase tracking-widest text-foreground/45";
 
 const EXAMPLE_QUESTIONS = JSON.stringify(
   [
@@ -179,7 +179,7 @@ export function QuizBuilder() {
           ["shuffleOptions", "Shuffle options"],
           ["isPublished", "Published"],
         ] as Array<[keyof typeof form, string]>).map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2 self-end pb-2.5 text-sm text-white/70">
+          <label key={key} className="flex items-center gap-2 self-end pb-2.5 text-sm text-foreground/70">
             <input
               type="checkbox"
               checked={Boolean(form[key])}
@@ -193,7 +193,7 @@ export function QuizBuilder() {
 
       <label className="block">
         <span className={labelClass}>Questions (JSON array)</span>
-        <p className="mt-1 text-xs text-white/40">
+        <p className="mt-1 text-xs text-foreground/40">
           Supported types: mcq, true_false, fill_blank, matching, short_answer. Exactly one correct option is required for choice questions.
         </p>
         <textarea
@@ -218,7 +218,7 @@ export function QuizBuilder() {
         type="button"
         onClick={() => void submit()}
         disabled={busy || !ready}
-        className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
+        className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
       >
         <Plus className="size-4" aria-hidden /> {busy ? "Creating…" : "Create assessment"}
       </button>

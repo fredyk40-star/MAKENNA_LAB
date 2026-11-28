@@ -33,8 +33,8 @@ export default async function StudentCertificatesPage() {
                 <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-200">
                   <FileBadge className="size-5" aria-hidden />
                 </span>
-                <h3 className="mt-4 font-semibold text-white">{certificate.title}</h3>
-                <p className="mt-1 text-xs text-white/50">Certificate {certificate.code}</p>
+                <h3 className="mt-4 font-semibold text-foreground">{certificate.title}</h3>
+                <p className="mt-1 text-xs text-foreground/50">Certificate {certificate.code}</p>
                 <p className="mt-3 text-xs text-emerald-200">Issued {formatDate(certificate.issuedAt)}</p>
               </li>
             ))}

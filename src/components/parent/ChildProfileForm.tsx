@@ -133,10 +133,10 @@ export function ChildProfileForm({
 
           {age !== null && (
             <div className={`rounded-xl border p-4 ${!outsidePolicy ? "border-emerald-400/25 bg-emerald-400/10" : "border-rose-400/25 bg-rose-400/10"}`}>
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-foreground">
                 Age {age} · {outsidePolicy ? "Unsupported age group" : (ageGroup?.name ?? "Learner")}
               </p>
-              <p className="mt-1 text-xs text-white/55">
+              <p className="mt-1 text-xs text-foreground/55">
                 {!outsidePolicy
                   ? ageGroup?.description
                   : `MAKENNA LAB currently supports ages ${minAge}–${maxAge}. Only an authorised administrator may change this policy.`}
@@ -146,7 +146,7 @@ export function ChildProfileForm({
           )}
 
           <div>
-            <p className="mb-3 text-sm font-medium text-white/80">Learning interests <span className="text-white/40">(choose 1–5)</span></p>
+            <p className="mb-3 text-sm font-medium text-foreground/80">Learning interests <span className="text-foreground/40">(choose 1–5)</span></p>
             <div className="flex flex-wrap gap-2">
               {LEARNING_INTERESTS.map((interest) => {
                 const selected = interests.includes(interest);
@@ -156,7 +156,7 @@ export function ChildProfileForm({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleInterest(interest)}
-                    className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition ${selected ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-100" : "border-white/15 bg-white/5 text-white/60 hover:text-white"}`}
+                    className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition ${selected ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-100" : "border-foreground/15 bg-foreground/5 text-foreground/60 hover:text-foreground"}`}
                   >
                     {interest.replace(/-/g, " ")}
                   </button>
@@ -167,7 +167,7 @@ export function ChildProfileForm({
           </div>
 
           <div>
-            <p className="mb-3 text-sm font-medium text-white/80">Choose an avatar</p>
+            <p className="mb-3 text-sm font-medium text-foreground/80">Choose an avatar</p>
             <div className="flex flex-wrap gap-3">
               {AVATAR_IDS.map((id) => {
                 const look = avatarLook(id);
@@ -195,9 +195,9 @@ export function ChildProfileForm({
             </Field>
           )}
 
-          <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-            <p className="text-sm font-semibold text-white">{editing ? "Update child PIN" : "Create child login PIN"}</p>
-            <p className="mt-1 text-xs text-white/55">
+          <div className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+            <p className="text-sm font-semibold text-foreground">{editing ? "Update child PIN" : "Create child login PIN"}</p>
+            <p className="mt-1 text-xs text-foreground/55">
               {editing
                 ? "Leave blank to keep the current PIN. A new PIN is required whenever you change the birth date."
                 : "Use 4–6 digits. Never use the child's birth date or an obvious sequence."}
@@ -219,7 +219,7 @@ export function ChildProfileForm({
             <div className="w-full sm:w-auto sm:min-w-56">
               <SubmitButton busy={busy} disabled={!ready}>{editing ? "Save changes" : "Create child profile"}</SubmitButton>
             </div>
-            <Link href="/parent/children" className="text-sm font-medium text-white/60 transition hover:text-white">
+            <Link href="/parent/children" className="text-sm font-medium text-foreground/60 transition hover:text-foreground">
               Cancel
             </Link>
           </div>
@@ -232,10 +232,10 @@ export function ChildProfileForm({
           <Sparkles className="size-4" aria-hidden />
           <p className="text-sm font-semibold">A safe space to grow</p>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-white/55">
+        <p className="mt-2 text-xs leading-relaxed text-foreground/55">
           Profiles, PINs and learning permissions always stay under parent control. Children only see the learning areas you enable.
         </p>
-        <p className="mt-4 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs text-white/60">
+        <p className="mt-4 rounded-xl border border-foreground/10 bg-black/20 px-3 py-2 text-xs text-foreground/60">
           {interests.length} learning interest{interests.length === 1 ? "" : "s"} selected
         </p>
       </aside>

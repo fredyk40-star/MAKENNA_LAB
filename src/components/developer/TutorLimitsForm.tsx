@@ -124,7 +124,7 @@ export function TutorLimitsForm() {
       <DeveloperCsrfNotice csrfError={csrfError} />
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-white/5" />
+        <div className="h-32 animate-pulse rounded-xl bg-foreground/5" />
       ) : !config ? (
         <Alert tone="info">Tutor limits could not be loaded. Refresh this page to try again.</Alert>
       ) : (
@@ -152,14 +152,14 @@ export function TutorLimitsForm() {
           >
             Safety checks on student chat
           </CheckboxField>
-          <p className="text-xs text-white/45">
+          <p className="text-xs text-foreground/45">
             Limits apply to every student chat. Safety checks review typed questions and replies. No camera or audio is used.
           </p>
 
           <button
             type="submit"
             disabled={!ready || busy}
-            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
           >
             <Save className="size-4" aria-hidden /> {busy ? "Saving…" : "Save tutor limits"}
           </button>

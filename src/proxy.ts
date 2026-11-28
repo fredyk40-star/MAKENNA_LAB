@@ -12,7 +12,12 @@ import { NextResponse, type NextRequest } from "next/server";
 const PARENT_COOKIE = "makenna_session";
 const CHILD_COOKIE = "makenna_child_session";
 
-const PUBLIC_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
+/**
+ * The student sign-in form and its API are reachable only from a live parent
+ * session. This is an optimistic cookie-presence check; the page and route
+ * handler re-validate the token, expiry and parent role against the database.
+ */
+const PARENT_GATED_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
 const PUBLIC_DEVELOPER_PATHS = new Set([
   "/developer/login",
   "/api/developer/login",
@@ -25,7 +30,28 @@ const PUBLIC_DEVELOPER_PATHS = new Set([
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (PUBLIC_STUDENT_PATHS.has(path) || PUBLIC_DEVELOPER_PATHS.has(path)) {
+
+  if (PARENT_GATED_STUDENT_PATHS.has(path)) {
+    if (request.cookies.has(PARENT_COOKIE)) {
+      return NextResponse.next();
+    }
+    if (path.startsWith("/api/")) {
+      return NextResponse.json(
+        { ok: false, error: { code: "unauthorized", message: "Sign in as a parent first." } },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("next", path);
+    if (request.nextUrl.searchParams.get("pwa") === "1") {
+      url.searchParams.set("pwa", "1");
+    }
+    return NextResponse.redirect(url);
+  }
+
+  if (PUBLIC_DEVELOPER_PATHS.has(path)) {
     return NextResponse.next();
   }
 

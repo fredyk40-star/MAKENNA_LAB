@@ -10,13 +10,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-linear-to-r from-emerald-500 to-indigo-600 text-white shadow-lg shadow-emerald-500/30 hover:from-emerald-600 hover:to-indigo-700 focus-visible:ring-emerald-400",
+          "bg-linear-to-r from-emerald-500 to-indigo-600 text-foreground shadow-lg shadow-emerald-500/30 hover:from-emerald-600 hover:to-indigo-700 focus-visible:ring-emerald-400",
         destructive:
-          "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500",
+          "bg-red-600 text-foreground hover:bg-red-700 focus-visible:ring-red-500",
         outline:
-          "border border-white/20 bg-white/5 text-foreground hover:bg-white/10 focus-visible:ring-violet-400",
-        secondary: "bg-white/10 text-foreground hover:bg-white/15 focus-visible:ring-emerald-400",
-        ghost: "hover:bg-white/10 text-foreground focus-visible:ring-emerald-400",
+          "border border-foreground/20 bg-foreground/5 text-foreground hover:bg-foreground/10 focus-visible:ring-violet-400",
+        secondary: "bg-foreground/10 text-foreground hover:bg-foreground/15 focus-visible:ring-emerald-400",
+        ghost: "hover:bg-foreground/10 text-foreground focus-visible:ring-emerald-400",
       },
       size: {
         default: "h-11 rounded-full px-6 py-2",

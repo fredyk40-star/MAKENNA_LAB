@@ -80,7 +80,7 @@ export function LessonClient({
         tone="sky"
         action={
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-white/65">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-foreground/65">
               <Clock3 className="size-3.5" aria-hidden /> {lesson.estimatedMinutes} min
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-100">
@@ -91,15 +91,15 @@ export function LessonClient({
       >
         {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
         {message && <div className="mb-4"><Alert tone="success">{message}</Alert></div>}
-        <p className="text-xs font-semibold uppercase tracking-widest text-white/40">
+        <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">
           {tone.instructions}
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-foreground/10 pt-4">
           <button
             type="button"
             onClick={() => void saveForOffline()}
             disabled={offlineState === "saving" || offlineState === "saved"}
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/20 px-4 py-2 text-xs font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
           >
             <Download className="size-3.5" aria-hidden />
             {offlineState === "saving"
@@ -118,7 +118,7 @@ export function LessonClient({
 
       {lesson.objectives.length > 0 && (
         <StudentCard title="What you will learn" tone="violet">
-          <ul className="list-disc space-y-1 pl-5 text-sm text-white/75">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/75">
             {lesson.objectives.map((objective) => (
               <li key={objective.id}>{objective.description}</li>
             ))}
@@ -128,7 +128,7 @@ export function LessonClient({
 
       {lesson.sections.length === 0 ? (
         <StudentCard title="Lesson content">
-          <p className="text-sm text-white/55">
+          <p className="text-sm text-foreground/55">
             This lesson does not have any sections yet. Your parent can add learning content in the admin area.
           </p>
         </StudentCard>
@@ -136,11 +136,11 @@ export function LessonClient({
         <div className="grid gap-5 lg:grid-cols-2">
           {lesson.sections.map((section) => (
             <StudentCard key={section.id} title={section.title} tone="default">
-              <p className="text-sm leading-relaxed text-white/75">{section.content}</p>
+              <p className="text-sm leading-relaxed text-foreground/75">{section.content}</p>
               {section.examples.length > 0 && (
-                <div className="mt-4 border-t border-white/10 pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Examples</p>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-white/70">
+                <div className="mt-4 border-t border-foreground/10 pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Examples</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground/70">
                     {section.examples.map((example, index) => (
                       <li key={`${section.id}-example-${index}`}>{example}</li>
                     ))}
@@ -148,12 +148,12 @@ export function LessonClient({
                 </div>
               )}
               {section.exercises.length > 0 && (
-                <div className="mt-4 border-t border-white/10 pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Try it</p>
-                  <ol className="mt-2 space-y-2 text-sm text-white/75">
+                <div className="mt-4 border-t border-foreground/10 pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Try it</p>
+                  <ol className="mt-2 space-y-2 text-sm text-foreground/75">
                     {section.exercises.map((exercise, index) => (
                       <li key={exercise.id}>
-                        <span className="font-semibold text-white/90">{index + 1}. </span>
+                        <span className="font-semibold text-foreground/90">{index + 1}. </span>
                         {exercise.prompt}
                       </li>
                     ))}
@@ -161,7 +161,7 @@ export function LessonClient({
                 </div>
               )}
               {section.resources.length > 0 && (
-                <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                <ul className="mt-4 space-y-2 border-t border-foreground/10 pt-4">
                   {section.resources.map((resource) => (
                     <li key={resource.id}>
                       <a
@@ -187,7 +187,7 @@ export function LessonClient({
             type="button"
             onClick={() => finish(50)}
             disabled={busy || !ready || lesson.status === "completed"}
-            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+            className="rounded-full border border-foreground/20 px-5 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
           >
             Save progress
           </button>
@@ -195,7 +195,7 @@ export function LessonClient({
             type="button"
             onClick={() => finish(100)}
             disabled={busy || !ready || lesson.status === "completed"}
-            className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+            className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 font-semibold text-foreground shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
           >
             <CheckCircle2 className="size-4" aria-hidden />
             {lesson.status === "completed" ? "Lesson completed" : "Finish lesson"}

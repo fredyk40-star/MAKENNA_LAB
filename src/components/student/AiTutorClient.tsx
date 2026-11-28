@@ -50,25 +50,25 @@ function LessonSources({
   if (sources.length === 0) return null;
 
   return (
-    <div className="mt-3 border-t border-white/10 pt-3">
+    <div className="mt-3 border-t border-foreground/10 pt-3">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300/70">
         From your approved lessons
       </p>
       <ul className="mt-2 space-y-2">
         {sources.map((source) => (
-          <li key={`${source.id}-${source.lessonId}`} className="rounded-xl border border-white/10 bg-white/5 p-2.5">
-            <p className="text-xs font-medium text-white/75">{source.title || source.lessonTitle}</p>
-            <p className="mt-0.5 text-[11px] text-white/40">{source.subjectName} · {source.lessonTitle}</p>
+          <li key={`${source.id}-${source.lessonId}`} className="rounded-xl border border-foreground/10 bg-foreground/5 p-2.5">
+            <p className="text-xs font-medium text-foreground/75">{source.title || source.lessonTitle}</p>
+            <p className="mt-0.5 text-[11px] text-foreground/40">{source.subjectName} · {source.lessonTitle}</p>
             {source.snippet && (
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/55">{source.snippet}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/55">{source.snippet}</p>
             )}
             {ageBand === "5-7" && source.imageAvailable && (
               <div className="mt-2 flex items-start gap-2 rounded-lg border border-sky-400/20 bg-sky-400/5 p-2">
                 <span aria-hidden className="text-xl">{subjectEmoji(source.subjectName)}</span>
                 <div>
                   <p className="text-[11px] font-semibold text-sky-200">Picture from this lesson resource</p>
-                  <p className="text-[11px] text-white/55">{source.lessonTitle}</p>
-                  <p className="mt-0.5 text-[10px] text-white/40">
+                  <p className="text-[11px] text-foreground/55">{source.lessonTitle}</p>
+                  <p className="mt-0.5 text-[10px] text-foreground/40">
                     This is from the lesson, not something Makenna AI looked at.
                   </p>
                 </div>
@@ -181,7 +181,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
       icon={Sparkles}
       tone="emerald"
       action={
-        <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/55">
+        <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/55">
           Chats kept for {data.retentionDays} days
         </span>
       }
@@ -189,8 +189,8 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
         <MakennaTutorRobot className="size-24 shrink-0 drop-shadow-[0_0_18px_rgba(52,211,153,0.25)]" />
         <div>
-          <p className="text-base font-semibold text-white">Hi, I&apos;m {data.tutorName}!</p>
-          <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/60">
+          <p className="text-base font-semibold text-foreground">Hi, I&apos;m {data.tutorName}!</p>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-foreground/60">
             I answer questions you type using your approved lessons. I don&apos;t have a camera or a microphone.
           </p>
         </div>
@@ -217,7 +217,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
 
           {data.quickActions.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-white/60">Need a starting point?</p>
+              <p className="text-xs font-semibold text-foreground/60">Need a starting point?</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {data.quickActions.map((action) => (
                   <button
@@ -231,25 +231,25 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] text-white/40">Pick one to fill the box, then press send when you&apos;re ready.</p>
+              <p className="mt-2 text-[11px] text-foreground/40">Pick one to fill the box, then press send when you&apos;re ready.</p>
             </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/45">Your chat</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground/45">Your chat</p>
             <button
               type="button"
               onClick={() => void startNewChat()}
               disabled={busy || !ready || (!conversationId && messages.length === 0)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/65 transition hover:border-emerald-400/40 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/65 transition hover:border-emerald-400/40 disabled:opacity-40"
             >
               <RotateCcw className="size-3.5" aria-hidden /> Start a new chat
             </button>
           </div>
 
-          <div aria-live="polite" aria-busy={busy} className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
+          <div aria-live="polite" aria-busy={busy} className="space-y-3 rounded-2xl border border-foreground/10 bg-black/25 p-4">
             {messages.length === 0 ? (
-              <p className="flex items-center gap-2 text-sm text-white/50">
+              <p className="flex items-center gap-2 text-sm text-foreground/50">
                 <Sparkles className="size-4" aria-hidden /> Ask a question to start your chat with {data.tutorName}.
               </p>
             ) : (
@@ -259,7 +259,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                   <div
                     key={message.id}
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                      isUser ? "ml-auto bg-emerald-400/15 text-emerald-50" : "mr-auto bg-white/8 text-white/75"
+                      isUser ? "ml-auto bg-emerald-400/15 text-emerald-50" : "mr-auto bg-foreground/8 text-foreground/75"
                     }`}
                   >
                     <p className={`mb-1 text-[11px] font-semibold uppercase tracking-wide ${isUser ? "text-emerald-200/70" : "text-sky-200/70"}`}>
@@ -271,11 +271,11 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                 );
               })
             )}
-            {busy && <p className="text-xs text-white/40">Your tutor is thinking…</p>}
+            {busy && <p className="text-xs text-foreground/40">Your tutor is thinking…</p>}
           </div>
 
           <form onSubmit={send} className="space-y-2" suppressHydrationWarning>
-            <label htmlFor="tutor-message" className="block text-xs font-semibold text-white/70">
+            <label htmlFor="tutor-message" className="block text-xs font-semibold text-foreground/70">
               Ask {data.tutorName}
             </label>
             <div className="flex gap-2">
@@ -289,19 +289,19 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                 autoComplete="off"
                 disabled={busy}
                 aria-describedby="tutor-privacy-note"
-                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/60 disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-emerald-400/60 disabled:opacity-50"
                 suppressHydrationWarning
               />
               <button
                 type="submit"
                 disabled={busy || !ready || !input.trim()}
-                className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
+                className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
                 aria-label={`Send question to ${data.tutorName}`}
               >
                 <Send className="size-4" aria-hidden />
               </button>
             </div>
-            <p id="tutor-privacy-note" className="text-[11px] text-white/40">
+            <p id="tutor-privacy-note" className="text-[11px] text-foreground/40">
               {data.tutorName} only reads what you type here. No camera or microphone is used.
             </p>
           </form>

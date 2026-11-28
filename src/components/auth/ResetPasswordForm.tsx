@@ -67,7 +67,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
             />
           </Field>
           {password.length > 0 && (
-            <p className={`text-xs ${strength.valid ? "text-emerald-300" : "text-white/55"}`}>
+            <p className={`text-xs ${strength.valid ? "text-emerald-300" : "text-foreground/55"}`}>
               Strength: {strength.label}
             </p>
           )}

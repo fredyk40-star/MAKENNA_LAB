@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { PwaSplash } from "@/components/pwa/PwaSplash";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -11,17 +12,19 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; pwa?: string }>;
 }) {
-  const { next } = await searchParams;
+  const { next, pwa } = await searchParams;
 
   return (
-    <AuthShell
-      eyebrow="Welcome back"
-      title="Sign in to MAKENNA LAB"
-      description="Continue your child's learning journey from where you left off."
-    >
-      <LoginForm next={next} />
-    </AuthShell>
+    <PwaSplash enabled={pwa === "1"}>
+      <AuthShell
+        eyebrow="Welcome back"
+        title="Sign in to MAKENNA LAB"
+        description="Continue your child's learning journey from where you left off."
+      >
+        <LoginForm next={next} />
+      </AuthShell>
+    </PwaSplash>
   );
 }

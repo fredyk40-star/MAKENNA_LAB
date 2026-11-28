@@ -98,24 +98,24 @@ export function AiReviewManager() {
       <DeveloperCsrfNotice csrfError={csrfError} />
       {error && <Alert tone="error">{error}</Alert>}
       <div className="flex justify-end">
-        <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white/70">
+        <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-sm text-foreground/70">
           <RefreshCw className="size-4" aria-hidden /> Refresh
         </button>
       </div>
 
       <DeveloperCard title="Generated content" description="Approve or reject generated learning material before it reaches students.">
         {loading ? (
-          <div className="h-36 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-36 animate-pulse rounded-xl bg-foreground/5" />
         ) : generated.length === 0 ? (
           <DeveloperEmptyState title="Nothing to review" description="Generated content will appear here after an AI job completes." />
         ) : (
           <div className="space-y-3">
             {generated.map((item) => (
-              <div key={item.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div key={item.id} className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-white/85">{item.contentType} · {item.reviewStatus}</p>
-                    <p className="text-xs text-white/40">{new Date(item.createdAt).toLocaleString()}</p>
+                    <p className="text-sm font-medium text-foreground/85">{item.contentType} · {item.reviewStatus}</p>
+                    <p className="text-xs text-foreground/40">{new Date(item.createdAt).toLocaleString()}</p>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -133,7 +133,7 @@ export function AiReviewManager() {
                   </div>
                 </div>
                 {item.content !== undefined && (
-                  <pre className="mt-3 max-h-40 overflow-auto rounded-xl bg-[#080d24] p-3 text-xs text-white/55">
+                  <pre className="mt-3 max-h-40 overflow-auto rounded-xl bg-card p-3 text-xs text-foreground/55">
                     {JSON.stringify(item.content, null, 2)}
                   </pre>
                 )}
@@ -145,22 +145,22 @@ export function AiReviewManager() {
 
       <DeveloperCard title="Safety events" description="Investigate and resolve flagged AI interactions.">
         {loading ? (
-          <div className="h-24 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-24 animate-pulse rounded-xl bg-foreground/5" />
         ) : events.length === 0 ? (
           <DeveloperEmptyState title="No safety events" description="Flagged events will be shown here." />
         ) : (
           <div className="space-y-2">
             {events.map((event) => (
-              <div key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
                 <div>
-                  <p className="flex items-center gap-2 text-sm text-white/85"><ShieldAlert className="size-4 text-amber-300" aria-hidden /> {event.eventType} · {event.severity}</p>
-                  <p className="text-xs text-white/40">{new Date(event.createdAt).toLocaleString()}</p>
+                  <p className="flex items-center gap-2 text-sm text-foreground/85"><ShieldAlert className="size-4 text-amber-300" aria-hidden /> {event.eventType} · {event.severity}</p>
+                  <p className="text-xs text-foreground/40">{new Date(event.createdAt).toLocaleString()}</p>
                 </div>
                 <button
                   type="button"
                   disabled={event.resolved || !ready || busyId === event.id}
                   onClick={() => void resolve(event)}
-                  className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70 disabled:opacity-40"
+                  className="rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/70 disabled:opacity-40"
                 >
                   {event.resolved ? "Resolved" : "Mark resolved"}
                 </button>

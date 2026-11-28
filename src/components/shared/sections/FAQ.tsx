@@ -55,16 +55,16 @@ export function FAQ() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.4, delay: index * 0.05, ease: "easeOut" }}
-              className="group rounded-2xl border border-white/10 bg-white/5 p-6 shadow-lg backdrop-blur-xl"
+              className="group rounded-2xl border border-foreground/10 bg-foreground/5 p-6 shadow-lg backdrop-blur-xl"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-white marker:content-none">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-foreground marker:content-none">
                 <span>{faq.question}</span>
                 <ChevronDown
                   className="h-5 w-5 shrink-0 text-emerald-300 transition-transform group-open:rotate-180"
                   aria-hidden
                 />
               </summary>
-              <p className="mt-4 text-sm leading-7 text-white/70">{faq.answer}</p>
+              <p className="mt-4 text-sm leading-7 text-foreground/70">{faq.answer}</p>
             </motion.details>
           ))}
         </div>

@@ -179,15 +179,15 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <DeveloperCsrfNotice csrfError={csrfError} />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
         <label className="relative min-w-[220px] flex-1">
           <span className="sr-only">Search {config.title}</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/35" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={config.searchPlaceholder}
-            className="w-full rounded-xl border border-white/15 bg-[#080d24] py-2.5 pl-10 pr-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/50"
+            className="w-full rounded-xl border border-foreground/15 bg-card py-2.5 pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-emerald-400/50"
           />
         </label>
         {config.filters.length > 0 && (
@@ -198,7 +198,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
               setPage(1);
             }}
             aria-label="Filter records"
-            className="rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+            className="rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
           >
             {config.filters.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -208,7 +208,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
         <button
           type="button"
           onClick={() => setRefreshKey((key) => key + 1)}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white/70 transition hover:text-white"
+          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2.5 text-sm text-foreground/70 transition hover:text-foreground"
         >
           <RefreshCw className="size-4" aria-hidden /> Refresh
         </button>
@@ -216,7 +216,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20"
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/20"
           >
             <Plus className="size-4" aria-hidden /> Add {config.title.replace(/s$/, "")}
           </button>
@@ -225,11 +225,11 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
 
       {loadError && <Alert tone="error">{loadError}</Alert>}
 
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3, 4].map((index) => (
-              <div key={index} className="h-10 animate-pulse rounded-lg bg-white/5" />
+              <div key={index} className="h-10 animate-pulse rounded-lg bg-foreground/5" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -242,7 +242,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wide text-white/45">
+              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   {config.columns.map((column) => (
                     <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
@@ -254,13 +254,13 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                 {items.map((row) => (
                   <tr key={row.id} className="transition hover:bg-white/[0.03]">
                     {config.columns.map((column) => (
-                      <td key={column.key} className="px-4 py-3 align-top text-white/75">
+                      <td key={column.key} className="px-4 py-3 align-top text-foreground/75">
                         {column.kind === "status" ? (
                           <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-2.5 py-1 text-xs capitalize text-violet-200">
                             {cell(row[column.key], column.kind).replaceAll("_", " ")}
                           </span>
                         ) : column.kind === "boolean" ? (
-                          <span className={row[column.key] ? "text-emerald-300" : "text-white/40"}>
+                          <span className={row[column.key] ? "text-emerald-300" : "text-foreground/40"}>
                             {cell(row[column.key], column.kind)}
                           </span>
                         ) : (
@@ -276,7 +276,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                               type="button"
                               onClick={() => openEdit(row)}
                               aria-label={`Edit ${config.title}`}
-                              className="rounded-lg border border-white/15 p-2 text-white/60 transition hover:border-emerald-400/40 hover:text-emerald-200"
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-200"
                             >
                               <Pencil className="size-3.5" aria-hidden />
                             </button>
@@ -286,7 +286,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                               type="button"
                               onClick={() => setDeleting(row)}
                               aria-label={`Delete ${config.title}`}
-                              className="rounded-lg border border-white/15 p-2 text-white/60 transition hover:border-rose-400/40 hover:text-rose-200"
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-rose-400/40 hover:text-rose-200"
                             >
                               <Trash2 className="size-3.5" aria-hidden />
                             </button>
@@ -303,14 +303,14 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
       </div>
 
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 text-sm text-white/55">
+        <div className="flex items-center justify-between gap-3 text-sm text-foreground/55">
           <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} records</span>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={pagination.page <= 1}
-              className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40"
+              className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40"
             >
               Previous
             </button>
@@ -318,7 +318,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
               type="button"
               onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
               disabled={pagination.page >= pagination.totalPages}
-              className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40"
+              className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40"
             >
               Next
             </button>
@@ -328,22 +328,22 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
 
       {(creating || editing) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={submitForm} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0a1030] p-6 shadow-2xl">
+          <form onSubmit={submitForm} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-foreground">
                   {editing ? `Edit ${config.title.toLowerCase()}` : `Create ${config.title.toLowerCase()}`}
                 </h2>
-                <p className="mt-1 text-sm text-white/50">Changes are stored in the platform database.</p>
+                <p className="mt-1 text-sm text-foreground/50">Changes are stored in the platform database.</p>
               </div>
-              <button type="button" onClick={closeForm} aria-label="Close" className="rounded-lg border border-white/15 p-2 text-white/60">
+              <button type="button" onClick={closeForm} aria-label="Close" className="rounded-lg border border-foreground/15 p-2 text-foreground/60">
                 <X className="size-4" aria-hidden />
               </button>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               {config.fields.map((field) => (
                 <label key={field.name} className={field.type === "textarea" || field.type === "json" ? "sm:col-span-2" : ""}>
-                  <span className="mb-1.5 block text-sm font-medium text-white/75">
+                  <span className="mb-1.5 block text-sm font-medium text-foreground/75">
                     {field.label}{field.required && <span className="text-rose-300"> *</span>}
                   </span>
                   {field.type === "boolean" ? (
@@ -357,7 +357,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                     <select
                       value={String(form[field.name] ?? "")}
                       onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
-                      className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white"
+                      className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
                     >
                       <option value="">Select…</option>
                       {field.options?.map((option) => (
@@ -370,7 +370,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                       onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
                       rows={field.type === "json" ? 5 : 4}
                       placeholder={field.placeholder}
-                      className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+                      className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                     />
                   ) : (
                     <input
@@ -378,17 +378,17 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                       value={String(form[field.name] ?? "")}
                       onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
                       placeholder={field.placeholder}
-                      className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+                      className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                     />
                   )}
-                  {field.help && <span className="mt-1 block text-xs text-white/40">{field.help}</span>}
+                  {field.help && <span className="mt-1 block text-xs text-foreground/40">{field.help}</span>}
                   {fieldErrors[field.name] && <span className="mt-1 block text-xs text-rose-300">{fieldErrors[field.name]}</span>}
                 </label>
               ))}
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={closeForm} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/70">Cancel</button>
-              <button type="submit" disabled={!ready || busy} className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+              <button type="button" onClick={closeForm} className="rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/70">Cancel</button>
+              <button type="submit" disabled={!ready || busy} className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40">
                 {busy ? "Saving…" : editing ? "Save changes" : "Create record"}
               </button>
             </div>
@@ -398,18 +398,18 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
 
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-[#0a1030] p-6 shadow-2xl">
-            <h2 className="text-lg font-semibold text-white">Delete this record?</h2>
-            <p className="mt-2 text-sm text-white/60">
+          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-card p-6 shadow-2xl">
+            <h2 className="text-lg font-semibold text-foreground">Delete this record?</h2>
+            <p className="mt-2 text-sm text-foreground/60">
               This permanently removes the selected {config.title.toLowerCase()} and related dependent rows. This action is audited.
             </p>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setDeleting(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/70">Cancel</button>
+              <button type="button" onClick={() => setDeleting(null)} className="rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/70">Cancel</button>
               <button
                 type="button"
                 onClick={confirmDelete}
                 disabled={!ready || busy}
-                className="rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+                className="rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
               >
                 {busy ? "Deleting…" : "Delete permanently"}
               </button>

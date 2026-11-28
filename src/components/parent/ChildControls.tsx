@@ -117,10 +117,10 @@ export function ChildControls({ child }: { child: ChildDto }) {
         description="Pause access or choose which learning areas are available."
         icon={ShieldAlert}
       >
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-foreground/10 bg-black/20 p-4">
           <div className="flex-1">
-            <p className="text-sm font-medium text-white">Account access</p>
-            <p className="text-xs text-white/50">
+            <p className="text-sm font-medium text-foreground">Account access</p>
+            <p className="text-xs text-foreground/50">
               {child.status === "active" ? "Child can sign in with their username and PIN." : "Access is paused. Sign-in is blocked."}
             </p>
           </div>
@@ -138,7 +138,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
         <div className="mt-5 space-y-3">
           <CheckboxField id="permission-ai" checked={permissions.aiTutorEnabled} onChange={(value) => updatePermission("aiTutorEnabled", value)}>
             <span className="inline-flex items-center gap-1.5 font-medium"><Bot className="size-3.5 text-emerald-300" aria-hidden /> AI Tutor access</span>
-            <span className="mt-0.5 block text-xs text-white/45">Off by default. Enable only when you are comfortable with AI-assisted learning.</span>
+            <span className="mt-0.5 block text-xs text-foreground/45">Off by default. Enable only when you are comfortable with AI-assisted learning.</span>
           </CheckboxField>
           <CheckboxField id="permission-lessons" checked={permissions.lessonsEnabled} onChange={(value) => updatePermission("lessonsEnabled", value)}>
             Lessons and learning paths
@@ -155,14 +155,14 @@ export function ChildControls({ child }: { child: ChildDto }) {
           type="button"
           onClick={savePermissions}
           disabled={busy === "permissions" || !ready}
-          className="mt-5 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="mt-5 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground disabled:opacity-50"
         >
           {busy === "permissions" ? "Saving…" : "Save permissions"}
         </button>
       </ParentCard>
 
       <ParentCard title="Reset child PIN" description="Only the Argon2id hash is stored; the raw PIN is never saved." icon={KeyRound} tone="violet">
-        <p className="mb-4 text-xs text-white/45">Last PIN change: {formatDate(child.pinUpdatedAt)}</p>
+        <p className="mb-4 text-xs text-foreground/45">Last PIN change: {formatDate(child.pinUpdatedAt)}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="New PIN" htmlFor="reset-pin" hint="4–6 digits; never the child's birth date.">
             <TextInput id="reset-pin" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))} autoComplete="new-password" />
@@ -189,7 +189,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
             onChange={(event) => setReason(event.target.value)}
             rows={3}
             placeholder="Explain why this child profile should be removed"
-            className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-rose-400/60"
+            className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 outline-none focus:border-rose-400/60"
             required
             suppressHydrationWarning
           />

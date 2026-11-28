@@ -1,52 +1,46 @@
 import Link from "next/link";
 
+import { BrandLogo } from "@/components/shared/BrandLogo";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
+
 export function Footer() {
   return (
     <footer
       id="contact"
-      className="border-t border-white/10 bg-[#04060f] text-white"
+      className="border-t border-foreground/10 bg-background text-foreground"
     >
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-emerald-500 to-cyan-400 shadow-lg shadow-emerald-500/30">
-                <span className="text-xl" aria-hidden>
-                  ✦
-                </span>
-              </span>
-              <span className="text-lg font-bold tracking-tight">
-                MAKENNA<span className="text-emerald-300">LAB</span>
-              </span>
-            </div>
-            <p className="mt-4 text-sm leading-6 text-white/60">
+            <BrandLogo size={44} />
+            <p className="mt-4 text-sm leading-6 text-foreground/60">
               Discover. Learn. Experiment. Create. The AI-powered educational
               playground for children aged 5–15.
             </p>
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-white/80">
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-foreground/80">
               Explore
             </h3>
             <ul className="mt-5 flex flex-col gap-3">
               <li>
-                <a href="#learning" className="text-sm text-white/60 transition-colors hover:text-white">
+                <a href="#learning" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   Learning
                 </a>
               </li>
               <li>
-                <a href="#labs" className="text-sm text-white/60 transition-colors hover:text-white">
+                <a href="#labs" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   Learning Labs
                 </a>
               </li>
               <li>
-                <a href="#how" className="text-sm text-white/60 transition-colors hover:text-white">
+                <a href="#how" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   How It Works
                 </a>
               </li>
               <li>
-                <a href="#faq" className="text-sm text-white/60 transition-colors hover:text-white">
+                <a href="#faq" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   FAQ
                 </a>
               </li>
@@ -54,17 +48,17 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-white/80">
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-foreground/80">
               Legal
             </h3>
             <ul className="mt-5 flex flex-col gap-3">
               <li>
-                <Link href="/privacy" className="text-sm text-white/60 transition-colors hover:text-white">
+                <Link href="/privacy" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="text-sm text-white/60 transition-colors hover:text-white">
+                <Link href="/terms" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   Terms of Service
                 </Link>
               </li>
@@ -72,31 +66,34 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-white/80">
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-foreground/80">
               Contact
             </h3>
             <ul className="mt-5 flex flex-col gap-3">
               <li>
-                <a href="mailto:hello@makenna.lab" className="text-sm text-white/60 transition-colors hover:text-white">
-                  hello@makenna.lab
-                </a>
+                <Link href="/contact" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
+                  Contact the team
+                </Link>
               </li>
               <li>
-                <a href="#contact" className="text-sm text-white/60 transition-colors hover:text-white">
+                <Link href="/contact#office" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   Ghana · Accra
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 sm:flex-row">
-          <p className="text-sm text-white/60">
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-foreground/10 pt-8 sm:flex-row">
+          <p className="text-sm text-foreground/60">
             © 2026 MAKENNA LAB. All rights reserved.
           </p>
-          <p className="text-sm text-white/50">
-            Discover. Learn. Experiment. Create.
-          </p>
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <p className="text-sm text-foreground/50">
+              Discover. Learn. Experiment. Create.
+            </p>
+          </div>
         </div>
       </div>
     </footer>

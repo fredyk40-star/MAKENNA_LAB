@@ -201,24 +201,24 @@ export function GeneratedContentReview({
             void load();
             if (selectedId) void loadDetail(selectedId);
           }}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:text-white"
+          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground"
         >
           <RefreshCw className="size-3.5" aria-hidden /> Refresh
         </button>
       }
     >
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
         <label className="relative min-w-[200px] flex-1">
           <span className="sr-only">Search generated content</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/35" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search by type or job ID…"
-            className="w-full rounded-xl border border-white/15 bg-[#080d24] py-2.5 pl-10 pr-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/50"
+            className="w-full rounded-xl border border-foreground/15 bg-card py-2.5 pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-emerald-400/50"
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-white/50">
+        <label className="flex items-center gap-2 text-xs text-foreground/50">
           <span className="sr-only">Filter generated content by review status</span>
           <select
             value={filter}
@@ -249,11 +249,11 @@ export function GeneratedContentReview({
       )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+        <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
           {loading ? (
             <div className="space-y-3 p-4">
               {[0, 1, 2].map((index) => (
-                <div key={index} className="h-12 animate-pulse rounded-lg bg-white/5" />
+                <div key={index} className="h-12 animate-pulse rounded-lg bg-foreground/5" />
               ))}
             </div>
           ) : items.length === 0 ? (
@@ -276,14 +276,14 @@ export function GeneratedContentReview({
                       className={`w-full px-4 py-3 text-left transition ${selected ? "bg-emerald-400/10" : "hover:bg-white/[0.04]"}`}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium capitalize text-white">{item.contentType}</span>
+                        <span className="text-sm font-medium capitalize text-foreground">{item.contentType}</span>
                         {badge(item.reviewStatus, statusClass(item.reviewStatus))}
                         {badge(item.safetyStatus, statusClass(item.safetyStatus))}
                       </div>
-                      <p className="mt-1.5 font-mono text-[10px] text-white/35" title={item.id}>
+                      <p className="mt-1.5 font-mono text-[10px] text-foreground/35" title={item.id}>
                         {item.id}
                       </p>
-                      <p className="mt-1 text-xs text-white/45">
+                      <p className="mt-1 text-xs text-foreground/45">
                         v{item.version} · created {formatDate(item.createdAt)}
                         {item.publishedAt ? ` · published ${formatDate(item.publishedAt)}` : ""}
                       </p>
@@ -294,7 +294,7 @@ export function GeneratedContentReview({
             </ul>
           )}
           {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-xs text-white/55">
+            <div className="flex items-center justify-between gap-2 border-t border-foreground/10 px-4 py-3 text-xs text-foreground/55">
               <span>
                 {pagination.page}/{pagination.totalPages}
               </span>
@@ -303,7 +303,7 @@ export function GeneratedContentReview({
                   type="button"
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   disabled={pagination.page <= 1}
-                  className="rounded-lg border border-white/15 px-2 py-1 disabled:opacity-40"
+                  className="rounded-lg border border-foreground/15 px-2 py-1 disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -311,7 +311,7 @@ export function GeneratedContentReview({
                   type="button"
                   onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
                   disabled={pagination.page >= pagination.totalPages}
-                  className="rounded-lg border border-white/15 px-2 py-1 disabled:opacity-40"
+                  className="rounded-lg border border-foreground/15 px-2 py-1 disabled:opacity-40"
                 >
                   Next
                 </button>
@@ -320,17 +320,17 @@ export function GeneratedContentReview({
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <div className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
           {!selectedId ? (
             <div className="flex h-full min-h-[280px] flex-col items-center justify-center text-center">
-              <ClipboardCheck className="size-8 text-white/20" aria-hidden />
-              <p className="mt-3 text-sm font-medium text-white/75">Select a content item</p>
-              <p className="mt-1 text-xs text-white/45">The stored JSON will open here for review and editing.</p>
+              <ClipboardCheck className="size-8 text-foreground/20" aria-hidden />
+              <p className="mt-3 text-sm font-medium text-foreground/75">Select a content item</p>
+              <p className="mt-1 text-xs text-foreground/45">The stored JSON will open here for review and editing.</p>
             </div>
           ) : detailLoading && !detail ? (
             <div className="space-y-3">
               {[0, 1, 2, 3].map((index) => (
-                <div key={index} className="h-9 animate-pulse rounded-lg bg-white/5" />
+                <div key={index} className="h-9 animate-pulse rounded-lg bg-foreground/5" />
               ))}
             </div>
           ) : !detail ? (
@@ -339,8 +339,8 @@ export function GeneratedContentReview({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">Draft preview</h3>
-                  <p className="mt-1 font-mono text-[10px] text-white/35" title={detail.id}>
+                  <h3 className="text-sm font-semibold text-foreground">Draft preview</h3>
+                  <p className="mt-1 font-mono text-[10px] text-foreground/35" title={detail.id}>
                     {detail.id}
                   </p>
                 </div>
@@ -350,7 +350,7 @@ export function GeneratedContentReview({
                   {published && badge("published", statusClass("published"))}
                 </div>
               </div>
-              <p className="text-xs text-white/45">
+              <p className="text-xs text-foreground/45">
                 Job {detail.jobId.slice(0, 8)}… · version {detail.version} · updated {formatDate(detail.updatedAt)}
               </p>
 
@@ -367,7 +367,7 @@ export function GeneratedContentReview({
                   spellCheck={false}
                   disabled={busy !== "" || published}
                   aria-label="Generated content JSON editor"
-                  className="w-full rounded-xl border border-white/15 bg-[#050917] px-3 py-3 font-mono text-xs leading-relaxed text-white outline-none focus:border-emerald-400/50 disabled:opacity-60"
+                  className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-emerald-400/50 disabled:opacity-60"
                 />
               </Field>
 
@@ -384,7 +384,7 @@ export function GeneratedContentReview({
                 />
               </Field>
 
-              <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
+              <div className="flex flex-wrap gap-2 border-t border-foreground/10 pt-4">
                 <button
                   type="button"
                   onClick={() =>
@@ -396,7 +396,7 @@ export function GeneratedContentReview({
                     )
                   }
                   disabled={!auth.ready || !editable || busy !== ""}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/75 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/75 transition hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Save className="size-3.5" aria-hidden /> Save edits
                 </button>
@@ -441,23 +441,23 @@ export function GeneratedContentReview({
                     )
                   }
                   disabled={!auth.ready || !publishable || busy !== ""}
-                  className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-3 py-2 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-3 py-2 text-xs font-semibold text-foreground transition disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Send className="size-3.5" aria-hidden /> Publish
                 </button>
               </div>
               {!publishable && !published && (
-                <p className="text-xs text-white/40">Publishing is available only after approval.</p>
+                <p className="text-xs text-foreground/40">Publishing is available only after approval.</p>
               )}
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-                <h4 className="text-sm font-medium text-white">Regenerate a section</h4>
-                <p className="mt-1 text-xs text-white/45">
+              <div className="rounded-2xl border border-foreground/10 bg-white/[0.02] p-4">
+                <h4 className="text-sm font-medium text-foreground">Regenerate a section</h4>
+                <p className="mt-1 text-xs text-foreground/45">
                   Queues a new job that replaces only the selected section, then returns the content to draft.
                 </p>
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <label className="min-w-[200px] flex-1">
-                    <span className="mb-1.5 block text-xs font-medium text-white/70">Section *</span>
+                    <span className="mb-1.5 block text-xs font-medium text-foreground/70">Section *</span>
                     <select
                       value={section}
                       onChange={(event) => setSection(event.target.value)}

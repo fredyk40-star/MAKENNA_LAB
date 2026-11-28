@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
         Send reset link
       </SubmitButton>
 
-      <p className="text-center text-sm text-white/55">
+      <p className="text-center text-sm text-foreground/55">
         Remembered it?{" "}
         <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
           Back to sign in

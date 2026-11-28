@@ -35,28 +35,28 @@ export default async function ReportsPage() {
       wide
     >
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
           <Target className="size-5 text-violet-300" aria-hidden />
-          <p className="mt-4 text-2xl font-bold text-white">{average === null ? "—" : `${average}%`}</p>
-          <p className="mt-1 text-xs text-white/55">Average quiz score</p>
+          <p className="mt-4 text-2xl font-bold text-foreground">{average === null ? "—" : `${average}%`}</p>
+          <p className="mt-1 text-xs text-foreground/55">Average quiz score</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
           <Award className="size-5 text-amber-300" aria-hidden />
-          <p className="mt-4 text-2xl font-bold text-white">{rows.reduce((sum, row) => Math.max(sum, row.achievements), 0)}</p>
-          <p className="mt-1 text-xs text-white/55">Most badges by one child</p>
+          <p className="mt-4 text-2xl font-bold text-foreground">{rows.reduce((sum, row) => Math.max(sum, row.achievements), 0)}</p>
+          <p className="mt-1 text-xs text-foreground/55">Most badges by one child</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
           <Flame className="size-5 text-emerald-300" aria-hidden />
-          <p className="mt-4 text-2xl font-bold text-white">{rows.reduce((sum, row) => Math.max(sum, row.xpTotal), 0)}</p>
-          <p className="mt-1 text-xs text-white/55">Highest XP total</p>
+          <p className="mt-4 text-2xl font-bold text-foreground">{rows.reduce((sum, row) => Math.max(sum, row.xpTotal), 0)}</p>
+          <p className="mt-1 text-xs text-foreground/55">Highest XP total</p>
         </div>
       </div>
 
       <ParentCard title="Assessment history" description="The latest quiz attempts from your children." icon={FileBarChart} tone="violet">
         {rows.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-            <p className="font-semibold text-white">No reports available yet</p>
-            <p className="mt-1 text-sm text-white/55">Reports appear after children complete quizzes.</p>
+          <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
+            <p className="font-semibold text-foreground">No reports available yet</p>
+            <p className="mt-1 text-sm text-foreground/55">Reports appear after children complete quizzes.</p>
             <Link href="/parent/progress" className="mt-4 inline-block text-sm font-semibold text-emerald-300 hover:underline">
               View progress instead
             </Link>
@@ -64,7 +64,7 @@ export default async function ReportsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-wider text-white/40">
+              <thead className="text-xs uppercase tracking-wider text-foreground/40">
                 <tr>
                   <th className="pb-3">Child</th>
                   <th className="pb-3">Quiz</th>
@@ -81,17 +81,17 @@ export default async function ReportsPage() {
                       <td className="py-3">
                         <span className="inline-flex items-center gap-2">
                           <span className={`flex size-8 items-center justify-center rounded-full bg-linear-to-br ${look.gradient} text-sm`}>{look.emoji}</span>
-                          <span className="text-white/80">{row.childName}</span>
+                          <span className="text-foreground/80">{row.childName}</span>
                         </span>
                       </td>
-                      <td className="py-3 text-white/70">{row.quizTitle}</td>
-                      <td className="py-3 font-semibold text-white">{row.score}%</td>
+                      <td className="py-3 text-foreground/70">{row.quizTitle}</td>
+                      <td className="py-3 font-semibold text-foreground">{row.score}%</td>
                       <td className="py-3">
                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${row.status === "completed" ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-200"}`}>
                           {row.status.replace(/-/g, " ")}
                         </span>
                       </td>
-                      <td className="py-3 text-white/45">{formatDate(row.completedAt)}</td>
+                      <td className="py-3 text-foreground/45">{formatDate(row.completedAt)}</td>
                     </tr>
                   );
                 })}
@@ -103,19 +103,19 @@ export default async function ReportsPage() {
 
       <ParentCard title="Rewards snapshot" description="Levels, stars, streaks and badges earned through real activity." icon={Star} tone="violet">
         {insights.length === 0 ? (
-          <p className="text-sm text-white/50">Add a child profile to start tracking rewards.</p>
+          <p className="text-sm text-foreground/50">Add a child profile to start tracking rewards.</p>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {insights.map((insight) => (
-              <li key={insight.childId} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                <p className="font-semibold text-white">{insight.childName}</p>
-                <p className="mt-1 text-xs text-white/45">
+              <li key={insight.childId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+                <p className="font-semibold text-foreground">{insight.childName}</p>
+                <p className="mt-1 text-xs text-foreground/45">
                   Level {insight.level} · {insight.xpTotal} XP · {insight.stars} ★ · {insight.currentStreak}-day streak
                 </p>
-                <p className="mt-1 text-xs text-white/35">Longest streak: {insight.longestStreak} days</p>
+                <p className="mt-1 text-xs text-foreground/35">Longest streak: {insight.longestStreak} days</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {insight.badges.length === 0 ? (
-                    <span className="text-xs text-white/40">No badges yet</span>
+                    <span className="text-xs text-foreground/40">No badges yet</span>
                   ) : (
                     insight.badges.slice(0, 8).map((badge) => (
                       <span key={`${insight.childId}-${badge.title}`} className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[11px] text-amber-100">
@@ -138,22 +138,22 @@ export default async function ReportsPage() {
 
       <ParentCard title="Assessment details" description="Graded results with correct-answer counts and revision guidance." icon={FileBarChart} tone="violet">
         {insights.every((insight) => insight.quizResults.length === 0) ? (
-          <p className="text-sm text-white/50">Detailed results will appear after an assessment is submitted.</p>
+          <p className="text-sm text-foreground/50">Detailed results will appear after an assessment is submitted.</p>
         ) : (
           <ul className="space-y-3">
             {insights.flatMap((insight) =>
               insight.quizResults.slice(0, 10).map((quiz) => (
-                <li key={quiz.attemptId} className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <li key={quiz.attemptId} className="rounded-xl border border-foreground/10 bg-black/20 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="font-semibold text-white">{quiz.quizTitle}</p>
-                      <p className="text-xs text-white/45">
+                      <p className="font-semibold text-foreground">{quiz.quizTitle}</p>
+                      <p className="text-xs text-foreground/45">
                         {insight.childName} · {quiz.topic ?? quiz.mode} · {formatDate(quiz.completedAt)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold text-white">{quiz.score}%</p>
-                      <p className="text-xs text-white/45">{quiz.correctAnswers}/{quiz.totalQuestions} correct</p>
+                      <p className="text-lg font-bold text-foreground">{quiz.score}%</p>
+                      <p className="text-xs text-foreground/45">{quiz.correctAnswers}/{quiz.totalQuestions} correct</p>
                     </div>
                   </div>
                   <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${quiz.passed ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-200"}`}>

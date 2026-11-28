@@ -90,8 +90,8 @@ export function AdminSetupForm({ setupToken }: { setupToken: string }) {
           Add this account to your authenticator app now, then enter the current code to finish enrolment.
           This secret and these recovery codes are shown only once.
         </Alert>
-        <div className="rounded-2xl border border-white/15 bg-[#080d24] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-white/45">Authenticator secret</p>
+        <div className="rounded-2xl border border-foreground/15 bg-card p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Authenticator secret</p>
           <p className="mt-2 break-all font-mono text-sm text-emerald-200">{material.secret}</p>
           {material.otpUri && (
             <a
@@ -102,9 +102,9 @@ export function AdminSetupForm({ setupToken }: { setupToken: string }) {
             </a>
           )}
         </div>
-        <div className="rounded-2xl border border-white/15 bg-[#080d24] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-white/45">Recovery codes</p>
-          <div className="mt-2 grid gap-2 font-mono text-sm text-white/85 sm:grid-cols-2">
+        <div className="rounded-2xl border border-foreground/15 bg-card p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Recovery codes</p>
+          <div className="mt-2 grid gap-2 font-mono text-sm text-foreground/85 sm:grid-cols-2">
             {material.recoveryCodes.map((item) => (
               <span key={item}>{item}</span>
             ))}

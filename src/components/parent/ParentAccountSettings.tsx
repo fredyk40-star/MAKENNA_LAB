@@ -39,29 +39,29 @@ export function ParentAccountSettings({ user }: { user: PublicUser }) {
     <div className="space-y-6">
       <ParentCard title="Account details" description="Your parent account is the only account linked to these child profiles." icon={ShieldCheck}>
         <dl className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <dt className="text-xs uppercase tracking-widest text-white/40">Full name</dt>
-            <dd className="mt-1 font-medium text-white">{user.fullName ?? "Parent"}</dd>
+          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+            <dt className="text-xs uppercase tracking-widest text-foreground/40">Full name</dt>
+            <dd className="mt-1 font-medium text-foreground">{user.fullName ?? "Parent"}</dd>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <dt className="text-xs uppercase tracking-widest text-white/40">Email</dt>
-            <dd className="mt-1 font-medium text-white">{user.email}</dd>
+          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+            <dt className="text-xs uppercase tracking-widest text-foreground/40">Email</dt>
+            <dd className="mt-1 font-medium text-foreground">{user.email}</dd>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <dt className="text-xs uppercase tracking-widest text-white/40">Account status</dt>
-            <dd className="mt-1 font-medium capitalize text-white">{user.status}</dd>
+          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+            <dt className="text-xs uppercase tracking-widest text-foreground/40">Account status</dt>
+            <dd className="mt-1 font-medium capitalize text-foreground">{user.status}</dd>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <dt className="text-xs uppercase tracking-widest text-white/40">Email verification</dt>
-            <dd className="mt-1 inline-flex items-center gap-2 font-medium text-white">
+          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+            <dt className="text-xs uppercase tracking-widest text-foreground/40">Email verification</dt>
+            <dd className="mt-1 inline-flex items-center gap-2 font-medium text-foreground">
               {user.emailVerified ? <><MailCheck className="size-4 text-emerald-300" aria-hidden /> Verified</> : <Link href="/verify-email" className="text-emerald-300 hover:underline">Verify now</Link>}
             </dd>
           </div>
         </dl>
       </ParentCard>
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-5 text-sm leading-relaxed text-white/60">
-        <p className="font-semibold text-white">Security reminders</p>
+      <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-5 text-sm leading-relaxed text-foreground/60">
+        <p className="font-semibold text-foreground">Security reminders</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Public registration can only create parent accounts; administrators are provisioned with a secret bootstrap token.</li>
           <li>Session, verification and reset tokens are opaque random values stored only as hashes.</li>
@@ -79,7 +79,7 @@ export function ParentAccountSettings({ user }: { user: PublicUser }) {
               onChange={(event) => setReason(event.target.value)}
               rows={3}
               placeholder="Tell us why you want your account removed"
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-rose-400/60"
+              className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 outline-none focus:border-rose-400/60"
               required
               suppressHydrationWarning
             />

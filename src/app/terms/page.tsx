@@ -15,14 +15,14 @@ export default function TermsPage() {
           and progress tools (collectively, the &quot;Service&quot;).
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">1. Acceptance of terms</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">1. Acceptance of terms</h2>
         <p className="mt-2">
           By creating an account, adding a child learner, or using MAKENNA
           LAB, you agree to these Terms and to our Privacy Policy. If you do not
           agree, please stop using the Service.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">2. Service scope</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">2. Service scope</h2>
         <p className="mt-2">
           MAKENNA LAB provides AI-assisted educational content, quizzes,
           games, and progress tracking for children. The AI tutor generates
@@ -30,35 +30,35 @@ export default function TermsPage() {
           medical/psychological advice.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">3. Accounts and parental consent</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">3. Accounts and parental consent</h2>
         <p className="mt-2">
           Parents or guardians create and manage learner accounts. Learner
           activity requires an active parent session. Parents are responsible
           for the PINs, content, and supervision of the child using the Service.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">4. Acceptable use</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">4. Acceptable use</h2>
         <p className="mt-2">
           The Service may not be used for unlawful activity, attempts to disrupt
           the platform, or attempts to access another learner&apos;s data. Abuse
           may result in throttling or account limits.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">5. AI-generated content</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">5. AI-generated content</h2>
         <p className="mt-2">
           AI tutor responses are generated assistance, not guaranteed factual
           instruction. Families should review generated explanations with the
           learner.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">6. Intellectual property</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">6. Intellectual property</h2>
         <p className="mt-2">
           The MAKENNA LAB name, branding, curriculum content, and software are
           protected intellectual property. Learner-generated work within the
           platform remains subject to the parent&apos;s control.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">7. Disclaimers and liability</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">7. Disclaimers and liability</h2>
         <p className="mt-2">
           The Service is provided &quot;as is&quot; without warranties of
           uninterrupted availability. To the extent permitted by law, MAKENNA
@@ -66,14 +66,14 @@ export default function TermsPage() {
           use of the Service.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">8. Changes and termination</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">8. Changes and termination</h2>
         <p className="mt-2">
           These Terms may be updated; continued use after changes constitutes
           acceptance. The Service may be modified or discontinued, with notice
           where practical.
         </p>
 
-        <h2 className="mt-6 text-lg font-bold text-white">9. Contact</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">9. Contact</h2>
         <p className="mt-2">
           Questions about these Terms can be sent through the contact channels
           listed on the MAKENNA LAB website.

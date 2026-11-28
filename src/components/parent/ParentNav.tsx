@@ -24,7 +24,10 @@ export function ParentNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Parent portal navigation" className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1">
+    <nav
+      aria-label="Parent portal navigation"
+      className="-mx-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:thin]"
+    >
       {LINKS.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || (href !== "/parent/children" && pathname.startsWith(`${href}/`)) || (href === "/parent/children" && pathname.startsWith("/parent/children"));
         return (
@@ -32,10 +35,10 @@ export function ParentNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
+            className={`inline-flex shrink-0 snap-start items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
               active
                 ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-                : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:text-white"
+                : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:border-foreground/25 hover:text-foreground"
             }`}
           >
             <Icon className="size-4" aria-hidden />

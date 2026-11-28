@@ -159,24 +159,24 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {games.map((game) => (
-                <li key={game.id} className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                <li key={game.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
                   <div className="flex items-start gap-3">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-violet-400/15 text-violet-300">
                       <Gamepad2 className="size-5" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-white">{game.title}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-white/50">{game.description}</p>
+                      <h3 className="font-semibold text-foreground">{game.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-foreground/50">{game.description}</p>
                     </div>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
                     <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/25 bg-violet-400/10 px-2.5 py-1 text-violet-100">
                       <Sparkles className="size-3" aria-hidden /> {game.rewardXp} XP
                     </span>
-                    <span className="rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-white/55">
+                    <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
                       Best {game.bestScore ?? "—"}
                     </span>
-                    <span className="rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-white/55">
+                    <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
                       {game.plays} plays
                     </span>
                   </div>
@@ -184,7 +184,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                     type="button"
                     onClick={() => void start(game)}
                     disabled={busy || !ready}
-                    className={`mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+                    className={`mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
                   >
                     {busy ? "Starting…" : "Play now"}
                   </button>
@@ -203,7 +203,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
             <button
               type="button"
               onClick={() => void start(active)}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10"
             >
               <RotateCcw className="size-3.5" aria-hidden /> New round
             </button>
@@ -228,7 +228,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                 >
                   Play another round
                 </button>
-                <Link href="/student/dashboard" className="rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white/80">
+                <Link href="/student/dashboard" className="rounded-full bg-foreground/10 px-4 py-2 text-xs font-semibold text-foreground/80">
                   Back to dashboard
                 </Link>
               </div>
@@ -244,12 +244,12 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
               </p>
               <div className="mt-4 space-y-2">
                 {result.details.map((detail) => (
-                  <div key={detail.itemId} className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs">
-                    <p className="font-semibold text-white">{detail.prompt}</p>
+                  <div key={detail.itemId} className="rounded-xl border border-foreground/10 bg-black/20 p-3 text-xs">
+                    <p className="font-semibold text-foreground">{detail.prompt}</p>
                     <p className={detail.isCorrect ? "mt-1 text-emerald-200" : "mt-1 text-rose-200"}>
                       {detail.isCorrect ? "Correct" : `Correct answer: ${detail.correctAnswer}`}
                     </p>
-                    <p className="mt-1 text-white/50">{detail.explanation}</p>
+                    <p className="mt-1 text-foreground/50">{detail.explanation}</p>
                   </div>
                 ))}
               </div>
@@ -266,7 +266,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
             </div>
           ) : session.engine === "memory-cards" ? (
             <>
-              <p className="mb-4 text-xs text-white/50">Turn over two cards and find each matching pair.</p>
+              <p className="mb-4 text-xs text-foreground/50">Turn over two cards and find each matching pair.</p>
               <div className="grid max-w-md grid-cols-3 gap-3">
                 {items.map((item) => {
                   const shown = flipped.includes(item.itemId) || matched.includes(item.itemId);
@@ -282,7 +282,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                           ? "border-emerald-400/40 bg-emerald-400/15"
                           : shown
                             ? "border-sky-400/40 bg-sky-400/15"
-                            : "border-white/15 bg-white/5 hover:border-white/35"
+                            : "border-foreground/15 bg-foreground/5 hover:border-foreground/35"
                       }`}
                     >
                       {shown ? item.image : "?"}
@@ -293,18 +293,18 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
             </>
           ) : (
             <>
-              <p className="mb-4 text-xs text-white/50">{tone.instructions}</p>
+              <p className="mb-4 text-xs text-foreground/50">{tone.instructions}</p>
               <div className="space-y-4">
                 {items.map((item, position) => (
-                  <div key={item.itemId} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                    <p className="text-sm font-semibold text-white">{position + 1}. {item.prompt}</p>
+                  <div key={item.itemId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+                    <p className="text-sm font-semibold text-foreground">{position + 1}. {item.prompt}</p>
                     {item.choices?.length ? (
                       <select
                         value={typeof answers[item.itemId] === "string" ? (answers[item.itemId] as string) : ""}
                         onChange={(event) =>
                           setAnswers((current) => ({ ...current, [item.itemId]: event.target.value }))
                         }
-                        className="mt-3 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-violet-400/50"
                       >
                         <option value="">Choose an answer…</option>
                         {item.choices.map((choice) => (
@@ -320,7 +320,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                         }
                         placeholder="Type your answer"
                         maxLength={1000}
-                        className="mt-3 w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/25 px-3 py-2.5 text-sm text-foreground outline-none focus:border-violet-400/50"
                       />
                     )}
                   </div>
@@ -330,13 +330,13 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                 type="button"
                 onClick={() => void submit()}
                 disabled={busy || items.some((item) => !answers[item.itemId])}
-                className={`mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+                className={`mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
               >
                 <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish game"}
               </button>
             </>
           )}
-          {busy && !result && <p className="mt-4 text-sm text-white/50">Working…</p>}
+          {busy && !result && <p className="mt-4 text-sm text-foreground/50">Working…</p>}
         </StudentCard>
       )}
     </div>

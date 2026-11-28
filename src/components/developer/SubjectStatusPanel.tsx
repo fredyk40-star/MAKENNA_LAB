@@ -63,10 +63,10 @@ export function SubjectStatusPanel() {
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+    <div className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
       <div>
-        <h2 className="text-lg font-semibold text-white">Student availability</h2>
-        <p className="mt-1 text-sm text-white/50">
+        <h2 className="text-lg font-semibold text-foreground">Student availability</h2>
+        <p className="mt-1 text-sm text-foreground/50">
           Inactive subjects and their lessons are hidden from students immediately.
         </p>
       </div>
@@ -75,16 +75,16 @@ export function SubjectStatusPanel() {
       {message && <Alert tone="success">{message}</Alert>}
 
       {loading ? (
-        <div className="h-20 animate-pulse rounded-xl bg-white/5" />
+        <div className="h-20 animate-pulse rounded-xl bg-foreground/5" />
       ) : subjects.length === 0 ? (
         <DeveloperEmptyState title="No subjects found" description="Create a subject first." />
       ) : (
-        <div className="divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">
+        <div className="divide-y divide-white/5 overflow-hidden rounded-xl border border-foreground/10">
           {subjects.map((subject) => (
             <div key={subject.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-white/85">{subject.name}</p>
-                <p className="font-mono text-xs text-white/40">{subject.code}</p>
+                <p className="text-sm font-medium text-foreground/85">{subject.name}</p>
+                <p className="font-mono text-xs text-foreground/40">{subject.code}</p>
               </div>
               <button
                 type="button"
@@ -93,7 +93,7 @@ export function SubjectStatusPanel() {
                 className={
                   subject.isActive
                     ? "rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                    : "rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/55 disabled:opacity-40"
+                    : "rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2 text-xs font-semibold text-foreground/55 disabled:opacity-40"
                 }
               >
                 {busyId === subject.id ? "Saving…" : subject.isActive ? "Active · Deactivate" : "Inactive · Activate"}

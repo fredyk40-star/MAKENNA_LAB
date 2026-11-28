@@ -50,8 +50,8 @@ export function AiSettingsClient({ initialChildren }: { initialChildren: ChildDt
 
       <ParentCard title="AI Tutor access" description="You decide which children can use AI-assisted learning." icon={Bot} tone="violet">
         {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-            <p className="font-semibold text-white">No children to configure yet</p>
+          <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
+            <p className="font-semibold text-foreground">No children to configure yet</p>
             <Link href="/parent/children/new" className="mt-3 inline-block text-sm font-semibold text-emerald-300 hover:underline">
               Add a child profile
             </Link>
@@ -61,11 +61,11 @@ export function AiSettingsClient({ initialChildren }: { initialChildren: ChildDt
             {items.map((child) => {
               const look = avatarLook(child.avatarId);
               return (
-                <li key={child.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-black/20 p-4">
+                <li key={child.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-foreground/10 bg-black/20 p-4">
                   <span className={`flex size-11 items-center justify-center rounded-full bg-linear-to-br ${look.gradient} text-xl`}>{look.emoji}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-white">{child.firstName} {child.lastName ?? ""}</p>
-                    <p className="text-xs text-white/50">{child.ageGroup.name} · AI Tutor {child.aiTutorEnabled ? "enabled" : "disabled"}</p>
+                    <p className="font-semibold text-foreground">{child.firstName} {child.lastName ?? ""}</p>
+                    <p className="text-xs text-foreground/50">{child.ageGroup.name} · AI Tutor {child.aiTutorEnabled ? "enabled" : "disabled"}</p>
                   </div>
                   {child.status === "paused" && (
                     <span className="rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-200">Account paused</span>
@@ -86,8 +86,8 @@ export function AiSettingsClient({ initialChildren }: { initialChildren: ChildDt
         )}
       </ParentCard>
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-5 text-sm leading-relaxed text-white/60">
-        <p className="font-semibold text-white">How parent controls work</p>
+      <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-5 text-sm leading-relaxed text-foreground/60">
+        <p className="font-semibold text-foreground">How parent controls work</p>
         <p className="mt-2">
           AI Tutor access is off by default for every new child. A paused account cannot use the tutor even if this toggle is enabled. Changes take effect on the server immediately.
         </p>

@@ -391,8 +391,8 @@ export function GenerationForm({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <p className="text-xs text-white/45">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
+          <p className="text-xs text-foreground/45">
             {optionsLoading
               ? "Loading form options…"
               : !auth.ready
@@ -406,7 +406,7 @@ export function GenerationForm({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/20 transition disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Sparkles className="size-4" aria-hidden /> {busy ? "Queuing…" : "Generate draft"}
           </button>

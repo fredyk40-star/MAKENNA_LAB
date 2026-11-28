@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -26,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { CountBadge } from "@/components/shared/CountBadge";
 import { developerNav } from "@/lib/developer/ui-config";
 import { cn } from "@/lib/utils";
 
@@ -52,18 +54,65 @@ const icons: Record<string, LucideIcon> = {
   Upload,
 };
 
+type NavCounts = {
+  pendingDeletionRequests: number;
+  aiPendingReview: number;
+  unresolvedSafetyEvents: number;
+  unreadNotifications: number;
+  draftLessons: number;
+  auditLogsTotal: number;
+};
+
+function badgeFor(
+  href: string,
+  counts: NavCounts | null,
+): { count: number; label: string; tone: "rose" | "amber" | "sky" } | null {
+  if (!counts) return null;
+  if (href === "/developer/users" && counts.pendingDeletionRequests > 0) {
+    return { count: counts.pendingDeletionRequests, label: "pending deletion requests", tone: "rose" };
+  }
+  if (href === "/developer/lessons" && counts.draftLessons > 0) {
+    return { count: counts.draftLessons, label: "draft lessons", tone: "amber" };
+  }
+  if (href === "/developer/ai-review") {
+    const count = counts.aiPendingReview + counts.unresolvedSafetyEvents;
+    if (count > 0) return { count, label: "items awaiting AI review", tone: "sky" };
+  }
+  if (href === "/developer/notifications" && counts.unreadNotifications > 0) {
+    return { count: counts.unreadNotifications, label: "unread notifications", tone: "rose" };
+  }
+  return null;
+}
+
 export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
   const pathname = usePathname();
+  const [counts, setCounts] = useState<NavCounts | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/developer/nav-counts", { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { counts?: NavCounts } | null) => {
+        if (active && data?.counts) setCounts(data.counts);
+      })
+      .catch(() => {
+        // Badges are supplementary; navigation still works without counts.
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   if (variant === "mobile") {
     return (
       <nav
         aria-label="Developer navigation"
-        className="flex gap-2 overflow-x-auto border-t border-white/10 bg-[#050816]/95 px-3 py-2 backdrop-blur-xl lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-2 overflow-x-auto border-t border-foreground/10 bg-background/95 px-3 py-2 backdrop-blur-xl lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {developerNav.map((link) => {
           const Icon = icons[link.icon] ?? LayoutDashboard;
           const active = pathname === link.href;
+          const badge = badgeFor(link.href, counts);
           return (
             <Link
               key={link.href}
@@ -73,11 +122,12 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
                 "flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition",
                 active
                   ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-                  : "border-white/10 bg-white/5 text-white/60",
+                  : "border-foreground/10 bg-foreground/5 text-foreground/60",
               )}
             >
-              <Icon className="size-3.5" aria-hidden />
-              {link.label}
+              <Icon className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{link.label}</span>
+              {badge ? <CountBadge {...badge} /> : null}
             </Link>
           );
         })}
@@ -90,6 +140,7 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
       {developerNav.map((link) => {
         const Icon = icons[link.icon] ?? LayoutDashboard;
         const active = pathname === link.href;
+        const badge = badgeFor(link.href, counts);
         return (
           <Link
             key={link.href}
@@ -98,12 +149,13 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
               active
-                ? "bg-linear-to-r from-emerald-500/20 to-indigo-500/10 text-white shadow-inner shadow-emerald-400/10"
-                : "text-white/55 hover:bg-white/5 hover:text-white",
+                ? "bg-linear-to-r from-emerald-500/20 to-indigo-500/10 text-foreground shadow-inner shadow-emerald-400/10"
+                : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="truncate">{link.label}</span>
+            <span className="min-w-0 flex-1 truncate">{link.label}</span>
+            {badge ? <CountBadge {...badge} /> : null}
           </Link>
         );
       })}

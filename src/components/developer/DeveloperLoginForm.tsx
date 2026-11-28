@@ -78,7 +78,7 @@ export function DeveloperLoginForm({ next }: { next?: string }) {
         Continue to MFA
       </SubmitButton>
 
-      <p className="text-center text-sm text-white/55">
+      <p className="text-center text-sm text-foreground/55">
         Looking for the parent portal?{" "}
         <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
           Parent sign in

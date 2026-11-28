@@ -84,7 +84,7 @@ export function PwaRuntime() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-[80] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-white/15 bg-[#0a0618]/95 px-4 py-3 text-sm text-white shadow-2xl shadow-black/40 backdrop-blur-xl md:bottom-4"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-[80] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-foreground/15 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl md:bottom-4"
     >
       {showOffline ? (
         <>
@@ -97,7 +97,7 @@ export function PwaRuntime() {
         <>
           <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-hidden />
           <span className="flex-1 leading-snug">
-            {synced > 0 ? `${synced} answer${synced === 1 ? "" : "s"} synced.` : "You&apos;re back online."}
+            {synced > 0 ? `${synced} answer${synced === 1 ? "" : "s"} synced.` : "You're back online."}
           </span>
         </>
       ) : (
@@ -110,7 +110,7 @@ export function PwaRuntime() {
             type="button"
             onClick={() => void syncNow()}
             disabled={syncing}
-            className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 transition hover:bg-white/10 disabled:opacity-40"
+            className="rounded-full border border-foreground/20 px-3 py-1.5 text-xs font-semibold text-foreground/85 transition hover:bg-foreground/10 disabled:opacity-40"
           >
             {syncing ? "Syncing…" : "Sync now"}
           </button>

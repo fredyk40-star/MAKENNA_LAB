@@ -87,16 +87,16 @@ export function AiTutorManager() {
             onChange={(event) => { setSearch(event.target.value); setPage(1); }}
             placeholder="Search conversations…"
             aria-label="Search conversations"
-            className="min-w-[220px] flex-1 rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+            className="min-w-[220px] flex-1 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
           />
-          <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white/70">
+          <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2.5 text-sm text-foreground/70">
             <RefreshCw className="size-4" aria-hidden /> Refresh
           </button>
         </div>
 
         <div className="mt-4">
           {loading ? (
-            <div className="h-32 animate-pulse rounded-xl bg-white/5" />
+            <div className="h-32 animate-pulse rounded-xl bg-foreground/5" />
           ) : items.length === 0 ? (
             <DeveloperEmptyState title="No conversations yet" description="Student tutor conversations will appear here." />
           ) : (
@@ -106,10 +106,10 @@ export function AiTutorManager() {
                   key={conversation.id}
                   type="button"
                   onClick={() => void open(conversation.id)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left transition hover:border-emerald-400/30"
+                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] px-4 py-3 text-left transition hover:border-emerald-400/30"
                 >
-                  <span className="text-sm text-white/80">{conversation.id}</span>
-                  <span className="text-xs text-white/40">
+                  <span className="text-sm text-foreground/80">{conversation.id}</span>
+                  <span className="text-xs text-foreground/40">
                     {new Date(conversation.createdAt).toLocaleString()} · {conversation.messageCount ?? "—"} messages
                   </span>
                 </button>
@@ -118,11 +118,11 @@ export function AiTutorManager() {
           )}
         </div>
         {totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between text-sm text-white/55">
+          <div className="mt-4 flex items-center justify-between text-sm text-foreground/55">
             <span>Page {page} of {totalPages}</span>
             <div className="flex gap-2">
-              <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40">Previous</button>
-              <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40">Next</button>
+              <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40">Previous</button>
+              <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40">Next</button>
             </div>
           </div>
         )}
@@ -132,9 +132,9 @@ export function AiTutorManager() {
         <DeveloperCard title="Conversation detail" description="Message content is displayed for moderation only.">
           <div className="space-y-2">
             {(detail.messages ?? []).map((message) => (
-              <div key={message.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-white/45">{message.role}</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-white/75">{message.content}</p>
+              <div key={message.id} className="rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">{message.role}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/75">{message.content}</p>
               </div>
             ))}
             {(detail.messages ?? []).length === 0 && (

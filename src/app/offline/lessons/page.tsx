@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SavedLessonsPage() {
   return (
-    <main className="flex-1 bg-[#050816] text-white">
+    <main className="flex-1 bg-background text-foreground">
       <OfflineLessonReader />
     </main>
   );

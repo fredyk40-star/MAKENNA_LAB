@@ -72,6 +72,11 @@ class Jar {
     return this.values.get(name);
   }
 
+  addParentSessionFrom(other: Jar): void {
+    const token = other.get("makenna_session");
+    if (token) this.values.set("makenna_session", token);
+  }
+
   header(): string {
     return [...this.values].map(([name, value]) => `${name}=${value}`).join("; ");
   }
@@ -191,8 +196,13 @@ async function loginParentHttp(email: string): Promise<{ jar: Jar; csrfToken: st
   return { jar, csrfToken };
 }
 
-async function loginChildHttp(username: string, pin: string): Promise<{ jar: Jar; csrfToken: string }> {
+async function loginChildHttp(
+  username: string,
+  pin: string,
+  parentSession: Jar,
+): Promise<{ jar: Jar; csrfToken: string }> {
   const { jar, csrfToken } = await csrfJar();
+  jar.addParentSessionFrom(parentSession);
   const response = await request(jar, "/api/student/login", { username, pin }, csrfToken);
   assert.equal(response.status, 200);
   jar.absorb(response);
@@ -272,6 +282,20 @@ async function main() {
     assert.equal(anonymousPage.status, 307);
     assert.match(anonymousPage.headers.get("location") ?? "", /\/student\/login\?next=%2Fstudent%2Fdashboard/);
 
+    const anonymousStudentLogin = await request(null, "/student/login?pwa=1");
+    assert.equal(anonymousStudentLogin.status, 307);
+    const studentLoginLocation = anonymousStudentLogin.headers.get("location") ?? "";
+    assert.match(studentLoginLocation, /\/login\?/);
+    assert.match(decodeURIComponent(studentLoginLocation), /next=\/student\/login\?pwa=1/);
+    assert.match(decodeURIComponent(studentLoginLocation), /pwa=1/);
+    const anonymousStudentLoginApi = await request(null, "/api/student/login", {
+      username: "anyone",
+      pin: "000000",
+    });
+    assert.equal(anonymousStudentLoginApi.status, 401);
+    assert.equal(anonymousStudentLoginApi.headers.getSetCookie().length, 0);
+    console.log("✓ anonymous student sign-in is rejected and PWA state is preserved");
+
     const stale = new Jar();
     stale.absorb(new Response(null, {
       headers: { "set-cookie": "makenna_child_session=not-a-valid-session; Path=/" },
@@ -285,6 +309,7 @@ async function main() {
     const parentSession = await loginParentHttp(parent.email);
     const child = await createChildFor(`learner${suffix}`);
     const childJars = await csrfJar();
+    childJars.jar.addParentSessionFrom(parentSession.jar);
     const wrongLogin = await request(childJars.jar, "/api/student/login", {
       username: child.username,
       pin: "000000",
@@ -295,6 +320,7 @@ async function main() {
     console.log("✓ wrong child PIN is rejected without setting a session cookie");
 
     const missingCsrf = await csrfJar();
+    missingCsrf.jar.addParentSessionFrom(parentSession.jar);
     const noCsrf = await request(missingCsrf.jar, "/api/student/login", {
       username: child.username,
       pin: childPin,
@@ -303,7 +329,7 @@ async function main() {
     assertNoSecrets(await json(noCsrf));
     console.log("✓ student login requires a valid double-submit CSRF token");
 
-    const childSession = await loginChildHttp(child.username, childPin);
+    const childSession = await loginChildHttp(child.username, childPin, parentSession.jar);
     const parentToStudent = await request(parentSession.jar, "/api/student/me");
     assert.equal(parentToStudent.status, 307);
     assert.match(parentToStudent.headers.get("location") ?? "", /\/student\/login\?next=%2Fapi%2Fstudent%2Fme/);
@@ -601,7 +627,7 @@ async function main() {
     const resumed = await request(parentSession.jar, statusPath, { status: "active" }, parentSession.csrfToken);
     assert.equal(resumed.status, 200);
     // Pausing revokes child sessions, so the child signs in again after the resume.
-    const freshChildSession = await loginChildHttp(child.username, childPin);
+    const freshChildSession = await loginChildHttp(child.username, childPin, parentSession.jar);
     assert.equal((await request(freshChildSession.jar, "/api/student/me")).status, 200);
     console.log("✓ parent pause revokes child access immediately; resume requires a fresh child login");
 

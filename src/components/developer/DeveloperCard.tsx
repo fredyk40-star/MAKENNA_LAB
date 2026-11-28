@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const toneClasses: Record<string, string> = {
-  default: "border-white/10 bg-white/5",
+  default: "border-foreground/10 bg-foreground/5",
   emerald: "border-emerald-400/25 bg-emerald-400/8",
   violet: "border-violet-400/25 bg-violet-400/8",
   amber: "border-amber-400/25 bg-amber-400/8",
@@ -34,13 +34,13 @@ export function DeveloperCard({
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             {Icon && (
-              <span className="mt-0.5 flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-emerald-300">
+              <span className="mt-0.5 flex size-9 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-emerald-300">
                 <Icon className="size-4" aria-hidden />
               </span>
             )}
             <div>
-              {title && <h2 className="text-base font-semibold text-white">{title}</h2>}
-              {description && <p className="mt-1 text-sm text-white/55">{description}</p>}
+              {title && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
+              {description && <p className="mt-1 text-sm text-foreground/55">{description}</p>}
             </div>
           </div>
           {action}
@@ -53,9 +53,9 @@ export function DeveloperCard({
 
 export function DeveloperEmptyState({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
-      <p className="text-sm font-medium text-white/80">{title}</p>
-      <p className="mt-2 text-sm text-white/50">{description}</p>
+    <div className="rounded-2xl border border-dashed border-foreground/15 bg-white/[0.02] p-8 text-center">
+      <p className="text-sm font-medium text-foreground/80">{title}</p>
+      <p className="mt-2 text-sm text-foreground/50">{description}</p>
     </div>
   );
 }

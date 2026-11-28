@@ -26,19 +26,19 @@ export function ParentShell({
   wide?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#050816] text-white">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Navbar mode="portal" />
       <main className="relative flex flex-1 flex-col items-center px-5 pb-20 pt-28 sm:px-8 sm:pt-32">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-violet-500/10 blur-[130px]" />
         <div aria-hidden className="pointer-events-none absolute right-0 top-64 h-[300px] w-[300px] rounded-full bg-cyan-400/10 blur-[100px]" />
 
         <section className={`relative w-full ${wide ? "max-w-6xl" : "max-w-5xl"}`}>
-          <div className="rounded-3xl border border-white/15 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
+          <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
             </span>
             <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/60">{description}</p>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-foreground/60">{description}</p>
             <div className="mt-6">
               <ParentNav />
             </div>

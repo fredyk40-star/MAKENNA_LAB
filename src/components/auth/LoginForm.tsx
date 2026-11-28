@@ -73,15 +73,15 @@ export function LoginForm({ next }: { next?: string }) {
         Sign in securely
       </SubmitButton>
 
-      <p className="text-center text-sm text-white/55">
+      <p className="text-center text-sm text-foreground/55">
         New to MAKENNA LAB?{" "}
         <Link href="/register" className="font-semibold text-emerald-300 hover:underline">
           Create a parent account
         </Link>
       </p>
-      <p className="text-center text-xs text-white/40">
+      <p className="text-center text-xs text-foreground/40">
         Haven&apos;t verified your email yet?{" "}
-        <Link href="/verify-email" className="text-white/60 hover:underline">
+        <Link href="/verify-email" className="text-foreground/60 hover:underline">
           Verify now
         </Link>
       </p>

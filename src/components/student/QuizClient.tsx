@@ -194,8 +194,8 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
         tone={result.passed ? "emerald" : "amber"}
       >
         <div className="flex flex-wrap items-center gap-4">
-          <span className="text-4xl font-bold text-white">{result.score}%</span>
-          <span className="text-sm text-white/60">
+          <span className="text-4xl font-bold text-foreground">{result.score}%</span>
+          <span className="text-sm text-foreground/60">
             {result.correctAnswers} of {result.totalQuestions} correct
           </span>
           {result.xpAwarded > 0 && (
@@ -230,12 +230,12 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
         )}
         {Boolean(result.details?.length) && (
           <div className="mt-6 space-y-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Lightbulb className="size-4 text-amber-300" aria-hidden /> Question-by-question feedback
             </h3>
             {result.details?.map((detail) => (
-              <div key={detail.questionId} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                <p className="flex items-start gap-2 text-sm font-semibold text-white">
+              <div key={detail.questionId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+                <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
                   {detail.isCorrect ? (
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden />
                   ) : (
@@ -243,10 +243,10 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
                   )}
                   {detail.prompt}
                 </p>
-                <p className="mt-2 text-xs text-white/60">
+                <p className="mt-2 text-xs text-foreground/60">
                   {detail.marksAwarded}/{detail.marksAvailable} marks · Correct answer: {detail.correctAnswer}
                 </p>
-                {detail.explanation && <p className="mt-1 text-xs text-white/55">{detail.explanation}</p>}
+                {detail.explanation && <p className="mt-1 text-xs text-foreground/55">{detail.explanation}</p>}
               </div>
             ))}
           </div>
@@ -266,7 +266,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
             type="button"
             onClick={() => void start()}
             disabled={busy || !ready}
-            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+            className="rounded-full border border-foreground/20 px-5 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
           >
             Try another attempt
           </button>
@@ -283,7 +283,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
         icon={CloudUpload}
         tone="sky"
       >
-        <p className="text-sm leading-relaxed text-white/70">
+        <p className="text-sm leading-relaxed text-foreground/70">
           We&apos;ll send them to Makenna for grading as soon as you reconnect. Your result, XP and
           badges are awarded only by the server, so this answer cannot be counted twice.
         </p>
@@ -291,11 +291,11 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
           <button
             type="button"
             onClick={() => void start()}
-            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+            className="rounded-full border border-foreground/20 px-5 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10"
           >
             Start another attempt
           </button>
-          <Link href="/student/dashboard" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold text-white/80">
+          <Link href="/student/dashboard" className="rounded-full bg-foreground/10 px-5 py-2.5 text-sm font-semibold text-foreground/80">
             Back to dashboard
           </Link>
         </div>
@@ -312,12 +312,12 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
           icon={Target}
           tone="violet"
           action={
-            <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/65">
+            <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/65">
               {quiz.questionCount} questions · pass at {quiz.passingScore}%
             </span>
           }
         >
-          <p className="text-xs text-white/45">{tone.instructions}</p>
+          <p className="text-xs text-foreground/45">{tone.instructions}</p>
           {quiz.timeLimitSeconds && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-200/80">
               <Clock3 className="size-3.5" aria-hidden /> You will have {Math.round(quiz.timeLimitSeconds / 60)} minutes.
@@ -329,7 +329,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
           type="button"
           onClick={() => void start()}
           disabled={busy || !ready}
-          className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+          className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
         >
           <Trophy className="size-4" aria-hidden /> {busy ? "Preparing…" : "Start assessment"}
         </button>
@@ -340,7 +340,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
   if (!question) {
     return (
       <StudentCard title="Assessment unavailable">
-        <p className="text-sm text-white/55">This assessment has no questions yet. Please check back later.</p>
+        <p className="text-sm text-foreground/55">This assessment has no questions yet. Please check back later.</p>
       </StudentCard>
     );
   }
@@ -356,7 +356,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
         tone="violet"
         action={
           secondsLeft !== null ? (
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${secondsLeft < 30 ? "border-rose-400/30 bg-rose-400/10 text-rose-100" : "border-white/15 bg-white/5 text-white/65"}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${secondsLeft < 30 ? "border-rose-400/30 bg-rose-400/10 text-rose-100" : "border-foreground/15 bg-foreground/5 text-foreground/65"}`}>
               <Clock3 className="size-3.5" aria-hidden /> {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
             </span>
           ) : undefined
@@ -371,10 +371,10 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
               aria-label={`Go to question ${position + 1}`}
               className={`size-7 rounded-full border text-xs font-semibold transition ${
                 position === index
-                  ? "border-violet-300 bg-violet-400/25 text-white"
+                  ? "border-violet-300 bg-violet-400/25 text-foreground"
                   : isAnswered(item, answers[item.id])
                     ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
-                    : "border-white/15 bg-white/5 text-white/45"
+                    : "border-foreground/15 bg-foreground/5 text-foreground/45"
               }`}
             >
               {position + 1}
@@ -385,8 +385,8 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
 
       <StudentCard title={`Question ${index + 1} of ${questions.length}`} icon={CheckCircle2}>
         {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
-        <p className="text-base font-semibold text-white sm:text-lg">{question.prompt}</p>
-        <p className="mt-1 text-xs uppercase tracking-wide text-white/40">{question.questionType.replaceAll("_", " ")}</p>
+        <p className="text-base font-semibold text-foreground sm:text-lg">{question.prompt}</p>
+        <p className="mt-1 text-xs uppercase tracking-wide text-foreground/40">{question.questionType.replaceAll("_", " ")}</p>
 
         {(question.questionType === "mcq" || question.questionType === "true_false") && (
           <div className="mt-5 grid gap-3">
@@ -400,11 +400,11 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
                   aria-pressed={selected}
                   className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${tone.buttonSize} ${
                     selected
-                      ? "border-emerald-400/50 bg-emerald-400/15 text-white"
-                      : "border-white/12 bg-white/5 text-white/70 hover:border-white/30 hover:text-white"
+                      ? "border-emerald-400/50 bg-emerald-400/15 text-foreground"
+                      : "border-foreground/12 bg-foreground/5 text-foreground/70 hover:border-foreground/30 hover:text-foreground"
                   }`}
                 >
-                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-white/25 text-white/45"}`}>
+                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-foreground/25 text-foreground/45"}`}>
                     {String.fromCharCode(65 + (position % 26))}
                   </span>
                   {option.content}
@@ -421,14 +421,14 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
             onChange={(event) => setForQuestion({ responseText: event.target.value })}
             placeholder="Type your answer"
             maxLength={2000}
-            className="mt-5 w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-violet-400/50"
+            className="mt-5 w-full rounded-xl border border-foreground/15 bg-black/25 px-4 py-3 text-sm text-foreground outline-none transition focus:border-violet-400/50"
           />
         )}
 
         {question.questionType === "matching" && (
           <div className="mt-5 grid gap-3">
             {(question.matches ?? []).map((match) => (
-              <label key={match.promptText} className="block text-sm text-white/75">
+              <label key={match.promptText} className="block text-sm text-foreground/75">
                 {match.promptText}
                 <select
                   value={answer?.responseData?.[match.promptText] ?? ""}
@@ -437,7 +437,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
                       responseData: { ...answer?.responseData, [match.promptText]: event.target.value },
                     })
                   }
-                  className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                  className="mt-1.5 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-violet-400/50"
                 >
                   <option value="">Choose an answer…</option>
                   {match.choices.map((choice) => (
@@ -454,7 +454,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
             type="button"
             onClick={() => setIndex((current) => Math.max(0, current - 1))}
             disabled={index === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 disabled:opacity-30"
+            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 px-4 py-2 text-sm text-foreground/70 transition hover:bg-foreground/10 disabled:opacity-30"
           >
             <ArrowLeft className="size-4" aria-hidden /> Previous
           </button>
@@ -463,7 +463,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
               <button
                 type="button"
                 onClick={() => setIndex((current) => Math.min(questions.length - 1, current + 1))}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white/85 transition hover:bg-white/10"
+                className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 px-4 py-2 text-sm font-semibold text-foreground/85 transition hover:bg-foreground/10"
               >
                 Next <ArrowRight className="size-4" aria-hidden />
               </button>
@@ -478,7 +478,7 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
                   void finish();
                 }}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
+                className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
               >
                 <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish assessment"}
               </button>

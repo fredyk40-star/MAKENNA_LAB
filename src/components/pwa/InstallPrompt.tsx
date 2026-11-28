@@ -67,45 +67,45 @@ export function InstallPrompt() {
         <button
           type="button"
           onClick={() => void install()}
-          className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700"
+          className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700"
         >
           <Download className="size-4" aria-hidden /> Add MAKENNA LAB to home screen
         </button>
       )}
 
       {isIOS ? (
-        <ol className="list-none space-y-3 text-sm text-white/75">
+        <ol className="list-none space-y-3 text-sm text-foreground/75">
           <li className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">1</span>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">1</span>
             Tap the Share button <Share2 className="inline size-4 text-emerald-300" aria-hidden /> in Safari.
           </li>
           <li className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">2</span>
-            Choose <strong className="font-semibold text-white">Add to Home Screen</strong>.
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">2</span>
+            Choose <strong className="font-semibold text-foreground">Add to Home Screen</strong>.
           </li>
           <li className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">3</span>
-            Tap <strong className="font-semibold text-white">Add</strong>. The app opens to student sign-in.
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">3</span>
+            Tap <strong className="font-semibold text-foreground">Add</strong>. The app opens to student sign-in.
           </li>
         </ol>
       ) : (
-        <ol className="list-none space-y-3 text-sm text-white/75">
+        <ol className="list-none space-y-3 text-sm text-foreground/75">
           <li className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">1</span>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">1</span>
             Open this page in Chrome or Edge on your device.
           </li>
           <li className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">2</span>
-            Use the browser menu and choose <strong className="font-semibold text-white">Install app</strong> or <strong className="font-semibold text-white">Add to Home screen</strong>.
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">2</span>
+            Use the browser menu and choose <strong className="font-semibold text-foreground">Install app</strong> or <strong className="font-semibold text-foreground">Add to Home screen</strong>.
           </li>
           <li className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">3</span>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">3</span>
             Confirm the install. Home-screen launches open student sign-in.
           </li>
         </ol>
       )}
 
-      <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-black/20 p-4 text-xs leading-relaxed text-white/55">
+      <p className="flex items-start gap-2 rounded-xl border border-foreground/10 bg-black/20 p-4 text-xs leading-relaxed text-foreground/55">
         <Smartphone className="mt-0.5 size-4 shrink-0 text-sky-300" aria-hidden />
         Saved lessons, illustrations and answers waiting to sync stay available offline. Passwords, PINs, parent and developer data are never stored by the app shell.
       </p>

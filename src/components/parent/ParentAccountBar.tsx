@@ -19,13 +19,13 @@ export function ParentAccountBar({ user }: { user: PublicUser }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/25 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-black/25 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
           Welcome back
         </p>
-        <p className="mt-1 text-lg font-semibold text-white">{displayName}</p>
-        <p className="mt-0.5 text-sm text-white/55">{user.email}</p>
+        <p className="mt-1 text-lg font-semibold text-foreground">{displayName}</p>
+        <p className="mt-0.5 text-sm text-foreground/55">{user.email}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {user.emailVerified ? (
@@ -46,7 +46,7 @@ export function ParentAccountBar({ user }: { user: PublicUser }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+          className="inline-flex items-center gap-2 rounded-full border border-foreground/20 px-4 py-2 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10"
         >
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>

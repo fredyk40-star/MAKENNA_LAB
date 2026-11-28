@@ -1,7 +1,7 @@
 /* MAKENNA LAB service worker — app shell, approved lesson cache, safe sync. */
 /* global self, caches, clients, fetch */
 
-const VERSION = "makenna-lab-pwa-v12";
+const VERSION = "makenna-lab-pwa-v13";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const LESSON_CACHE = `${VERSION}-lessons`;
@@ -12,8 +12,8 @@ const url = (path) => new URL(path, ROOT).toString();
 
 const PRECACHE = [
   url("./"),
-  url("./student/login?pwa=1"),
   url("./login"),
+  url("./contact"),
   url("./offline"),
   url("./offline/lessons"),
   url("./install"),
@@ -37,7 +37,7 @@ function isSensitive(pathname) {
   if (pathname.startsWith("/admin-setup") || pathname.startsWith("/mfa")) return true;
   if (pathname.startsWith("/parent/") || pathname.startsWith("/developer/")) return true;
   if (pathname.startsWith("/dashboard")) return true;
-  if (pathname.startsWith("/student/") && pathname !== "/student/login") return true;
+  if (pathname.startsWith("/student/")) return true;
   return false;
 }
 
@@ -50,7 +50,7 @@ function isPublicShell(pathname) {
   return (
     pathname === "/" ||
     pathname === "/login" ||
-    pathname === "/student/login" ||
+    pathname === "/contact" ||
     pathname === "/offline" ||
     pathname === "/offline/lessons" ||
     pathname === "/install" ||

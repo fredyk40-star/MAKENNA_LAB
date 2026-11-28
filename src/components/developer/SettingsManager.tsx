@@ -105,47 +105,47 @@ export function SettingsManager() {
         <DeveloperCsrfNotice csrfError={csrfError} />
         {error && <Alert tone="error">{error}</Alert>}
         {loading ? (
-          <div className="h-32 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-32 animate-pulse rounded-xl bg-foreground/5" />
         ) : settings.length === 0 ? (
           <DeveloperEmptyState title="No settings found" description="Settings appear here once configured." />
         ) : (
           <div className="space-y-2">
             {settings.map((row) => (
-              <div key={row.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div key={row.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] px-4 py-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white/80">{row.key}</p>
-                  <p className="break-all text-xs text-white/45">{display(row)}</p>
+                  <p className="text-sm font-medium text-foreground/80">{row.key}</p>
+                  <p className="break-all text-xs text-foreground/45">{display(row)}</p>
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        <form onSubmit={save} className="mt-5 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-end" suppressHydrationWarning>
-          <label className="text-sm text-white/60">
+        <form onSubmit={save} className="mt-5 grid gap-4 border-t border-foreground/10 pt-5 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-end" suppressHydrationWarning>
+          <label className="text-sm text-foreground/60">
             Setting
             <select
               value={selectedKey}
               onChange={(event) => setSelectedKey(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white"
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
             >
               {ALLOWED_KEYS.map((key) => <option key={key} value={key}>{key}</option>)}
             </select>
           </label>
-          <label className="text-sm text-white/60">
+          <label className="text-sm text-foreground/60">
             Value
             <textarea
               rows={2}
               value={value}
               onChange={(event) => setValue(event.target.value)}
               placeholder={selectedKey === "child_eligibility_policy" ? '{"minAge":5,"maxAge":15}' : "New value"}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
             />
           </label>
           <button
             type="submit"
             disabled={!ready || busy}
-            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
           >
             <Save className="size-4" aria-hidden /> Save
           </button>

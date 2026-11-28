@@ -156,8 +156,8 @@ export function LessonManager() {
             <ListChecks className="size-4" aria-hidden />
           </span>
           <div>
-            <h2 className="text-base font-semibold text-white">Review workflow and lesson sections</h2>
-            <p className="text-sm text-white/55">Workflow transitions and section changes are audited.</p>
+            <h2 className="text-base font-semibold text-foreground">Review workflow and lesson sections</h2>
+            <p className="text-sm text-foreground/55">Workflow transitions and section changes are audited.</p>
           </div>
         </div>
 
@@ -165,12 +165,12 @@ export function LessonManager() {
         <DeveloperCsrfNotice csrfError={csrfError} />
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <label htmlFor="lesson-select" className="text-sm text-white/60">Lesson</label>
+          <label htmlFor="lesson-select" className="text-sm text-foreground/60">Lesson</label>
           <select
             id="lesson-select"
             value={selected}
             onChange={(event) => setSelected(event.target.value)}
-            className="min-w-[260px] rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white"
+            className="min-w-[260px] rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
           >
             <option value="">Select a lesson…</option>
             {lessons.map((lesson) => (
@@ -187,7 +187,7 @@ export function LessonManager() {
                   if (action === "publish" || action === "archive") setConfirmAction(action);
                   else void runWorkflow(action);
                 }}
-                className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium capitalize text-white/70 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+                className="rounded-lg border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium capitalize text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
               >
                 {action.replaceAll("_", " ")}
               </button>
@@ -198,23 +198,23 @@ export function LessonManager() {
         {selected && (
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div>
-              <h3 className="mb-3 text-sm font-semibold text-white/80">Sections</h3>
+              <h3 className="mb-3 text-sm font-semibold text-foreground/80">Sections</h3>
               {sections.length === 0 ? (
                 <DeveloperEmptyState title="No sections yet" description="Add the first section for this lesson." />
               ) : (
                 <div className="space-y-2">
                   {sections.map((section) => (
-                    <div key={section.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                    <div key={section.id} className="flex items-start justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-white/85">{section.position}. {section.title}</p>
-                        {section.content && <p className="mt-1 line-clamp-2 text-xs text-white/45">{section.content}</p>}
+                        <p className="text-sm font-medium text-foreground/85">{section.position}. {section.title}</p>
+                        {section.content && <p className="mt-1 line-clamp-2 text-xs text-foreground/45">{section.content}</p>}
                       </div>
                       <button
                         type="button"
                         aria-label={`Delete section ${section.title}`}
                         disabled={!ready || busy}
                         onClick={() => void removeSection(section)}
-                        className="rounded-lg border border-white/15 p-2 text-white/50 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
+                        className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
                       >
                         <Trash2 className="size-3.5" aria-hidden />
                       </button>
@@ -223,52 +223,52 @@ export function LessonManager() {
                 </div>
               )}
             </div>
-            <form onSubmit={addSection} className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <h3 className="text-sm font-semibold text-white/80">Add section</h3>
-              <label className="block text-xs text-white/50">
+            <form onSubmit={addSection} className="space-y-3 rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+              <h3 className="text-sm font-semibold text-foreground/80">Add section</h3>
+              <label className="block text-xs text-foreground/50">
                 Position
                 <input
                   type="number"
                   min={1}
                   value={position}
                   onChange={(event) => setPosition(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#080d24] px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-lg border border-foreground/15 bg-card px-3 py-2 text-sm text-foreground"
                 />
               </label>
-              <label className="block text-xs text-white/50">
+              <label className="block text-xs text-foreground/50">
                 Title
                 <input
                   required
                   maxLength={200}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#080d24] px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-lg border border-foreground/15 bg-card px-3 py-2 text-sm text-foreground"
                 />
               </label>
-              <label className="block text-xs text-white/50">
+              <label className="block text-xs text-foreground/50">
                 Content
                 <textarea
                   rows={4}
                   value={content}
                   onChange={(event) => setContent(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#080d24] px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-lg border border-foreground/15 bg-card px-3 py-2 text-sm text-foreground"
                 />
               </label>
-              <label className="block text-xs text-white/50">
+              <label className="block text-xs text-foreground/50">
                 Optional resource (2 MB max)
                 <input
                   type="file"
                   accept="image/*,application/pdf,text/*,video/mp4"
                   disabled={!ready || uploading}
                   onChange={(event) => void uploadAsset(event.target.files?.[0])}
-                  className="mt-1 w-full text-xs text-white/70 file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white/80"
+                  className="mt-1 w-full text-xs text-foreground/70 file:mr-2 file:rounded-lg file:border-0 file:bg-foreground/10 file:px-2 file:py-1 file:text-foreground/80"
                 />
               </label>
               {assetUrl && <p className="break-all text-xs text-emerald-200">Attached: {assetUrl}</p>}
               <button
                 type="submit"
                 disabled={!ready || busy || uploading}
-                className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+                className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
               >
                 <Plus className="size-4" aria-hidden /> Add section
               </button>
@@ -279,19 +279,19 @@ export function LessonManager() {
 
       {confirmAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-[#0a1030] p-6">
-            <h2 className="text-lg font-semibold text-white">Confirm {confirmAction}?</h2>
-            <p className="mt-2 text-sm text-white/60">
+          <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-card p-6">
+            <h2 className="text-lg font-semibold text-foreground">Confirm {confirmAction}?</h2>
+            <p className="mt-2 text-sm text-foreground/60">
               This changes the lesson state in the database and is recorded in the audit log.
             </p>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setConfirmAction(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/70">
+              <button type="button" onClick={() => setConfirmAction(null)} className="rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/70">
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => void runWorkflow(confirmAction)}
-                className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white"
+                className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-foreground"
               >
                 Confirm
               </button>

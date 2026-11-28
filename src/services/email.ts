@@ -35,6 +35,7 @@ async function send(input: {
   html: string;
   text: string;
   devLink: string;
+  replyTo?: string;
 }): Promise<SendResult> {
   const from = process.env.EMAIL_FROM;
   const gmailPassword =
@@ -72,6 +73,7 @@ async function send(input: {
     const info = await transporter.sendMail({
       from,
       to: input.to,
+      replyTo: input.replyTo,
       subject: input.subject,
       text: input.text,
       html: input.html,
@@ -84,6 +86,7 @@ async function send(input: {
     const { data, error } = await resend.emails.send({
       from,
       to: [input.to],
+      replyTo: input.replyTo,
       subject: input.subject,
       html: input.html,
       text: input.text,
@@ -165,6 +168,34 @@ export async function sendPasswordResetEmail(
     ),
     text: `Reset your MAKENNA LAB password: ${link}`,
     devLink: link,
+  });
+}
+
+/** Delivers a public contact-form message to the configured office mailbox. */
+export async function sendContactMessageEmail(input: {
+  to: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+}): Promise<SendResult> {
+  const name = escapeHtml(input.name);
+  const email = escapeHtml(input.email);
+  const topic = escapeHtml(input.topic);
+  const message = escapeHtml(input.message);
+
+  return send({
+    to: input.to,
+    replyTo: input.email,
+    subject: `MAKENNA LAB contact: ${input.topic}`,
+    html: shell(
+      "New contact message",
+      `A new ${topic} message was sent by ${name} (${email}).<br /><br />${message.replaceAll("\n", "<br />")}`,
+      "Open contact inbox",
+      `${getAppUrl()}/contact`,
+    ),
+    text: `From: ${input.name} <${input.email}>\nTopic: ${input.topic}\n\n${input.message}`,
+    devLink: `${getAppUrl()}/contact`,
   });
 }
 
