@@ -28,15 +28,15 @@ export function AuthShell({
       <main className="relative flex flex-1 items-start justify-center px-6 pb-24 pt-32 sm:pt-36">
         <div
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]"
+          className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[720px] max-w-full -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]"
         />
         <motion.section
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
-          className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl border border-white/15 bg-white/5 p-7 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10`}
+          className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl border border-white/15 bg-white/5 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10`}
         >
-          <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-6 flex flex-col items-center text-center">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               <Sparkles className="size-3.5" /> {eyebrow}
             </span>
@@ -48,7 +48,7 @@ export function AuthShell({
             )}
           </div>
           {children}
-          <p className="mt-8 border-t border-white/10 pt-6 text-center text-xs text-white/45">
+          <p className="mt-6 border-t border-white/10 pt-6 text-center text-xs text-white/45">
             By continuing you agree to MAKENNA LAB&apos;s{" "}
             <Link href="/terms" className="text-emerald-300 hover:underline">
               Terms

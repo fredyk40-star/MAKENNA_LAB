@@ -40,7 +40,7 @@ export function StudentLoginForm({ next }: { next?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate suppressHydrationWarning>
+    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5" noValidate suppressHydrationWarning>
       {csrfError && <Alert tone="error">Could not initialise the security token. Refresh the page.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
 

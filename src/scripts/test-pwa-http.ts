@@ -27,12 +27,17 @@ async function main() {
   assert.ok(worker.body.includes('pathname.startsWith("/api/student/")'));
   assert.ok(worker.body.includes("x-makenna-offline-lesson"));
 
-  for (const route of ["/", "/offline", "/install", "/offline/lessons", "/login", "/student/login?pwa=1"]) {
+  for (const route of ["/", "/offline", "/install", "/offline/lessons", "/login"]) {
     await fetchText({ path: route });
   }
 
-  const splash = await fetchText({ path: "/student/login?pwa=1" });
-  assert.ok(splash.body.includes("Warming up your learning lab"));
+  // The student launch URL is auth-gated: unauthenticated launches redirect to
+  // the parent sign-in flow while preserving the PWA splash flag.
+  const gatedStudentLaunch = await fetchText({ path: "/student/login?pwa=1", expected: 307 });
+  assert.ok(gatedStudentLaunch.response.headers.get("location"), "gated student launch should redirect");
+  const redirectUrl = new URL(gatedStudentLaunch.response.headers.get("location") ?? "/login", baseUrl);
+  const splash = await fetchText({ path: `${redirectUrl.pathname}${redirectUrl.search}` });
+  assert.ok(splash.body.includes("Warming up your learning lab"), "splash progress indicator must render");
   assert.ok(splash.body.includes("makenna-splash"), "splash progress indicator must render");
 
   const website = await fetchText({ path: "/" });
