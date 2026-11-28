@@ -1,0 +1,109 @@
+import type { AgeGroup } from "@/lib/parent/age";
+
+/**
+ * Parent-portal DTOs. PIN hashes, password hashes and token hashes are never
+ * selected by portal queries and can never appear in these objects.
+ */
+export type ChildDto = {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  dateOfBirth: string;
+  ageYears: number;
+  ageGroup: AgeGroup;
+  schoolClass: string;
+  learningInterests: string[];
+  avatarId: string;
+  status: "active" | "paused";
+  username: string;
+  aiTutorEnabled: boolean;
+  lessonsEnabled: boolean;
+  quizzesEnabled: boolean;
+  gamesEnabled: boolean;
+  pinUpdatedAt: string | null;
+  createdAt: string;
+};
+
+export type ChildSummary = Pick<
+  ChildDto,
+  "id" | "firstName" | "lastName" | "ageYears" | "ageGroup" | "schoolClass" | "avatarId" | "status" | "username"
+> & {
+  lessonsCompleted: number;
+  averageQuizScore: number | null;
+  achievements: number;
+};
+
+export type RecentLesson = {
+  id: string;
+  title: string;
+  childName: string;
+  completedAt: string;
+  progressPercent: number;
+};
+
+export type QuizPerformance = {
+  childName: string;
+  quizTitle: string;
+  score: number;
+  completedAt: string;
+};
+
+export type AchievementItem = {
+  id: string;
+  title: string;
+  childName: string;
+  unlockedAt: string;
+};
+
+export type ActivityPoint = {
+  date: string;
+  xp: number;
+};
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+export type DashboardData = {
+  summary: {
+    childCount: number;
+    activeChildren: number;
+    lessonsCompleted: number;
+    averageQuizScore: number | null;
+    achievements: number;
+    unreadNotifications: number;
+  };
+  children: ChildSummary[];
+  recentLessons: RecentLesson[];
+  quizPerformance: QuizPerformance[];
+  achievements: AchievementItem[];
+  activity: ActivityPoint[];
+  notifications: NotificationItem[];
+};
+
+export type ProgressRow = {
+  childId: string;
+  childName: string;
+  avatarId: string;
+  lessonTitle: string;
+  status: string;
+  progressPercent: number;
+  updatedAt: string | null;
+};
+
+export type ReportRow = {
+  childId: string;
+  childName: string;
+  avatarId: string;
+  quizTitle: string;
+  score: number;
+  status: string;
+  completedAt: string | null;
+  achievements: number;
+  xpTotal: number;
+};

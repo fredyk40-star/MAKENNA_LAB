@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+
+import { Alert } from "@/components/auth/AuthFields";
+import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { DeveloperCard } from "@/components/developer/DeveloperCard";
+import { ResourceManager } from "@/components/developer/ResourceManager";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { resourceConfigs } from "@/lib/developer/ui-config";
+import { Send } from "lucide-react";
+
+export function NotificationManager() {
+  const { post, ready, csrfError } = useAuthFetch();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [userId, setUserId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  async function broadcast(event: React.FormEvent) {
+    event.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await post("/api/developer/notifications/broadcast", {
+      title,
+      body,
+      ...(userId ? { userId } : {}),
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to broadcast notification." });
+      return;
+    }
+    setTitle("");
+    setBody("");
+    setUserId("");
+    const delivery = (result.result ?? {}) as { sent?: number };
+    setMessage({ tone: "success", text: `Notification delivered to ${delivery.sent ?? "selected accounts"} account(s).` });
+  }
+
+  return (
+    <div className="space-y-6">
+      <DeveloperCard title="Broadcast a notification" description="Send a message to all active parent accounts, or to one account by ID.">
+        {message && <Alert tone={message.tone}>{message.text}</Alert>}
+        <DeveloperCsrfNotice csrfError={csrfError} />
+        <form onSubmit={broadcast} className="grid gap-4 sm:grid-cols-2" suppressHydrationWarning>
+          <label className="text-sm text-white/60">
+            Title
+            <input
+              required
+              maxLength={150}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+            />
+          </label>
+          <label className="text-sm text-white/60">
+            Specific user ID (optional)
+            <input
+              value={userId}
+              onChange={(event) => setUserId(event.target.value)}
+              placeholder="Leave blank for all active parents"
+              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+            />
+          </label>
+          <label className="text-sm text-white/60 sm:col-span-2">
+            Message
+            <textarea
+              required
+              rows={3}
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              className="mt-1 w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+            />
+          </label>
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={!ready || busy}
+              className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            >
+              <Send className="size-4" aria-hidden /> Send notification
+            </button>
+          </div>
+        </form>
+      </DeveloperCard>
+
+      <DeveloperCard title="Notification records" description="All notification rows stored in the platform database.">
+        <ResourceManager config={resourceConfigs.notifications} />
+      </DeveloperCard>
+    </div>
+  );
+}

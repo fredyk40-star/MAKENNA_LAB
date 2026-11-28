@@ -1,0 +1,100 @@
+import "server-only";
+
+import { and, eq, gt, lt } from "drizzle-orm";
+import { cookies } from "next/headers";
+
+import { db } from "@/lib/db";
+import { childSessions, children } from "@/lib/db/schema";
+import { generateToken, hashToken } from "@/lib/security/password";
+import type { SessionContext } from "@/lib/auth/session";
+
+/**
+ * Database-backed student sessions.
+ *
+ * This is intentionally independent of the parent session table: a parent and
+ * a child can be signed in simultaneously, and revoking one never affects the
+ * other. Full account, consent, permission and age checks are repeated by the
+ * student service on every request.
+ */
+export const CHILD_SESSION_COOKIE = "makenna_child_session";
+export const CHILD_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+export const childSessionCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: Math.floor(CHILD_SESSION_MAX_AGE_MS / 1000),
+};
+
+export async function createChildSession(
+  childId: string,
+  context: SessionContext = {},
+): Promise<{ token: string; expiresAt: Date }> {
+  const token = generateToken();
+  const expiresAt = new Date(Date.now() + CHILD_SESSION_MAX_AGE_MS);
+
+  await db.insert(childSessions).values({
+    childId,
+    tokenHash: hashToken(token),
+    expiresAt,
+    ipAddress: context.ipAddress?.slice(0, 45),
+    userAgent: context.userAgent?.slice(0, 2000),
+    lastSeenAt: new Date(),
+  });
+
+  return { token, expiresAt };
+}
+
+/** Validates the opaque token and returns only the child id. */
+export async function getChildSessionChildId(token: string): Promise<string | null> {
+  const tokenHash = hashToken(token);
+  const [session] = await db
+    .select()
+    .from(childSessions)
+    .where(and(eq(childSessions.tokenHash, tokenHash), gt(childSessions.expiresAt, new Date())))
+    .limit(1);
+
+  if (!session) return null;
+
+  const [child] = await db
+    .select({ id: children.id, status: children.status })
+    .from(children)
+    .where(eq(children.id, session.childId))
+    .limit(1);
+
+  if (!child || child.status !== "active") {
+    await revokeChildSession(token);
+    return null;
+  }
+
+  await db
+    .update(childSessions)
+    .set({ lastSeenAt: new Date() })
+    .where(eq(childSessions.id, session.id));
+
+  return child.id;
+}
+
+export async function revokeChildSession(token: string): Promise<void> {
+  await db.delete(childSessions).where(eq(childSessions.tokenHash, hashToken(token)));
+}
+
+export async function revokeAllChildSessions(childId: string): Promise<void> {
+  await db.delete(childSessions).where(eq(childSessions.childId, childId));
+}
+
+export async function deleteExpiredChildSessions(): Promise<void> {
+  await db.delete(childSessions).where(lt(childSessions.expiresAt, new Date()));
+}
+
+export async function getChildSessionTokenFromCookies(): Promise<string | null> {
+  const store = await cookies();
+  return store.get(CHILD_SESSION_COOKIE)?.value ?? null;
+}
+
+export async function getCurrentChildId(): Promise<string | null> {
+  const token = await getChildSessionTokenFromCookies();
+  if (!token) return null;
+  return getChildSessionChildId(token);
+}

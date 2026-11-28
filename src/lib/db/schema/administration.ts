@@ -1,0 +1,112 @@
+import { boolean, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+
+import { users } from "./identity";
+
+/**
+ * ADMINISTRATION DOMAIN
+ *
+ * Notifications, announcements, audit logs, system settings, data deletion
+ * requests and feature flags.
+ */
+
+export const notifications = mysqlTable(
+  "notifications",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    userId: varchar("user_id", { length: 36 }).notNull(),
+    type: varchar("type", { length: 40 }).notNull(),
+    title: varchar("title", { length: 150 }).notNull(),
+    body: text("body"),
+    read: boolean("read").notNull().default(false),
+    readAt: timestamp("read_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("notifications_user_id_idx").on(table.userId),
+  ],
+);
+
+export const announcements = mysqlTable(
+  "announcements",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    code: varchar("code", { length: 60 }).notNull(),
+    title: varchar("title", { length: 150 }).notNull(),
+    body: text("body").notNull(),
+    audience: varchar("audience", { length: 30 }).notNull().default("all"),
+    isPublished: boolean("is_published").notNull().default(false),
+    publishedAt: timestamp("published_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("announcements_code_unique").on(table.code),
+  ],
+);
+
+export const auditLogs = mysqlTable(
+  "audit_logs",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    actorType: varchar("actor_type", { length: 20 }).notNull(),
+    actorId: varchar("actor_id", { length: 80 }).notNull(),
+    action: varchar("action", { length: 80 }).notNull(),
+    entityType: varchar("entity_type", { length: 60 }).notNull(),
+    entityId: varchar("entity_id", { length: 80 }).notNull(),
+    details: json("details"),
+    ipAddress: varchar("ip_address", { length: 45 }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("audit_logs_entity_idx").on(table.entityType, table.entityId),
+  ],
+);
+
+export const systemSettings = mysqlTable(
+  "system_settings",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    key: varchar("key", { length: 100 }).notNull(),
+    value: text("value").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("system_settings_key_unique").on(table.key),
+  ],
+);
+
+export const dataDeletionRequests = mysqlTable(
+  "data_deletion_requests",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    userId: varchar("user_id", { length: 36 }).notNull(),
+    requestedBy: varchar("requested_by", { length: 80 }).notNull(),
+    reason: text("reason"),
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    requestedAt: timestamp("requested_at", { mode: "date" }).notNull().defaultNow(),
+    processedAt: timestamp("processed_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("data_deletion_requests_user_id_idx").on(table.userId),
+  ],
+);
+
+export const featureFlags = mysqlTable(
+  "feature_flags",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    key: varchar("key", { length: 100 }).notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    rolloutPercent: int("rollout_percent").notNull().default(0),
+    description: text("description"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("feature_flags_key_unique").on(table.key),
+  ],
+);

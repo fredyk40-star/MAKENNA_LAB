@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+
+import { apiError, authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
+import { developerListInput, developerValidationResponse, readDeveloperJson } from "@/lib/developer/api";
+import { requireDeveloperApi } from "@/lib/developer/context";
+import { recordAdminAudit } from "@/lib/developer/audit";
+import { getCrudResource } from "@/lib/developer/registry";
+import { createCrudResource, listCrudResource } from "@/services/developer-crud";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Context = { params: Promise<{ resource: string }> };
+
+export async function GET(request: Request, { params }: Context) {
+  try {
+    await requireDeveloperApi(request);
+    const { resource } = await params;
+    getCrudResource(resource);
+    const result = await listCrudResource(resource, developerListInput(request));
+    return NextResponse.json({ ok: true, ...result });
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}
+
+export async function POST(request: Request, { params }: Context) {
+  try {
+    const context = await requireDeveloperApi(request);
+    const guarded =
+      csrfGuard(request) ?? rateLimitGuard(request, "developer-crud", 100, 60 * 60 * 1000, context.user.id);
+    if (guarded) return guarded;
+
+    const { resource } = await params;
+    const definition = getCrudResource(resource);
+    const body = await readDeveloperJson(request);
+    const parsed = definition.schema.safeParse(body);
+    if (!parsed.success) return developerValidationResponse(parsed.error);
+
+    const item = await createCrudResource(resource, parsed.data as Record<string, unknown>);
+    await recordAdminAudit(context, "developer.create", definition.label, String(item.id), {
+      code: item.code ?? item.key ?? item.title ?? item.name,
+    });
+    return NextResponse.json({ ok: true, item }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Unknown developer resource")) {
+      return apiError("not_found", "Unknown developer resource.", 404);
+    }
+    return authErrorResponse(error);
+  }
+}

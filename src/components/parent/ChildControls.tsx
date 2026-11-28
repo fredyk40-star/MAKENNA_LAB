@@ -1,0 +1,208 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bot, KeyRound, Pause, Play, ShieldAlert, Trash2 } from "lucide-react";
+
+import { Alert, CheckboxField, Field, TextInput } from "@/components/auth/AuthFields";
+import { ParentCard } from "@/components/parent/ParentCard";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import type { ChildDto } from "@/lib/parent/dto";
+import { formatDate } from "@/lib/parent/format";
+import { pinSafetyError } from "@/lib/parent/pin-rules";
+
+type Permissions = {
+  aiTutorEnabled: boolean;
+  lessonsEnabled: boolean;
+  quizzesEnabled: boolean;
+  gamesEnabled: boolean;
+};
+
+export function ChildControls({ child }: { child: ChildDto }) {
+  const router = useRouter();
+  const { post, patch, ready } = useAuthFetch();
+  const [permissions, setPermissions] = useState<Permissions>({
+    aiTutorEnabled: child.aiTutorEnabled,
+    lessonsEnabled: child.lessonsEnabled,
+    quizzesEnabled: child.quizzesEnabled,
+    gamesEnabled: child.gamesEnabled,
+  });
+  const [pin, setPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+
+  function updatePermission(key: keyof Permissions, value: boolean) {
+    setPermissions((current) => ({ ...current, [key]: value }));
+  }
+
+  async function savePermissions() {
+    setBusy("permissions");
+    setMessage(null);
+    try {
+      const result = await patch(`/api/parent/children/${child.id}/permissions`, permissions);
+      setMessage({
+        tone: result.ok ? "success" : "error",
+        text: result.ok ? "Learning permissions updated." : (result.error?.message ?? "Could not update permissions."),
+      });
+      if (result.ok) router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleStatus() {
+    setBusy("status");
+    setMessage(null);
+    const status = child.status === "active" ? "paused" : "active";
+    try {
+      const result = await post(`/api/parent/children/${child.id}/status`, { status });
+      setMessage({
+        tone: result.ok ? "success" : "error",
+        text: result.ok ? `${child.firstName}'s access is now ${status}.` : (result.error?.message ?? "Could not update access."),
+      });
+      if (result.ok) router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resetPin() {
+    setBusy("pin");
+    setMessage(null);
+    const safetyError = pinSafetyError(pin, child.dateOfBirth);
+    if (safetyError) {
+      setMessage({ tone: "error", text: safetyError });
+      setBusy(null);
+      return;
+    }
+    try {
+      const result = await post(`/api/parent/children/${child.id}/pin`, { pin, confirmPin });
+      setMessage({
+        tone: result.ok ? "success" : "error",
+        text: result.ok ? "PIN reset successfully. Share the new PIN privately with your child." : (result.error?.message ?? "Could not reset PIN."),
+      });
+      if (result.ok) {
+        setPin("");
+        setConfirmPin("");
+        router.refresh();
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function submitDeletionRequest() {
+    setBusy("delete");
+    setMessage(null);
+    try {
+      const result = await post(`/api/parent/children/${child.id}/deletion-request`, { reason });
+      setMessage({
+        tone: result.ok ? "success" : "error",
+        text: result.ok ? (result.message as string) : (result.error?.message ?? "Could not submit the request."),
+      });
+      if (result.ok) setReason("");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+
+      <ParentCard
+        title="Access & learning permissions"
+        description="Pause access or choose which learning areas are available."
+        icon={ShieldAlert}
+      >
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
+          <div className="flex-1">
+            <p className="text-sm font-medium text-white">Account access</p>
+            <p className="text-xs text-white/50">
+              {child.status === "active" ? "Child can sign in with their username and PIN." : "Access is paused. Sign-in is blocked."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleStatus}
+            disabled={busy === "status"}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${child.status === "active" ? "border-amber-400/30 text-amber-200 hover:bg-amber-400/10" : "border-emerald-400/30 text-emerald-200 hover:bg-emerald-400/10"}`}
+          >
+            {child.status === "active" ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
+            {child.status === "active" ? "Pause access" : "Resume access"}
+          </button>
+        </div>
+
+        <div className="mt-5 space-y-3">
+          <CheckboxField id="permission-ai" checked={permissions.aiTutorEnabled} onChange={(value) => updatePermission("aiTutorEnabled", value)}>
+            <span className="inline-flex items-center gap-1.5 font-medium"><Bot className="size-3.5 text-emerald-300" aria-hidden /> AI Tutor access</span>
+            <span className="mt-0.5 block text-xs text-white/45">Off by default. Enable only when you are comfortable with AI-assisted learning.</span>
+          </CheckboxField>
+          <CheckboxField id="permission-lessons" checked={permissions.lessonsEnabled} onChange={(value) => updatePermission("lessonsEnabled", value)}>
+            Lessons and learning paths
+          </CheckboxField>
+          <CheckboxField id="permission-quizzes" checked={permissions.quizzesEnabled} onChange={(value) => updatePermission("quizzesEnabled", value)}>
+            Quizzes and assessments
+          </CheckboxField>
+          <CheckboxField id="permission-games" checked={permissions.gamesEnabled} onChange={(value) => updatePermission("gamesEnabled", value)}>
+            Learning games
+          </CheckboxField>
+        </div>
+
+        <button
+          type="button"
+          onClick={savePermissions}
+          disabled={busy === "permissions" || !ready}
+          className="mt-5 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {busy === "permissions" ? "Saving…" : "Save permissions"}
+        </button>
+      </ParentCard>
+
+      <ParentCard title="Reset child PIN" description="Only the Argon2id hash is stored; the raw PIN is never saved." icon={KeyRound} tone="violet">
+        <p className="mb-4 text-xs text-white/45">Last PIN change: {formatDate(child.pinUpdatedAt)}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="New PIN" htmlFor="reset-pin" hint="4–6 digits; never the child's birth date.">
+            <TextInput id="reset-pin" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))} autoComplete="new-password" />
+          </Field>
+          <Field label="Confirm PIN" htmlFor="reset-confirm">
+            <TextInput id="reset-confirm" type="password" inputMode="numeric" maxLength={6} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} autoComplete="new-password" />
+          </Field>
+        </div>
+        <button
+          type="button"
+          onClick={resetPin}
+          disabled={busy === "pin" || !ready}
+          className="mt-4 rounded-full border border-violet-400/40 px-5 py-2.5 text-sm font-semibold text-violet-100 transition hover:bg-violet-400/10 disabled:opacity-50"
+        >
+          {busy === "pin" ? "Resetting…" : "Reset PIN"}
+        </button>
+      </ParentCard>
+
+      <ParentCard title="Request profile deletion" description="Requests are reviewed by an administrator; nothing is deleted automatically." icon={Trash2} tone="rose">
+        <Field label="Reason" htmlFor="delete-reason">
+          <textarea
+            id="delete-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            rows={3}
+            placeholder="Explain why this child profile should be removed"
+            className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-rose-400/60"
+            required
+            suppressHydrationWarning
+          />
+        </Field>
+        <button
+          type="button"
+          onClick={submitDeletionRequest}
+          disabled={busy === "delete" || !ready || reason.trim().length < 10}
+          className="mt-4 rounded-full border border-rose-400/40 px-5 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50"
+        >
+          {busy === "delete" ? "Submitting…" : "Submit deletion request"}
+        </button>
+      </ParentCard>
+    </div>
+  );
+}

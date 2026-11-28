@@ -1,0 +1,19 @@
+import { NextResponse } from "next/server";
+
+import { authErrorResponse, rateLimitGuard } from "@/lib/auth/api";
+import { requireDeveloperApi } from "@/lib/developer/context";
+import { getDeveloperDashboard } from "@/services/developer-admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  try {
+    const context = await requireDeveloperApi(request);
+    const guarded = rateLimitGuard(request, "developer-dashboard", 300, 60 * 1000, context.user.id);
+    if (guarded) return guarded;
+    return NextResponse.json({ ok: true, ...(await getDeveloperDashboard()) });
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}

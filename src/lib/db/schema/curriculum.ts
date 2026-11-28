@@ -1,0 +1,181 @@
+import { boolean, foreignKey, index, int, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+
+/**
+ * CURRICULUM DOMAIN
+ *
+ * Ghana-aligned learning taxonomy. Indicator codes are intentionally left
+ * nullable until the official curriculum documentation is onboarded; no
+ * unofficial Ghana indicator codes are invented here.
+ */
+
+export const curricula = mysqlTable(
+  "curricula",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    code: varchar("code", { length: 40 }).notNull(),
+    name: varchar("name", { length: 150 }).notNull(),
+    version: varchar("version", { length: 20 }).notNull().default("1.0"),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    description: text("description"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("curricula_code_unique").on(table.code),
+  ],
+);
+
+export const educationLevels = mysqlTable(
+  "education_levels",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    code: varchar("code", { length: 20 }).notNull(),
+    name: varchar("name", { length: 100 }).notNull(),
+    displayOrder: int("display_order").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("education_levels_code_unique").on(table.code),
+  ],
+);
+
+export const classes = mysqlTable(
+  "classes",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    code: varchar("code", { length: 40 }).notNull(),
+    name: varchar("name", { length: 150 }).notNull(),
+    educationLevelId: varchar("education_level_id", { length: 36 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("classes_code_unique").on(table.code),
+    foreignKey({ columns: [table.educationLevelId], foreignColumns: [educationLevels.id] }).onDelete("cascade").onUpdate("cascade"),
+  ],
+);
+
+export const ageGroups = mysqlTable(
+  "age_groups",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    code: varchar("code", { length: 40 }).notNull(),
+    name: varchar("name", { length: 100 }).notNull(),
+    minAge: int("min_age").notNull(),
+    maxAge: int("max_age").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("age_groups_code_unique").on(table.code),
+  ],
+);
+
+export const subjects = mysqlTable(
+  "subjects",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    curriculumId: varchar("curriculum_id", { length: 36 }).notNull(),
+    code: varchar("code", { length: 40 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    displayOrder: int("display_order").notNull().default(0),
+    iconName: varchar("icon_name", { length: 60 }),
+    color: varchar("color", { length: 30 }),
+    isActive: boolean("is_active").notNull().default(true),
+    minAge: int("min_age").notNull().default(5),
+    maxAge: int("max_age").notNull().default(15),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("subjects_curriculum_code_unique").on(table.curriculumId, table.code),
+    foreignKey({ columns: [table.curriculumId], foreignColumns: [curricula.id] }).onDelete("cascade").onUpdate("cascade"),
+  ],
+);
+
+export const curriculumSubjects = mysqlTable(
+  "curriculum_subjects",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    curriculumId: varchar("curriculum_id", { length: 36 }).notNull(),
+    subjectId: varchar("subject_id", { length: 36 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("curriculum_subjects_unique").on(table.curriculumId, table.subjectId),
+    foreignKey({ columns: [table.curriculumId], foreignColumns: [curricula.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ columns: [table.subjectId], foreignColumns: [subjects.id] }).onDelete("cascade").onUpdate("cascade"),
+  ],
+);
+
+export const strands = mysqlTable(
+  "strands",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    curriculumSubjectId: varchar("curriculum_subject_id", { length: 36 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.curriculumSubjectId], foreignColumns: [curriculumSubjects.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("strands_curriculum_subject_idx").on(table.curriculumSubjectId),
+  ],
+);
+
+export const subStrands = mysqlTable(
+  "sub_strands",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    strandId: varchar("strand_id", { length: 36 }).notNull(),
+    name: varchar("name", { length: 150 }).notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.strandId], foreignColumns: [strands.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("sub_strands_strand_idx").on(table.strandId),
+  ],
+);
+
+export const contentStandards = mysqlTable(
+  "content_standards",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    subStrandId: varchar("sub_strand_id", { length: 36 }).notNull(),
+    indicatorCode: varchar("indicator_code", { length: 60 }),
+    description: text("description"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.subStrandId], foreignColumns: [subStrands.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("content_standards_sub_strand_idx").on(table.subStrandId),
+  ],
+);
+
+export const curriculumIndicators = mysqlTable(
+  "curriculum_indicators",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    contentStandardId: varchar("content_standard_id", { length: 36 }).notNull(),
+    code: varchar("code", { length: 60 }),
+    description: text("description"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ name: "curriculum_indicators_cs_fk", columns: [table.contentStandardId], foreignColumns: [contentStandards.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("curriculum_indicators_content_standard_idx").on(table.contentStandardId),
+  ],
+);
+
+export const learningObjectives = mysqlTable(
+  "learning_objectives",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    curriculumIndicatorId: varchar("curriculum_indicator_id", { length: 36 }).notNull(),
+    description: text("description").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ name: "learning_objectives_indicator_fk", columns: [table.curriculumIndicatorId], foreignColumns: [curriculumIndicators.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("learning_objectives_indicator_idx").on(table.curriculumIndicatorId),
+  ],
+);

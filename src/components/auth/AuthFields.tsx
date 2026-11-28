@@ -1,0 +1,106 @@
+"use client";
+
+import type { InputHTMLAttributes, ReactNode } from "react";
+
+export const inputClass =
+  "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30";
+
+export function Field({
+  label,
+  htmlFor,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2" suppressHydrationWarning>
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-white/80">
+        {label}
+      </label>
+      {children}
+      {hint && !error && <p className="text-xs text-white/45">{hint}</p>}
+      {error && <p className="text-xs text-rose-300">{error}</p>}
+    </div>
+  );
+}
+
+export function TextInput({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={`${inputClass} ${className}`} {...props} suppressHydrationWarning />;
+}
+
+export function CheckboxField({
+  id,
+  checked,
+  onChange,
+  children,
+  error,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+  error?: string;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-white/75">
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="mt-0.5 size-4 shrink-0 accent-emerald-400"
+          suppressHydrationWarning
+        />
+        <span className="leading-relaxed">{children}</span>
+      </label>
+      {error && <p className="ml-7 mt-1 text-xs text-rose-300">{error}</p>}
+    </div>
+  );
+}
+
+export function SubmitButton({
+  children,
+  disabled,
+  busy,
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  return (
+    <button
+      type="submit"
+      disabled={disabled || busy}
+      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/25 transition hover:from-emerald-600 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+      suppressHydrationWarning
+    >
+      {busy ? "Please wait…" : children}
+    </button>
+  );
+}
+
+export function Alert({
+  tone = "info",
+  children,
+}: {
+  tone?: "info" | "error" | "success";
+  children: ReactNode;
+}) {
+  const tones = {
+    info: "border-sky-400/30 bg-sky-400/10 text-sky-200",
+    error: "border-rose-400/30 bg-rose-400/10 text-rose-200",
+    success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
+  };
+  return (
+    <div className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${tones[tone]}`}>
+      {children}
+    </div>
+  );
+}

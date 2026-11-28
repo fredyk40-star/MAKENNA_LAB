@@ -1,0 +1,48 @@
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+
+/** Reusable glass card used across the parent portal. */
+export function ParentCard({
+  title,
+  description,
+  icon: Icon,
+  action,
+  children,
+  tone = "default",
+}: {
+  title?: string;
+  description?: string;
+  icon?: LucideIcon;
+  action?: ReactNode;
+  children: ReactNode;
+  tone?: "default" | "emerald" | "violet" | "rose";
+}) {
+  const tones = {
+    default: "border-white/12 bg-white/5",
+    emerald: "border-emerald-400/20 bg-emerald-400/5",
+    violet: "border-violet-400/20 bg-violet-400/5",
+    rose: "border-rose-400/20 bg-rose-400/5",
+  };
+
+  return (
+    <section className={`rounded-2xl border p-5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-6 ${tones[tone]}`}>
+      {(title || action) && (
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            {Icon && (
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-emerald-300">
+                <Icon className="size-5" aria-hidden />
+              </span>
+            )}
+            <div>
+              {title && <h2 className="text-lg font-semibold text-white">{title}</h2>}
+              {description && <p className="mt-1 text-sm text-white/55">{description}</p>}
+            </div>
+          </div>
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}

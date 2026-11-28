@@ -1,0 +1,422 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert } from "@/components/auth/AuthFields";
+import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import type { Pagination } from "@/lib/developer/dto";
+import type { ResourceUiConfig, UiField } from "@/lib/developer/ui-config";
+import { Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+
+type Row = Record<string, unknown> & { id: string };
+type Message = { tone: "success" | "error" | "info"; text: string } | null;
+
+function initialValue(field: UiField): string | boolean {
+  if (field.type === "boolean") return false;
+  return "";
+}
+
+function displayValue(field: UiField, value: unknown): string | boolean {
+  if (field.type === "boolean") return Boolean(value);
+  if (value === null || value === undefined || value === "") return "";
+  if (field.type === "json") {
+    return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  }
+  if (field.type === "datetime") {
+    const date = new Date(String(value));
+    return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 16);
+  }
+  return String(value);
+}
+
+function cell(value: unknown, kind?: string): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (kind === "boolean") return value ? "Yes" : "No";
+  if (kind === "date") {
+    const date = new Date(String(value));
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  }
+  if (kind === "json") return JSON.stringify(value);
+  if (typeof value === "object") return JSON.stringify(value);
+  const text = String(value);
+  return text.length > 90 ? `${text.slice(0, 87)}…` : text;
+}
+
+export function ResourceManager({ config }: { config: ResourceUiConfig }) {
+  const [items, setItems] = useState<Row[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [message, setMessage] = useState<Message>(null);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState<Record<string, string | boolean>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [deleting, setDeleting] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const { post, patch, del, ready, csrfError } = useAuthFetch();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const url = useMemo(() => {
+    const params = new URLSearchParams({ page: String(page), pageSize: "20" });
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (filter) params.set("filter", filter);
+    return `${config.api}?${params.toString()}`;
+  }, [config.api, debouncedSearch, filter, page]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const response = await fetch(url, { credentials: "include", cache: "no-store" });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        items?: Row[];
+        pagination?: Pagination;
+        error?: { message?: string };
+      };
+      if (!response.ok || data.ok === false || !data.items) {
+        throw new Error(data.error?.message ?? "Unable to load records.");
+      }
+      setItems(data.items);
+      setPagination(data.pagination ?? { page: 1, pageSize: 20, total: 0, totalPages: 1 });
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Unable to load records.");
+    } finally {
+      setLoading(false);
+    }
+  }, [url]);
+
+  useEffect(() => {
+    queueMicrotask(() => void load());
+  }, [load, refreshKey]);
+
+  function openCreate() {
+    setCreating(true);
+    setEditing(null);
+    setFieldErrors({});
+    setForm(Object.fromEntries(config.fields.map((field) => [field.name, initialValue(field)])));
+  }
+
+  function openEdit(row: Row) {
+    setCreating(false);
+    setEditing(row);
+    setFieldErrors({});
+    setForm(
+      Object.fromEntries(
+        config.fields.map((field) => [field.name, displayValue(field, row[field.name])]),
+      ),
+    );
+  }
+
+  function closeForm() {
+    setCreating(false);
+    setEditing(null);
+    setForm({});
+  }
+
+  function payload(): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    for (const field of config.fields) {
+      const value = form[field.name] ?? initialValue(field);
+      if (field.type === "boolean") result[field.name] = Boolean(value);
+      else if (field.type === "number") result[field.name] = value === "" ? 0 : Number(value);
+      else result[field.name] = value;
+    }
+    return result;
+  }
+
+  async function submitForm(event: React.FormEvent) {
+    event.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    setFieldErrors({});
+    const target = editing ? `${config.api}/${encodeURIComponent(editing.id)}` : config.api;
+    const result = editing ? await patch(target, payload()) : await post(target, payload());
+    setBusy(false);
+    const error = (result.error as { fields?: Record<string, string> } | undefined) ?? undefined;
+    if (!result.ok) {
+      setFieldErrors(error?.fields ?? {});
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to save record." });
+      return;
+    }
+    setMessage({ tone: "success", text: editing ? "Record updated." : "Record created." });
+    closeForm();
+    setRefreshKey((key) => key + 1);
+  }
+
+  async function confirmDelete() {
+    if (!deleting || !ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await del(`${config.api}/${encodeURIComponent(deleting.id)}`);
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to delete record." });
+      return;
+    }
+    setDeleting(null);
+    setMessage({ tone: "success", text: "Record deleted." });
+    setRefreshKey((key) => key + 1);
+  }
+
+  return (
+    <div className="space-y-5">
+      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      <DeveloperCsrfNotice csrfError={csrfError} />
+
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <label className="relative min-w-[220px] flex-1">
+          <span className="sr-only">Search {config.title}</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/35" aria-hidden />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={config.searchPlaceholder}
+            className="w-full rounded-xl border border-white/15 bg-[#080d24] py-2.5 pl-10 pr-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/50"
+          />
+        </label>
+        {config.filters.length > 0 && (
+          <select
+            value={filter}
+            onChange={(event) => {
+              setFilter(event.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter records"
+            className="rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+          >
+            {config.filters.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          onClick={() => setRefreshKey((key) => key + 1)}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white/70 transition hover:text-white"
+        >
+          <RefreshCw className="size-4" aria-hidden /> Refresh
+        </button>
+        {config.allowCreate && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20"
+          >
+            <Plus className="size-4" aria-hidden /> Add {config.title.replace(/s$/, "")}
+          </button>
+        )}
+      </div>
+
+      {loadError && <Alert tone="error">{loadError}</Alert>}
+
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+        {loading ? (
+          <div className="space-y-3 p-5">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <div key={index} className="h-10 animate-pulse rounded-lg bg-white/5" />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="p-5">
+            <DeveloperEmptyState
+              title={`No ${config.title.toLowerCase()} found`}
+              description="Adjust the search or create the first record."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wide text-white/45">
+                <tr>
+                  {config.columns.map((column) => (
+                    <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
+                  ))}
+                  {(config.allowEdit || config.allowDelete) && <th className="px-4 py-3 text-right font-medium">Actions</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {items.map((row) => (
+                  <tr key={row.id} className="transition hover:bg-white/[0.03]">
+                    {config.columns.map((column) => (
+                      <td key={column.key} className="px-4 py-3 align-top text-white/75">
+                        {column.kind === "status" ? (
+                          <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-2.5 py-1 text-xs capitalize text-violet-200">
+                            {cell(row[column.key], column.kind).replaceAll("_", " ")}
+                          </span>
+                        ) : column.kind === "boolean" ? (
+                          <span className={row[column.key] ? "text-emerald-300" : "text-white/40"}>
+                            {cell(row[column.key], column.kind)}
+                          </span>
+                        ) : (
+                          cell(row[column.key], column.kind)
+                        )}
+                      </td>
+                    ))}
+                    {(config.allowEdit || config.allowDelete) && (
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-2">
+                          {config.allowEdit && (
+                            <button
+                              type="button"
+                              onClick={() => openEdit(row)}
+                              aria-label={`Edit ${config.title}`}
+                              className="rounded-lg border border-white/15 p-2 text-white/60 transition hover:border-emerald-400/40 hover:text-emerald-200"
+                            >
+                              <Pencil className="size-3.5" aria-hidden />
+                            </button>
+                          )}
+                          {config.allowDelete && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleting(row)}
+                              aria-label={`Delete ${config.title}`}
+                              className="rounded-lg border border-white/15 p-2 text-white/60 transition hover:border-rose-400/40 hover:text-rose-200"
+                            >
+                              <Trash2 className="size-3.5" aria-hidden />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between gap-3 text-sm text-white/55">
+          <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} records</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={pagination.page <= 1}
+              className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
+              disabled={pagination.page >= pagination.totalPages}
+              className="rounded-lg border border-white/15 px-3 py-2 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(creating || editing) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+          <form onSubmit={submitForm} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0a1030] p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-white">
+                  {editing ? `Edit ${config.title.toLowerCase()}` : `Create ${config.title.toLowerCase()}`}
+                </h2>
+                <p className="mt-1 text-sm text-white/50">Changes are stored in the platform database.</p>
+              </div>
+              <button type="button" onClick={closeForm} aria-label="Close" className="rounded-lg border border-white/15 p-2 text-white/60">
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {config.fields.map((field) => (
+                <label key={field.name} className={field.type === "textarea" || field.type === "json" ? "sm:col-span-2" : ""}>
+                  <span className="mb-1.5 block text-sm font-medium text-white/75">
+                    {field.label}{field.required && <span className="text-rose-300"> *</span>}
+                  </span>
+                  {field.type === "boolean" ? (
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form[field.name])}
+                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.checked }))}
+                      className="size-4 accent-emerald-400"
+                    />
+                  ) : field.type === "select" ? (
+                    <select
+                      value={String(form[field.name] ?? "")}
+                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                      className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white"
+                    >
+                      <option value="">Select…</option>
+                      {field.options?.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  ) : field.type === "textarea" || field.type === "json" ? (
+                    <textarea
+                      value={String(form[field.name] ?? "")}
+                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                      rows={field.type === "json" ? 5 : 4}
+                      placeholder={field.placeholder}
+                      className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+                    />
+                  ) : (
+                    <input
+                      type={field.type === "number" ? "number" : field.type === "datetime" ? "datetime-local" : "text"}
+                      value={String(form[field.name] ?? "")}
+                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                      placeholder={field.placeholder}
+                      className="w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/50"
+                    />
+                  )}
+                  {field.help && <span className="mt-1 block text-xs text-white/40">{field.help}</span>}
+                  {fieldErrors[field.name] && <span className="mt-1 block text-xs text-rose-300">{fieldErrors[field.name]}</span>}
+                </label>
+              ))}
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={closeForm} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/70">Cancel</button>
+              <button type="submit" disabled={!ready || busy} className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+                {busy ? "Saving…" : editing ? "Save changes" : "Create record"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-[#0a1030] p-6 shadow-2xl">
+            <h2 className="text-lg font-semibold text-white">Delete this record?</h2>
+            <p className="mt-2 text-sm text-white/60">
+              This permanently removes the selected {config.title.toLowerCase()} and related dependent rows. This action is audited.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setDeleting(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/70">Cancel</button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={!ready || busy}
+                className="rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                {busy ? "Deleting…" : "Delete permanently"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

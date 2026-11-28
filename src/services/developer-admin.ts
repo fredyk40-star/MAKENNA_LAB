@@ -1,0 +1,1814 @@
+import "server-only";
+
+import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
+
+import { AuthError } from "@/lib/auth/errors";
+import { db } from "@/lib/db";
+import {
+  achievements,
+  adminPermissions,
+  aiConversations,
+  aiGeneratedContent,
+  aiGenerationJobs,
+  aiMessages,
+  aiSafetyEvents,
+  auditLogs,
+  childCredentials,
+  childSessions,
+  children,
+  dataDeletionRequests,
+  featureFlags,
+  lessonProgress,
+  lessonResources,
+  lessonSections,
+  lessons,
+  notifications,
+  parentProfiles,
+  quizAttempts,
+  quizzes,
+  resourceAssets,
+  rolePermissions,
+  roles,
+  sessions,
+  studentAchievements,
+  studentLevels,
+  subjects,
+  systemSettings,
+  userRoles,
+  users,
+} from "@/lib/db/schema";
+import { recordAdminAudit } from "@/lib/developer/audit";
+import type { DeveloperContext, ListResult, Pagination } from "@/lib/developer/dto";
+
+/**
+ * Developer back-office service.
+ *
+ * Every DTO below is built from an explicit column list. Password, PIN and
+ * session-token hashes are never selected, and configuration values with
+ * sensitive key names are replaced with `{ redacted: true }`.
+ */
+
+const SENSITIVE_KEY = /secret|token|password|api_key|apikey|authorization/i;
+const MAX_ASSET_BYTES = 2 * 1024 * 1024;
+const ALLOWED_ASSET_MIMES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/avif",
+  "application/pdf",
+  "text/plain",
+  "text/markdown",
+  "text/csv",
+  "video/mp4",
+]);
+const SETTING_ALLOWLIST = new Set([
+  "child_eligibility_policy",
+  "support_email",
+  "maintenance_message",
+]);
+const USER_STATUSES = new Set(["active", "suspended", "inactive", "pending"]);
+
+export type DeveloperDashboard = {
+  stats: {
+    parentAccounts: number;
+    studentProfiles: number;
+    activeStudents: number;
+    suspendedAccounts: number;
+    totalLessons: number;
+    publishedLessons: number;
+    draftLessons: number;
+    totalQuizzes: number;
+    aiGenerationJobs: number;
+  };
+  recentActivity: Array<{
+    id: string;
+    actorType: string;
+    actorId: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    createdAt: Date;
+    summary: string;
+  }>;
+};
+
+export type AnalyticsTotals = {
+  parents: number;
+  children: number;
+  lessons: number;
+  aiJobs: number;
+  completedLessons: number;
+  quizAttempts: number;
+};
+
+export type DeveloperAnalytics = {
+  totals: AnalyticsTotals;
+  byDay: Array<{
+    date: string;
+    label: string;
+    parents: number;
+    children: number;
+    lessons: number;
+    aiJobs: number;
+  }>;
+  topSubjects: Array<{
+    id: string;
+    name: string;
+    lessons: number;
+    completedLessons: number;
+  }>;
+};
+
+export type AdminListInput = {
+  page: number;
+  pageSize: number;
+  search: string;
+  filter: string;
+};
+
+export type LinkedChildDto = {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  username: string | null;
+  status: string;
+  ageGroupCode: string;
+  schoolClass: string;
+};
+
+export type DeletionRequestDto = {
+  id: string;
+  status: string;
+  reason: string | null;
+  requestedAt: Date;
+  processedAt: Date | null;
+};
+
+export type UserDto = {
+  id: string;
+  email: string;
+  fullName: string | null;
+  status: string;
+  emailVerified: boolean;
+  createdAt: Date;
+  lastLoginAt: Date | null;
+  roles: string[];
+  children: LinkedChildDto[];
+  deletionRequests: DeletionRequestDto[];
+};
+
+export type UserDetailDto = UserDto & {
+  parentProfileId: string | null;
+  permissions: string[];
+};
+
+export type DeletionDecisionResult = {
+  ok: true;
+  requestId: string;
+  userId: string;
+  decision: "approved" | "rejected";
+  status: string;
+};
+
+export type StudentDto = {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  fullName: string;
+  username: string | null;
+  dateOfBirth: string;
+  ageYears: number;
+  ageGroupCode: string;
+  schoolClass: string;
+  status: string;
+  avatarId: string;
+  parentId: string;
+  parentName: string | null;
+  parentEmail: string | null;
+  createdAt: Date;
+};
+
+export type LessonProgressDto = {
+  lessonId: string;
+  lessonTitle: string;
+  status: string;
+  progressPercent: number;
+  startedAt: Date | null;
+  completedAt: Date | null;
+};
+
+export type StudentAchievementDto = {
+  id: string;
+  code: string;
+  title: string;
+  unlockedAt: Date;
+};
+
+export type StudentDetailDto = StudentDto & {
+  progress: LessonProgressDto[];
+  achievements: StudentAchievementDto[];
+  level: number;
+  xpTotal: number;
+  xpToNext: number;
+  stars: number;
+};
+
+export type LessonWorkflowDto = {
+  id: string;
+  status: string;
+  isPublished: boolean;
+  submittedAt: Date | null;
+  reviewedAt: Date | null;
+  reviewedBy: string | null;
+  archivedAt: Date | null;
+};
+
+export type LessonSectionInput = {
+  position: number;
+  title: string;
+  content?: string;
+  /** Serving URLs returned by createResourceAsset; may also appear in content. */
+  resourceUrls?: string[];
+};
+
+export type LessonSectionDto = {
+  id: string;
+  lessonId: string;
+  position: number;
+  title: string;
+  content: string | null;
+  resources: Array<{ id: string; type: string; url: string; title: string | null }>;
+  createdAt: Date;
+};
+
+export type ResourceAssetDto = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: Date;
+};
+
+export type StoredAssetDto = {
+  mimeType: string;
+  contentBase64: string;
+};
+
+export type ResourceAssetInput = {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  contentBase64: string;
+};
+
+export type AiConversationDto = {
+  id: string;
+  userId: string;
+  userEmail: string | null;
+  childId: string;
+  childName: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  messageCount: number;
+  lastMessageAt: Date | null;
+};
+
+export type AiMessageDto = {
+  id: string;
+  role: string;
+  content: string;
+  modelName: string | null;
+  createdAt: Date;
+};
+
+export type AiConversationDetailDto = AiConversationDto & {
+  messages: AiMessageDto[];
+};
+
+export type AiSafetyEventDto = {
+  id: string;
+  userId: string;
+  userEmail: string | null;
+  eventType: string;
+  severity: string;
+  details: Record<string, unknown>;
+  resolved: boolean;
+  createdAt: Date;
+};
+
+export type AiGeneratedContentReviewDto = {
+  id: string;
+  jobId: string;
+  contentType: string;
+  reviewStatus: string;
+  reviewedAt: Date | null;
+  reviewedBy: string | null;
+  content: unknown;
+  metadata: unknown;
+};
+
+export type RedactedDto = { redacted: true };
+
+export type SystemSettingDto = {
+  id: string;
+  key: string;
+  value: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type FeatureFlagDto = {
+  id: string;
+  key: string;
+  enabled: boolean;
+  rolloutPercent: number;
+  description: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type DeveloperSettingsDto = {
+  settings: Array<SystemSettingDto | RedactedDto>;
+  featureFlags: Array<FeatureFlagDto | RedactedDto>;
+};
+
+export type BroadcastNotificationInput = {
+  title: string;
+  body?: string;
+  type?: string;
+  userId?: string;
+};
+
+export type BroadcastResult = {
+  ok: true;
+  sent: number;
+  audience: "all_active_parents" | "single_user";
+  userId?: string;
+};
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function asDate(value: unknown): Date | null {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const parsed = new Date(String(value));
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function parseJsonObject(value: unknown): Record<string, unknown> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  if (typeof value === "string") {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+function redactConfig(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(redactConfig);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, item]) => [
+        key,
+        SENSITIVE_KEY.test(key) ? { redacted: true } : redactConfig(item),
+      ]),
+    );
+  }
+  return value;
+}
+
+function buildPagination(total: number, input: AdminListInput): Pagination {
+  const totalPages = Math.max(1, Math.ceil(total / input.pageSize));
+  const page = Math.min(Math.max(1, input.page), totalPages);
+  return { page, pageSize: input.pageSize, total, totalPages };
+}
+
+function dateKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function dateLabel(key: string): string {
+  const date = new Date(`${key}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return key;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function summaryForAudit(row: {
+  action: string;
+  entityType: string;
+  entityId: string;
+  details: unknown;
+}): string {
+  const details = parseJsonObject(row.details);
+  const action = row.action
+    .replace(/^developer\./, "")
+    .split(/[._-]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  const parts = [action || "Developer action"];
+  for (const key of ["status", "previousStatus", "decision", "permissionCode", "title", "key", "fileName"]) {
+    const value = details[key];
+    if (typeof value === "string" && value.trim()) {
+      parts.push(key === "previousStatus" ? `from ${value}` : value);
+    }
+  }
+  parts.push(`${row.entityType} ${row.entityId.slice(0, 8)}`);
+  return parts.join(" · ");
+}
+
+function notFound(entity: string): never {
+  throw new AuthError("not_found", `${entity} not found.`);
+}
+
+function invalid(message: string): never {
+  throw new AuthError("invalid_input", message);
+}
+
+async function requireLesson(lessonId: string): Promise<void> {
+  const [lesson] = await db.select({ id: lessons.id }).from(lessons).where(eq(lessons.id, lessonId)).limit(1);
+  if (!lesson) notFound("Lesson");
+}
+
+async function requireUser(userId: string): Promise<void> {
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) notFound("User");
+}
+
+/** Dashboard counters and the 12 most recent audit entries. */
+export async function getDeveloperDashboard(): Promise<DeveloperDashboard> {
+  const [
+    parentRow,
+    studentRow,
+    activeStudentRow,
+    suspendedRow,
+    lessonRow,
+    publishedLessonRow,
+    draftLessonRow,
+    quizRow,
+    jobRow,
+    auditRows,
+  ] = await Promise.all([
+    db
+      .select({ value: sql<number>`count(distinct ${users.id})` })
+      .from(users)
+      .innerJoin(userRoles, eq(userRoles.userId, users.id))
+      .innerJoin(roles, eq(roles.id, userRoles.roleId))
+      .where(eq(roles.code, "parent")),
+    db.select({ value: sql<number>`count(*)` }).from(children),
+    db
+      .select({ value: sql<number>`count(distinct ${children.id})` })
+      .from(children)
+      .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+      .innerJoin(users, eq(users.id, parentProfiles.userId))
+      .where(and(eq(children.status, "active"), eq(users.status, "active"))),
+    db.select({ value: sql<number>`count(*)` }).from(users).where(eq(users.status, "suspended")),
+    db.select({ value: sql<number>`count(*)` }).from(lessons),
+    db.select({ value: sql<number>`count(*)` }).from(lessons).where(eq(lessons.isPublished, true)),
+    db.select({ value: sql<number>`count(*)` }).from(lessons).where(eq(lessons.status, "draft")),
+    db.select({ value: sql<number>`count(*)` }).from(quizzes),
+    db.select({ value: sql<number>`count(*)` }).from(aiGenerationJobs),
+    db
+      .select({
+        id: auditLogs.id,
+        actorType: auditLogs.actorType,
+        actorId: auditLogs.actorId,
+        action: auditLogs.action,
+        entityType: auditLogs.entityType,
+        entityId: auditLogs.entityId,
+        details: auditLogs.details,
+        createdAt: auditLogs.createdAt,
+      })
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+      .limit(12),
+  ]);
+
+  return {
+    stats: {
+      parentAccounts: toNumber(parentRow[0]?.value),
+      studentProfiles: toNumber(studentRow[0]?.value),
+      activeStudents: toNumber(activeStudentRow[0]?.value),
+      suspendedAccounts: toNumber(suspendedRow[0]?.value),
+      totalLessons: toNumber(lessonRow[0]?.value),
+      publishedLessons: toNumber(publishedLessonRow[0]?.value),
+      draftLessons: toNumber(draftLessonRow[0]?.value),
+      totalQuizzes: toNumber(quizRow[0]?.value),
+      aiGenerationJobs: toNumber(jobRow[0]?.value),
+    },
+    recentActivity: auditRows.map((row) => ({
+      id: row.id,
+      actorType: row.actorType,
+      actorId: row.actorId,
+      action: row.action,
+      entityType: row.entityType,
+      entityId: row.entityId,
+      createdAt: row.createdAt,
+      summary: summaryForAudit(row),
+    })),
+  };
+}
+
+/** 14-day activity trend derived exclusively from created_at / progress rows. */
+export async function getDeveloperAnalytics(): Promise<DeveloperAnalytics> {
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  start.setUTCDate(start.getUTCDate() - 13);
+
+  const dayKeys: string[] = [];
+  for (let index = 0; index < 14; index += 1) {
+    const day = new Date(start);
+    day.setUTCDate(start.getUTCDate() + index);
+    dayKeys.push(dateKey(day));
+  }
+
+  // Qualify the column in both SELECT and GROUP BY. TiDB's ONLY_FULL_GROUP_BY
+  // rejects an unqualified date_format() in SELECT when GROUP BY uses a
+  // qualified expression across joins.
+  const parentDay = sql<string>`date_format(${sql.raw("users.created_at")}, '%Y-%m-%d')`;
+  const childDay = sql<string>`date_format(${sql.raw("children.created_at")}, '%Y-%m-%d')`;
+  const lessonDay = sql<string>`date_format(${sql.raw("lessons.created_at")}, '%Y-%m-%d')`;
+  const jobDay = sql<string>`date_format(${sql.raw("ai_generation_jobs.created_at")}, '%Y-%m-%d')`;
+
+  const [parentRows, childRows, lessonRows, jobRows, completedRow, attemptsRow, subjectRows] =
+    await Promise.all([
+      db
+        .select({ day: parentDay, value: sql<number>`count(distinct ${users.id})` })
+        .from(users)
+        .innerJoin(userRoles, eq(userRoles.userId, users.id))
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(and(gte(users.createdAt, start), eq(roles.code, "parent")))
+        .groupBy(parentDay),
+      db
+        .select({ day: childDay, value: sql<number>`count(*)` })
+        .from(children)
+        .where(gte(children.createdAt, start))
+        .groupBy(childDay),
+      db
+        .select({ day: lessonDay, value: sql<number>`count(*)` })
+        .from(lessons)
+        .where(gte(lessons.createdAt, start))
+        .groupBy(lessonDay),
+      db
+        .select({ day: jobDay, value: sql<number>`count(*)` })
+        .from(aiGenerationJobs)
+        .where(gte(aiGenerationJobs.createdAt, start))
+        .groupBy(jobDay),
+      db
+        .select({ value: sql<number>`count(*)` })
+        .from(lessonProgress)
+        .where(and(eq(lessonProgress.status, "completed"), gte(lessonProgress.completedAt, start))),
+      db
+        .select({ value: sql<number>`count(*)` })
+        .from(quizAttempts)
+        .where(gte(quizAttempts.createdAt, start)),
+      db
+        .select({
+          id: subjects.id,
+          name: subjects.name,
+          lessons: sql<number>`count(distinct ${lessons.id})`,
+          completedLessons: sql<number>`count(distinct case when ${lessonProgress.status} = 'completed' then ${lessonProgress.id} end)`,
+        })
+        .from(subjects)
+        .leftJoin(lessons, eq(lessons.subjectId, subjects.id))
+        .leftJoin(lessonProgress, eq(lessonProgress.lessonId, lessons.id))
+        .groupBy(subjects.id, subjects.name)
+        .orderBy(desc(sql`count(distinct ${lessons.id})`), asc(subjects.name))
+        .limit(8),
+    ]);
+
+  const parentMap = new Map(parentRows.map((row) => [row.day, toNumber(row.value)]));
+  const childMap = new Map(childRows.map((row) => [row.day, toNumber(row.value)]));
+  const lessonMap = new Map(lessonRows.map((row) => [row.day, toNumber(row.value)]));
+  const jobMap = new Map(jobRows.map((row) => [row.day, toNumber(row.value)]));
+
+  const sum = (values: Map<string, number>): number =>
+    [...values.values()].reduce((total, value) => total + value, 0);
+
+  return {
+    totals: {
+      parents: sum(parentMap),
+      children: sum(childMap),
+      lessons: sum(lessonMap),
+      aiJobs: sum(jobMap),
+      completedLessons: toNumber(completedRow[0]?.value),
+      quizAttempts: toNumber(attemptsRow[0]?.value),
+    },
+    byDay: dayKeys.map((date) => ({
+      date,
+      label: dateLabel(date),
+      parents: parentMap.get(date) ?? 0,
+      children: childMap.get(date) ?? 0,
+      lessons: lessonMap.get(date) ?? 0,
+      aiJobs: jobMap.get(date) ?? 0,
+    })),
+    topSubjects: subjectRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      lessons: toNumber(row.lessons),
+      completedLessons: toNumber(row.completedLessons),
+    })),
+  };
+}
+
+/** Parent accounts with roles, linked children and deletion requests. */
+export async function listDeveloperUsers(input: AdminListInput): Promise<ListResult<UserDto>> {
+  const conditions: SQL[] = [];
+  if (input.search) {
+    const term = `%${input.search.toLowerCase()}%`;
+    conditions.push(
+      or(
+        sql`lower(${users.email}) like ${term}`,
+        sql`lower(coalesce(${users.fullName}, '')) like ${term}`,
+      )!,
+    );
+  }
+  if (input.filter) {
+    conditions.push(eq(users.status, input.filter));
+  }
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [countRow] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(users)
+    .where(where);
+  const pagination = buildPagination(toNumber(countRow?.value), input);
+  const offset = (pagination.page - 1) * pagination.pageSize;
+
+  const rows = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      fullName: users.fullName,
+      status: users.status,
+      emailVerifiedAt: users.emailVerifiedAt,
+      lastLoginAt: users.lastLoginAt,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(where)
+    .orderBy(desc(users.createdAt), desc(users.id))
+    .limit(pagination.pageSize)
+    .offset(offset);
+
+  if (rows.length === 0) {
+    return { items: [], pagination };
+  }
+
+  const ids = rows.map((row) => row.id);
+  const [roleRows, childRows, deletionRows] = await Promise.all([
+    db
+      .select({ userId: userRoles.userId, code: roles.code })
+      .from(userRoles)
+      .innerJoin(roles, eq(roles.id, userRoles.roleId))
+      .where(inArray(userRoles.userId, ids)),
+    db
+      .select({
+        parentUserId: parentProfiles.userId,
+        id: children.id,
+        firstName: children.firstName,
+        lastName: children.lastName,
+        username: childCredentials.username,
+        status: children.status,
+        ageGroupCode: children.ageGroupCode,
+        schoolClass: children.schoolClass,
+      })
+      .from(children)
+      .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+      .leftJoin(childCredentials, eq(childCredentials.childId, children.id))
+      .where(inArray(parentProfiles.userId, ids)),
+    db
+      .select({
+        id: dataDeletionRequests.id,
+        userId: dataDeletionRequests.userId,
+        status: dataDeletionRequests.status,
+        reason: dataDeletionRequests.reason,
+        requestedAt: dataDeletionRequests.requestedAt,
+        processedAt: dataDeletionRequests.processedAt,
+      })
+      .from(dataDeletionRequests)
+      .where(inArray(dataDeletionRequests.userId, ids)),
+  ]);
+
+  const rolesByUser = new Map<string, string[]>();
+  for (const row of roleRows) {
+    const list = rolesByUser.get(row.userId) ?? [];
+    list.push(row.code);
+    rolesByUser.set(row.userId, list);
+  }
+  const childrenByUser = new Map<string, LinkedChildDto[]>();
+  for (const row of childRows) {
+    const list = childrenByUser.get(row.parentUserId) ?? [];
+    list.push({
+      id: row.id,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      username: row.username ?? null,
+      status: row.status,
+      ageGroupCode: row.ageGroupCode,
+      schoolClass: row.schoolClass,
+    });
+    childrenByUser.set(row.parentUserId, list);
+  }
+  const deletionsByUser = new Map<string, DeletionRequestDto[]>();
+  for (const row of deletionRows) {
+    const list = deletionsByUser.get(row.userId) ?? [];
+    list.push({
+      id: row.id,
+      status: row.status,
+      reason: row.reason,
+      requestedAt: row.requestedAt,
+      processedAt: row.processedAt,
+    });
+    deletionsByUser.set(row.userId, list);
+  }
+
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      email: row.email,
+      fullName: row.fullName,
+      status: row.status,
+      emailVerified: row.emailVerifiedAt !== null,
+      createdAt: row.createdAt,
+      lastLoginAt: row.lastLoginAt,
+      roles: [...new Set(rolesByUser.get(row.id) ?? [])],
+      children: childrenByUser.get(row.id) ?? [],
+      deletionRequests: deletionsByUser.get(row.id) ?? [],
+    })),
+    pagination,
+  };
+}
+
+export async function getDeveloperUser(id: string): Promise<UserDetailDto> {
+  const [row] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      fullName: users.fullName,
+      status: users.status,
+      emailVerifiedAt: users.emailVerifiedAt,
+      lastLoginAt: users.lastLoginAt,
+      createdAt: users.createdAt,
+      updatedAt: users.updatedAt,
+    })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  if (!row) notFound("User");
+
+  const [[profile], roleRows, childRows, deletionRows, directPermissions, rolePermissionsRows] =
+    await Promise.all([
+      db
+        .select({ id: parentProfiles.id })
+        .from(parentProfiles)
+        .where(eq(parentProfiles.userId, id))
+        .limit(1),
+      db
+        .select({ code: roles.code })
+        .from(roles)
+        .innerJoin(userRoles, eq(userRoles.roleId, roles.id))
+        .where(eq(userRoles.userId, id)),
+      db
+        .select({
+          id: children.id,
+          firstName: children.firstName,
+          lastName: children.lastName,
+          username: childCredentials.username,
+          status: children.status,
+          ageGroupCode: children.ageGroupCode,
+          schoolClass: children.schoolClass,
+        })
+        .from(children)
+        .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+        .leftJoin(childCredentials, eq(childCredentials.childId, children.id))
+        .where(eq(parentProfiles.userId, id)),
+      db
+        .select({
+          id: dataDeletionRequests.id,
+          status: dataDeletionRequests.status,
+          reason: dataDeletionRequests.reason,
+          requestedAt: dataDeletionRequests.requestedAt,
+          processedAt: dataDeletionRequests.processedAt,
+        })
+        .from(dataDeletionRequests)
+        .where(eq(dataDeletionRequests.userId, id)),
+      db
+        .select({ code: rolePermissions.permissionCode })
+        .from(rolePermissions)
+        .innerJoin(userRoles, eq(userRoles.roleId, rolePermissions.roleId))
+        .where(eq(userRoles.userId, id)),
+      db
+        .select({ code: adminPermissions.permissionCode })
+        .from(adminPermissions)
+        .where(eq(adminPermissions.adminUserId, id)),
+    ]);
+
+  return {
+    id: row.id,
+    email: row.email,
+    fullName: row.fullName,
+    status: row.status,
+    emailVerified: row.emailVerifiedAt !== null,
+    createdAt: row.createdAt,
+    lastLoginAt: row.lastLoginAt,
+    roles: [...new Set(roleRows.map((entry) => entry.code))],
+    children: childRows.map((child) => ({
+      id: child.id,
+      firstName: child.firstName,
+      lastName: child.lastName,
+      username: child.username ?? null,
+      status: child.status,
+      ageGroupCode: child.ageGroupCode,
+      schoolClass: child.schoolClass,
+    })),
+    deletionRequests: deletionRows.map((request) => ({
+      id: request.id,
+      status: request.status,
+      reason: request.reason,
+      requestedAt: request.requestedAt,
+      processedAt: request.processedAt,
+    })),
+    parentProfileId: profile?.id ?? null,
+    permissions: [...new Set([...rolePermissionsRows, ...directPermissions].map((entry) => entry.code))],
+  };
+}
+
+export async function setDeveloperUserStatus(
+  id: string,
+  status: string,
+  context: DeveloperContext,
+  reason?: string,
+): Promise<UserDetailDto> {
+  if (!USER_STATUSES.has(status)) {
+    invalid("Unsupported user status.");
+  }
+  const [current] = await db
+    .select({ id: users.id, status: users.status })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  if (!current) notFound("User");
+
+  await db
+    .update(users)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(users.id, id));
+  // A status change invalidates existing sessions, including restored accounts
+  // which must re-authenticate with MFA before regaining developer access.
+  await db.delete(sessions).where(eq(sessions.userId, id));
+
+  await recordAdminAudit(context, "developer.user.status", "user", id, {
+    previousStatus: current.status,
+    status,
+    ...(reason ? { reason } : {}),
+  });
+  return getDeveloperUser(id);
+}
+
+export async function processDeletionRequest(
+  requestId: string,
+  decision: "approved" | "rejected",
+  context: DeveloperContext,
+  note?: string,
+): Promise<DeletionDecisionResult> {
+  const [request] = await db
+    .select({
+      id: dataDeletionRequests.id,
+      userId: dataDeletionRequests.userId,
+      status: dataDeletionRequests.status,
+      requestedBy: dataDeletionRequests.requestedBy,
+    })
+    .from(dataDeletionRequests)
+    .where(eq(dataDeletionRequests.id, requestId))
+    .limit(1);
+  if (!request) notFound("Deletion request");
+  if (request.status !== "pending") {
+    invalid("This deletion request has already been processed.");
+  }
+
+  if (decision === "approved") {
+    await requireUser(request.userId);
+    await db.delete(sessions).where(eq(sessions.userId, request.userId));
+    await db.delete(users).where(eq(users.id, request.userId));
+  } else {
+    await db
+      .update(dataDeletionRequests)
+      .set({ status: "rejected", processedAt: new Date() })
+      .where(eq(dataDeletionRequests.id, requestId));
+  }
+
+  await recordAdminAudit(context, `developer.deletion.${decision}`, "deletion_request", requestId, {
+    userId: request.userId,
+    requestedBy: request.requestedBy,
+    decision,
+    ...(note ? { note } : {}),
+  });
+
+  return {
+    ok: true,
+    requestId,
+    userId: request.userId,
+    decision,
+    status: decision === "approved" ? "deleted" : "rejected",
+  };
+}
+
+/** Student profiles with optional username, parent and age-group filters. */
+export async function listDeveloperStudents(input: AdminListInput): Promise<ListResult<StudentDto>> {
+  const conditions: SQL[] = [];
+  if (input.search) {
+    const term = `%${input.search.toLowerCase()}%`;
+    conditions.push(
+      or(
+        sql`lower(${children.firstName}) like ${term}`,
+        sql`lower(coalesce(${children.lastName}, '')) like ${term}`,
+        sql`lower(${children.schoolClass}) like ${term}`,
+        sql`lower(coalesce(${childCredentials.username}, '')) like ${term}`,
+      )!,
+    );
+  }
+  if (input.filter) {
+    conditions.push(eq(children.ageGroupCode, input.filter));
+  }
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [countRow] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(children)
+    .leftJoin(childCredentials, eq(childCredentials.childId, children.id))
+    .where(where);
+  const pagination = buildPagination(toNumber(countRow?.value), input);
+
+  const rows = await db
+    .select({
+      id: children.id,
+      firstName: children.firstName,
+      lastName: children.lastName,
+      username: childCredentials.username,
+      dateOfBirth: children.dateOfBirth,
+      ageYears: children.ageYears,
+      ageGroupCode: children.ageGroupCode,
+      schoolClass: children.schoolClass,
+      status: children.status,
+      avatarId: children.avatarId,
+      parentId: children.parentId,
+      parentName: users.fullName,
+      parentEmail: users.email,
+      createdAt: children.createdAt,
+    })
+    .from(children)
+    .leftJoin(childCredentials, eq(childCredentials.childId, children.id))
+    .leftJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+    .leftJoin(users, eq(users.id, parentProfiles.userId))
+    .where(where)
+    .orderBy(desc(children.createdAt), desc(children.id))
+    .limit(pagination.pageSize)
+    .offset((pagination.page - 1) * pagination.pageSize);
+
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      fullName: [row.firstName, row.lastName].filter(Boolean).join(" "),
+    })),
+    pagination,
+  };
+}
+
+export async function getDeveloperStudent(id: string): Promise<StudentDetailDto> {
+  const [row] = await db
+    .select({
+      id: children.id,
+      firstName: children.firstName,
+      lastName: children.lastName,
+      username: childCredentials.username,
+      dateOfBirth: children.dateOfBirth,
+      ageYears: children.ageYears,
+      ageGroupCode: children.ageGroupCode,
+      schoolClass: children.schoolClass,
+      status: children.status,
+      avatarId: children.avatarId,
+      parentId: children.parentId,
+      parentName: users.fullName,
+      parentEmail: users.email,
+      createdAt: children.createdAt,
+    })
+    .from(children)
+    .leftJoin(childCredentials, eq(childCredentials.childId, children.id))
+    .leftJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+    .leftJoin(users, eq(users.id, parentProfiles.userId))
+    .where(eq(children.id, id))
+    .limit(1);
+  if (!row) notFound("Student");
+
+  const [progressRows, achievementRows, [level]] = await Promise.all([
+    db
+      .select({
+        lessonId: lessonProgress.lessonId,
+        lessonTitle: lessons.title,
+        status: lessonProgress.status,
+        progressPercent: lessonProgress.progressPercent,
+        startedAt: lessonProgress.startedAt,
+        completedAt: lessonProgress.completedAt,
+      })
+      .from(lessonProgress)
+      .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
+      .where(eq(lessonProgress.childId, id))
+      .orderBy(desc(lessonProgress.updatedAt))
+      .limit(100),
+    db
+      .select({
+        id: studentAchievements.id,
+        code: achievements.code,
+        title: achievements.title,
+        unlockedAt: studentAchievements.unlockedAt,
+      })
+      .from(studentAchievements)
+      .innerJoin(achievements, eq(achievements.id, studentAchievements.achievementId))
+      .where(eq(studentAchievements.childId, id))
+      .orderBy(desc(studentAchievements.unlockedAt))
+      .limit(100),
+    db
+      .select({
+        level: studentLevels.level,
+        xpTotal: studentLevels.xpTotal,
+        xpToNext: studentLevels.xpToNext,
+        stars: studentLevels.stars,
+      })
+      .from(studentLevels)
+      .where(eq(studentLevels.childId, id))
+      .limit(1),
+  ]);
+
+  return {
+    ...row,
+    fullName: [row.firstName, row.lastName].filter(Boolean).join(" "),
+    progress: progressRows,
+    achievements: achievementRows,
+    level: level?.level ?? 1,
+    xpTotal: level?.xpTotal ?? 0,
+    xpToNext: level?.xpToNext ?? 100,
+    stars: level?.stars ?? 0,
+  };
+}
+
+export async function setDeveloperStudentStatus(
+  id: string,
+  status: string,
+  context: DeveloperContext,
+): Promise<StudentDetailDto> {
+  if (status !== "active" && status !== "paused") {
+    invalid("Student status must be active or paused.");
+  }
+  const [current] = await db
+    .select({ id: children.id, status: children.status })
+    .from(children)
+    .where(eq(children.id, id))
+    .limit(1);
+  if (!current) notFound("Student");
+
+  await db
+    .update(children)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(children.id, id));
+  if (status === "paused") {
+    await db.delete(childSessions).where(eq(childSessions.childId, id));
+  }
+
+  await recordAdminAudit(context, "developer.student.status", "student", id, {
+    previousStatus: current.status,
+    status,
+  });
+  return getDeveloperStudent(id);
+}
+
+export async function setLessonWorkflow(
+  id: string,
+  action: "draft" | "submit" | "approve" | "publish" | "archive",
+  context: DeveloperContext,
+  note?: string,
+): Promise<LessonWorkflowDto> {
+  const [lesson] = await db
+    .select({
+      id: lessons.id,
+      status: lessons.status,
+      isPublished: lessons.isPublished,
+      submittedAt: lessons.submittedAt,
+      reviewedAt: lessons.reviewedAt,
+      reviewedBy: lessons.reviewedBy,
+      archivedAt: lessons.archivedAt,
+    })
+    .from(lessons)
+    .where(eq(lessons.id, id))
+    .limit(1);
+  if (!lesson) notFound("Lesson");
+
+  const now = new Date();
+  const values: Partial<typeof lessons.$inferInsert> = {
+    updatedAt: now,
+    submittedAt: lesson.submittedAt,
+    reviewedAt: lesson.reviewedAt,
+    reviewedBy: lesson.reviewedBy,
+    archivedAt: null,
+  };
+
+  switch (action) {
+    case "draft":
+      values.status = "draft";
+      values.isPublished = false;
+      values.submittedAt = null;
+      values.reviewedAt = null;
+      values.reviewedBy = null;
+      break;
+    case "submit":
+      values.status = "in_review";
+      values.isPublished = false;
+      values.submittedAt = now;
+      values.reviewedAt = null;
+      values.reviewedBy = null;
+      break;
+    case "approve":
+      values.status = "approved";
+      values.isPublished = false;
+      values.reviewedAt = now;
+      values.reviewedBy = context.user.id;
+      break;
+    case "publish":
+      values.status = "published";
+      values.isPublished = true;
+      values.reviewedAt = lesson.reviewedAt ?? now;
+      values.reviewedBy = lesson.reviewedBy ?? context.user.id;
+      break;
+    case "archive":
+      values.status = "archived";
+      values.isPublished = false;
+      values.archivedAt = now;
+      break;
+  }
+
+  await db.update(lessons).set(values).where(eq(lessons.id, id));
+  await recordAdminAudit(context, "developer.lesson.workflow", "lesson", id, {
+    action,
+    previousStatus: lesson.status,
+    status: values.status,
+    isPublished: values.isPublished,
+    ...(note ? { note } : {}),
+  });
+
+  return {
+    id,
+    status: values.status ?? lesson.status,
+    isPublished: values.isPublished ?? lesson.isPublished,
+    submittedAt: values.submittedAt ?? null,
+    reviewedAt: values.reviewedAt ?? null,
+    reviewedBy: values.reviewedBy ?? null,
+    archivedAt: values.archivedAt ?? null,
+  };
+}
+
+function resourceTypeForMime(mimeType: string): string {
+  if (mimeType.startsWith("image/")) return "image";
+  if (mimeType === "application/pdf") return "pdf";
+  if (mimeType === "video/mp4") return "video";
+  if (mimeType.startsWith("text/")) return "text";
+  return "file";
+}
+
+async function syncLessonSectionResources(
+  sectionId: string,
+  resourceUrls: string[] | undefined,
+  content: string | undefined,
+  replaceExisting = false,
+): Promise<void> {
+  if (replaceExisting) {
+    await db.delete(lessonResources).where(eq(lessonResources.lessonSectionId, sectionId));
+  }
+
+  const candidates = new Set<string>(resourceUrls ?? []);
+  if (content) {
+    for (const match of content.matchAll(/\/api\/developer\/resources\/([^/?#\s)\]]+)/g)) {
+      candidates.add(match[0]);
+    }
+  }
+  if (candidates.size === 0) return;
+
+  const ids: string[] = [];
+  for (const url of candidates) {
+    const match = /^\/api\/developer\/resources\/([^/?#]+)$/.exec(url);
+    if (match) ids.push(match[1]);
+  }
+  if (ids.length === 0) return;
+
+  const assets = await db
+    .select({ id: resourceAssets.id, fileName: resourceAssets.fileName, mimeType: resourceAssets.mimeType })
+    .from(resourceAssets)
+    .where(inArray(resourceAssets.id, [...new Set(ids)]));
+
+  if (assets.length === 0) return;
+  if (!replaceExisting) {
+    await db.delete(lessonResources).where(eq(lessonResources.lessonSectionId, sectionId));
+  }
+  await db.insert(lessonResources).values(
+    assets.map((asset) => ({
+      lessonSectionId: sectionId,
+      type: resourceTypeForMime(asset.mimeType),
+      url: `/api/developer/resources/${asset.id}`,
+      title: asset.fileName,
+    })),
+  );
+}
+
+async function getLessonSectionDto(sectionId: string): Promise<LessonSectionDto> {
+  const [section] = await db
+    .select({
+      id: lessonSections.id,
+      lessonId: lessonSections.lessonId,
+      position: lessonSections.position,
+      title: lessonSections.title,
+      content: lessonSections.content,
+      createdAt: lessonSections.createdAt,
+    })
+    .from(lessonSections)
+    .where(eq(lessonSections.id, sectionId))
+    .limit(1);
+  if (!section) notFound("Lesson section");
+
+  const resources = await db
+    .select({
+      id: lessonResources.id,
+      type: lessonResources.type,
+      url: lessonResources.url,
+      title: lessonResources.title,
+    })
+    .from(lessonResources)
+    .where(eq(lessonResources.lessonSectionId, sectionId))
+    .orderBy(asc(lessonResources.createdAt), asc(lessonResources.id));
+
+  return { ...section, resources };
+}
+
+export async function listLessonSections(lessonId: string): Promise<LessonSectionDto[]> {
+  await requireLesson(lessonId);
+  const rows = await db
+    .select({ id: lessonSections.id })
+    .from(lessonSections)
+    .where(eq(lessonSections.lessonId, lessonId))
+    .orderBy(asc(lessonSections.position), asc(lessonSections.id));
+  return Promise.all(rows.map((row) => getLessonSectionDto(row.id)));
+}
+
+export async function createLessonSection(
+  lessonId: string,
+  input: LessonSectionInput,
+  context: DeveloperContext,
+): Promise<LessonSectionDto> {
+  await requireLesson(lessonId);
+  const [inserted] = await db
+    .insert(lessonSections)
+    .values({
+      lessonId,
+      position: input.position,
+      title: input.title,
+      content: input.content ?? null,
+    })
+    .$returningId();
+  const sectionId = inserted.id;
+  await syncLessonSectionResources(sectionId, input.resourceUrls, input.content);
+  await recordAdminAudit(context, "developer.lesson.section.create", "lesson_section", sectionId, {
+    lessonId,
+    title: input.title,
+    position: input.position,
+  });
+  return getLessonSectionDto(sectionId);
+}
+
+export async function updateLessonSection(
+  sectionId: string,
+  input: LessonSectionInput,
+  context: DeveloperContext,
+): Promise<LessonSectionDto> {
+  const [existing] = await db
+    .select({ id: lessonSections.id, lessonId: lessonSections.lessonId })
+    .from(lessonSections)
+    .where(eq(lessonSections.id, sectionId))
+    .limit(1);
+  if (!existing) notFound("Lesson section");
+
+  await db
+    .update(lessonSections)
+    .set({
+      position: input.position,
+      title: input.title,
+      content: input.content ?? null,
+    })
+    .where(eq(lessonSections.id, sectionId));
+  await syncLessonSectionResources(sectionId, input.resourceUrls, input.content, true);
+  await recordAdminAudit(context, "developer.lesson.section.update", "lesson_section", sectionId, {
+    lessonId: existing.lessonId,
+    title: input.title,
+    position: input.position,
+  });
+  return getLessonSectionDto(sectionId);
+}
+
+export async function deleteLessonSection(
+  sectionId: string,
+  context: DeveloperContext,
+): Promise<{ ok: true }> {
+  const [existing] = await db
+    .select({ id: lessonSections.id, lessonId: lessonSections.lessonId })
+    .from(lessonSections)
+    .where(eq(lessonSections.id, sectionId))
+    .limit(1);
+  if (!existing) notFound("Lesson section");
+
+  await db.delete(lessonSections).where(eq(lessonSections.id, sectionId));
+  await recordAdminAudit(context, "developer.lesson.section.delete", "lesson_section", sectionId, {
+    lessonId: existing.lessonId,
+  });
+  return { ok: true };
+}
+
+function decodeAsset(contentBase64: string): Buffer {
+  const clean = contentBase64.replace(/\s/g, "");
+  if (!clean || !/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) {
+    invalid("Invalid file encoding.");
+  }
+  const buffer = Buffer.from(clean, "base64");
+  if (buffer.length === 0 || buffer.length > MAX_ASSET_BYTES) {
+    invalid("Files must be between 1 byte and 2 MB.");
+  }
+  if (buffer.toString("base64") !== clean) {
+    invalid("Invalid file encoding.");
+  }
+  return buffer;
+}
+
+function getResourceType(mimeType: string): string {
+  return ALLOWED_ASSET_MIMES.has(mimeType) ? resourceTypeForMime(mimeType) : "file";
+}
+
+async function getResourceAssetDto(id: string): Promise<ResourceAssetDto> {
+  const [asset] = await db
+    .select({
+      id: resourceAssets.id,
+      fileName: resourceAssets.fileName,
+      mimeType: resourceAssets.mimeType,
+      sizeBytes: resourceAssets.sizeBytes,
+      createdAt: resourceAssets.createdAt,
+    })
+    .from(resourceAssets)
+    .where(eq(resourceAssets.id, id))
+    .limit(1);
+  if (!asset) notFound("Resource asset");
+  return asset;
+}
+
+export async function createResourceAsset(
+  input: ResourceAssetInput,
+  context: DeveloperContext,
+): Promise<ResourceAssetDto> {
+  if (!ALLOWED_ASSET_MIMES.has(input.mimeType)) {
+    invalid("Unsupported file type.");
+  }
+  if (!Number.isInteger(input.sizeBytes) || input.sizeBytes < 0 || input.sizeBytes > MAX_ASSET_BYTES) {
+    invalid("Files must be 2 MB or smaller.");
+  }
+  const buffer = decodeAsset(input.contentBase64);
+  if (buffer.length !== input.sizeBytes) {
+    invalid("Declared file size does not match the uploaded file.");
+  }
+
+  const [inserted] = await db
+    .insert(resourceAssets)
+    .values({
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      sizeBytes: buffer.length,
+      contentBase64: buffer.toString("base64"),
+      createdBy: context.user.id,
+    })
+    .$returningId();
+
+  await recordAdminAudit(context, "developer.resource.create", "resource_asset", inserted.id, {
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    sizeBytes: buffer.length,
+    type: getResourceType(input.mimeType),
+  });
+  return getResourceAssetDto(inserted.id);
+}
+
+/** Only used by the authenticated asset-serving route; never placed in a list DTO. */
+export async function getResourceAsset(id: string): Promise<StoredAssetDto> {
+  const [asset] = await db
+    .select({ mimeType: resourceAssets.mimeType, contentBase64: resourceAssets.contentBase64 })
+    .from(resourceAssets)
+    .where(eq(resourceAssets.id, id))
+    .limit(1);
+  if (!asset) notFound("Resource asset");
+  return { mimeType: asset.mimeType, contentBase64: asset.contentBase64 };
+}
+
+export async function listAiConversations(
+  input: AdminListInput,
+): Promise<ListResult<AiConversationDto>> {
+  const conditions: SQL[] = [];
+  if (input.search) {
+    const term = `%${input.search.toLowerCase()}%`;
+    conditions.push(
+      or(
+        sql`lower(${users.email}) like ${term}`,
+        sql`lower(coalesce(${users.fullName}, '')) like ${term}`,
+        sql`lower(coalesce(${children.firstName}, '')) like ${term}`,
+        sql`lower(coalesce(${children.lastName}, '')) like ${term}`,
+        sql`lower(${aiConversations.id}) like ${term}`,
+      )!,
+    );
+  }
+  if (input.filter) {
+    conditions.push(
+      or(eq(aiConversations.userId, input.filter), eq(aiConversations.childId, input.filter))!,
+    );
+  }
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [countRow] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(aiConversations)
+    .leftJoin(users, eq(users.id, aiConversations.userId))
+    .leftJoin(children, eq(children.id, aiConversations.childId))
+    .where(where);
+  const pagination = buildPagination(toNumber(countRow?.value), input);
+
+  const rows = await db
+    .select({
+      id: aiConversations.id,
+      userId: aiConversations.userId,
+      userEmail: users.email,
+      childId: aiConversations.childId,
+      childName: children.firstName,
+      createdAt: aiConversations.createdAt,
+      updatedAt: aiConversations.updatedAt,
+    })
+    .from(aiConversations)
+    .leftJoin(users, eq(users.id, aiConversations.userId))
+    .leftJoin(children, eq(children.id, aiConversations.childId))
+    .where(where)
+    .orderBy(desc(aiConversations.createdAt), desc(aiConversations.id))
+    .limit(pagination.pageSize)
+    .offset((pagination.page - 1) * pagination.pageSize);
+
+  if (rows.length === 0) return { items: [], pagination };
+
+  const stats = await db
+    .select({
+      conversationId: aiMessages.conversationId,
+      messageCount: sql<number>`count(*)`,
+      lastMessageAt: sql<Date | null>`max(${aiMessages.createdAt})`,
+    })
+    .from(aiMessages)
+    .where(inArray(aiMessages.conversationId, rows.map((row) => row.id)))
+    .groupBy(aiMessages.conversationId);
+  const statsMap = new Map(stats.map((row) => [row.conversationId, row]));
+
+  return {
+    items: rows.map((row) => {
+      const stat = statsMap.get(row.id);
+      return {
+        ...row,
+        childName: row.childName ?? null,
+        messageCount: toNumber(stat?.messageCount),
+        lastMessageAt: asDate(stat?.lastMessageAt),
+      };
+    }),
+    pagination,
+  };
+}
+
+export async function getAiConversation(id: string): Promise<AiConversationDetailDto> {
+  const [row] = await db
+    .select({
+      id: aiConversations.id,
+      userId: aiConversations.userId,
+      userEmail: users.email,
+      childId: aiConversations.childId,
+      childName: children.firstName,
+      createdAt: aiConversations.createdAt,
+      updatedAt: aiConversations.updatedAt,
+    })
+    .from(aiConversations)
+    .leftJoin(users, eq(users.id, aiConversations.userId))
+    .leftJoin(children, eq(children.id, aiConversations.childId))
+    .where(eq(aiConversations.id, id))
+    .limit(1);
+  if (!row) notFound("AI conversation");
+
+  const messages = await db
+    .select({
+      id: aiMessages.id,
+      role: aiMessages.role,
+      content: aiMessages.content,
+      modelName: aiMessages.modelName,
+      createdAt: aiMessages.createdAt,
+    })
+    .from(aiMessages)
+    .where(eq(aiMessages.conversationId, id))
+    .orderBy(asc(aiMessages.createdAt), asc(aiMessages.id))
+    .limit(500);
+
+  return {
+    ...row,
+    childName: row.childName ?? null,
+    messageCount: messages.length,
+    lastMessageAt: messages.at(-1)?.createdAt ?? null,
+    messages,
+  };
+}
+
+export async function listAiSafetyEvents(
+  input: AdminListInput,
+): Promise<ListResult<AiSafetyEventDto>> {
+  const conditions: SQL[] = [];
+  if (input.search) {
+    const term = `%${input.search.toLowerCase()}%`;
+    conditions.push(
+      or(
+        sql`lower(${users.email}) like ${term}`,
+        sql`lower(coalesce(${users.fullName}, '')) like ${term}`,
+        sql`lower(${aiSafetyEvents.eventType}) like ${term}`,
+        sql`lower(${aiSafetyEvents.severity}) like ${term}`,
+      )!,
+    );
+  }
+  if (input.filter) {
+    if (input.filter === "resolved" || input.filter === "unresolved") {
+      conditions.push(eq(aiSafetyEvents.resolved, input.filter === "resolved"));
+    } else {
+      conditions.push(
+        or(eq(aiSafetyEvents.severity, input.filter), eq(aiSafetyEvents.eventType, input.filter))!,
+      );
+    }
+  }
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [countRow] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(aiSafetyEvents)
+    .leftJoin(users, eq(users.id, aiSafetyEvents.userId))
+    .where(where);
+  const pagination = buildPagination(toNumber(countRow?.value), input);
+
+  const rows = await db
+    .select({
+      id: aiSafetyEvents.id,
+      userId: aiSafetyEvents.userId,
+      userEmail: users.email,
+      eventType: aiSafetyEvents.eventType,
+      severity: aiSafetyEvents.severity,
+      details: aiSafetyEvents.details,
+      resolved: aiSafetyEvents.resolved,
+      createdAt: aiSafetyEvents.createdAt,
+    })
+    .from(aiSafetyEvents)
+    .leftJoin(users, eq(users.id, aiSafetyEvents.userId))
+    .where(where)
+    .orderBy(desc(aiSafetyEvents.createdAt), desc(aiSafetyEvents.id))
+    .limit(pagination.pageSize)
+    .offset((pagination.page - 1) * pagination.pageSize);
+
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      details: redactConfig(parseJsonObject(row.details)) as Record<string, unknown>,
+    })),
+    pagination,
+  };
+}
+
+export async function reviewGeneratedContent(
+  id: string,
+  decision: "approved" | "rejected",
+  context: DeveloperContext,
+  note?: string,
+): Promise<AiGeneratedContentReviewDto> {
+  const [content] = await db
+    .select({
+      id: aiGeneratedContent.id,
+      jobId: aiGeneratedContent.jobId,
+      contentType: aiGeneratedContent.contentType,
+      content: aiGeneratedContent.content,
+      metadata: aiGeneratedContent.metadata,
+      reviewStatus: aiGeneratedContent.reviewStatus,
+    })
+    .from(aiGeneratedContent)
+    .where(eq(aiGeneratedContent.id, id))
+    .limit(1);
+  if (!content) notFound("AI generated content");
+
+  const now = new Date();
+  await db
+    .update(aiGeneratedContent)
+    .set({ reviewStatus: decision, reviewedAt: now, reviewedBy: context.user.id })
+    .where(eq(aiGeneratedContent.id, id));
+  await db
+    .update(aiGenerationJobs)
+    .set({
+      status: decision === "approved" ? "completed" : "failed",
+      updatedAt: now,
+    })
+    .where(eq(aiGenerationJobs.id, content.jobId));
+
+  await recordAdminAudit(context, `developer.ai.review.${decision}`, "ai_generated_content", id, {
+    jobId: content.jobId,
+    previousStatus: content.reviewStatus,
+    decision,
+    ...(note ? { note } : {}),
+  });
+
+  return {
+    id: content.id,
+    jobId: content.jobId,
+    contentType: content.contentType,
+    reviewStatus: decision,
+    reviewedAt: now,
+    reviewedBy: context.user.id,
+    content: redactConfig(content.content),
+    metadata: redactConfig(content.metadata),
+  };
+}
+
+export async function resolveSafetyEvent(
+  id: string,
+  context: DeveloperContext,
+  note?: string,
+): Promise<AiSafetyEventDto> {
+  const [event] = await db
+    .select({ id: aiSafetyEvents.id, resolved: aiSafetyEvents.resolved })
+    .from(aiSafetyEvents)
+    .where(eq(aiSafetyEvents.id, id))
+    .limit(1);
+  if (!event) notFound("AI safety event");
+
+  const resolved = !event.resolved;
+  await db.update(aiSafetyEvents).set({ resolved }).where(eq(aiSafetyEvents.id, id));
+  await recordAdminAudit(context, "developer.ai.safety.resolve", "ai_safety_event", id, {
+    previousResolved: event.resolved,
+    resolved,
+    ...(note ? { note } : {}),
+  });
+
+  const [updated] = await db
+    .select({
+      id: aiSafetyEvents.id,
+      userId: aiSafetyEvents.userId,
+      userEmail: users.email,
+      eventType: aiSafetyEvents.eventType,
+      severity: aiSafetyEvents.severity,
+      details: aiSafetyEvents.details,
+      resolved: aiSafetyEvents.resolved,
+      createdAt: aiSafetyEvents.createdAt,
+    })
+    .from(aiSafetyEvents)
+    .leftJoin(users, eq(users.id, aiSafetyEvents.userId))
+    .where(eq(aiSafetyEvents.id, id))
+    .limit(1);
+  if (!updated) notFound("AI safety event");
+  return {
+    ...updated,
+    details: redactConfig(parseJsonObject(updated.details)) as Record<string, unknown>,
+  };
+}
+
+export async function getDeveloperSettings(): Promise<DeveloperSettingsDto> {
+  const [settingRows, flagRows] = await Promise.all([
+    db
+      .select({
+        id: systemSettings.id,
+        key: systemSettings.key,
+        value: systemSettings.value,
+        createdAt: systemSettings.createdAt,
+        updatedAt: systemSettings.updatedAt,
+      })
+      .from(systemSettings)
+      .orderBy(asc(systemSettings.key)),
+    db
+      .select({
+        id: featureFlags.id,
+        key: featureFlags.key,
+        enabled: featureFlags.enabled,
+        rolloutPercent: featureFlags.rolloutPercent,
+        description: featureFlags.description,
+        createdAt: featureFlags.createdAt,
+        updatedAt: featureFlags.updatedAt,
+      })
+      .from(featureFlags)
+      .orderBy(asc(featureFlags.key)),
+  ]);
+
+  return {
+    settings: settingRows.map((row): SystemSettingDto | RedactedDto =>
+      SENSITIVE_KEY.test(row.key) ? { redacted: true } : row,
+    ),
+    featureFlags: flagRows.map((row): FeatureFlagDto | RedactedDto =>
+      SENSITIVE_KEY.test(row.key) ? { redacted: true } : row,
+    ),
+  };
+}
+
+export async function upsertDeveloperSetting(
+  key: string,
+  value: string,
+  context: DeveloperContext,
+): Promise<SystemSettingDto> {
+  if (!SETTING_ALLOWLIST.has(key)) {
+    invalid("This setting cannot be changed from the developer portal.");
+  }
+  const now = new Date();
+  await db
+    .insert(systemSettings)
+    .values({ key, value, createdAt: now, updatedAt: now })
+    .onDuplicateKeyUpdate({ set: { value, updatedAt: now } });
+
+  await recordAdminAudit(context, "developer.settings.update", "system_setting", key, { key });
+
+  const [row] = await db
+    .select({
+      id: systemSettings.id,
+      key: systemSettings.key,
+      value: systemSettings.value,
+      createdAt: systemSettings.createdAt,
+      updatedAt: systemSettings.updatedAt,
+    })
+    .from(systemSettings)
+    .where(eq(systemSettings.key, key))
+    .limit(1);
+  if (!row) notFound("System setting");
+  return row;
+}
+
+export async function broadcastNotification(
+  input: BroadcastNotificationInput,
+  context: DeveloperContext,
+): Promise<BroadcastResult> {
+  let recipients: string[];
+  let audience: BroadcastResult["audience"];
+  if (input.userId) {
+    await requireUser(input.userId);
+    recipients = [input.userId];
+    audience = "single_user";
+  } else {
+    const rows = await db
+      .select({ id: users.id })
+      .from(users)
+      .innerJoin(userRoles, eq(userRoles.userId, users.id))
+      .innerJoin(roles, eq(roles.id, userRoles.roleId))
+      .where(and(eq(users.status, "active"), eq(roles.code, "parent")));
+    recipients = [...new Set(rows.map((row) => row.id))];
+    audience = "all_active_parents";
+  }
+
+  const type = input.type?.trim() || "announcement";
+  const body = input.body?.trim() || null;
+  for (let index = 0; index < recipients.length; index += 100) {
+    const batch = recipients.slice(index, index + 100);
+    await db.insert(notifications).values(
+      batch.map((userId) => ({
+        userId,
+        type,
+        title: input.title,
+        body,
+        read: false,
+      })),
+    );
+  }
+
+  await recordAdminAudit(context, "developer.notification.broadcast", "notification", input.userId ?? "all", {
+    audience,
+    type,
+    title: input.title,
+    recipientCount: recipients.length,
+    ...(input.userId ? { userId: input.userId } : {}),
+  });
+
+  return {
+    ok: true,
+    sent: recipients.length,
+    audience,
+    ...(input.userId ? { userId: input.userId } : {}),
+  };
+}

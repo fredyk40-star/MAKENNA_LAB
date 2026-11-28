@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { BookOpen, CheckCircle2, Clock3, Sparkles } from "lucide-react";
+
+import { Alert } from "@/components/auth/AuthFields";
+import { StudentCard } from "@/components/student/StudentCard";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import type { LessonDetailDto } from "@/lib/student/dto";
+import { personalize } from "@/lib/student/personalization";
+import type { AgeGroup } from "@/lib/parent/age";
+
+export function LessonClient({
+  lesson,
+  ageGroup,
+}: {
+  lesson: LessonDetailDto;
+  ageGroup: AgeGroup;
+}) {
+  const router = useRouter();
+  const { post, ready } = useAuthFetch();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const tone = personalize(ageGroup);
+
+  async function finish(progressPercent: number) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const data = await post(`/api/student/lessons/${lesson.id}/complete`, { progressPercent });
+      if (!data.ok) {
+        setError(data.error?.message ?? "Your progress could not be saved.");
+        return;
+      }
+      const result = data.result as { status: string; xpAwarded: number };
+      setMessage(
+        result.status === "completed"
+          ? `Lesson complete! You earned ${result.xpAwarded} XP.`
+          : "Progress saved. Come back any time to finish.",
+      );
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <StudentCard
+        title={lesson.title}
+        description={lesson.description ?? undefined}
+        icon={BookOpen}
+        tone="sky"
+        action={
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-white/65">
+              <Clock3 className="size-3.5" aria-hidden /> {lesson.estimatedMinutes} min
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-100">
+              <Sparkles className="size-3.5" aria-hidden /> {lesson.xpReward} XP
+            </span>
+          </div>
+        }
+      >
+        {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+        {message && <div className="mb-4"><Alert tone="success">{message}</Alert></div>}
+        <p className="text-xs font-semibold uppercase tracking-widest text-white/40">
+          {tone.instructions}
+        </p>
+      </StudentCard>
+
+      {lesson.sections.length === 0 ? (
+        <StudentCard title="Lesson content">
+          <p className="text-sm text-white/55">
+            This lesson does not have any sections yet. Your parent can add learning content in the admin area.
+          </p>
+        </StudentCard>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {lesson.sections.map((section) => (
+            <StudentCard key={section.id} title={section.title} tone="default">
+              <p className="text-sm leading-relaxed text-white/75">{section.content}</p>
+              {section.resources.length > 0 && (
+                <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                  {section.resources.map((resource) => (
+                    <li key={resource.id}>
+                      <a
+                        href={resource.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sm text-emerald-300 hover:underline"
+                      >
+                        {resource.title ?? resource.type}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </StudentCard>
+          ))}
+        </div>
+      )}
+
+      <StudentCard title="Ready to finish?" description="Your progress is saved to your learning record." icon={CheckCircle2} tone="emerald">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => finish(50)}
+            disabled={busy || !ready || lesson.status === "completed"}
+            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+          >
+            Save progress
+          </button>
+          <button
+            type="button"
+            onClick={() => finish(100)}
+            disabled={busy || !ready || lesson.status === "completed"}
+            className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+          >
+            <CheckCircle2 className="size-4" aria-hidden />
+            {lesson.status === "completed" ? "Lesson completed" : "Finish lesson"}
+          </button>
+        </div>
+        {lesson.status === "completed" && (
+          <p className="mt-4 text-sm text-emerald-200">You have already completed this lesson. Well done!</p>
+        )}
+      </StudentCard>
+    </div>
+  );
+}

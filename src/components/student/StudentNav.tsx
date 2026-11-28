@@ -1,0 +1,155 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Award,
+  Bot,
+  BookOpen,
+  FileBadge,
+  Gamepad2,
+  LayoutDashboard,
+  Menu,
+  Sparkles,
+  UserRound,
+  X,
+} from "lucide-react";
+
+import type { StudentPermissions } from "@/lib/student/dto";
+
+type NavLink = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  permission?: keyof StudentPermissions;
+};
+
+const LINKS: NavLink[] = [
+  { href: "/student/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/student/subjects", label: "Subjects", icon: BookOpen },
+  { href: "/student/games", label: "Games", icon: Gamepad2, permission: "gamesEnabled" },
+  { href: "/student/ai-tutor", label: "AI Tutor", icon: Bot, permission: "aiTutorEnabled" },
+  { href: "/student/achievements", label: "Badges", icon: Award },
+  { href: "/student/certificates", label: "Certificates", icon: FileBadge },
+  { href: "/student/profile", label: "Profile", icon: UserRound },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Responsive navigation: desktop sidebar, tablet collapsible, mobile tab bar. */
+export function StudentNav({
+  permissions,
+  variant = "sidebar",
+}: {
+  permissions: StudentPermissions;
+  variant?: "sidebar" | "collapsible" | "bottom";
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const links = LINKS.filter((link) => !link.permission || permissions[link.permission]);
+
+  if (variant === "bottom") {
+    const extra = permissions.gamesEnabled
+      ? LINKS[2]
+      : permissions.aiTutorEnabled
+        ? LINKS[3]
+        : LINKS[5];
+    const bottomLinks = [LINKS[0], LINKS[1], extra, LINKS[4], LINKS[6]];
+    return (
+      <nav
+        aria-label="Student quick navigation"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-white/10 bg-[#070b1d]/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-xl md:hidden"
+      >
+        {bottomLinks.map(({ href, label, icon: Icon }) => {
+          const active = isActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition ${
+                active ? "bg-emerald-400/15 text-emerald-200" : "text-white/55 hover:text-white"
+              }`}
+            >
+              <Icon className="size-5" aria-hidden />
+              <span className="truncate">{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  if (variant === "collapsible") {
+    return (
+      <div className="hidden md:block lg:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls="student-tablet-navigation"
+          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+        >
+          {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
+          Learning menu
+        </button>
+        {open && (
+          <nav
+            id="student-tablet-navigation"
+            aria-label="Student portal navigation"
+            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/30 p-3"
+          >
+            {links.map(({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
+                    active
+                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
+                      : "border-white/10 bg-white/5 text-white/65 hover:text-white"
+                  }`}
+                >
+                  <Icon className="size-4" aria-hidden /> {label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <nav aria-label="Student portal navigation" className="space-y-1.5">
+      {links.map(({ href, label, icon: Icon }) => {
+        const active = isActive(pathname, href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+              active
+                ? "bg-linear-to-r from-emerald-400/20 to-cyan-400/10 text-white ring-1 ring-emerald-300/25"
+                : "text-white/55 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <Icon className="size-5 shrink-0" aria-hidden />
+            <span className="truncate">{label}</span>
+            {active && <span className="ml-auto size-1.5 rounded-full bg-emerald-300" aria-hidden />}
+          </Link>
+        );
+      })}
+      <p className="flex items-center gap-2 px-4 pt-5 text-[11px] uppercase tracking-widest text-white/25">
+        <Sparkles className="size-3" aria-hidden /> Keep exploring
+      </p>
+    </nav>
+  );
+}

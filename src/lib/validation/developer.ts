@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+import { loginSchema, passwordRules } from "@/lib/validation/auth";
+
+/**
+ * Developer portal input schemas. Every endpoint parses untrusted input here
+ * before touching the database.
+ */
+export const developerLoginSchema = loginSchema;
+
+export const adminSetupSchema = z
+  .object({
+    token: z.string({ error: "Setup token is required." }).min(20).max(200),
+    password: passwordRules,
+    confirmPassword: z.string({ error: "Confirm the password." }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    error: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
+
+export const mfaVerifySchema = z.object({
+  challengeToken: z.string({ error: "MFA challenge is required." }).min(20).max(200),
+  code: z
+    .string({ error: "Enter your authenticator code." })
+    .trim()
+    .regex(/^\d{6}$|^[A-Z0-9]{10}$/, { error: "Enter a 6-digit code or a 10-character recovery code." }),
+});
+
+export const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(5).max(100).default(20),
+  search: z.string().trim().max(200).default(""),
+  filter: z.string().trim().max(100).default(""),
+  sort: z.string().trim().max(100).default(""),
+});
+
+export const idParamSchema = z.object({ id: z.string().min(1).max(80) });
+
+export const statusActionSchema = z.object({
+  status: z.enum(["active", "suspended", "paused", "inactive", "pending"]),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const deletionDecisionSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export const lessonWorkflowSchema = z.object({
+  action: z.enum(["draft", "submit", "approve", "publish", "archive"]),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export const aiReviewSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export const mfaResolveSchema = z.object({
+  note: z.string().trim().max(1000).optional(),
+});
+
+export function developerFieldErrors(error: z.ZodError): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.map((part) => String(part)).join(".") || "form";
+    if (!result[key]) {
+      result[key] = issue.message;
+    }
+  }
+  return result;
+}

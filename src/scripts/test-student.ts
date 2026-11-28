@@ -1,0 +1,789 @@
+import "../lib/db/env";
+
+import assert from "node:assert/strict";
+
+import { and, eq, inArray, like, or } from "drizzle-orm";
+
+import { getChildSessionChildId } from "@/lib/auth/child-session";
+import { AuthError } from "@/lib/auth/errors";
+import { getSessionUser } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import {
+  achievements,
+  aiConversations,
+  aiMessages,
+  auditLogs,
+  certificates,
+  childCredentials,
+  childSessions,
+  children,
+  dailyChallenges,
+  gameScores,
+  games,
+  lessonProgress,
+  lessons,
+  parentConsents,
+  parentProfiles,
+  questionOptions,
+  quizAttempts,
+  quizzes,
+  studentAchievements,
+  studentAnswers,
+  studentLevels,
+  systemSettings,
+  users,
+  xpTransactions,
+} from "@/lib/db/schema";
+import { yearsAgoIso } from "@/lib/parent/age";
+import { CHILD_POLICY_SETTING_KEY } from "@/lib/parent/policy";
+import { hashToken } from "@/lib/security/password";
+import { LEARNING_INTERESTS } from "@/lib/validation/parent";
+import type { ChildCreateInput, ChildUpdateInput } from "@/lib/validation/parent";
+import { loginParent, registerParent, verifyEmail } from "@/services/auth";
+import {
+  createChild,
+  resetChildPin,
+  setChildStatus,
+  updateChild,
+  updateChildPermissions,
+} from "@/services/parent";
+import {
+  completeLesson,
+  getStudentAchievements,
+  getStudentAiTutorData,
+  getStudentCertificates,
+  getStudentDashboard,
+  getStudentGames,
+  getStudentIdentity,
+  getStudentLesson,
+  getStudentQuiz,
+  getStudentSubjects,
+  getStudentSubject,
+  loginStudent,
+  logoutStudent,
+  recordGameScore,
+  sendStudentAiMessage,
+  submitQuizAttempt,
+} from "@/services/student";
+
+// Never send real email from automated tests; capture preview links instead.
+process.env.EMAIL_PREVIEW_LINKS = "1";
+
+/**
+ * Student-portal smoke tests against the real TiDB database.
+ * Run with: npm run test:student
+ */
+const suffix = Date.now().toString(36);
+const emailPrefix = `student-test-${suffix}`;
+const password = "Violet-Tiger-42!Lab";
+const defaultPolicyValue = JSON.stringify({ minAge: 5, maxAge: 15, updatedBy: null });
+const createdUserIds: string[] = [];
+const createdChildIds: string[] = [];
+let priorPolicyValue: string | null = null;
+let policyPinned = false;
+
+function expectAuthError(error: unknown, code: string): void {
+  assert.ok(error instanceof AuthError, `Expected AuthError, got ${String(error)}`);
+  assert.equal(error.code, code);
+}
+
+function assertNoSecrets(value: unknown): void {
+  const serialised = JSON.stringify(value);
+  assert.ok(serialised);
+  assert.doesNotMatch(
+    serialised,
+    /pinHash|passwordHash|tokenHash|pin_hash|password_hash|token_hash|\$argon2id\$/i,
+  );
+}
+
+async function captureEmailLink(run: () => Promise<unknown>): Promise<string> {
+  const original = console.warn;
+  const messages: string[] = [];
+  console.warn = (...args: unknown[]) => {
+    messages.push(args.map(String).join(" "));
+  };
+  try {
+    await run();
+  } finally {
+    console.warn = original;
+  }
+  const line = messages.find((message) => message.includes("Link: "));
+  assert.ok(line, "Expected a development email link in server logs");
+  const token = new URL(line.split("Link: ")[1]!.trim()).searchParams.get("token");
+  assert.ok(token, "Expected a token in the email link");
+  return token;
+}
+
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+async function pinDefaultPolicy(): Promise<void> {
+  const [row] = await db
+    .select({ value: systemSettings.value })
+    .from(systemSettings)
+    .where(eq(systemSettings.key, CHILD_POLICY_SETTING_KEY))
+    .limit(1);
+  priorPolicyValue = row?.value ?? null;
+  await db.insert(systemSettings).values({
+    key: CHILD_POLICY_SETTING_KEY,
+    value: defaultPolicyValue,
+  }).onDuplicateKeyUpdate({ set: { value: defaultPolicyValue } });
+  policyPinned = true;
+}
+
+async function restorePolicy(): Promise<void> {
+  if (!policyPinned) return;
+  if (priorPolicyValue !== null) {
+    await db
+      .update(systemSettings)
+      .set({ value: priorPolicyValue })
+      .where(eq(systemSettings.key, CHILD_POLICY_SETTING_KEY));
+  } else {
+    await db.delete(systemSettings).where(eq(systemSettings.key, CHILD_POLICY_SETTING_KEY));
+  }
+  policyPinned = false;
+}
+
+async function registerVerifiedParent(tag: string): Promise<{ id: string; email: string }> {
+  const email = `${emailPrefix}-${tag}@example.com`;
+  const token = await captureEmailLink(() =>
+    registerParent({
+      fullName: `Student Test Parent ${tag}`,
+      email,
+      password,
+      confirmPassword: password,
+      acceptTerms: true,
+      guardianConfirmation: true,
+      privacyConsent: true,
+    }),
+  );
+  await verifyEmail(token);
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  assert.ok(user, "Verified parent was not created");
+  createdUserIds.push(user.id);
+  return { id: user.id, email };
+}
+
+function childInput(
+  firstName: string,
+  pin: string,
+  options: { ageYears: number; username: string },
+): ChildCreateInput {
+  return {
+    firstName,
+    lastName: "Test Child",
+    dateOfBirth: yearsAgoIso(options.ageYears),
+    schoolClass: "Basic 4",
+    learningInterests: ["maths", "science"] as ChildCreateInput["learningInterests"],
+    avatarId: "emerald",
+    username: options.username,
+    pin,
+    confirmPin: pin,
+  };
+}
+
+function parseLearningInterests(value: string | string[] | null): ChildUpdateInput["learningInterests"] {
+  const parsed: unknown = Array.isArray(value) ? value : value ? JSON.parse(value) : null;
+  if (!Array.isArray(parsed)) {
+    throw new Error("Stored learning interests are not a JSON array");
+  }
+  const interests = parsed.filter((item): item is (typeof LEARNING_INTERESTS)[number] =>
+    typeof item === "string" && (LEARNING_INTERESTS as readonly string[]).includes(item),
+  );
+  if (interests.length === 0) {
+    throw new Error("Stored learning interests contain no recognised values");
+  }
+  return interests;
+}
+
+function profileFromChild(child: {
+  dateOfBirth: string;
+  schoolClass: string;
+  learningInterests: string | string[] | null;
+  avatarId: string;
+}): ChildUpdateInput {
+  return {
+    firstName: "Profile Child",
+    lastName: "Test Child",
+    dateOfBirth: child.dateOfBirth,
+    schoolClass: child.schoolClass,
+    learningInterests: parseLearningInterests(child.learningInterests),
+    avatarId: child.avatarId as ChildUpdateInput["avatarId"],
+  };
+}
+
+async function credentialFor(childId: string) {
+  const [row] = await db
+    .select()
+    .from(childCredentials)
+    .where(eq(childCredentials.childId, childId))
+    .limit(1);
+  assert.ok(row, "Child credentials were not created");
+  return row;
+}
+
+async function consentFor(childId: string) {
+  const [row] = await db
+    .select()
+    .from(parentConsents)
+    .where(and(eq(parentConsents.childId, childId), eq(parentConsents.consentVersion, "v1")))
+    .limit(1);
+  assert.ok(row, "Granted v1 parent consent was not created");
+  return row;
+}
+
+async function levelFor(childId: string) {
+  const [row] = await db.select().from(studentLevels).where(eq(studentLevels.childId, childId)).limit(1);
+  assert.ok(row, "Student level row was not created");
+  return row;
+}
+
+async function xpFor(childId: string, referenceType: string, referenceId: string) {
+  return db
+    .select()
+    .from(xpTransactions)
+    .where(
+      and(
+        eq(xpTransactions.childId, childId),
+        eq(xpTransactions.referenceType, referenceType),
+        eq(xpTransactions.referenceId, referenceId),
+      ),
+    );
+}
+
+async function cleanup(): Promise<void> {
+  await restorePolicy();
+
+  if (createdChildIds.length) {
+    const conversations = await db
+      .select({ id: aiConversations.id })
+      .from(aiConversations)
+      .where(inArray(aiConversations.childId, createdChildIds));
+    if (conversations.length) {
+      await db.delete(aiMessages).where(inArray(aiMessages.conversationId, conversations.map((row) => row.id)));
+    }
+    await db.delete(aiConversations).where(inArray(aiConversations.childId, createdChildIds));
+
+    const attempts = await db
+      .select({ id: quizAttempts.id })
+      .from(quizAttempts)
+      .where(inArray(quizAttempts.childId, createdChildIds));
+    if (attempts.length) {
+      await db.delete(studentAnswers).where(inArray(studentAnswers.quizAttemptId, attempts.map((row) => row.id)));
+    }
+    await db.delete(quizAttempts).where(inArray(quizAttempts.childId, createdChildIds));
+    await db.delete(lessonProgress).where(inArray(lessonProgress.childId, createdChildIds));
+    await db.delete(gameScores).where(inArray(gameScores.childId, createdChildIds));
+    await db.delete(studentAchievements).where(inArray(studentAchievements.childId, createdChildIds));
+    await db.delete(certificates).where(inArray(certificates.childId, createdChildIds));
+    await db.delete(xpTransactions).where(inArray(xpTransactions.childId, createdChildIds));
+    await db.delete(studentLevels).where(inArray(studentLevels.childId, createdChildIds));
+    await db.delete(childSessions).where(inArray(childSessions.childId, createdChildIds));
+    await db.delete(parentConsents).where(inArray(parentConsents.childId, createdChildIds));
+    await db.delete(childCredentials).where(inArray(childCredentials.childId, createdChildIds));
+    await db.delete(children).where(inArray(children.id, createdChildIds));
+  }
+
+  const auditConditions = [];
+  if (createdUserIds.length) {
+    auditConditions.push(inArray(auditLogs.actorId, createdUserIds));
+  }
+  if (createdChildIds.length) {
+    auditConditions.push(inArray(auditLogs.actorId, createdChildIds));
+    auditConditions.push(inArray(auditLogs.entityId, createdChildIds));
+  }
+  if (auditConditions.length) {
+    await db.delete(auditLogs).where(or(...auditConditions)!);
+  }
+  if (createdUserIds.length) {
+    await db.delete(parentProfiles).where(inArray(parentProfiles.userId, createdUserIds));
+    await db.delete(users).where(inArray(users.id, createdUserIds));
+  }
+}
+
+async function main() {
+  console.log("Running student-portal tests…\n");
+
+  // Remove leftovers from an interrupted previous run with the same prefix.
+  await db.delete(users).where(like(users.email, `${emailPrefix}%`));
+  await pinDefaultPolicy();
+
+  try {
+    const parent = await registerVerifiedParent("a");
+    const initialPin = "482913";
+    const little = await createChild(parent.id, childInput("Nia", initialPin, {
+      ageYears: 6,
+      username: `stulit${suffix}`,
+    }));
+    createdChildIds.push(little.id);
+    const young = await createChild(parent.id, childInput("Kwame", "739481", {
+      ageYears: 10,
+      username: `stuyng${suffix}`,
+    }));
+    createdChildIds.push(young.id);
+    const future = await createChild(parent.id, childInput("Ama", "629415", {
+      ageYears: 14,
+      username: `stuftr${suffix}`,
+    }));
+    createdChildIds.push(future.id);
+
+    // 1. Granted consent, safe DTOs, correct PIN and hashed-only sessions.
+    const consent = await consentFor(little.id);
+    assert.equal(consent.status, "granted");
+    assert.equal(consent.consentVersion, "v1");
+    assert.ok(consent.grantedAt);
+    const credentials = await credentialFor(little.id);
+    assert.match(credentials.pinHash, /^\$argon2id\$/);
+
+    const firstLogin = await loginStudent({
+      username: little.username,
+      pin: initialPin,
+    }, { ipAddress: "127.0.0.1", userAgent: "student-test" });
+    assert.equal(firstLogin.identity.id, little.id);
+    assert.equal(firstLogin.identity.ageYears, 6);
+    assert.equal(firstLogin.identity.ageGroup.code, "little_explorers");
+    assert.equal(firstLogin.identity.consentVersion, "v1");
+    assertNoSecrets(firstLogin);
+    assertNoSecrets(firstLogin.identity);
+    assert.deepEqual(Object.keys(firstLogin).sort(), ["expiresAt", "identity", "token"]);
+    const [sessionRow] = await db
+      .select()
+      .from(childSessions)
+      .where(eq(childSessions.tokenHash, hashToken(firstLogin.token)))
+      .limit(1);
+    assert.ok(sessionRow, "Child session was not created");
+    assert.match(sessionRow.tokenHash, /^[a-f0-9]{64}$/);
+    assert.notEqual(sessionRow.tokenHash, firstLogin.token);
+    assert.equal(sessionRow.childId, little.id);
+    assert.equal(await getChildSessionChildId(firstLogin.token), little.id);
+    console.log("✓ correct PIN login returns a safe DTO and stores only a SHA-256 session hash");
+
+    // 2. Wrong PINs increment failures and the fifth attempt locks the profile.
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      try {
+        await loginStudent({ username: little.username, pin: "000000" });
+        assert.fail("Wrong PIN should be rejected");
+      } catch (error) {
+        expectAuthError(error, attempt === 5 ? "too_many_attempts" : "invalid_credentials");
+      }
+      const [after] = await db
+        .select()
+        .from(childCredentials)
+        .where(eq(childCredentials.childId, little.id))
+        .limit(1);
+      assert.ok(after);
+      if (attempt < 5) assert.equal(after.failedPinAttempts, attempt);
+    }
+    const [locked] = await db
+      .select()
+      .from(childCredentials)
+      .where(eq(childCredentials.childId, little.id))
+      .limit(1);
+    assert.ok(locked);
+    assert.equal(locked.failedPinAttempts, 0);
+    assert.ok(locked.lockedUntil && locked.lockedUntil.getTime() > Date.now());
+    await assert.rejects(
+      loginStudent({ username: little.username, pin: initialPin }),
+      (error: unknown) => {
+        expectAuthError(error, "too_many_attempts");
+        return true;
+      },
+    );
+    await resetChildPin(parent.id, little.id, { pin: "573914", confirmPin: "573914" });
+    const [unlocked] = await db
+      .select()
+      .from(childCredentials)
+      .where(eq(childCredentials.childId, little.id))
+      .limit(1);
+    assert.ok(unlocked);
+    assert.equal(unlocked.failedPinAttempts, 0);
+    assert.equal(unlocked.lockedUntil, null);
+    console.log("✓ failures increment and lock after five; parent PIN reset unlocks safely");
+
+    // 3. Every access gate is re-checked on every student read.
+    const [parentBefore] = await db.select().from(users).where(eq(users.id, parent.id)).limit(1);
+    assert.ok(parentBefore?.emailVerifiedAt);
+    const consentBefore = await consentFor(young.id);
+    const permissionsBefore = await credentialFor(young.id);
+    const childBefore = (await db.select().from(children).where(eq(children.id, young.id)).limit(1))[0]!;
+
+    await setChildStatus(parent.id, young.id, "paused");
+    await assert.rejects(getStudentDashboard(young.id), (error: unknown) => {
+      expectAuthError(error, "unauthorized");
+      return true;
+    });
+    await setChildStatus(parent.id, young.id, "active");
+
+    await db.update(users).set({ status: "inactive" }).where(eq(users.id, parent.id));
+    await assert.rejects(getStudentDashboard(young.id), (error: unknown) => {
+      expectAuthError(error, "unauthorized");
+      return true;
+    });
+    await db.update(users).set({ status: parentBefore.status }).where(eq(users.id, parent.id));
+
+    await db.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, parent.id));
+    await assert.rejects(getStudentDashboard(young.id), (error: unknown) => {
+      expectAuthError(error, "unauthorized");
+      return true;
+    });
+    await db
+      .update(users)
+      .set({ emailVerifiedAt: parentBefore.emailVerifiedAt })
+      .where(eq(users.id, parent.id));
+
+    await db
+      .update(parentConsents)
+      .set({ status: "revoked", revokedAt: new Date() })
+      .where(eq(parentConsents.id, consentBefore.id));
+    await assert.rejects(getStudentDashboard(young.id), (error: unknown) => {
+      expectAuthError(error, "unauthorized");
+      return true;
+    });
+    await db
+      .update(parentConsents)
+      .set({
+        status: consentBefore.status,
+        grantedAt: consentBefore.grantedAt,
+        revokedAt: consentBefore.revokedAt,
+      })
+      .where(eq(parentConsents.id, consentBefore.id));
+
+    await updateChildPermissions(parent.id, young.id, {
+      aiTutorEnabled: false,
+      lessonsEnabled: false,
+      quizzesEnabled: false,
+      gamesEnabled: false,
+    });
+    for (const [name, run] of [
+      ["lesson", () => getStudentLesson(young.id, "l-math-young")],
+      ["quiz", () => getStudentQuiz(young.id, "qz-math-young")],
+      ["games", () => getStudentGames(young.id)],
+      ["AI tutor", () => getStudentAiTutorData(young.id)],
+    ] as const) {
+      await assert.rejects(run(), (error: unknown) => {
+        expectAuthError(error, "unauthorized");
+        return true;
+      }, `${name} must reject a disabled permission`);
+    }
+    await updateChildPermissions(parent.id, young.id, {
+      aiTutorEnabled: permissionsBefore.aiTutorEnabled,
+      lessonsEnabled: permissionsBefore.lessonsEnabled,
+      quizzesEnabled: permissionsBefore.quizzesEnabled,
+      gamesEnabled: permissionsBefore.gamesEnabled,
+    });
+
+    const outOfRangeDob = yearsAgoIso(4);
+    await db
+      .update(children)
+      .set({ dateOfBirth: outOfRangeDob, ageYears: 4, ageGroupCode: "custom_learner" })
+      .where(eq(children.id, young.id));
+    await assert.rejects(getStudentDashboard(young.id), (error: unknown) => {
+      expectAuthError(error, "age_ineligible");
+      return true;
+    });
+    await db
+      .update(children)
+      .set({
+        dateOfBirth: childBefore.dateOfBirth,
+        ageYears: childBefore.ageYears,
+        ageGroupCode: childBefore.ageGroupCode,
+      })
+      .where(eq(children.id, young.id));
+    console.log("✓ status, parent, consent, permission and age gates block every request");
+
+    // 4. Dashboard, subjects and activities only expose age-appropriate catalog content.
+    const expectations = [
+      { child: little, ageGroup: "little_explorers", suffix: "little" },
+      { child: young, ageGroup: "young_discoverers", suffix: "young" },
+      { child: future, ageGroup: "future_innovators", suffix: "future" },
+    ] as const;
+    const subjectKeys = ["math", "sci", "lang", "art", "music", "social"];
+    for (const expectation of expectations) {
+      const identity = await getStudentIdentity(expectation.child.id);
+      assert.equal(identity.ageGroup.code, expectation.ageGroup);
+      assert.deepEqual(identity.eligibility, { minAge: 5, maxAge: 15 });
+      const dashboard = await getStudentDashboard(expectation.child.id);
+      const subjects = await getStudentSubjects(expectation.child.id);
+      assert.ok(subjects.length >= subjectKeys.length);
+      const pages = await Promise.all(subjects.map((subject) => getStudentSubject(expectation.child.id, subject.id)));
+      const lessonsSeen = pages.flatMap((page) => page.lessons.map((lesson) => lesson.id));
+      const quizzesSeen = pages.flatMap((page) => page.quizzes.map((quiz) => quiz.id));
+      const expectedLessons = subjectKeys.map((key) => `l-${key}-${expectation.suffix}`);
+      const expectedQuizzes = subjectKeys.map((key) => `qz-${key}-${expectation.suffix}`);
+      for (const id of expectedLessons) assert.ok(lessonsSeen.includes(id), `${id} should be visible`);
+      for (const id of expectedQuizzes) assert.ok(quizzesSeen.includes(id), `${id} should be visible`);
+      const foreignSuffixes = ["little", "young", "future"].filter((key) => key !== expectation.suffix);
+      for (const id of lessonsSeen) {
+        assert.ok(
+          foreignSuffixes.every((foreign) => !id.endsWith(`-${foreign}`)),
+          `${id} must not be visible to ${expectation.ageGroup}`,
+        );
+      }
+      assertNoSecrets(dashboard);
+      console.log(`✓ ${expectation.ageGroup} sees only its own seeded lessons and quizzes`);
+    }
+    const youngGames = await getStudentGames(young.id);
+    assert.ok(youngGames.some((game) => game.id === "game-maths-dash"));
+    assert.ok(!youngGames.some((game) => game.id === "game-phonics-match"));
+    assert.ok(!youngGames.some((game) => game.id === "game-algebra-sprint"));
+    console.log("✓ game list is filtered by the student's age group");
+
+    // 5. Real activity awards XP once and every returned value matches the database.
+    const activityLogin = await loginStudent({ username: young.username, pin: "739481" });
+    assert.equal(activityLogin.identity.id, young.id);
+
+    const lesson = await getStudentLesson(young.id, "l-math-young");
+    const [lessonRow] = await db.select().from(lessons).where(eq(lessons.id, lesson.id)).limit(1);
+    assert.ok(lessonRow);
+    const lessonResult = await completeLesson(young.id, lesson.id, { progressPercent: 100 });
+    assert.equal(lessonResult.status, "completed");
+    assert.equal(lessonResult.progressPercent, 100);
+    assert.equal(lessonResult.xpAwarded, lessonRow.xpReward);
+    const [lessonProgressRow] = await db
+      .select()
+      .from(lessonProgress)
+      .where(and(eq(lessonProgress.childId, young.id), eq(lessonProgress.lessonId, lesson.id)))
+      .limit(1);
+    assert.ok(lessonProgressRow);
+    assert.equal(lessonProgressRow.status, lessonResult.status);
+    assert.equal(lessonProgressRow.progressPercent, lessonResult.progressPercent);
+    assert.ok(lessonProgressRow.completedAt);
+    assert.equal((await xpFor(young.id, "lesson", lesson.id)).length, 1);
+    const repeatLesson = await completeLesson(young.id, lesson.id, { progressPercent: 100 });
+    assert.equal(repeatLesson.xpAwarded, 0);
+    assert.equal(repeatLesson.achievementUnlocked, false);
+    assert.equal((await xpFor(young.id, "lesson", lesson.id)).length, 1);
+    assertNoSecrets(lessonResult);
+    console.log("✓ lesson completion persists progress and awards XP exactly once");
+
+    const quiz = await getStudentQuiz(young.id, "qz-math-young");
+    const [quizRow] = await db.select().from(quizzes).where(eq(quizzes.id, quiz.id)).limit(1);
+    assert.ok(quizRow);
+    assert.equal(quiz.questions.length, 3);
+    const correctOptions = await db
+      .select()
+      .from(questionOptions)
+      .where(inArray(questionOptions.questionId, quiz.questions.map((question) => question.id)));
+    const answers = quiz.questions.map((question) => {
+      const correct = correctOptions.find(
+        (option) => option.questionId === question.id && option.isCorrect,
+      );
+      assert.ok(correct, `No correct option in the database for ${question.id}`);
+      assert.ok(question.options.some((option) => option.id === correct.id));
+      return { questionId: question.id, optionId: correct.id };
+    });
+    const quizResult = await submitQuizAttempt(young.id, quiz.id, { answers });
+    assert.equal(quizResult.score, 100);
+    assert.equal(quizResult.correctAnswers, quiz.questions.length);
+    assert.equal(quizResult.totalQuestions, quiz.questions.length);
+    assert.equal(quizResult.passed, true);
+    assert.equal(quizResult.xpAwarded, quizRow.xpReward);
+    assert.ok(quizResult.certificate, "A 100% quiz must issue a certificate");
+    assert.equal(quizResult.certificate.title, `${quizRow.title} mastery`);
+    const [attemptRow] = await db
+      .select()
+      .from(quizAttempts)
+      .where(eq(quizAttempts.id, quizResult.attemptId))
+      .limit(1);
+    assert.ok(attemptRow);
+    assert.equal(attemptRow.score, quizResult.score);
+    assert.equal(attemptRow.status, "completed");
+    assert.ok(attemptRow.completedAt);
+    const answerRows = await db
+      .select()
+      .from(studentAnswers)
+      .where(eq(studentAnswers.quizAttemptId, quizResult.attemptId));
+    assert.equal(answerRows.length, answers.length);
+    assert.ok(answerRows.every((row) => row.isCorrect));
+    const [certificateRow] = await db
+      .select()
+      .from(certificates)
+      .where(and(eq(certificates.childId, young.id), eq(certificates.code, quizResult.certificate.code)))
+      .limit(1);
+    assert.ok(certificateRow);
+    assert.equal(certificateRow.title, quizResult.certificate.title);
+    // MySQL/TiDB timestamps are second-precision; the DTO keeps the in-memory
+    // millisecond value, so compare at the database's precision.
+    assert.ok(
+      Math.abs(certificateRow.issuedAt.getTime() - new Date(quizResult.certificate.issuedAt).getTime()) <= 1000,
+      "Certificate issuedAt must match the stored timestamp at database precision",
+    );
+    assert.equal((await xpFor(young.id, "quiz", quiz.id)).length, 1);
+    const repeatQuiz = await submitQuizAttempt(young.id, quiz.id, { answers });
+    assert.equal(repeatQuiz.xpAwarded, 0, "XP must only be awarded for the first pass");
+    assert.equal(repeatQuiz.certificate?.code, quizResult.certificate.code);
+    assert.equal(
+      (await db.select().from(certificates).where(eq(certificates.childId, young.id))).length,
+      1,
+    );
+    assertNoSecrets(quizResult);
+    console.log("✓ quiz grading uses database options, awards first-pass XP and issues a certificate");
+
+    const [gameRow] = await db.select().from(games).where(eq(games.code, "maths-dash")).limit(1);
+    assert.ok(gameRow);
+    const gameResult = await recordGameScore(young.id, gameRow.id, { score: 8750 });
+    assert.equal(gameResult.score, 8750);
+    assert.equal(gameResult.xpAwarded, gameRow.rewardXp);
+    const [gameScoreRow] = await db
+      .select()
+      .from(gameScores)
+      .where(and(eq(gameScores.childId, young.id), eq(gameScores.gameId, gameRow.id)))
+      .limit(1);
+    assert.ok(gameScoreRow);
+    assert.equal(gameScoreRow.score, gameResult.score);
+    assert.equal(gameScoreRow.xpAwarded, gameResult.xpAwarded);
+    assert.equal((await xpFor(young.id, "game", gameRow.id)).length, 1);
+    const gamesAfter = await getStudentGames(young.id);
+    const played = gamesAfter.find((game) => game.id === gameRow.id);
+    assert.equal(played?.bestScore, 8750);
+    assert.equal(played?.plays, 1);
+    assertNoSecrets(gameResult);
+    console.log("✓ game score and XP come from the real game row");
+
+    const achievementDtos = await getStudentAchievements(young.id);
+    for (const code of ["first-steps", "quiz-ace", "perfect-score", "game-starter"]) {
+      const [definition] = await db.select().from(achievements).where(eq(achievements.code, code)).limit(1);
+      assert.ok(definition, `Missing seeded achievement ${code}`);
+      const dto = achievementDtos.find((item) => item.id === definition.id);
+      assert.ok(dto?.unlockedAt, `${code} should be unlocked by real activity`);
+      const [unlocked] = await db
+        .select()
+        .from(studentAchievements)
+        .where(and(eq(studentAchievements.childId, young.id), eq(studentAchievements.achievementId, definition.id)))
+        .limit(1);
+      assert.ok(unlocked);
+      assert.equal(unlocked.unlockedAt.toISOString(), dto.unlockedAt);
+    }
+    console.log("✓ achievements unlock from real lesson, quiz and game activity");
+
+    const finalDashboard = await getStudentDashboard(young.id);
+    const level = await levelFor(young.id);
+    const allXp = await db.select().from(xpTransactions).where(eq(xpTransactions.childId, young.id));
+    assert.equal(finalDashboard.stats.xpTotal, level.xpTotal);
+    assert.equal(level.xpTotal, allXp.reduce((sum, row) => sum + row.amount, 0));
+    assert.equal(finalDashboard.stats.xpToNext, level.xpToNext);
+    assert.equal(finalDashboard.stats.level, level.level);
+    assert.equal(finalDashboard.stats.lessonsCompleted, 1);
+    assert.equal(finalDashboard.stats.averageQuizScore, 100);
+    assert.equal(finalDashboard.stats.achievements, achievementDtos.filter((item) => item.unlockedAt).length);
+    assert.equal(finalDashboard.stats.certificates, 1);
+    assert.equal((await getStudentCertificates(young.id)).length, 1);
+
+    const today = startOfToday();
+    const lessonRowsToday = (await db
+      .select()
+      .from(lessonProgress)
+      .where(eq(lessonProgress.childId, young.id)))
+      .filter((row) => row.status === "completed" && row.completedAt && row.completedAt >= today);
+    const quizRowsToday = (await db
+      .select()
+      .from(quizAttempts)
+      .where(eq(quizAttempts.childId, young.id)))
+      .filter((row) => row.status === "completed" && row.score >= 60 && row.completedAt && row.completedAt >= today);
+    const gameRowsToday = (await db
+      .select()
+      .from(gameScores)
+      .where(eq(gameScores.childId, young.id)))
+      .filter((row) => row.playedAt >= today);
+    const challengeRows = await db
+      .select()
+      .from(dailyChallenges)
+      .where(eq(dailyChallenges.ageGroupCode, "young_discoverers"));
+    for (const challenge of finalDashboard.dailyChallenges) {
+      const [definition] = challengeRows.filter((row) => row.id === challenge.id);
+      assert.ok(definition);
+      const count = challenge.type === "lesson"
+        ? lessonRowsToday.length
+        : challenge.type === "quiz"
+          ? quizRowsToday.length
+          : gameRowsToday.length;
+      assert.equal(challenge.progress, Math.min(count, challenge.targetValue));
+      assert.equal(challenge.completed, count >= challenge.targetValue);
+      assert.equal(challenge.rewardXp, definition.rewardXp);
+      const [reward] = await xpFor(young.id, "daily_challenge", challenge.id);
+      assert.ok(reward, `Daily challenge ${challenge.id} must award XP from the same activity`);
+      assert.equal(reward.amount, challenge.rewardXp);
+    }
+    assertNoSecrets(finalDashboard);
+    console.log("✓ dashboard stats and daily challenge progress derive from the same database activity");
+
+    // 6. Child logout only revokes the child session.
+    const parentSession = await loginParent({ email: parent.email, password });
+    assert.ok(await getSessionUser(parentSession.token));
+    assert.equal(await getChildSessionChildId(parentSession.token), null);
+    assert.equal(await getSessionUser(activityLogin.token), null);
+    await logoutStudent(activityLogin.token);
+    assert.equal(await getChildSessionChildId(activityLogin.token), null);
+    assert.ok(await getSessionUser(parentSession.token), "Child logout must not revoke the parent session");
+    assert.equal((await db.select().from(childSessions).where(eq(childSessions.tokenHash, hashToken(activityLogin.token)))).length, 0);
+    console.log("✓ child logout revokes only the child session");
+
+    // 7. AI tutor DTO stays safe when Gemini is not configured; no external call is made.
+    await updateChildPermissions(parent.id, young.id, {
+      aiTutorEnabled: true,
+      lessonsEnabled: true,
+      quizzesEnabled: true,
+      gamesEnabled: true,
+    });
+    const previousGeminiKey = process.env.GEMINI_API_KEY;
+    try {
+      delete process.env.GEMINI_API_KEY;
+      const tutor = await getStudentAiTutorData(young.id);
+      assert.equal(tutor.available, false);
+      assert.equal(tutor.conversation, null);
+      assertNoSecrets(tutor);
+      await assert.rejects(
+        sendStudentAiMessage(young.id, { message: "Explain fractions." }),
+        (error: unknown) => {
+          expectAuthError(error, "not_configured");
+          return true;
+        },
+      );
+      assert.equal((await db.select().from(aiConversations).where(eq(aiConversations.childId, young.id))).length, 0);
+      console.log("✓ AI tutor reports unconfigured and never calls an external API");
+    } finally {
+      if (previousGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = previousGeminiKey;
+      await updateChildPermissions(parent.id, young.id, {
+        aiTutorEnabled: permissionsBefore.aiTutorEnabled,
+        lessonsEnabled: permissionsBefore.lessonsEnabled,
+        quizzesEnabled: permissionsBefore.quizzesEnabled,
+        gamesEnabled: permissionsBefore.gamesEnabled,
+      });
+    }
+
+    // 8. Updating a child profile with a new PIN also revokes child sessions.
+    const beforePinUpdate = await loginStudent({ username: young.username, pin: "739481" });
+    assert.equal(await getChildSessionChildId(beforePinUpdate.token), young.id);
+    await updateChild(parent.id, young.id, {
+      ...profileFromChild(young),
+      pin: "816342",
+      confirmPin: "816342",
+    });
+    assert.equal(await getChildSessionChildId(beforePinUpdate.token), null);
+    assert.ok(await getSessionUser(parentSession.token));
+    await loginStudent({ username: young.username, pin: "816342" });
+    await assert.rejects(
+      loginStudent({ username: young.username, pin: "739481" }),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_credentials");
+        return true;
+      },
+    );
+    console.log("✓ updating the child PIN revokes child sessions but leaves the parent session intact");
+  } finally {
+    await cleanup();
+  }
+
+  console.log("\nAll student-portal tests passed.");
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch((error: unknown) => {
+    console.error("\nStudent-portal test failed:", error);
+    process.exitCode = 1;
+    process.exit(1);
+  });

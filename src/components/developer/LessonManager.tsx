@@ -1,0 +1,304 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import { Alert } from "@/components/auth/AuthFields";
+import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { ResourceManager } from "@/components/developer/ResourceManager";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { resourceConfigs } from "@/lib/developer/ui-config";
+import { ListChecks, Plus, Trash2 } from "lucide-react";
+
+type Lesson = { id: string; title: string; status: string };
+type Section = { id: string; position: number; title: string; content?: string | null };
+type Message = { tone: "success" | "error"; text: string } | null;
+
+const WORKFLOW = ["draft", "submit", "approve", "publish", "archive"] as const;
+
+export function LessonManager() {
+  const { post, patch, del, csrfToken, ready, csrfError } = useAuthFetch();
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [selected, setSelected] = useState("");
+  const [sections, setSections] = useState<Section[]>([]);
+  const [position, setPosition] = useState("1");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [assetUrl, setAssetUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+  const [confirmAction, setConfirmAction] = useState<(typeof WORKFLOW)[number] | null>(null);
+
+  const loadLessons = useCallback(async () => {
+    const response = await fetch("/api/developer/lessons?pageSize=100", {
+      credentials: "include",
+      cache: "no-store",
+    });
+    const data = (await response.json()) as { items?: Lesson[] };
+    setLessons(data.items ?? []);
+  }, []);
+
+  const loadSections = useCallback(async (lessonId: string) => {
+    const response = await fetch(`/api/developer/lessons/${encodeURIComponent(lessonId)}/sections`, {
+      credentials: "include",
+      cache: "no-store",
+    });
+    const data = (await response.json()) as { ok?: boolean; items?: Section[] };
+    setSections(response.ok && data.ok !== false ? data.items ?? [] : []);
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => void loadLessons().catch(() => undefined));
+  }, [loadLessons]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      if (selected) void loadSections(selected).catch(() => undefined);
+      else setSections([]);
+    });
+  }, [selected, loadSections]);
+
+  async function runWorkflow(action: (typeof WORKFLOW)[number]) {
+    if (!selected || !ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    setConfirmAction(null);
+    const result = await patch(`/api/developer/lessons/${encodeURIComponent(selected)}/workflow`, { action });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to update lesson status." });
+      return;
+    }
+    setMessage({ tone: "success", text: `Lesson moved to ${action.replaceAll("_", " ")}.` });
+    await loadLessons();
+    await loadSections(selected);
+  }
+
+  async function uploadAsset(file: File | undefined) {
+    if (!file || !csrfToken || uploading) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setMessage({ tone: "error", text: "Files must be 2 MB or smaller." });
+      return;
+    }
+    setUploading(true);
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      formData.set("file", file);
+      const response = await fetch("/api/developer/resources", {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: formData,
+      });
+      const data = (await response.json()) as {
+        ok?: boolean; url?: string; error?: { message?: string };
+      };
+      if (!response.ok || data.ok === false || !data.url) {
+        throw new Error(data.error?.message ?? "Unable to upload file.");
+      }
+      setAssetUrl(data.url);
+      setMessage({ tone: "success", text: `Uploaded ${file.name}. Attach it by saving the section.` });
+    } catch (caught) {
+      setMessage({ tone: "error", text: caught instanceof Error ? caught.message : "Unable to upload file." });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function addSection(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || !ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await post(`/api/developer/lessons/${encodeURIComponent(selected)}/sections`, {
+      position: Number(position),
+      title,
+      content,
+      resourceUrls: assetUrl ? [assetUrl] : [],
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to add section." });
+      return;
+    }
+    setTitle("");
+    setContent("");
+    setAssetUrl("");
+    setMessage({ tone: "success", text: "Section saved." });
+    await loadSections(selected);
+  }
+
+  async function removeSection(section: Section) {
+    if (!selected || !ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await del(
+      `/api/developer/lessons/${encodeURIComponent(selected)}/sections/${encodeURIComponent(section.id)}`,
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to delete section." });
+      return;
+    }
+    setMessage({ tone: "success", text: "Section deleted." });
+    await loadSections(selected);
+  }
+
+  return (
+    <div className="space-y-6">
+      <ResourceManager config={resourceConfigs.lessons} />
+
+      <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-200">
+            <ListChecks className="size-4" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-white">Review workflow and lesson sections</h2>
+            <p className="text-sm text-white/55">Workflow transitions and section changes are audited.</p>
+          </div>
+        </div>
+
+        {message && <div className="mt-4"><Alert tone={message.tone}>{message.text}</Alert></div>}
+        <DeveloperCsrfNotice csrfError={csrfError} />
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <label htmlFor="lesson-select" className="text-sm text-white/60">Lesson</label>
+          <select
+            id="lesson-select"
+            value={selected}
+            onChange={(event) => setSelected(event.target.value)}
+            className="min-w-[260px] rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white"
+          >
+            <option value="">Select a lesson…</option>
+            {lessons.map((lesson) => (
+              <option key={lesson.id} value={lesson.id}>{lesson.title} ({lesson.status})</option>
+            ))}
+          </select>
+          <div className="flex flex-wrap gap-2">
+            {WORKFLOW.map((action) => (
+              <button
+                key={action}
+                type="button"
+                disabled={!selected || !ready || busy}
+                onClick={() => {
+                  if (action === "publish" || action === "archive") setConfirmAction(action);
+                  else void runWorkflow(action);
+                }}
+                className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium capitalize text-white/70 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+              >
+                {action.replaceAll("_", " ")}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {selected && (
+          <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-white/80">Sections</h3>
+              {sections.length === 0 ? (
+                <DeveloperEmptyState title="No sections yet" description="Add the first section for this lesson." />
+              ) : (
+                <div className="space-y-2">
+                  {sections.map((section) => (
+                    <div key={section.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white/85">{section.position}. {section.title}</p>
+                        {section.content && <p className="mt-1 line-clamp-2 text-xs text-white/45">{section.content}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Delete section ${section.title}`}
+                        disabled={!ready || busy}
+                        onClick={() => void removeSection(section)}
+                        className="rounded-lg border border-white/15 p-2 text-white/50 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <form onSubmit={addSection} className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <h3 className="text-sm font-semibold text-white/80">Add section</h3>
+              <label className="block text-xs text-white/50">
+                Position
+                <input
+                  type="number"
+                  min={1}
+                  value={position}
+                  onChange={(event) => setPosition(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#080d24] px-3 py-2 text-sm text-white"
+                />
+              </label>
+              <label className="block text-xs text-white/50">
+                Title
+                <input
+                  required
+                  maxLength={200}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#080d24] px-3 py-2 text-sm text-white"
+                />
+              </label>
+              <label className="block text-xs text-white/50">
+                Content
+                <textarea
+                  rows={4}
+                  value={content}
+                  onChange={(event) => setContent(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#080d24] px-3 py-2 text-sm text-white"
+                />
+              </label>
+              <label className="block text-xs text-white/50">
+                Optional resource (2 MB max)
+                <input
+                  type="file"
+                  accept="image/*,application/pdf,text/*,video/mp4"
+                  disabled={!ready || uploading}
+                  onChange={(event) => void uploadAsset(event.target.files?.[0])}
+                  className="mt-1 w-full text-xs text-white/70 file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white/80"
+                />
+              </label>
+              {assetUrl && <p className="break-all text-xs text-emerald-200">Attached: {assetUrl}</p>}
+              <button
+                type="submit"
+                disabled={!ready || busy || uploading}
+                className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                <Plus className="size-4" aria-hidden /> Add section
+              </button>
+            </form>
+          </div>
+        )}
+      </section>
+
+      {confirmAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-[#0a1030] p-6">
+            <h2 className="text-lg font-semibold text-white">Confirm {confirmAction}?</h2>
+            <p className="mt-2 text-sm text-white/60">
+              This changes the lesson state in the database and is recorded in the audit log.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setConfirmAction(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/70">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void runWorkflow(confirmAction)}
+                className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white"
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

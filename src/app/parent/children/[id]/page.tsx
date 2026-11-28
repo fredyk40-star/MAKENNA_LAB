@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { ChildControls } from "@/components/parent/ChildControls";
+import { ChildProfileForm } from "@/components/parent/ChildProfileForm";
+import { ParentCard } from "@/components/parent/ParentCard";
+import { ParentShell } from "@/components/parent/ParentShell";
+import { AuthError } from "@/lib/auth/errors";
+import { avatarLook, formatDate } from "@/lib/parent/format";
+import { requirePortalUser } from "@/lib/parent/page";
+import { getEligibilityPolicy } from "@/lib/parent/policy";
+import { getChild } from "@/services/parent";
+
+export const metadata: Metadata = {
+  title: "Child profile",
+};
+
+export const dynamic = "force-dynamic";
+
+type Context = { params: Promise<{ id: string }> };
+
+export default async function ChildDetailPage({ params }: Context) {
+  const user = await requirePortalUser();
+  const { id } = await params;
+
+  let child;
+  try {
+    child = await getChild(user.id, id);
+  } catch (error) {
+    if (error instanceof AuthError && error.code === "not_found") {
+      notFound();
+    }
+    throw error;
+  }
+
+  const policy = await getEligibilityPolicy();
+  const look = avatarLook(child.avatarId);
+
+  return (
+    <ParentShell
+      user={user}
+      eyebrow="Child profile"
+      title={`${child.firstName}'s learning space`}
+      description="Manage profile details, access, permissions and security from one place."
+      wide
+    >
+      <ParentCard title="Profile overview" icon={undefined}>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className={`flex size-16 items-center justify-center rounded-2xl bg-linear-to-br ${look.gradient} text-3xl ring-2 ${look.ring}`}>
+            {look.emoji}
+          </span>
+          <div>
+            <p className="text-lg font-semibold text-white">{child.firstName} {child.lastName ?? ""}</p>
+            <p className="text-sm text-white/55">{child.ageGroup.name} · Age {child.ageYears} · {child.schoolClass}</p>
+            <p className="mt-1 text-xs text-white/40">Username {child.username} · Added {formatDate(child.createdAt)}</p>
+          </div>
+        </div>
+      </ParentCard>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChildProfileForm child={child} minAge={policy.minAge} maxAge={policy.maxAge} />
+        <ChildControls child={child} />
+      </div>
+    </ParentShell>
+  );
+}
