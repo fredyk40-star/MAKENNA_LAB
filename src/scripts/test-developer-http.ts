@@ -8,6 +8,7 @@ import { eq, inArray, like } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   achievements,
+  ageGroups,
   aiConversations,
   aiGeneratedContent,
   aiGenerationJobs,
@@ -1117,6 +1118,187 @@ async function main() {
       "AI conversation had no messages",
     );
     console.log("✓ AI review, safety and conversation endpoints redact secrets");
+
+    // 11b. Phase 9 AI studio configuration, queue and publication workflow.
+    const [adminUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, adminEmail))
+      .limit(1);
+    const [phase9Subject] = await db.select({ id: subjects.id }).from(subjects).orderBy(subjects.id).limit(1);
+    const [phase9AgeGroup] = await db.select({ id: ageGroups.id }).from(ageGroups).orderBy(ageGroups.id).limit(1);
+    expect(adminUser && phase9Subject && phase9AgeGroup, "Phase 9 fixtures are missing");
+
+    const studioConfigResponse = await request(adminJar, "/api/developer/ai/config");
+    expectStatus(studioConfigResponse, 200, "AI studio config");
+    const studioConfigBody = await safeJson(studioConfigResponse, "AI studio config");
+    const studioConfig = asRecord(studioConfigBody.config, "AI studio config object");
+    expect(typeof studioConfig.configured === "boolean", "AI studio did not report configuration state");
+    expect(Array.isArray(studioConfig.prompts), "AI studio did not list active prompts");
+
+    const invalidGenerate = await request(
+      adminJar,
+      "/api/developer/ai/generate",
+      { type: "invalid", ageGroupId: phase9AgeGroup.id, subjectId: phase9Subject.id, topic: "x", difficulty: 1, durationMinutes: 30 },
+      csrfToken,
+    );
+    expect(invalidGenerate.status === 400 || invalidGenerate.status === 500, "invalid generation input was accepted");
+    await safeJson(invalidGenerate, "invalid generation input");
+
+    const workerAnonymous = await request(null, "/api/developer/ai/jobs/process", {}, csrfToken);
+    expectStatus(workerAnonymous, 401, "anonymous AI worker access");
+
+    const phase9Input = {
+      type: "lesson",
+      ageGroupId: phase9AgeGroup.id,
+      subjectId: phase9Subject.id,
+      topic: `HTTP fractions ${suffix}`,
+      difficulty: 1,
+      durationMinutes: 30,
+    };
+    const [phase9Job] = await db
+      .insert(aiGenerationJobs)
+      .values({
+        userId: adminUser.id,
+        jobType: "ai_generation",
+        generationType: "lesson",
+        status: "completed",
+        subjectId: phase9Subject.id,
+        ageGroupId: phase9AgeGroup.id,
+        modelName: "http-test-model",
+        payload: { input: phase9Input },
+      })
+      .$returningId();
+    const phase9LessonContent = {
+      title: `HTTP AI lesson ${suffix}`,
+      introduction: "A short Ghanaian lesson used by the HTTP smoke test.",
+      objectives: [
+        { text: "Identify equal shares in familiar examples." },
+        { text: "Explain why equal parts matter." },
+      ],
+      explanations: [{ heading: "Equal parts", content: "Fractions name equal parts of a whole." }],
+      examples: [{ scenario: "Sharing a loaf in Ghanaian market", working: "Four equal pieces are quarters." }],
+      activities: [{ title: "Practice", instructions: "Model halves with bottle tops.", durationMinutes: 10 }],
+      summary: "Fractions describe equal parts of a whole.",
+      revisionQuestions: [
+        { prompt: "What is one half?", answer: "One of two equal parts." },
+        { prompt: "What is one quarter?", answer: "One of four equal parts." },
+      ],
+      quizQuestions: [
+        {
+          type: "mcq",
+          prompt: "One of four equal parts is a…",
+          options: ["quarter", "half", "third"],
+          correctAnswer: "quarter",
+          explanation: "Four equal parts are quarters.",
+          marks: 1,
+        },
+        {
+          type: "true_false",
+          prompt: "Two equal parts are called halves.",
+          correctAnswer: "True",
+          explanation: "A whole divided into two equal parts gives halves.",
+          marks: 1,
+        },
+      ],
+    };
+    const [phase9Content] = await db
+      .insert(aiGeneratedContent)
+      .values({
+        jobId: phase9Job.id,
+        contentType: "lesson",
+        content: phase9LessonContent,
+        metadata: { source: "http-test" },
+        reviewStatus: "draft",
+        safetyStatus: "safe",
+      })
+      .$returningId();
+
+    const jobsResponse = await request(
+      adminJar,
+      `/api/developer/ai/jobs?search=${encodeURIComponent(phase9Input.topic)}&page=1&pageSize=5`,
+    );
+    expectStatus(jobsResponse, 200, "AI job history");
+    const jobsBody = await safeJson(jobsResponse, "AI job history");
+    expect(
+      asArray(jobsBody.items, "AI job items").some((item) => asRecord(item, "AI job").id === phase9Job.id),
+      "AI job history did not include the Phase 9 job",
+    );
+
+    const previewResponse = await request(adminJar, `/api/developer/ai/generated-content/${phase9Content.id}`);
+    expectStatus(previewResponse, 200, "AI generated content preview");
+    const previewBody = await safeJson(previewResponse, "AI generated content preview");
+    const previewContent = asRecord(previewBody.content, "AI generated content preview object");
+    expect(previewContent.reviewStatus === "draft", "AI content preview was not a draft");
+
+    const editResponse = await request(
+      adminJar,
+      `/api/developer/ai/generated-content/${phase9Content.id}/edit`,
+      { content: { ...phase9LessonContent, title: `Edited HTTP AI lesson ${suffix}` }, note: "HTTP edit" },
+      csrfToken,
+      "PATCH",
+    );
+    expectStatus(editResponse, 200, "AI generated content edit");
+    const editBody = await safeJson(editResponse, "AI generated content edit");
+    expect(asRecord(editBody.content, "edited AI content").version === 2, "AI content edit did not increment version");
+
+    const studioReview = await request(
+      adminJar,
+      `/api/developer/ai/generated-content/${phase9Content.id}/review`,
+      { decision: "approved" },
+      csrfToken,
+      "PATCH",
+    );
+    expectStatus(studioReview, 200, "AI studio review");
+    await safeJson(studioReview, "AI studio review");
+
+    const publishResponse = await request(
+      adminJar,
+      `/api/developer/ai/generated-content/${phase9Content.id}/publish`,
+      {},
+      csrfToken,
+    );
+    expectStatus(publishResponse, 200, "AI content publish");
+    const publishBody = await safeJson(publishResponse, "AI content publish");
+    const published = asRecord(publishBody.content, "published AI content");
+    expect(published.publishedRefType === "lesson", "AI publish did not create a lesson");
+    const publishedRefId = asString(published.publishedRefId, "published lesson id");
+    await db.delete(lessons).where(eq(lessons.id, publishedRefId));
+
+    const promptResponse = await request(
+      adminJar,
+      "/api/developer/ai/prompts",
+      {
+        name: `HTTP prompt ${suffix}`,
+        generatorKey: `http_test_${suffix}`,
+        category: "test",
+        systemPrompt: "You create structured Ghanaian lesson drafts.",
+        userPromptTemplate: "Topic: {{topic}}. {{outputInstructions}}",
+        activate: true,
+      },
+      csrfToken,
+    );
+    expectStatus(promptResponse, 201, "AI prompt version create");
+    const promptBody = await safeJson(promptResponse, "AI prompt version create");
+    const createdPrompt = asRecord(promptBody.prompt, "created AI prompt");
+    const createdPromptId = asString(createdPrompt.id, "created AI prompt id");
+    const activateResponse = await request(
+      adminJar,
+      `/api/developer/ai/prompts/${createdPromptId}/activate`,
+      {},
+      csrfToken,
+    );
+    expectStatus(activateResponse, 200, "AI prompt activation");
+    await safeJson(activateResponse, "AI prompt activation");
+    const promptListResponse = await request(adminJar, `/api/developer/ai/prompts?generatorKey=http_test_${suffix}`);
+    expectStatus(promptListResponse, 200, "AI prompt list");
+    const promptListBody = await safeJson(promptListResponse, "AI prompt list");
+    expect(
+      asArray(promptListBody.prompts, "AI prompt versions").some((item) => asRecord(item, "AI prompt").id === createdPromptId),
+      "AI prompt list did not include the created version",
+    );
+    await db.delete(aiPrompts).where(eq(aiPrompts.id, createdPromptId));
+    console.log("✓ AI studio config, history, preview, edit, review, publish and prompt versions work over HTTP");
 
     // 12. Broadcast, settings and audit logs.
     const broadcastResponse = await request(

@@ -1068,7 +1068,14 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
     .where(eq(quizzes.id, quizId))
     .limit(1);
   const questionRows = await db
-    .select({ id: questions.id, position: questions.position, prompt: questions.prompt, explanation: questions.explanation })
+    .select({
+      id: questions.id,
+      position: questions.position,
+      prompt: questions.prompt,
+      explanation: questions.explanation,
+      questionType: questions.questionType,
+      marks: questions.marks,
+    })
     .from(questions)
     .where(eq(questions.quizId, quizId))
     .orderBy(asc(questions.position));
@@ -1089,6 +1096,8 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
       position: question.position,
       prompt: question.prompt,
       explanation: question.explanation,
+      questionType: question.questionType,
+      marks: question.marks,
       options: optionRows
         .filter((option) => option.questionId === question.id)
         .map((option) => ({ id: option.id, content: option.content })),
@@ -1122,9 +1131,10 @@ export async function submitQuizAttempt(
   assertVisible(identity, quiz.minAge, quiz.maxAge);
 
   const questionRows = await db
-    .select({ id: questions.id })
+    .select({ id: questions.id, marks: questions.marks })
     .from(questions)
     .where(eq(questions.quizId, quizId));
+  const marksByQuestion = new Map(questionRows.map((row) => [row.id, row.marks]));
   const questionIds = new Set(questionRows.map((row) => row.id));
   const seen = new Set<string>();
   for (const answer of input.answers) {
@@ -1149,9 +1159,17 @@ export async function submitQuizAttempt(
     }
   }
 
+  const correctMarks = input.answers.reduce(
+    (total, answer) =>
+      optionMap.get(answer.optionId)?.isCorrect
+        ? total + (marksByQuestion.get(answer.questionId) ?? 1)
+        : total,
+    0,
+  );
+  const totalMarks = questionRows.reduce((total, row) => total + row.marks, 0);
   const correctAnswers = input.answers.filter((answer) => optionMap.get(answer.optionId)?.isCorrect).length;
   const totalQuestions = questionRows.length || input.answers.length;
-  const score = Math.round((correctAnswers / totalQuestions) * 100);
+  const score = totalMarks > 0 ? Math.round((correctMarks / totalMarks) * 100) : 0;
   const passed = score >= quiz.passingScore;
 
   const [priorPass] = await db

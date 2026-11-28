@@ -1,0 +1,102 @@
+"use client";
+
+import { RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
+
+import { Alert } from "@/components/auth/AuthFields";
+import { DeveloperCard } from "@/components/developer/DeveloperCard";
+import type { StudioConfig } from "./types";
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <p className="text-xs uppercase tracking-wide text-white/45">{label}</p>
+      <p className="mt-1.5 truncate text-sm font-semibold text-white" title={value}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+export function StudioStatusCard({
+  config,
+  loading,
+  error,
+  onRefresh,
+}: {
+  config: StudioConfig | null;
+  loading: boolean;
+  error: string;
+  onRefresh: () => void;
+}) {
+  const prompts = config?.prompts ?? [];
+  const configured = Boolean(config?.configured);
+
+  return (
+    <DeveloperCard
+      title="Studio status"
+      description="Live generation readiness and active prompt versions."
+      icon={Sparkles}
+      tone="violet"
+      action={
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:text-white"
+        >
+          <RefreshCw className="size-3.5" aria-hidden /> Refresh
+        </button>
+      }
+    >
+      {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+
+      {!configured && !loading && (
+        <div className="mb-4">
+          <Alert tone="error">
+            <span className="inline-flex items-start gap-2">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                <strong className="font-semibold">GEMINI_API_KEY is missing or unavailable on the server.</strong>{" "}
+                Generation is disabled until the provider key is configured. No demo content is shown in its place.
+              </span>
+            </span>
+          </Alert>
+        </div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric label="Provider" value={loading ? "Loading…" : configured ? "Connected" : "Not configured"} />
+        <Metric label="Model" value={config?.modelName || "—"} />
+        <Metric
+          label="Quotas"
+          value={config ? `${config.hourlyJobLimit} jobs/hr · ${config.dailyTokenLimit.toLocaleString()} tokens/day` : "—"}
+        />
+        <Metric label="Active prompts" value={loading ? "Loading…" : `${prompts.length} version${prompts.length === 1 ? "" : "s"}`} />
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <h3 className="text-sm font-medium text-white">Active prompt versions</h3>
+        {prompts.length === 0 ? (
+          <p className="mt-2 text-sm text-white/50">
+            No active prompts. Create and activate a version below before generating content.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {prompts.map((prompt) => (
+              <li
+                key={`${prompt.generatorKey}:${prompt.code}`}
+                className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-100"
+              >
+                <span className="font-medium">{prompt.generatorKey.replaceAll("_", " ")}</span>
+                <span className="mx-1.5 text-emerald-300/50">·</span>
+                <span>v{prompt.version}</span>
+                <span className="ml-1.5 text-emerald-300/60" title={prompt.code}>
+                  {prompt.code.slice(0, 14)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </DeveloperCard>
+  );
+}

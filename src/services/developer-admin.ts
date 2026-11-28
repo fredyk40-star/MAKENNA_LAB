@@ -1749,11 +1749,24 @@ export async function reviewGeneratedContent(
       content: aiGeneratedContent.content,
       metadata: aiGeneratedContent.metadata,
       reviewStatus: aiGeneratedContent.reviewStatus,
+      safetyStatus: aiGeneratedContent.safetyStatus,
+      publishedAt: aiGeneratedContent.publishedAt,
     })
     .from(aiGeneratedContent)
     .where(eq(aiGeneratedContent.id, id))
     .limit(1);
   if (!content) notFound("AI generated content");
+  if (content.publishedAt) {
+    throw new AuthError("invalid_input", "Published AI content cannot be reviewed again.");
+  }
+  if (content.safetyStatus === "blocked") {
+    throw new AuthError("invalid_input", "Content blocked by moderation cannot be approved.");
+  }
+  // Legacy rows created before Phase 9 used "pending"; treat them as moderated
+  // by an administrator rather than blocking existing review flows.
+  if (decision === "approved" && !["safe", "review", "pending"].includes(content.safetyStatus ?? "")) {
+    throw new AuthError("invalid_input", "Content must pass moderation before approval.");
+  }
 
   const now = new Date();
   await db
@@ -1763,7 +1776,8 @@ export async function reviewGeneratedContent(
   await db
     .update(aiGenerationJobs)
     .set({
-      status: decision === "approved" ? "completed" : "failed",
+      status: "completed",
+      resultContentId: content.id,
       updatedAt: now,
     })
     .where(eq(aiGenerationJobs.id, content.jobId));

@@ -42,6 +42,8 @@ export const questions = mysqlTable(
     position: int("position").notNull(),
     prompt: text("prompt").notNull(),
     explanation: text("explanation"),
+    questionType: varchar("question_type", { length: 30 }).notNull().default("mcq"),
+    marks: int("marks").notNull().default(1),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [

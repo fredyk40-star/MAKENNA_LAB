@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
+import Image from "next/image";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -30,7 +31,14 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
           onClick={close}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-emerald-500 to-cyan-400 shadow-lg shadow-emerald-500/30">
-            <img src="/Makenna Lab Learning Emblem-1.png" alt="Makenna Lab Learning Emblem" className="h-5 w-5" />
+            <Image
+              src="/logo/Makenna Lab Learning Emblem-1.png"
+              alt="Makenna Lab Learning Emblem"
+              width={20}
+              height={20}
+              priority
+              className="h-5 w-5 object-contain"
+            />
           </span>
 
           <span className="text-lg font-bold tracking-tight text-white">

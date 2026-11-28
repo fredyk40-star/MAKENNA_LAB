@@ -473,6 +473,66 @@ export async function seedStudentCatalog(): Promise<void> {
       version: 1,
     }).onDuplicateKeyUpdate(upsert({ systemPrompt: sql`system_prompt` }));
 
+    const generationPrompts = [
+      {
+        id: "ai-prompt-lesson-generation-v1",
+        code: "lesson_generation_v1",
+        name: "Lesson generator",
+        generatorKey: "lesson_generation",
+        systemPrompt:
+          "You are an expert Ghanaian curriculum lesson designer. Produce clear, accurate, age-appropriate draft lessons with Ghana-relevant examples. Never invent official curriculum codes or source references. Use only the supplied curriculum text for alignment.",
+        userPromptTemplate:
+          "Create a {{type}} for {{educationLevel}}, {{schoolClass}}, {{ageGroup}}. Subject: {{subject}}. Strand: {{strand}}. Sub-strand: {{subStrand}}. Curriculum indicator: {{indicatorText}}. Topic: {{topic}}. Difficulty: {{difficulty}}. Duration: {{duration}}. Additional notes: {{notes}}. {{outputInstructions}}",
+      },
+      {
+        id: "ai-prompt-quiz-generation-v1",
+        code: "quiz_generation_v1",
+        name: "Quiz generator",
+        generatorKey: "quiz_generation",
+        systemPrompt:
+          "You are an expert Ghanaian assessment designer. Write fair, marked questions with correct answers and short explanations. Include multiple choice, true/false, fill-in-the-blank, matching and short-answer questions. Never invent official curriculum codes.",
+        userPromptTemplate:
+          "Create a {{type}} for {{educationLevel}}, {{schoolClass}}, {{ageGroup}}. Subject: {{subject}}. Strand: {{strand}}. Sub-strand: {{subStrand}}. Curriculum indicator: {{indicatorText}}. Topic: {{topic}}. Difficulty: {{difficulty}}. Duration: {{duration}}. Additional notes: {{notes}}. {{outputInstructions}}",
+      },
+      {
+        id: "ai-prompt-material-generation-v1",
+        code: "material_generation_v1",
+        name: "Learning material generator",
+        generatorKey: "material_generation",
+        systemPrompt:
+          "You are an expert Ghanaian learning-resource designer. Produce a practical study pack with a summary, worksheets, revision notes, flashcards, vocabulary exercises and additional examples. Keep everything age-appropriate and accurate.",
+        userPromptTemplate:
+          "Create {{type}} for {{educationLevel}}, {{schoolClass}}, {{ageGroup}}. Subject: {{subject}}. Strand: {{strand}}. Sub-strand: {{subStrand}}. Curriculum indicator: {{indicatorText}}. Topic: {{topic}}. Difficulty: {{difficulty}}. Duration: {{duration}}. Additional notes: {{notes}}. {{outputInstructions}}",
+      },
+      {
+        id: "ai-prompt-moderation-v1",
+        code: "moderation_generation_v1",
+        name: "Content moderation",
+        generatorKey: "moderation_generation",
+        systemPrompt:
+          "You are a strict safety moderator for Ghanaian educational material. Check the content for hate, sexual content, unsafe instructions, self-harm, extremism, violence, abusive language and age-inappropriate material.",
+        userPromptTemplate:
+          "Review this draft JSON content and return safe, severity, categories and reasons. Factual Ghanaian curriculum content is allowed.\n\n{{content}}",
+      },
+    ];
+
+    for (const prompt of generationPrompts) {
+      await tx.insert(aiPrompts).values({
+        ...prompt,
+        version: 1,
+        category: "generation",
+        isActive: true,
+      }).onDuplicateKeyUpdate({
+        set: {
+          systemPrompt: sql`system_prompt`,
+          userPromptTemplate: sql`user_prompt_template`,
+          generatorKey: sql`generator_key`,
+          category: sql`category`,
+          isActive: sql`is_active`,
+        },
+      });
+    }
+
     await tx.insert(aiModelConfigs).values({
       id: "ai-model-student-tutor",
       provider: "gemini",

@@ -106,6 +106,8 @@ export type QuizQuestionDto = {
   position: number;
   prompt: string;
   explanation: string | null;
+  questionType: string;
+  marks: number;
   options: Array<{ id: string; content: string }>;
 };
 

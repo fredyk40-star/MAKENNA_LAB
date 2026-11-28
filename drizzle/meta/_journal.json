@@ -43,6 +43,13 @@
       "when": 1795980000000,
       "tag": "0005_phase8_curriculum",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796060000000,
+      "tag": "0006_phase9_ai",
+      "breakpoints": true
     }
   ]
 }

@@ -21,7 +21,9 @@ export function authErrorResponse(error: unknown): NextResponse {
           ? 429
           : error.code === "not_configured"
             ? 500
-            : error.code === "unauthorized"
+            : error.code === "provider_error"
+              ? 502
+              : error.code === "unauthorized"
               ? 401
               : error.code === "not_found"
                 ? 404

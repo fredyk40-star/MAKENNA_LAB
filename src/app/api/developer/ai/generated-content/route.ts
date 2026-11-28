@@ -44,9 +44,15 @@ export async function GET(request: Request) {
         content: aiGeneratedContent.content,
         metadata: aiGeneratedContent.metadata,
         reviewStatus: aiGeneratedContent.reviewStatus,
+        safetyStatus: aiGeneratedContent.safetyStatus,
+        version: aiGeneratedContent.version,
+        publishedRefType: aiGeneratedContent.publishedRefType,
+        publishedRefId: aiGeneratedContent.publishedRefId,
+        publishedAt: aiGeneratedContent.publishedAt,
         reviewedAt: aiGeneratedContent.reviewedAt,
         reviewedBy: aiGeneratedContent.reviewedBy,
         createdAt: aiGeneratedContent.createdAt,
+        updatedAt: aiGeneratedContent.updatedAt,
       })
       .from(aiGeneratedContent)
       .where(where)

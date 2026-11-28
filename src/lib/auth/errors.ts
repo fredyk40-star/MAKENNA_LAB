@@ -16,6 +16,7 @@ export type AuthErrorCode =
   | "age_ineligible"
   | "pin_reset_required"
   | "username_taken"
+  | "provider_error"
   | "internal_error";
 
 export class AuthError extends Error {

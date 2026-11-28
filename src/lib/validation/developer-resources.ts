@@ -212,6 +212,10 @@ export const aiPromptSchema = z.object({
   systemPrompt: requiredText(20_000),
   userPromptTemplate: requiredText(20_000),
   version: number.min(1).max(1000).default(1),
+  generatorKey: optionalText(60),
+  category: optionalText(40),
+  description: optionalText(2000),
+  isActive: boolean.default(true),
 });
 
 export const aiModelSchema = z.object({
