@@ -25,9 +25,11 @@ export function AdminSetupForm({ setupToken }: { setupToken: string }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // The one-time token must not remain in the URL, browser history or logs.
-    router.replace("/admin-setup");
-  }, [router]);
+    // Remove the one-time token from the URL without navigating. A router
+    // replace re-renders the server component with no token and unmounts this
+    // form before the administrator can use it.
+    window.history.replaceState(window.history.state, "", "/admin-setup");
+  }, []);
 
   async function start(event: React.FormEvent) {
     event.preventDefault();
