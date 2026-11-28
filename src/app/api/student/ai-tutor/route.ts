@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const identity = await requireStudentUser();
     const guarded =
       csrfGuard(request) ??
-      rateLimitGuard(request, "student-ai-tutor", 40, 60 * 60 * 1000, identity.id);
+      rateLimitGuard(request, "student-ai-tutor", 100, 60 * 60 * 1000, identity.id);
     if (guarded) return guarded;
 
     const parsed = tutorMessageSchema.safeParse(await readJson(request));
