@@ -21,6 +21,16 @@ const sectionSchema = z.object({
   position: z.number().int().min(0).max(1000),
   title: z.string().trim().min(1).max(200),
   content: z.string().max(20_000).optional(),
+  examples: z.array(z.string().trim().min(1).max(2000)).max(20).optional(),
+  exercises: z
+    .array(
+      z.object({
+        prompt: z.string().trim().min(1).max(2000),
+        expectedAnswer: z.string().trim().max(2000).optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
   resourceUrls: z.array(z.string().trim().max(300)).max(20).optional(),
 });
 

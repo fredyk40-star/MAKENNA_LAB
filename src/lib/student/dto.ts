@@ -57,10 +57,34 @@ export type LessonSectionDto = {
   position: number;
   title: string;
   content: string | null;
+  examples: string[];
   resources: Array<{ id: string; type: string; title: string | null; url: string }>;
+  exercises: Array<{
+    id: string;
+    position: number;
+    prompt: string;
+    expectedAnswer: string | null;
+  }>;
 };
 
 export type LessonDetailDto = LessonListItem & {
+  objectives: Array<{
+    id: string;
+    description: string;
+    curriculumIndicatorId: string | null;
+    learningObjectiveId: string | null;
+  }>;
+  curriculum: Array<{
+    id: string;
+    curriculumId: string;
+    curriculumSubjectId: string;
+    strandId: string | null;
+    subStrandId: string | null;
+    contentStandardId: string | null;
+    curriculumIndicatorId: string | null;
+    learningObjectiveId: string | null;
+    sourceReference: string | null;
+  }>;
   sections: LessonSectionDto[];
 };
 

@@ -1,0 +1,347 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Plus, Trash2 } from "lucide-react";
+
+import { Alert } from "@/components/auth/AuthFields";
+import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+
+type Option = { id: string; name: string };
+type ObjectiveRow = {
+  description: string;
+  curriculumIndicatorId: string;
+  learningObjectiveId: string;
+};
+type MappingRow = {
+  curriculumSubjectId: string;
+  strandId: string;
+  subStrandId: string;
+  contentStandardId: string;
+  curriculumIndicatorId: string;
+  learningObjectiveId: string;
+  sourceReference: string;
+};
+type SectionRow = {
+  position: number;
+  title: string;
+  content: string;
+  examples: string;
+  resources: string;
+  exercises: string;
+};
+
+const emptyObjective: ObjectiveRow = {
+  description: "",
+  curriculumIndicatorId: "",
+  learningObjectiveId: "",
+};
+const emptyMapping: MappingRow = {
+  curriculumSubjectId: "",
+  strandId: "",
+  subStrandId: "",
+  contentStandardId: "",
+  curriculumIndicatorId: "",
+  learningObjectiveId: "",
+  sourceReference: "",
+};
+const emptySection = (position: number): SectionRow => ({
+  position,
+  title: "",
+  content: "",
+  examples: "",
+  resources: "",
+  exercises: "",
+});
+
+const RESOURCE_TYPES = new Set(["image", "audio", "video", "pdf", "text"]);
+
+function lines(value: string): string[] {
+  return value.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+const inputClass =
+  "w-full rounded-xl border border-white/15 bg-[#080d24] px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/25 focus:border-emerald-400/50";
+const labelClass = "block text-xs font-semibold uppercase tracking-widest text-white/45";
+
+export function LessonBuilder() {
+  const { post, ready, csrfError } = useAuthFetch();
+  const [subjects, setSubjects] = useState<Option[]>([]);
+  const [classes, setClasses] = useState<Option[]>([]);
+  const [code, setCode] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const [minAge, setMinAge] = useState("5");
+  const [maxAge, setMaxAge] = useState("15");
+  const [difficulty, setDifficulty] = useState("1");
+  const [estimatedMinutes, setEstimatedMinutes] = useState("15");
+  const [xpReward, setXpReward] = useState("20");
+  const [sortOrder, setSortOrder] = useState("0");
+  const [objectives, setObjectives] = useState<ObjectiveRow[]>([{ ...emptyObjective }]);
+  const [mappings, setMappings] = useState<MappingRow[]>([]);
+  const [sections, setSections] = useState<SectionRow[]>([emptySection(1)]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+
+  const loadOptions = useCallback(async () => {
+    try {
+      const [subjectResponse, classResponse] = await Promise.all([
+        fetch("/api/developer/subjects?page=1&pageSize=100", { credentials: "include", cache: "no-store" }),
+        fetch("/api/developer/classes?page=1&pageSize=100", { credentials: "include", cache: "no-store" }),
+      ]);
+      const subjectData = (await subjectResponse.json()) as { items?: Array<Option & { name: string }> };
+      const classData = (await classResponse.json()) as { items?: Array<Option & { name: string }> };
+      setSubjects(subjectData.items ?? []);
+      setClasses(classData.items ?? []);
+    } catch {
+      // The form still works with manually entered IDs when lookups fail.
+    }
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => void loadOptions());
+  }, [loadOptions]);
+
+  function updateObjective(index: number, patch: Partial<ObjectiveRow>) {
+    setObjectives((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+  }
+
+  function updateMapping(index: number, patch: Partial<MappingRow>) {
+    setMappings((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+  }
+
+  function updateSection(index: number, patch: Partial<SectionRow>) {
+    setSections((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+  }
+
+  function buildPayload(): Record<string, unknown> {
+    return {
+      code: code.trim(),
+      title: title.trim(),
+      description: description.trim() || undefined,
+      subjectId,
+      classIds,
+      minAge: Number(minAge),
+      maxAge: Number(maxAge),
+      difficulty: Number(difficulty),
+      estimatedMinutes: Number(estimatedMinutes),
+      xpReward: Number(xpReward),
+      sortOrder: Number(sortOrder),
+      objectives: objectives
+        .filter((row) => row.description.trim())
+        .map((row) => ({
+          description: row.description.trim(),
+          curriculumIndicatorId: row.curriculumIndicatorId.trim() || undefined,
+          learningObjectiveId: row.learningObjectiveId.trim() || undefined,
+        })),
+      mappings: mappings
+        .filter((row) => row.curriculumSubjectId.trim())
+        .map((row) => ({
+          curriculumSubjectId: row.curriculumSubjectId.trim(),
+          strandId: row.strandId.trim() || undefined,
+          subStrandId: row.subStrandId.trim() || undefined,
+          contentStandardId: row.contentStandardId.trim() || undefined,
+          curriculumIndicatorId: row.curriculumIndicatorId.trim() || undefined,
+          learningObjectiveId: row.learningObjectiveId.trim() || undefined,
+          sourceReference: row.sourceReference.trim() || undefined,
+        })),
+      sections: sections
+        .filter((row) => row.title.trim())
+        .map((row, index) => ({
+          position: Number(row.position) || index + 1,
+          title: row.title.trim(),
+          content: row.content.trim() || undefined,
+          examples: lines(row.examples),
+          resources: lines(row.resources)
+            .map((line) => {
+              const [type = "", url = "", ...titleParts] = line.split("|").map((part) => part.trim());
+              return { type, url, title: titleParts.join("|") || undefined };
+            })
+            .filter((resource) => RESOURCE_TYPES.has(resource.type) && resource.url.length > 0),
+          exercises: lines(row.exercises)
+            .map((line) => {
+              const [prompt = "", ...answerParts] = line.split("|").map((part) => part.trim());
+              return { prompt, expectedAnswer: answerParts.join("|") || undefined };
+            })
+            .filter((exercise) => exercise.prompt.length > 0),
+        })),
+    };
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    setError(null);
+    setCreatedId(null);
+    const response = await post("/api/developer/lessons/builder", buildPayload());
+    setBusy(false);
+    if (!response.ok) {
+      setError(response.error?.message ?? "Unable to create the lesson.");
+      return;
+    }
+    const lesson = response.lesson as { id?: string } | undefined;
+    setCreatedId(lesson?.id ?? "created");
+  }
+
+  return (
+    <div className="space-y-5">
+      <DeveloperCsrfNotice csrfError={csrfError} />
+
+      <form onSubmit={submit} className="space-y-5">
+        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <h2 className="text-lg font-semibold text-white">Lesson details</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className={labelClass}>Subject</span>
+              <select value={subjectId} onChange={(event) => setSubjectId(event.target.value)} required className={inputClass}>
+                <option value="">Select a subject</option>
+                {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className={labelClass}>Code</span>
+              <input value={code} onChange={(event) => setCode(event.target.value)} required placeholder="basic-4-fractions" className={inputClass} />
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className={labelClass}>Title</span>
+            <input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="Understanding fractions" className={inputClass} />
+          </label>
+          <label className="block space-y-1">
+            <span className={labelClass}>Description</span>
+            <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className={inputClass} />
+          </label>
+          <label className="block space-y-1">
+            <span className={labelClass}>School classes (optional)</span>
+            <select
+              multiple
+              value={classIds}
+              onChange={(event) => setClassIds(Array.from(event.target.selectedOptions, (option) => option.value))}
+              className={`${inputClass} min-h-28`}
+            >
+              {classes.map((schoolClass) => <option key={schoolClass.id} value={schoolClass.id}>{schoolClass.name}</option>)}
+            </select>
+            <span className="text-xs text-white/40">Leave empty to make the lesson available by age only.</span>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="space-y-1"><span className={labelClass}>Min age</span><input type="number" min={3} max={18} value={minAge} onChange={(event) => setMinAge(event.target.value)} className={inputClass} /></label>
+            <label className="space-y-1"><span className={labelClass}>Max age</span><input type="number" min={3} max={18} value={maxAge} onChange={(event) => setMaxAge(event.target.value)} className={inputClass} /></label>
+            <label className="space-y-1"><span className={labelClass}>Difficulty</span><input type="number" min={1} max={5} value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className={inputClass} /></label>
+            <label className="space-y-1"><span className={labelClass}>Minutes</span><input type="number" min={1} max={240} value={estimatedMinutes} onChange={(event) => setEstimatedMinutes(event.target.value)} className={inputClass} /></label>
+            <label className="space-y-1"><span className={labelClass}>XP reward</span><input type="number" min={0} max={500} value={xpReward} onChange={(event) => setXpReward(event.target.value)} className={inputClass} /></label>
+            <label className="space-y-1"><span className={labelClass}>Sort order</span><input type="number" min={0} max={10000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className={inputClass} /></label>
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Learning objectives</h2>
+              <p className="text-xs text-white/45">Optional links to curriculum indicators or learning objectives.</p>
+            </div>
+            <button type="button" onClick={() => setObjectives((rows) => [...rows, { ...emptyObjective }])} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70">
+              <Plus className="size-3.5" aria-hidden /> Add
+            </button>
+          </div>
+          {objectives.map((objective, index) => (
+            <div key={index} className="space-y-3 rounded-xl border border-white/10 bg-[#070b1d] p-4">
+              <label className="block space-y-1">
+                <span className={labelClass}>Objective</span>
+                <textarea value={objective.description} onChange={(event) => updateObjective(index, { description: event.target.value })} rows={2} className={inputClass} />
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input value={objective.curriculumIndicatorId} onChange={(event) => updateObjective(index, { curriculumIndicatorId: event.target.value })} placeholder="Indicator ID (optional)" className={inputClass} />
+                <input value={objective.learningObjectiveId} onChange={(event) => updateObjective(index, { learningObjectiveId: event.target.value })} placeholder="Learning objective ID (optional)" className={inputClass} />
+              </div>
+              {objectives.length > 1 && (
+                <button type="button" onClick={() => setObjectives((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300">
+                  <Trash2 className="size-3.5" aria-hidden /> Remove
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Curriculum mapping</h2>
+              <p className="text-xs text-white/45">Enter IDs from the taxonomy. Source-backed codes stay with the standard record.</p>
+            </div>
+            <button type="button" onClick={() => setMappings((rows) => [...rows, { ...emptyMapping }])} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70">
+              <Plus className="size-3.5" aria-hidden /> Add
+            </button>
+          </div>
+          {mappings.length === 0 && <p className="text-sm text-white/40">No mapping added. Internal lessons can be created without an official standard.</p>}
+          {mappings.map((mapping, index) => (
+            <div key={index} className="grid gap-3 rounded-xl border border-white/10 bg-[#070b1d] p-4 sm:grid-cols-2">
+              <input value={mapping.curriculumSubjectId} onChange={(event) => updateMapping(index, { curriculumSubjectId: event.target.value })} placeholder="Curriculum subject ID" className={inputClass} />
+              <input value={mapping.strandId} onChange={(event) => updateMapping(index, { strandId: event.target.value })} placeholder="Strand ID" className={inputClass} />
+              <input value={mapping.subStrandId} onChange={(event) => updateMapping(index, { subStrandId: event.target.value })} placeholder="Sub-strand ID" className={inputClass} />
+              <input value={mapping.contentStandardId} onChange={(event) => updateMapping(index, { contentStandardId: event.target.value })} placeholder="Content standard ID" className={inputClass} />
+              <input value={mapping.curriculumIndicatorId} onChange={(event) => updateMapping(index, { curriculumIndicatorId: event.target.value })} placeholder="Indicator ID" className={inputClass} />
+              <input value={mapping.learningObjectiveId} onChange={(event) => updateMapping(index, { learningObjectiveId: event.target.value })} placeholder="Learning objective ID" className={inputClass} />
+              <input value={mapping.sourceReference} onChange={(event) => updateMapping(index, { sourceReference: event.target.value })} placeholder="Source reference" className={`${inputClass} sm:col-span-2`} />
+              <button type="button" onClick={() => setMappings((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300 sm:col-span-2">
+                <Trash2 className="size-3.5" aria-hidden /> Remove
+              </button>
+            </div>
+          ))}
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Sections</h2>
+              <p className="text-xs text-white/45">
+                Examples are one per line. Resources use <code>type|url|title</code>. Exercises use <code>prompt|expected answer</code>.
+              </p>
+            </div>
+            <button type="button" onClick={() => setSections((rows) => [...rows, emptySection(rows.length + 1)])} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70">
+              <Plus className="size-3.5" aria-hidden /> Add
+            </button>
+          </div>
+          {sections.map((section, index) => (
+            <div key={index} className="space-y-3 rounded-xl border border-white/10 bg-[#070b1d] p-4">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <input type="number" min={1} value={section.position} onChange={(event) => updateSection(index, { position: Number(event.target.value) })} className={inputClass} aria-label="Section position" />
+                <input value={section.title} onChange={(event) => updateSection(index, { title: event.target.value })} placeholder="Section title" className={`${inputClass} sm:col-span-2`} />
+              </div>
+              <textarea value={section.content} onChange={(event) => updateSection(index, { content: event.target.value })} placeholder="Section content" rows={4} className={inputClass} />
+              <div className="grid gap-3 lg:grid-cols-3">
+                <label className="space-y-1"><span className={labelClass}>Examples</span><textarea value={section.examples} onChange={(event) => updateSection(index, { examples: event.target.value })} rows={4} className={inputClass} /></label>
+                <label className="space-y-1"><span className={labelClass}>Resources</span><textarea value={section.resources} onChange={(event) => updateSection(index, { resources: event.target.value })} rows={4} className={inputClass} /></label>
+                <label className="space-y-1"><span className={labelClass}>Exercises</span><textarea value={section.exercises} onChange={(event) => updateSection(index, { exercises: event.target.value })} rows={4} className={inputClass} /></label>
+              </div>
+              {sections.length > 1 && (
+                <button type="button" onClick={() => setSections((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300">
+                  <Trash2 className="size-3.5" aria-hidden /> Remove section
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+
+        {error && <Alert tone="error">{error}</Alert>}
+        {createdId && (
+          <Alert tone="success">
+            Draft lesson created. <Link href="/developer/lessons" className="underline">Open the lesson manager</Link> to submit it for review.
+          </Alert>
+        )}
+
+        <button
+          type="submit"
+          disabled={!ready || busy}
+          className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+        >
+          {busy ? "Creating…" : "Create draft lesson"}
+        </button>
+      </form>
+    </div>
+  );
+}

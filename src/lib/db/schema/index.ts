@@ -10,8 +10,8 @@ export * from "./developer";
 
 import { adminPermissions, emailVerifications, loginAttempts, passwordResets, roles, sessions, userRoles, users } from "./identity";
 import { childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentProfiles } from "./parent-child";
-import { ageGroups, classes, contentStandards, curriculumIndicators, curricula, curriculumSubjects, educationLevels, learningObjectives, strands, subStrands, subjects } from "./curriculum";
-import { lessonCurriculumMap, lessonProgress, lessonResources, lessonReviews, lessonSections, lessons } from "./learning";
+import { ageGroups, classes, contentStandards, curricula, curriculumImports, curriculumIndicators, curriculumSubjects, educationLevels, learningObjectives, strands, subStrands, subjects } from "./curriculum";
+import { lessonClasses, lessonCurriculumMap, lessonCurriculumMappings, lessonExercises, lessonObjectives, lessonProgress, lessonResources, lessonReviews, lessonSections, lessons } from "./learning";
 import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiUsageLogs } from "./ai";
 import { quizzes, questions, questionOptions, quizAttempts, studentAnswers } from "./assessment";
 import { achievements, certificates, dailyChallenges, gameScores, games, studentAchievements, studentLevels, xpTransactions } from "./gamification";
@@ -35,6 +35,7 @@ export const schema = {
   childPreferences,
   childSettings,
   curricula,
+  curriculumImports,
   educationLevels,
   classes,
   ageGroups,
@@ -48,7 +49,11 @@ export const schema = {
   lessons,
   lessonSections,
   lessonResources,
+  lessonExercises,
+  lessonObjectives,
+  lessonClasses,
   lessonCurriculumMap,
+  lessonCurriculumMappings,
   lessonProgress,
   lessonReviews,
   aiGenerationJobs,

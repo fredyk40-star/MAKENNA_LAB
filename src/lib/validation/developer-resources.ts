@@ -10,6 +10,12 @@ const optionalText = (max: number) => z.string().trim().max(max).optional();
 const number = z.coerce.number().int();
 const boolean = z.boolean();
 const jsonText = optionalText(20_000);
+const optionalCode = (max: number) =>
+  z.union([z.literal(""), z.string().trim().max(max).regex(/^[a-z0-9-_/]+$/)]).optional();
+const optionalAge = z.preprocess(
+  (value) => (value === "" || value === null || value === undefined || value === 0 ? null : Number(value)),
+  z.number().int().min(3).max(18).nullable(),
+);
 
 function parseJson(value: string | undefined): Record<string, unknown> | undefined {
   if (!value) return undefined;
@@ -35,9 +41,12 @@ export const permissionSchema = z.object({
 export const curriculumSchema = z.object({
   code: requiredText(40).regex(/^[a-z0-9-]+$/),
   name: requiredText(150),
+  framework: requiredText(60).regex(/^[a-z0-9_-]+$/).default("makenna_core"),
   version: requiredText(20).default("1.0"),
   status: z.enum(["draft", "published", "archived"]).default("draft"),
   description: optionalText(2000),
+  sourceReference: optionalText(4000),
+  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
 });
 
 export const subjectSchema = z.object({
@@ -51,6 +60,74 @@ export const subjectSchema = z.object({
   isActive: boolean.default(true),
   minAge: number.min(3).max(18).default(5),
   maxAge: number.min(3).max(18).default(15),
+});
+
+export const educationLevelSchema = z.object({
+  code: requiredText(20).regex(/^[a-z0-9_]+$/),
+  name: requiredText(100),
+  displayOrder: number.default(0),
+});
+
+export const classSchema = z.object({
+  code: requiredText(40).regex(/^[a-z0-9-]+$/),
+  name: requiredText(150),
+  educationLevelId: requiredText(36),
+  minAge: optionalAge,
+  maxAge: optionalAge,
+});
+
+export const ageGroupSchema = z.object({
+  code: requiredText(40).regex(/^[a-z0-9_]+$/),
+  name: requiredText(100),
+  minAge: number.min(3).max(18),
+  maxAge: number.min(3).max(18),
+});
+
+export const curriculumSubjectSchema = z.object({
+  curriculumId: requiredText(36),
+  subjectId: requiredText(36),
+});
+
+export const strandSchema = z.object({
+  curriculumSubjectId: requiredText(36),
+  code: optionalCode(60),
+  name: requiredText(120),
+  description: optionalText(2000),
+  sourceReference: optionalText(4000),
+  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+});
+
+export const subStrandSchema = z.object({
+  strandId: requiredText(36),
+  code: optionalCode(60),
+  name: requiredText(150),
+  description: optionalText(2000),
+  sourceReference: optionalText(4000),
+  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+});
+
+export const contentStandardSchema = z.object({
+  subStrandId: requiredText(36),
+  indicatorCode: optionalCode(60),
+  description: optionalText(4000),
+  sourceReference: optionalText(4000),
+  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+});
+
+export const curriculumIndicatorSchema = z.object({
+  contentStandardId: requiredText(36),
+  code: optionalCode(60),
+  description: optionalText(4000),
+  sourceReference: optionalText(4000),
+  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+});
+
+export const learningObjectiveSchema = z.object({
+  curriculumIndicatorId: requiredText(36),
+  code: optionalCode(60),
+  description: requiredText(4000),
+  sourceReference: optionalText(4000),
+  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
 });
 
 export const lessonSchema = z.object({
@@ -162,7 +239,16 @@ export const resourceSchemas = {
   roles: roleSchema,
   permissions: permissionSchema,
   curriculum: curriculumSchema,
+  educationLevels: educationLevelSchema,
+  classes: classSchema,
+  ageGroups: ageGroupSchema,
   subjects: subjectSchema,
+  curriculumSubjects: curriculumSubjectSchema,
+  strands: strandSchema,
+  subStrands: subStrandSchema,
+  contentStandards: contentStandardSchema,
+  curriculumIndicators: curriculumIndicatorSchema,
+  learningObjectives: learningObjectiveSchema,
   lessons: lessonSchema,
   quizzes: quizSchema,
   games: gameSchema,

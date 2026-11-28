@@ -19,6 +19,7 @@ import {
   children,
   dataDeletionRequests,
   featureFlags,
+  lessonExercises,
   lessonProgress,
   lessonResources,
   lessonSections,
@@ -229,6 +230,8 @@ export type LessonSectionInput = {
   position: number;
   title: string;
   content?: string;
+  examples?: string[];
+  exercises?: Array<{ prompt: string; expectedAnswer?: string }>;
   /** Serving URLs returned by createResourceAsset; may also appear in content. */
   resourceUrls?: string[];
 };
@@ -239,7 +242,9 @@ export type LessonSectionDto = {
   position: number;
   title: string;
   content: string | null;
+  examples: string[];
   resources: Array<{ id: string; type: string; url: string; title: string | null }>;
+  exercises: Array<{ id: string; position: number; prompt: string; expectedAnswer: string | null }>;
   createdAt: Date;
 };
 
@@ -1119,6 +1124,24 @@ export async function setLessonWorkflow(
     .limit(1);
   if (!lesson) notFound("Lesson");
 
+  if (!context.user.roles.includes("super_admin")) {
+    throw new AuthError("unauthorized", "Only verified super administrators may change lesson state.");
+  }
+
+  const allowedTransitions: Record<string, readonly string[]> = {
+    draft: ["submit", "archive"],
+    in_review: ["approve", "draft"],
+    approved: ["publish", "draft"],
+    published: ["archive"],
+    archived: ["draft"],
+  };
+  if (!allowedTransitions[lesson.status]?.includes(action)) {
+    throw new AuthError(
+      "invalid_input",
+      `Cannot move a ${lesson.status.replaceAll("_", " ")} lesson to ${action.replaceAll("_", " ")}. Follow the review workflow.`,
+    );
+  }
+
   const now = new Date();
   const values: Partial<typeof lessons.$inferInsert> = {
     updatedAt: now,
@@ -1234,6 +1257,37 @@ async function syncLessonSectionResources(
   );
 }
 
+/** Exercises are stored per lesson and linked back to their section. */
+export async function syncLessonSectionExercises(
+  sectionId: string,
+  lessonId: string,
+  exercises: Array<{ prompt: string; expectedAnswer?: string }> | undefined,
+): Promise<void> {
+  await db.delete(lessonExercises).where(eq(lessonExercises.sectionId, sectionId));
+  if (!exercises?.length) return;
+  await db.insert(lessonExercises).values(
+    exercises.map((exercise, index) => ({
+      lessonId,
+      sectionId,
+      position: index + 1,
+      prompt: exercise.prompt,
+      expectedAnswer: exercise.expectedAnswer ?? null,
+    })),
+  );
+}
+
+function parseExamples(value: string | null): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 async function getLessonSectionDto(sectionId: string): Promise<LessonSectionDto> {
   const [section] = await db
     .select({
@@ -1242,6 +1296,7 @@ async function getLessonSectionDto(sectionId: string): Promise<LessonSectionDto>
       position: lessonSections.position,
       title: lessonSections.title,
       content: lessonSections.content,
+      examples: lessonSections.examples,
       createdAt: lessonSections.createdAt,
     })
     .from(lessonSections)
@@ -1249,18 +1304,35 @@ async function getLessonSectionDto(sectionId: string): Promise<LessonSectionDto>
     .limit(1);
   if (!section) notFound("Lesson section");
 
-  const resources = await db
-    .select({
-      id: lessonResources.id,
-      type: lessonResources.type,
-      url: lessonResources.url,
-      title: lessonResources.title,
-    })
-    .from(lessonResources)
-    .where(eq(lessonResources.lessonSectionId, sectionId))
-    .orderBy(asc(lessonResources.createdAt), asc(lessonResources.id));
+  const [resources, exercises] = await Promise.all([
+    db
+      .select({
+        id: lessonResources.id,
+        type: lessonResources.type,
+        url: lessonResources.url,
+        title: lessonResources.title,
+      })
+      .from(lessonResources)
+      .where(eq(lessonResources.lessonSectionId, sectionId))
+      .orderBy(asc(lessonResources.createdAt), asc(lessonResources.id)),
+    db
+      .select({
+        id: lessonExercises.id,
+        position: lessonExercises.position,
+        prompt: lessonExercises.prompt,
+        expectedAnswer: lessonExercises.expectedAnswer,
+      })
+      .from(lessonExercises)
+      .where(eq(lessonExercises.sectionId, sectionId))
+      .orderBy(asc(lessonExercises.position), asc(lessonExercises.id)),
+  ]);
 
-  return { ...section, resources };
+  return {
+    ...section,
+    examples: parseExamples(section.examples),
+    resources,
+    exercises,
+  };
 }
 
 export async function listLessonSections(lessonId: string): Promise<LessonSectionDto[]> {
@@ -1286,10 +1358,12 @@ export async function createLessonSection(
       position: input.position,
       title: input.title,
       content: input.content ?? null,
+      examples: input.examples?.length ? JSON.stringify(input.examples) : null,
     })
     .$returningId();
   const sectionId = inserted.id;
   await syncLessonSectionResources(sectionId, input.resourceUrls, input.content);
+  await syncLessonSectionExercises(sectionId, lessonId, input.exercises);
   await recordAdminAudit(context, "developer.lesson.section.create", "lesson_section", sectionId, {
     lessonId,
     title: input.title,
@@ -1316,9 +1390,11 @@ export async function updateLessonSection(
       position: input.position,
       title: input.title,
       content: input.content ?? null,
+      examples: input.examples?.length ? JSON.stringify(input.examples) : null,
     })
     .where(eq(lessonSections.id, sectionId));
   await syncLessonSectionResources(sectionId, input.resourceUrls, input.content, true);
+  await syncLessonSectionExercises(sectionId, existing.lessonId, input.exercises);
   await recordAdminAudit(context, "developer.lesson.section.update", "lesson_section", sectionId, {
     lessonId: existing.lessonId,
     title: input.title,

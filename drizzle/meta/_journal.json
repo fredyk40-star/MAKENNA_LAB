@@ -36,6 +36,13 @@
       "when": 1795900000000,
       "tag": "0004_resource_asset_blob_url",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1795980000000,
+      "tag": "0005_phase8_curriculum",
+      "breakpoints": true
     }
   ]
 }

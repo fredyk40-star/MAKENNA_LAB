@@ -1,11 +1,12 @@
-import { boolean, foreignKey, index, int, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+import { boolean, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * CURRICULUM DOMAIN
  *
- * Ghana-aligned learning taxonomy. Indicator codes are intentionally left
- * nullable until the official curriculum documentation is onboarded; no
- * unofficial Ghana indicator codes are invented here.
+ * Ghana-aligned learning taxonomy. Official indicator codes are intentionally
+ * nullable until verified NaCCA/GES documentation is onboarded; the system
+ * never invents official standards, codes or indicators. Imported records keep
+ * their framework version and source reference for auditability.
  */
 
 export const curricula = mysqlTable(
@@ -14,9 +15,12 @@ export const curricula = mysqlTable(
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     code: varchar("code", { length: 40 }).notNull(),
     name: varchar("name", { length: 150 }).notNull(),
+    framework: varchar("framework", { length: 60 }).notNull().default("makenna_core"),
     version: varchar("version", { length: 20 }).notNull().default("1.0"),
     status: varchar("status", { length: 20 }).notNull().default("draft"),
     description: text("description"),
+    sourceReference: text("source_reference"),
+    sourceUrl: text("source_url"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -46,6 +50,8 @@ export const classes = mysqlTable(
     code: varchar("code", { length: 40 }).notNull(),
     name: varchar("name", { length: 150 }).notNull(),
     educationLevelId: varchar("education_level_id", { length: 36 }).notNull(),
+    minAge: int("min_age"),
+    maxAge: int("max_age"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
@@ -111,11 +117,15 @@ export const strands = mysqlTable(
   {
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     curriculumSubjectId: varchar("curriculum_subject_id", { length: 36 }).notNull(),
+    code: varchar("code", { length: 60 }),
     name: varchar("name", { length: 120 }).notNull(),
     description: text("description"),
+    sourceReference: text("source_reference"),
+    sourceUrl: text("source_url"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
+    unique("strands_curriculum_subject_code_unique").on(table.curriculumSubjectId, table.code),
     foreignKey({ columns: [table.curriculumSubjectId], foreignColumns: [curriculumSubjects.id] }).onDelete("cascade").onUpdate("cascade"),
     index("strands_curriculum_subject_idx").on(table.curriculumSubjectId),
   ],
@@ -126,11 +136,15 @@ export const subStrands = mysqlTable(
   {
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     strandId: varchar("strand_id", { length: 36 }).notNull(),
+    code: varchar("code", { length: 60 }),
     name: varchar("name", { length: 150 }).notNull(),
     description: text("description"),
+    sourceReference: text("source_reference"),
+    sourceUrl: text("source_url"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
+    unique("sub_strands_strand_code_unique").on(table.strandId, table.code),
     foreignKey({ columns: [table.strandId], foreignColumns: [strands.id] }).onDelete("cascade").onUpdate("cascade"),
     index("sub_strands_strand_idx").on(table.strandId),
   ],
@@ -143,9 +157,12 @@ export const contentStandards = mysqlTable(
     subStrandId: varchar("sub_strand_id", { length: 36 }).notNull(),
     indicatorCode: varchar("indicator_code", { length: 60 }),
     description: text("description"),
+    sourceReference: text("source_reference"),
+    sourceUrl: text("source_url"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
+    unique("content_standards_sub_strand_code_unique").on(table.subStrandId, table.indicatorCode),
     foreignKey({ columns: [table.subStrandId], foreignColumns: [subStrands.id] }).onDelete("cascade").onUpdate("cascade"),
     index("content_standards_sub_strand_idx").on(table.subStrandId),
   ],
@@ -158,9 +175,12 @@ export const curriculumIndicators = mysqlTable(
     contentStandardId: varchar("content_standard_id", { length: 36 }).notNull(),
     code: varchar("code", { length: 60 }),
     description: text("description"),
+    sourceReference: text("source_reference"),
+    sourceUrl: text("source_url"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
+    unique("curriculum_indicators_content_standard_code_unique").on(table.contentStandardId, table.code),
     foreignKey({ name: "curriculum_indicators_cs_fk", columns: [table.contentStandardId], foreignColumns: [contentStandards.id] }).onDelete("cascade").onUpdate("cascade"),
     index("curriculum_indicators_content_standard_idx").on(table.contentStandardId),
   ],
@@ -171,11 +191,40 @@ export const learningObjectives = mysqlTable(
   {
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     curriculumIndicatorId: varchar("curriculum_indicator_id", { length: 36 }).notNull(),
+    code: varchar("code", { length: 60 }),
     description: text("description").notNull(),
+    sourceReference: text("source_reference"),
+    sourceUrl: text("source_url"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
+    unique("learning_objectives_indicator_code_unique").on(table.curriculumIndicatorId, table.code),
     foreignKey({ name: "learning_objectives_indicator_fk", columns: [table.curriculumIndicatorId], foreignColumns: [curriculumIndicators.id] }).onDelete("cascade").onUpdate("cascade"),
     index("learning_objectives_indicator_idx").on(table.curriculumIndicatorId),
+  ],
+);
+
+/** Audit record for every controlled curriculum CSV import. */
+export const curriculumImports = mysqlTable(
+  "curriculum_imports",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    curriculumId: varchar("curriculum_id", { length: 36 }).notNull(),
+    framework: varchar("framework", { length: 60 }).notNull(),
+    version: varchar("version", { length: 20 }).notNull(),
+    sourceReference: text("source_reference").notNull(),
+    sourceUrl: text("source_url"),
+    importedBy: varchar("imported_by", { length: 36 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("completed"),
+    rowCount: int("row_count").notNull().default(0),
+    createdCount: int("created_count").notNull().default(0),
+    duplicateCount: int("duplicate_count").notNull().default(0),
+    errorCount: int("error_count").notNull().default(0),
+    summary: json("summary"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.curriculumId], foreignColumns: [curricula.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("curriculum_imports_curriculum_idx").on(table.curriculumId),
   ],
 );

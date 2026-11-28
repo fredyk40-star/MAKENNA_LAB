@@ -4,6 +4,8 @@ import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
+import { lessons } from "@/lib/db/schema";
+import type { DeveloperContext } from "@/lib/developer/dto";
 import { buildValues, columnsOf, getCrudResource, mapRow, type CrudResource } from "@/lib/developer/registry";
 import type { ListResult, Pagination } from "@/lib/developer/dto";
 
@@ -28,6 +30,42 @@ function duplicateError(error: unknown): never {
     throw new AuthError("invalid_input", "A record with that code or key already exists.");
   }
   throw error;
+}
+
+/**
+ * Publishing is deliberately not available through bulk CRUD writes. Only a
+ * verified super-admin context may change a lesson into the published state,
+ * and only after it has passed review.
+ */
+async function assertLessonPublishAllowed(
+  key: string,
+  values: Record<string, unknown>,
+  id?: string,
+  context?: DeveloperContext,
+): Promise<void> {
+  if (key !== "lessons") return;
+  const wantsPublish = values.status === "published" || values.isPublished === true;
+  if (!wantsPublish) return;
+  if (!context?.user.roles.includes("super_admin")) {
+    throw new AuthError("unauthorized", "Only verified super administrators may publish content.");
+  }
+  if (!id) {
+    throw new AuthError("invalid_input", "Create lessons as drafts and use the review workflow to publish.");
+  }
+  const [current] = await db
+    .select({ status: lessons.status })
+    .from(lessons)
+    .where(eq(lessons.id, id))
+    .limit(1);
+  if (!current) {
+    throw new AuthError("not_found", "Lesson not found.");
+  }
+  if (current.status !== "approved") {
+    throw new AuthError(
+      "invalid_input",
+      "Only approved lessons can be published. Use the lesson workflow.",
+    );
+  }
 }
 
 function conditionsFor(resource: CrudResource, input: ListInput): SQL | undefined {
@@ -107,15 +145,18 @@ export async function getCrudResourceById(
 export async function createCrudResource(
   key: string,
   input: Record<string, unknown>,
+  context?: DeveloperContext,
 ): Promise<Record<string, unknown>> {
   const resource = safeResource(key);
   if (resource.readonly) {
     throw new AuthError("unauthorized", "This catalogue is read-only.");
   }
+  const values = buildValues(resource, input);
+  await assertLessonPublishAllowed(key, values, undefined, context);
   try {
     const [inserted] = await db
       .insert(resource.table)
-      .values(buildValues(resource, input) as never)
+      .values(values as never)
       .$returningId();
     return getCrudResourceById(key, (inserted as { id: string }).id);
   } catch (error) {
@@ -131,6 +172,7 @@ export async function updateCrudResource(
   key: string,
   id: string,
   input: Record<string, unknown>,
+  context?: DeveloperContext,
 ): Promise<Record<string, unknown>> {
   const resource = safeResource(key);
   if (resource.readonly) {
@@ -138,6 +180,7 @@ export async function updateCrudResource(
   }
   const columns = columnsOf(resource);
   const values = buildValues(resource, input);
+  await assertLessonPublishAllowed(key, values, id, context);
   if (columns.updatedAt) {
     values.updatedAt = new Date();
   }

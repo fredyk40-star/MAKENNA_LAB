@@ -14,11 +14,14 @@ import {
   HelpCircle,
   LayoutDashboard,
   Library,
+  Network,
+  PenLine,
   ScrollText,
   Settings,
   ShieldCheck,
   Sparkles,
   Trophy,
+  Upload,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +47,9 @@ const icons: Record<string, LucideIcon> = {
   Bell,
   ScrollText,
   Settings,
+  Network,
+  PenLine,
+  Upload,
 };
 
 export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {

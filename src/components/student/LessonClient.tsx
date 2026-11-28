@@ -72,6 +72,16 @@ export function LessonClient({
         </p>
       </StudentCard>
 
+      {lesson.objectives.length > 0 && (
+        <StudentCard title="What you will learn" tone="violet">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-white/75">
+            {lesson.objectives.map((objective) => (
+              <li key={objective.id}>{objective.description}</li>
+            ))}
+          </ul>
+        </StudentCard>
+      )}
+
       {lesson.sections.length === 0 ? (
         <StudentCard title="Lesson content">
           <p className="text-sm text-white/55">
@@ -83,6 +93,29 @@ export function LessonClient({
           {lesson.sections.map((section) => (
             <StudentCard key={section.id} title={section.title} tone="default">
               <p className="text-sm leading-relaxed text-white/75">{section.content}</p>
+              {section.examples.length > 0 && (
+                <div className="mt-4 border-t border-white/10 pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Examples</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-white/70">
+                    {section.examples.map((example, index) => (
+                      <li key={`${section.id}-example-${index}`}>{example}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {section.exercises.length > 0 && (
+                <div className="mt-4 border-t border-white/10 pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Try it</p>
+                  <ol className="mt-2 space-y-2 text-sm text-white/75">
+                    {section.exercises.map((exercise, index) => (
+                      <li key={exercise.id}>
+                        <span className="font-semibold text-white/90">{index + 1}. </span>
+                        {exercise.prompt}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               {section.resources.length > 0 && (
                 <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
                   {section.resources.map((resource) => (

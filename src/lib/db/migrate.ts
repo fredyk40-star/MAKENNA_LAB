@@ -6,6 +6,63 @@ import path from "node:path";
 
 import mysql from "mysql2/promise";
 
+type SqlConnection = mysql.Connection;
+
+async function hasIndex(connection: SqlConnection, table: string, index: string): Promise<boolean> {
+  const [rows] = await connection.query(
+    `SELECT 1 FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?
+     LIMIT 1`,
+    [table, index],
+  );
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+async function hasForeignKey(connection: SqlConnection, table: string, constraint: string): Promise<boolean> {
+  const [rows] = await connection.query(
+    `SELECT 1 FROM information_schema.KEY_COLUMN_USAGE
+     WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ?
+     LIMIT 1`,
+    [table, constraint],
+  );
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+/**
+ * TiDB accepts IF NOT EXISTS for columns and tables, but not for indexes or
+ * foreign keys. Normalise those statements here so a partially applied DDL
+ * run can be repeated safely.
+ */
+async function applyStatement(connection: SqlConnection, statement: string): Promise<void> {
+  const indexMatch = statement.match(
+    /^ALTER TABLE\s+`([^`]+)`\s+ADD\s+(?:UNIQUE\s+)?INDEX\s+IF NOT EXISTS\s+`([^`]+)`/i,
+  );
+  if (indexMatch) {
+    const [, table, index] = indexMatch;
+    if (await hasIndex(connection, table!, index!)) {
+      console.log(`  ↷ skipping existing index ${index}`);
+      return;
+    }
+    await connection.query(statement.replace(/(\bADD\s+(?:UNIQUE\s+)?INDEX\s+)IF NOT EXISTS\s+/i, "$1"));
+    return;
+  }
+
+  const foreignKeyMatch = statement.match(
+    /^ALTER TABLE\s+`([^`]+)`\s+ADD\s+CONSTRAINT\s+`([^`]+)`\s+FOREIGN KEY\s+IF NOT EXISTS/i,
+  );
+  if (foreignKeyMatch) {
+    const [, table, constraint] = foreignKeyMatch;
+    if (await hasForeignKey(connection, table!, constraint!)) {
+      console.log(`  ↷ skipping existing constraint ${constraint}`);
+      return;
+    }
+    await connection.query(statement.replace(/(\bFOREIGN KEY\s+)IF NOT EXISTS\s*/i, "$1"));
+    return;
+  }
+
+  await connection.query(statement);
+}
+
 /**
  * TiDB-safe Drizzle migration runner.
  *
@@ -71,7 +128,7 @@ async function main() {
       for (const statement of sqlText.split("--> statement-breakpoint")) {
         const trimmed = statement.trim();
         if (trimmed) {
-          await connection.query(trimmed);
+          await applyStatement(connection, trimmed);
         }
       }
 

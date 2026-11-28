@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { DeveloperPage } from "@/components/developer/DeveloperPage";
 import { ResourceManager } from "@/components/developer/ResourceManager";
+import { SubjectStatusPanel } from "@/components/developer/SubjectStatusPanel";
 import { resourceConfigs } from "@/lib/developer/ui-config";
 
 export const metadata: Metadata = { title: "Subjects | MAKENNA LAB Developer" };
@@ -14,7 +15,10 @@ export default function SubjectsPage() {
       title="Subjects"
       description="Configure the subject catalogue shown to parents and students."
     >
-      <ResourceManager config={resourceConfigs.subjects} />
+      <div className="space-y-5">
+        <SubjectStatusPanel />
+        <ResourceManager config={resourceConfigs.subjects} />
+      </div>
     </DeveloperPage>
   );
 }

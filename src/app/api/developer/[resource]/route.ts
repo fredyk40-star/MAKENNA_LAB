@@ -37,7 +37,7 @@ export async function POST(request: Request, { params }: Context) {
     const parsed = definition.schema.safeParse(body);
     if (!parsed.success) return developerValidationResponse(parsed.error);
 
-    const item = await createCrudResource(resource, parsed.data as Record<string, unknown>);
+    const item = await createCrudResource(resource, parsed.data as Record<string, unknown>, context);
     await recordAdminAudit(context, "developer.create", definition.label, String(item.id), {
       code: item.code ?? item.key ?? item.title ?? item.name,
     });

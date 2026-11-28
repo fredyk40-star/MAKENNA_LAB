@@ -9,6 +9,7 @@ import {
   curriculumSubjects,
   dailyChallenges,
   games,
+  lessonCurriculumMap,
   lessonSections,
   lessons,
   questionOptions,
@@ -307,10 +308,20 @@ export async function seedStudentCatalog(): Promise<void> {
       id: "curriculum-makenna-core",
       code: "makenna-core",
       name: "MAKENNA LAB Core Curriculum",
+      framework: "makenna_core",
       version: "1.0",
       status: "published",
       description: "Age-personalised foundational learning activities for the MAKENNA LAB student portal.",
-    }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+      sourceReference: "Internal MAKENNA LAB learning catalog. Not an official NaCCA/GES curriculum document.",
+    }).onDuplicateKeyUpdate({
+      set: {
+        id: sql`id`,
+        framework: sql`values(framework)`,
+        version: sql`values(version)`,
+        status: sql`values(status)`,
+        sourceReference: sql`values(source_reference)`,
+      },
+    });
 
     await tx.insert(subjects).values(SUBJECTS.map((subject, index) => ({
       id: `subject-${subject.code}`,
@@ -341,10 +352,19 @@ export async function seedStudentCatalog(): Promise<void> {
       difficulty: lesson.age === "little_explorers" ? 1 : lesson.age === "young_discoverers" ? 2 : 3,
       estimatedMinutes: lesson.age === "little_explorers" ? 10 : 15,
       isPublished: true,
+      status: "published",
       sortOrder: index + 1,
       minAge: AGES.find((age) => age.code === lesson.age)!.min,
       maxAge: AGES.find((age) => age.code === lesson.age)!.max,
       xpReward: lesson.age === "little_explorers" ? 20 : lesson.age === "young_discoverers" ? 25 : 35,
+    }))).onDuplicateKeyUpdate({
+      set: { id: sql`id`, status: sql`values(status)`, isPublished: sql`values(is_published)` },
+    });
+
+    await tx.insert(lessonCurriculumMap).values(LESSONS.map((lesson) => ({
+      id: `lcm-${SUBJECT_KEY[lesson.subject]}-${AGE_KEY[lesson.age]}`,
+      lessonId: lessonId(lesson.subject, lesson.age),
+      curriculumSubjectId: `curriculum-subject-${lesson.subject}`,
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     const sectionRows = LESSONS.flatMap((lesson) => {

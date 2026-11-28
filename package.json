@@ -21,7 +21,9 @@
     "test:student": "node --conditions=react-server --import tsx src/scripts/test-student.ts",
     "test:student:http": "node --conditions=react-server --import tsx src/scripts/test-student-http.ts",
     "test:developer": "node --conditions=react-server --import tsx src/scripts/test-developer.ts",
-    "test:developer:http": "node --conditions=react-server --import tsx src/scripts/test-developer-http.ts"
+    "test:developer:http": "node --conditions=react-server --import tsx src/scripts/test-developer-http.ts",
+    "test:curriculum": "node --conditions=react-server --import tsx src/scripts/test-curriculum.ts",
+    "test:curriculum:http": "node --conditions=react-server --import tsx src/scripts/test-curriculum-http.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

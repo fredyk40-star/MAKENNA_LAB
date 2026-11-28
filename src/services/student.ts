@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, asc, desc, eq, gte, inArray, lte, sql, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 
 import { createChildSession, revokeChildSession } from "@/lib/auth/child-session";
 import type { SessionContext } from "@/lib/auth/session";
@@ -20,9 +20,15 @@ import {
   certificates,
   childCredentials,
   children,
+  classes,
+  curricula,
   dailyChallenges,
   gameScores,
   games,
+  lessonClasses,
+  lessonCurriculumMappings,
+  lessonExercises,
+  lessonObjectives,
   lessonProgress,
   lessonResources,
   lessonSections,
@@ -129,6 +135,58 @@ function toIso(value: Date | null): string | null {
 
 function ageCondition(minAgeColumn: SQLWrapper, maxAgeColumn: SQLWrapper, age: number) {
   return and(lte(minAgeColumn, age), gte(maxAgeColumn, age));
+}
+
+/**
+ * Lessons with explicit class mappings are only visible to a student whose
+ * school class matches one of them. Legacy lessons with no class mappings stay
+ * available by age, subject and curriculum access.
+ */
+function visibleLessonCondition(identity: StudentIdentity, subjectIds?: string[]): SQL {
+  const classAccess = sql`(
+    not exists (select 1 from ${lessonClasses} as lc where lc.lesson_id = ${lessons.id})
+    or exists (
+      select 1
+      from ${lessonClasses} as lc
+      inner join ${classes} as c on c.id = lc.class_id
+      where lc.lesson_id = ${lessons.id}
+        and (lower(c.name) = lower(${identity.schoolClass}) or lower(c.code) = lower(${identity.schoolClass}))
+    )
+  )`;
+  // Difficulty bands follow the student's age-group learning level without
+  // gating new learners behind XP they have not had a chance to earn yet.
+  const maxDifficulty =
+    identity.ageGroup.code === "little_explorers"
+      ? 2
+      : identity.ageGroup.code === "young_discoverers"
+        ? 3
+        : 5;
+
+  const conditions: SQL[] = [
+    eq(lessons.status, "published"),
+    eq(lessons.isPublished, true),
+    eq(subjects.isActive, true),
+    eq(curricula.status, "published"),
+    ageCondition(lessons.minAge, lessons.maxAge, identity.ageYears)!,
+    lte(lessons.difficulty, maxDifficulty),
+    classAccess,
+  ];
+  if (subjectIds) {
+    conditions.push(inArray(lessons.subjectId, subjectIds));
+  }
+  return and(...conditions)!;
+}
+
+function parseStringArray(value: string | null): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 function startOfToday(): Date {
@@ -576,13 +634,9 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
   const lessonRows = await db
     .select({ id: lessons.id, subjectId: lessons.subjectId })
     .from(lessons)
-    .where(
-      and(
-        eq(lessons.isPublished, true),
-        ageCondition(lessons.minAge, lessons.maxAge, identity.ageYears),
-        inArray(lessons.subjectId, ids),
-      ),
-    );
+    .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+    .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
+    .where(visibleLessonCondition(identity, ids));
   const progressRows = await db
     .select({ lessonId: lessonProgress.lessonId, status: lessonProgress.status })
     .from(lessonProgress)
@@ -607,11 +661,7 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
 }
 
 async function lessonList(identity: StudentIdentity, subjectId?: string): Promise<LessonListItem[]> {
-  const conditions = [
-    eq(lessons.isPublished, true),
-    ageCondition(lessons.minAge, lessons.maxAge, identity.ageYears),
-    eq(subjects.isActive, true),
-  ];
+  const conditions = [visibleLessonCondition(identity)];
   if (subjectId) conditions.push(eq(lessons.subjectId, subjectId));
 
   const rows = await db
@@ -630,6 +680,7 @@ async function lessonList(identity: StudentIdentity, subjectId?: string): Promis
     })
     .from(lessons)
     .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+    .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
     .leftJoin(
       lessonProgress,
       and(eq(lessonProgress.lessonId, lessons.id), eq(lessonProgress.childId, identity.id)),
@@ -864,21 +915,58 @@ export async function getStudentLesson(
     .from(lessonSections)
     .where(eq(lessonSections.lessonId, lessonId))
     .orderBy(asc(lessonSections.position));
-  const resourceRows = sectionRows.length
-    ? await db
-        .select()
-        .from(lessonResources)
-        .where(inArray(lessonResources.lessonSectionId, sectionRows.map((row) => row.id)))
-        .orderBy(asc(lessonResources.id))
-    : [];
+
+  const sectionIds = sectionRows.map((row) => row.id);
+  const [resourceRows, exerciseRows, objectiveRows, mappingRows] = await Promise.all([
+    sectionIds.length
+      ? db
+          .select()
+          .from(lessonResources)
+          .where(inArray(lessonResources.lessonSectionId, sectionIds))
+          .orderBy(asc(lessonResources.id))
+      : Promise.resolve([]),
+    db
+      .select()
+      .from(lessonExercises)
+      .where(eq(lessonExercises.lessonId, lessonId))
+      .orderBy(asc(lessonExercises.position)),
+    db
+      .select({
+        id: lessonObjectives.id,
+        description: lessonObjectives.description,
+        curriculumIndicatorId: lessonObjectives.curriculumIndicatorId,
+        learningObjectiveId: lessonObjectives.learningObjectiveId,
+      })
+      .from(lessonObjectives)
+      .where(eq(lessonObjectives.lessonId, lessonId))
+      .orderBy(asc(lessonObjectives.position)),
+    db
+      .select({
+        id: lessonCurriculumMappings.id,
+        curriculumId: lessonCurriculumMappings.curriculumId,
+        curriculumSubjectId: lessonCurriculumMappings.curriculumSubjectId,
+        strandId: lessonCurriculumMappings.strandId,
+        subStrandId: lessonCurriculumMappings.subStrandId,
+        contentStandardId: lessonCurriculumMappings.contentStandardId,
+        curriculumIndicatorId: lessonCurriculumMappings.curriculumIndicatorId,
+        learningObjectiveId: lessonCurriculumMappings.learningObjectiveId,
+        sourceReference: lessonCurriculumMappings.sourceReference,
+      })
+      .from(lessonCurriculumMappings)
+      .where(eq(lessonCurriculumMappings.lessonId, lessonId))
+      .orderBy(asc(lessonCurriculumMappings.id)),
+  ]);
 
   return {
     ...found,
+    objectives: objectiveRows,
+    curriculum: mappingRows,
     sections: sectionRows.map((section) => ({
       id: section.id,
       position: section.position,
       title: section.title,
       content: section.content,
+      examples: parseStringArray(section.examples),
       resources: resourceRows
         .filter((resource) => resource.lessonSectionId === section.id)
         .map((resource) => ({
@@ -886,6 +974,14 @@ export async function getStudentLesson(
           type: resource.type,
           title: resource.title,
           url: resource.url,
+        })),
+      exercises: exerciseRows
+        .filter((exercise) => exercise.sectionId === section.id)
+        .map((exercise) => ({
+          id: exercise.id,
+          position: exercise.position,
+          prompt: exercise.prompt,
+          expectedAnswer: exercise.expectedAnswer,
         })),
     })),
   };
@@ -898,15 +994,10 @@ export async function completeLesson(
 ): Promise<LessonCompletionResult> {
   const identity = await getStudentIdentity(childId);
   assertPermission(identity, "lessonsEnabled");
-  const [lesson] = await db
-    .select({ id: lessons.id, xpReward: lessons.xpReward, minAge: lessons.minAge, maxAge: lessons.maxAge, isPublished: lessons.isPublished })
-    .from(lessons)
-    .where(eq(lessons.id, lessonId))
-    .limit(1);
-  if (!lesson || !lesson.isPublished) {
+  const lesson = (await lessonList(identity)).find((item) => item.id === lessonId);
+  if (!lesson) {
     throw new AuthError("not_found", "Lesson not found.");
   }
-  assertVisible(identity, lesson.minAge, lesson.maxAge);
 
   const [existing] = await db
     .select()
