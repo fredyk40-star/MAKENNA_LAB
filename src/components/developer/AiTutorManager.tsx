@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCard, DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { ResourceManager } from "@/components/developer/ResourceManager";
+import { TutorLimitsForm } from "@/components/developer/TutorLimitsForm";
 import { resourceConfigs } from "@/lib/developer/ui-config";
 import { RefreshCw } from "lucide-react";
 
@@ -145,6 +146,7 @@ export function AiTutorManager() {
 
       <DeveloperCard title="Tutor configuration" description="Prompts, models and job history are managed in AI Studio.">
         <div className="space-y-6">
+          <TutorLimitsForm />
           <ResourceManager config={resourceConfigs.aiPrompts} />
           <ResourceManager config={resourceConfigs.aiModels} />
           <ResourceManager config={resourceConfigs.aiJobs} />

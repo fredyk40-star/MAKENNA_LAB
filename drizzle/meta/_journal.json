@@ -50,6 +50,13 @@
       "when": 1796060000000,
       "tag": "0006_phase9_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1796140000000,
+      "tag": "0007_phase10_ai_tutor",
+      "breakpoints": true
     }
   ]
 }

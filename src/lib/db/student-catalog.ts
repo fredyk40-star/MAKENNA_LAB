@@ -5,6 +5,7 @@ import {
   ageGroups,
   aiModelConfigs,
   aiPrompts,
+  aiTutorSettings,
   curricula,
   curriculumSubjects,
   dailyChallenges,
@@ -463,15 +464,35 @@ export async function seedStudentCatalog(): Promise<void> {
       isActive: true,
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
+    await tx.insert(aiTutorSettings).values({
+      id: "default",
+      hourlyMessageLimit: 20,
+      dailyMessageLimit: 80,
+      dailyTokenLimit: 120000,
+      maxHistoryMessages: 8,
+      retentionDays: 30,
+      maxConversationMessages: 100,
+      moderationEnabled: true,
+    }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+
     await tx.insert(aiPrompts).values({
       id: "ai-prompt-student-tutor-v1",
       code: "student_tutor_v1",
-      name: "Student Tutor",
+      name: "Makenna AI Tutor",
       systemPrompt:
-        "You are the MAKENNA LAB student tutor. Be warm, patient and age-appropriate. Never invent grades or progress. Ask one helpful follow-up question when a student is stuck. Keep answers short and educational.",
-      userPromptTemplate: "{{message}}",
+        "You are Makenna AI, a friendly educational robot tutor for MAKENNA LAB students. Use the supplied approved lesson extracts as the primary knowledge source, give hints before answers, admit when information is unavailable, and never invent curriculum facts. Keep answers age-appropriate and encouraging.",
+      userPromptTemplate: "Intent: {{intent}}\n{{sources}}\n\nStudent question: {{message}}",
       version: 1,
-    }).onDuplicateKeyUpdate(upsert({ systemPrompt: sql`system_prompt` }));
+      generatorKey: "student_tutor",
+      category: "tutor",
+      isActive: true,
+    }).onDuplicateKeyUpdate(upsert({
+      systemPrompt: sql`system_prompt`,
+      userPromptTemplate: sql`user_prompt_template`,
+      generatorKey: sql`generator_key`,
+      category: sql`category`,
+      isActive: sql`is_active`,
+    }));
 
     const generationPrompts = [
       {
@@ -513,6 +534,15 @@ export async function seedStudentCatalog(): Promise<void> {
           "You are a strict safety moderator for Ghanaian educational material. Check the content for hate, sexual content, unsafe instructions, self-harm, extremism, violence, abusive language and age-inappropriate material.",
         userPromptTemplate:
           "Review this draft JSON content and return safe, severity, categories and reasons. Factual Ghanaian curriculum content is allowed.\n\n{{content}}",
+      },
+      {
+        id: "ai-prompt-student-tutor-mod-v1",
+        code: "student_tutor_moderation_v1",
+        name: "Student Tutor Moderation",
+        generatorKey: "student_tutor_moderation",
+        systemPrompt:
+          "You moderate Makenna AI student chat. Block private contact details, hiding conversations from parents, sexual content, dangerous instructions, medical or psychological diagnosis, manipulation and off-topic unsafe requests. Allow normal age-appropriate educational questions about approved lessons.",
+        userPromptTemplate: "{{content}}",
       },
     ];
 

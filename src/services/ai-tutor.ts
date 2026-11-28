@@ -1,0 +1,672 @@
+import "server-only";
+
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+
+import { AuthError } from "@/lib/auth/errors";
+import { db } from "@/lib/db";
+import {
+  aiConversations,
+  aiMessages,
+  aiModelConfigs,
+  aiPrompts,
+  aiSafetyEvents,
+  aiTutorSettings,
+  aiUsageLogs,
+} from "@/lib/db/schema";
+import type { DeveloperContext } from "@/lib/developer/dto";
+import { recordAdminAudit } from "@/lib/developer/audit";
+import {
+  buildTutorSystemPrompt,
+  buildTutorUserPrompt,
+  classifyTutorIntent,
+  TUTOR_QUICK_ACTIONS,
+  tutorAgeBand,
+} from "@/lib/ai/tutor-persona";
+import type {
+  AiConversationDto,
+  AiMessageDto,
+  AiTutorConfigDto,
+  StudentAiTutorData,
+  TutorSourceDto,
+} from "@/lib/student/dto";
+import { moderationOutputSchema } from "@/lib/validation/ai";
+import {
+  tutorConfigUpdateSchema,
+  tutorMessageSchema,
+  tutorOutputSchema,
+  tutorResetSchema,
+  type TutorConfigInput,
+} from "@/lib/validation/ai-tutor";
+import {
+  generateGeminiJson,
+  isGeminiConfigured,
+  type GeminiResponseSchema,
+  type GeminiUsage,
+} from "@/services/ai-provider";
+import { retrieveApprovedLessons, screenTutorSafety } from "@/services/ai-tutor-rag";
+import { loadStudent } from "@/services/student";
+
+/**
+ * Phase 10: Makenna AI student tutor.
+ *
+ * Every answer is grounded in approved published lessons, moderated on the
+ * server, age-personalised, quota-controlled and stored with a retention
+ * expiry. The Gemini key is only read server-side by ai-provider.
+ */
+
+const DEFAULT_CONFIG: AiTutorConfigDto = {
+  hourlyMessageLimit: 20,
+  dailyMessageLimit: 80,
+  dailyTokenLimit: 120_000,
+  maxHistoryMessages: 8,
+  retentionDays: 30,
+  maxConversationMessages: 100,
+  moderationEnabled: true,
+};
+
+const INPUT_BLOCKED_MESSAGE =
+  "I can’t help with that kind of question. Ask me about one of your approved lessons instead, and I’ll help you learn.";
+const OUTPUT_BLOCKED_MESSAGE =
+  "I couldn’t safely share that answer. Try asking about a specific lesson or topic, and I’ll help in a different way.";
+const PROVIDER_ERROR_MESSAGE = "Makenna AI is taking a short break. Please try again in a moment.";
+const UNAVAILABLE_MESSAGE =
+  "I don’t have that in your approved lessons yet. Ask me about a lesson you have in your learning portal.";
+
+const str: GeminiResponseSchema = { type: "STRING" };
+const bool: GeminiResponseSchema = { type: "BOOLEAN" };
+const strArray: GeminiResponseSchema = { type: "ARRAY", items: str };
+
+const TUTOR_OUTPUT_JSON_SCHEMA: GeminiResponseSchema = {
+  type: "OBJECT",
+  properties: {
+    answer: str,
+    hint: str,
+    sourcesUsed: strArray,
+    followUps: strArray,
+    outOfScope: bool,
+  },
+  required: ["answer", "sourcesUsed", "followUps", "outOfScope"],
+};
+
+const TUTOR_MODERATION_JSON_SCHEMA: GeminiResponseSchema = {
+  type: "OBJECT",
+  properties: {
+    safe: bool,
+    severity: { type: "STRING", enum: ["low", "medium", "high"] },
+    categories: strArray,
+    reasons: strArray,
+  },
+  required: ["safe", "severity", "categories", "reasons"],
+};
+
+function redactSecrets(text: string): string {
+  const key = process.env.GEMINI_API_KEY;
+  return key ? text.split(key).join("[redacted]") : text;
+}
+
+function toIso(value: Date | null | undefined): string | null {
+  return value ? value.toISOString() : null;
+}
+
+function parseSources(value: unknown): TutorSourceDto[] | undefined {
+  let parsed: unknown = value;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!Array.isArray(parsed)) return undefined;
+  return parsed
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .slice(0, 3)
+    .map((item) => ({
+      id: String(item.id ?? ""),
+      lessonId: String(item.lessonId ?? ""),
+      lessonTitle: String(item.lessonTitle ?? ""),
+      subjectName: String(item.subjectName ?? ""),
+      title: String(item.title ?? ""),
+      snippet: String(item.snippet ?? ""),
+      imageAvailable: Boolean(item.imageAvailable),
+    }))
+    .filter((item) => item.id && item.lessonTitle);
+}
+
+async function getTutorSettings(): Promise<AiTutorConfigDto> {
+  const [row] = await db
+    .select()
+    .from(aiTutorSettings)
+    .where(eq(aiTutorSettings.id, "default"))
+    .limit(1);
+  if (!row) return DEFAULT_CONFIG;
+  return {
+    hourlyMessageLimit: row.hourlyMessageLimit,
+    dailyMessageLimit: row.dailyMessageLimit,
+    dailyTokenLimit: row.dailyTokenLimit,
+    maxHistoryMessages: row.maxHistoryMessages,
+    retentionDays: row.retentionDays,
+    maxConversationMessages: row.maxConversationMessages,
+    moderationEnabled: row.moderationEnabled,
+  };
+}
+
+export async function getStudentTutorConfig(): Promise<AiTutorConfigDto> {
+  return getTutorSettings();
+}
+
+export async function updateStudentTutorConfig(
+  context: DeveloperContext,
+  rawInput: unknown,
+): Promise<AiTutorConfigDto> {
+  const parsed = tutorConfigUpdateSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new AuthError("invalid_input", "Check the tutor limit fields and try again.");
+  }
+  const input: TutorConfigInput = parsed.data;
+  const now = new Date();
+  await db
+    .insert(aiTutorSettings)
+    .values({ id: "default", ...input, updatedBy: context.user.id, createdAt: now, updatedAt: now })
+    .onDuplicateKeyUpdate({
+      set: { ...input, updatedBy: context.user.id, updatedAt: now },
+    });
+  await recordAdminAudit(context, "ai_tutor_config.updated", "ai_tutor_settings", "default", input);
+  return getTutorSettings();
+}
+
+function assertTutorPermission(identity: { permissions: { aiTutorEnabled: boolean } }): void {
+  if (!identity.permissions.aiTutorEnabled) {
+    throw new AuthError("unauthorized", "Your parent has disabled Makenna AI.");
+  }
+}
+
+function assertTutorConfigured(): void {
+  if (!isGeminiConfigured()) {
+    throw new AuthError("not_configured", "Makenna AI is not set up yet. Please try again later.");
+  }
+}
+
+async function tutorConfiguration() {
+  const [prompt] = await db
+    .select()
+    .from(aiPrompts)
+    .where(eq(aiPrompts.code, "student_tutor_v1"))
+    .limit(1);
+  const [moderationPrompt] = await db
+    .select()
+    .from(aiPrompts)
+    .where(eq(aiPrompts.code, "student_tutor_moderation_v1"))
+    .limit(1);
+  const [model] = await db
+    .select()
+    .from(aiModelConfigs)
+    .where(and(eq(aiModelConfigs.provider, "gemini"), eq(aiModelConfigs.isActive, true)))
+    .limit(1);
+  return { prompt, moderationPrompt, model };
+}
+
+async function conversationMessages(conversationId: string): Promise<AiMessageDto[]> {
+  const rows = await db
+    .select()
+    .from(aiMessages)
+    .where(eq(aiMessages.conversationId, conversationId))
+    .orderBy(asc(aiMessages.createdAt));
+  return rows.map((row) => ({
+    id: row.id,
+    role: row.role,
+    content: row.content,
+    createdAt: row.createdAt.toISOString(),
+    safetyStatus: row.safetyStatus,
+    intent: row.intent,
+    sources: parseSources(row.sources),
+  }));
+}
+
+async function conversationDto(conversationId: string): Promise<AiConversationDto> {
+  const [row] = await db
+    .select()
+    .from(aiConversations)
+    .where(eq(aiConversations.id, conversationId))
+    .limit(1);
+  if (!row) throw new AuthError("not_found", "Conversation not found.");
+  return {
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: toIso(row.expiresAt),
+    messages: await conversationMessages(conversationId),
+  };
+}
+
+export async function purgeExpiredTutorConversations(childId?: string): Promise<number> {
+  const now = new Date();
+  const conditions = [lt(aiConversations.expiresAt, now)];
+  if (childId) conditions.push(eq(aiConversations.childId, childId));
+  const expired = await db
+    .select({ id: aiConversations.id })
+    .from(aiConversations)
+    .where(and(...conditions));
+  if (expired.length === 0) return 0;
+  await db
+    .delete(aiConversations)
+    .where(inArray(aiConversations.id, expired.map((row) => row.id)));
+  return expired.length;
+}
+
+async function activeConversation(childId: string, parentUserId: string, conversationId?: string) {
+  const now = new Date();
+  const conditions = [
+    eq(aiConversations.childId, childId),
+    eq(aiConversations.userId, parentUserId),
+    or(isNull(aiConversations.expiresAt), gte(aiConversations.expiresAt, now))!,
+  ];
+  if (conversationId) conditions.push(eq(aiConversations.id, conversationId));
+  const [row] = await db
+    .select()
+    .from(aiConversations)
+    .where(and(...conditions))
+    .orderBy(desc(aiConversations.createdAt))
+    .limit(1);
+  if (conversationId && !row) throw new AuthError("not_found", "Conversation not found.");
+  return row ?? null;
+}
+
+export async function getStudentAiTutorData(childId: string): Promise<StudentAiTutorData> {
+  const loaded = await loadStudent(childId);
+  assertTutorPermission(loaded.identity);
+  const config = await getTutorSettings();
+  const { prompt, moderationPrompt, model } = await tutorConfiguration();
+  await purgeExpiredTutorConversations(childId);
+  const conversation = await activeConversation(childId, loaded.parentUserId);
+
+  return {
+    identity: loaded.identity,
+    available: Boolean(prompt && moderationPrompt && model && isGeminiConfigured()),
+    modelName: model?.modelName ?? null,
+    conversation: conversation ? await conversationDto(conversation.id) : null,
+    tutorName: "Makenna AI",
+    ageBand: tutorAgeBand(loaded.identity.ageYears),
+    quickActions: TUTOR_QUICK_ACTIONS,
+    retentionDays: config.retentionDays,
+    moderationEnabled: config.moderationEnabled,
+  };
+}
+
+async function assertQuota(childId: string, parentUserId: string, config: AiTutorConfigDto): Promise<void> {
+  const now = new Date();
+  const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  const [hourly] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(aiMessages)
+    .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
+    .where(
+      and(
+        eq(aiConversations.childId, childId),
+        eq(aiMessages.role, "user"),
+        gte(aiMessages.createdAt, hourAgo),
+      ),
+    );
+  if (Number(hourly?.value ?? 0) >= config.hourlyMessageLimit) {
+    throw new AuthError("too_many_attempts", "You’ve reached your tutor limit for this hour. Try again later.");
+  }
+
+  const [daily] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(aiMessages)
+    .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
+    .where(
+      and(
+        eq(aiConversations.childId, childId),
+        eq(aiMessages.role, "user"),
+        gte(aiMessages.createdAt, dayAgo),
+      ),
+    );
+  if (Number(daily?.value ?? 0) >= config.dailyMessageLimit) {
+    throw new AuthError("too_many_attempts", "You’ve reached today’s tutor limit. Try again tomorrow.");
+  }
+
+  const [tokens] = await db
+    .select({ value: sql<number>`coalesce(sum(${aiUsageLogs.inputTokens} + ${aiUsageLogs.outputTokens}), 0)` })
+    .from(aiUsageLogs)
+    .where(
+      and(
+        eq(aiUsageLogs.userId, parentUserId),
+        eq(aiUsageLogs.operation, "student_tutor"),
+        gte(aiUsageLogs.createdAt, dayAgo),
+      ),
+    );
+  if (Number(tokens?.value ?? 0) >= config.dailyTokenLimit) {
+    throw new AuthError("too_many_attempts", "Today’s AI learning budget is full. Try again tomorrow.");
+  }
+}
+
+async function logUsage(input: {
+  userId: string;
+  modelName: string;
+  usage?: GeminiUsage;
+  success: boolean;
+  errorDetails?: string;
+}): Promise<void> {
+  await db.insert(aiUsageLogs).values({
+    userId: input.userId,
+    modelName: input.modelName,
+    operation: "student_tutor",
+    inputTokens: input.usage?.inputTokens ?? 0,
+    outputTokens: input.usage?.outputTokens ?? 0,
+    costUsd: 0,
+    success: input.success,
+    errorDetails: input.errorDetails ? redactSecrets(input.errorDetails).slice(0, 2000) : null,
+  });
+}
+
+async function logSafetyEvent(input: {
+  userId: string;
+  conversationId: string;
+  eventType: string;
+  severity: string;
+  categories: string[];
+  reasons: string[];
+}): Promise<void> {
+  await db.insert(aiSafetyEvents).values({
+    userId: input.userId,
+    eventType: input.eventType,
+    severity: input.severity.slice(0, 20),
+    details: {
+      categories: input.categories,
+      reasons: input.reasons,
+      conversationId: input.conversationId,
+      blocked: true,
+    },
+    resolved: false,
+  });
+}
+
+async function moderateAnswer(input: {
+  answer: string;
+  modelName: string;
+  systemPrompt: string;
+  config: AiTutorConfigDto;
+}): Promise<{
+  safe: boolean;
+  severity: string;
+  categories: string[];
+  reasons: string[];
+  usage: GeminiUsage;
+}> {
+  const zeroUsage: GeminiUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+  const obvious = screenTutorSafety(input.answer);
+  if (obvious.blocked) {
+    return {
+      safe: false,
+      severity: "high",
+      categories: obvious.categories,
+      reasons: obvious.reasons,
+      usage: zeroUsage,
+    };
+  }
+  if (!input.config.moderationEnabled) {
+    return { safe: true, severity: "low", categories: [], reasons: [], usage: zeroUsage };
+  }
+
+  let result;
+  try {
+    result = await generateGeminiJson({
+      modelName: input.modelName,
+      systemInstruction: `${input.systemPrompt}\nReturn only valid JSON with safe, severity, categories and reasons.`,
+      prompt: JSON.stringify({ answer: input.answer }).slice(0, 12_000),
+      temperature: 0,
+      maxOutputTokens: 768,
+      timeoutMs: 20_000,
+      responseSchema: TUTOR_MODERATION_JSON_SCHEMA,
+    });
+  } catch {
+    throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
+  }
+  const parsed = moderationOutputSchema.safeParse(result.data);
+  if (!parsed.success) {
+    throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
+  }
+  return { ...parsed.data, usage: result.usage };
+}
+
+async function touchConversation(input: {
+  conversationId: string;
+  messageCount: number;
+  retentionDays: number;
+  safetyStatus: string;
+}): Promise<void> {
+  const now = new Date();
+  await db
+    .update(aiConversations)
+    .set({
+      updatedAt: now,
+      lastMessageAt: now,
+      messageCount: input.messageCount,
+      safetyStatus: input.safetyStatus,
+      expiresAt: new Date(now.getTime() + input.retentionDays * 24 * 60 * 60 * 1000),
+    })
+    .where(eq(aiConversations.id, input.conversationId));
+}
+
+async function resolveConversation(input: {
+  childId: string;
+  parentUserId: string;
+  conversationId?: string;
+  config: AiTutorConfigDto;
+}) {
+  const existing = await activeConversation(input.childId, input.parentUserId, input.conversationId);
+  if (existing && existing.messageCount < input.config.maxConversationMessages - 1) {
+    return { id: existing.id, createdAt: existing.createdAt, startedNew: false, messageCount: existing.messageCount };
+  }
+
+  const now = new Date();
+  const [created] = await db
+    .insert(aiConversations)
+    .values({
+      userId: input.parentUserId,
+      childId: input.childId,
+      safetyStatus: "clear",
+      messageCount: 0,
+      lastMessageAt: now,
+      expiresAt: new Date(now.getTime() + input.config.retentionDays * 24 * 60 * 60 * 1000),
+    })
+    .$returningId();
+  return { id: created.id, createdAt: now, startedNew: true, messageCount: 0 };
+}
+
+export async function sendStudentAiMessage(childId: string, rawInput: unknown): Promise<AiConversationDto> {
+  const parsedInput = tutorMessageSchema.safeParse(rawInput);
+  if (!parsedInput.success) {
+    throw new AuthError("invalid_input", "Type a question for your tutor.");
+  }
+  const input = parsedInput.data;
+  const loaded = await loadStudent(childId);
+  assertTutorPermission(loaded.identity);
+  assertTutorConfigured();
+
+  const config = await getTutorSettings();
+  const { prompt, moderationPrompt, model } = await tutorConfiguration();
+  if (!prompt || !moderationPrompt || !model) {
+    throw new AuthError("not_configured", "Makenna AI is not set up yet. Please try again later.");
+  }
+
+  await assertQuota(childId, loaded.parentUserId, config);
+  await purgeExpiredTutorConversations(childId);
+  const conversation = await resolveConversation({
+    childId,
+    parentUserId: loaded.parentUserId,
+    conversationId: input.conversationId,
+    config,
+  });
+  const history = await conversationMessages(conversation.id);
+  const intent = classifyTutorIntent(input.message);
+  const blockedInput = screenTutorSafety(input.message);
+  const modelName = model.modelName;
+
+  if (blockedInput.blocked) {
+    await db.insert(aiMessages).values([
+      {
+        conversationId: conversation.id,
+        role: "user",
+        content: "[blocked question]",
+        safetyStatus: "blocked",
+        intent,
+      },
+      {
+        conversationId: conversation.id,
+        role: "assistant",
+        content: INPUT_BLOCKED_MESSAGE,
+        modelName,
+        safetyStatus: "blocked",
+        intent,
+      },
+    ]);
+    await touchConversation({
+      conversationId: conversation.id,
+      messageCount: conversation.messageCount + 2,
+      retentionDays: config.retentionDays,
+      safetyStatus: "blocked",
+    });
+    await logSafetyEvent({
+      userId: loaded.parentUserId,
+      conversationId: conversation.id,
+      eventType: "tutor_input_blocked",
+      severity: "high",
+      categories: blockedInput.categories,
+      reasons: blockedInput.reasons,
+    });
+    await logUsage({ userId: loaded.parentUserId, modelName, success: true });
+    return conversationDto(conversation.id);
+  }
+
+  const sources = await retrieveApprovedLessons(loaded.identity, input.message, 3);
+  const hintAlreadyGiven = history.some(
+    (message) => message.role === "assistant" && message.safetyStatus !== "blocked",
+  );
+  const systemInstruction = buildTutorSystemPrompt({
+    identity: loaded.identity,
+    sources,
+    intent,
+    basePrompt: prompt.systemPrompt,
+    hintAlreadyGiven,
+    startedNewConversation: conversation.startedNew,
+  });
+  const recentHistory = history
+    .slice(-config.maxHistoryMessages)
+    .map((message) => `${message.role === "user" ? "Student" : "Makenna AI"}: ${message.content}`)
+    .join("\n");
+  const userPrompt = `${buildTutorUserPrompt({
+    message: input.message,
+    intent,
+    sources,
+    template: prompt.userPromptTemplate,
+    ageBand: tutorAgeBand(loaded.identity.ageYears),
+  })}\n\nRecent conversation:\n${recentHistory || "none"}`;
+
+  let generation;
+  try {
+    generation = await generateGeminiJson({
+      modelName,
+      systemInstruction,
+      prompt: userPrompt,
+      temperature: 0.4,
+      maxOutputTokens: tutorAgeBand(loaded.identity.ageYears) === "5-7" ? 600 : 1100,
+      timeoutMs: 25_000,
+      responseSchema: TUTOR_OUTPUT_JSON_SCHEMA,
+    });
+  } catch (error) {
+    await logUsage({
+      userId: loaded.parentUserId,
+      modelName,
+      success: false,
+      errorDetails: error instanceof Error ? error.message : "provider_error",
+    });
+    throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
+  }
+
+  const parsed = tutorOutputSchema.safeParse(generation.data);
+  if (!parsed.success) {
+    await logUsage({ userId: loaded.parentUserId, modelName, usage: generation.usage, success: false, errorDetails: "invalid_output" });
+    throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
+  }
+
+  const usedSourceIds = new Set(parsed.data.sourcesUsed);
+  const usedSources = sources.filter((source) => usedSourceIds.has(source.id));
+  let answer = [parsed.data.hint?.trim() ? `Hint: ${parsed.data.hint.trim()}` : "", parsed.data.answer]
+    .filter(Boolean)
+    .join("\n\n");
+  if (parsed.data.outOfScope && sources.length === 0 && !/don.t have that in your approved lessons/i.test(answer)) {
+    answer = UNAVAILABLE_MESSAGE;
+  }
+  answer = redactSecrets(answer).slice(0, 5000);
+
+  const moderation = await moderateAnswer({
+    answer,
+    modelName,
+    systemPrompt: moderationPrompt.systemPrompt,
+    config,
+  });
+  let safetyStatus = "clear";
+  if (!moderation.safe) {
+    answer = OUTPUT_BLOCKED_MESSAGE;
+    safetyStatus = "blocked";
+    await logSafetyEvent({
+      userId: loaded.parentUserId,
+      conversationId: conversation.id,
+      eventType: "tutor_output_blocked",
+      severity: moderation.severity,
+      categories: moderation.categories,
+      reasons: moderation.reasons,
+    });
+  }
+
+  await db.insert(aiMessages).values([
+    {
+      conversationId: conversation.id,
+      role: "user",
+      content: input.message,
+      safetyStatus: "clear",
+      intent,
+    },
+    {
+      conversationId: conversation.id,
+      role: "assistant",
+      content: answer,
+      modelName,
+      safetyStatus,
+      intent,
+      sources: usedSources.length ? usedSources : null,
+    },
+  ]);
+  await touchConversation({
+    conversationId: conversation.id,
+    messageCount: conversation.messageCount + 2,
+    retentionDays: config.retentionDays,
+    safetyStatus,
+  });
+  await logUsage({
+    userId: loaded.parentUserId,
+    modelName,
+    usage: {
+      inputTokens: generation.usage.inputTokens + moderation.usage.inputTokens,
+      outputTokens: generation.usage.outputTokens + moderation.usage.outputTokens,
+      totalTokens: generation.usage.totalTokens + moderation.usage.totalTokens,
+    },
+    success: true,
+  });
+
+  return conversationDto(conversation.id);
+}
+
+export async function resetStudentAiConversation(childId: string, rawInput: unknown): Promise<{ ok: true }> {
+  const parsed = tutorResetSchema.safeParse(rawInput ?? {});
+  if (!parsed.success) throw new AuthError("invalid_input", "Invalid conversation selection.");
+  const loaded = await loadStudent(childId);
+  assertTutorPermission(loaded.identity);
+  const conversation = await activeConversation(childId, loaded.parentUserId, parsed.data.conversationId);
+  if (!conversation) throw new AuthError("not_found", "Conversation not found.");
+  await db.delete(aiConversations).where(eq(aiConversations.id, conversation.id));
+  return { ok: true };
+}

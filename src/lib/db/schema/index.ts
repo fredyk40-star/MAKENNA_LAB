@@ -12,7 +12,7 @@ import { adminPermissions, emailVerifications, loginAttempts, passwordResets, ro
 import { childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentProfiles } from "./parent-child";
 import { ageGroups, classes, contentStandards, curricula, curriculumImports, curriculumIndicators, curriculumSubjects, educationLevels, learningObjectives, strands, subStrands, subjects } from "./curriculum";
 import { lessonClasses, lessonCurriculumMap, lessonCurriculumMappings, lessonExercises, lessonObjectives, lessonProgress, lessonResources, lessonReviews, lessonSections, lessons } from "./learning";
-import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiUsageLogs } from "./ai";
+import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiTutorSettings, aiUsageLogs } from "./ai";
 import { quizzes, questions, questionOptions, quizAttempts, studentAnswers } from "./assessment";
 import { achievements, certificates, dailyChallenges, gameScores, games, studentAchievements, studentLevels, xpTransactions } from "./gamification";
 import { announcements, auditLogs, dataDeletionRequests, featureFlags, notifications, systemSettings } from "./administration";
@@ -64,6 +64,7 @@ export const schema = {
   aiMessages,
   aiUsageLogs,
   aiSafetyEvents,
+  aiTutorSettings,
   quizzes,
   questions,
   questionOptions,

@@ -26,7 +26,10 @@
     "test:curriculum:http": "node --conditions=react-server --import tsx src/scripts/test-curriculum-http.ts",
     "test:ai": "node --conditions=react-server --import tsx src/scripts/test-ai.ts",
     "test:ai:http": "node --conditions=react-server --import tsx src/scripts/test-ai-http.ts",
-    "test:ai:live": "node --conditions=react-server --import tsx src/scripts/test-ai-live.ts"
+    "test:ai:live": "node --conditions=react-server --import tsx src/scripts/test-ai-live.ts",
+    "test:ai-tutor": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor.ts",
+    "test:ai-tutor:live": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-live.ts",
+    "test:ai-tutor:http": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-http.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

@@ -163,16 +163,30 @@ export type CertificateItem = {
   issuedAt: string;
 };
 
+export type TutorSourceDto = {
+  id: string;
+  lessonId: string;
+  lessonTitle: string;
+  subjectName: string;
+  title: string;
+  snippet: string;
+  imageAvailable: boolean;
+};
+
 export type AiMessageDto = {
   id: string;
   role: string;
   content: string;
   createdAt: string;
+  safetyStatus?: string;
+  intent?: string | null;
+  sources?: TutorSourceDto[];
 };
 
 export type AiConversationDto = {
   id: string;
   createdAt: string;
+  expiresAt?: string | null;
   messages: AiMessageDto[];
 };
 
@@ -196,11 +210,32 @@ export type StudentDashboardData = {
   activity: Array<{ date: string; xp: number }>;
 };
 
+export type TutorQuickAction = {
+  id: string;
+  label: string;
+  prompt: string;
+};
+
 export type StudentAiTutorData = {
   identity: StudentIdentity;
   available: boolean;
   modelName: string | null;
   conversation: AiConversationDto | null;
+  tutorName: "Makenna AI";
+  ageBand: "5-7" | "8-11" | "12-15";
+  quickActions: TutorQuickAction[];
+  retentionDays: number;
+  moderationEnabled: boolean;
+};
+
+export type AiTutorConfigDto = {
+  hourlyMessageLimit: number;
+  dailyMessageLimit: number;
+  dailyTokenLimit: number;
+  maxHistoryMessages: number;
+  retentionDays: number;
+  maxConversationMessages: number;
+  moderationEnabled: boolean;
 };
 
 export type StudentProfileData = {

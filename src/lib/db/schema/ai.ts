@@ -107,12 +107,33 @@ export const aiModelConfigs = mysqlTable(
   },
 );
 
+export const aiTutorSettings = mysqlTable(
+  "ai_tutor_settings",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey(),
+    hourlyMessageLimit: int("hourly_message_limit").notNull().default(20),
+    dailyMessageLimit: int("daily_message_limit").notNull().default(80),
+    dailyTokenLimit: int("daily_token_limit").notNull().default(120000),
+    maxHistoryMessages: int("max_history_messages").notNull().default(8),
+    retentionDays: int("retention_days").notNull().default(30),
+    maxConversationMessages: int("max_conversation_messages").notNull().default(100),
+    moderationEnabled: boolean("moderation_enabled").notNull().default(true),
+    updatedBy: varchar("updated_by", { length: 36 }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+);
+
 export const aiConversations = mysqlTable(
   "ai_conversations",
   {
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     userId: varchar("user_id", { length: 36 }).notNull(),
     childId: varchar("child_id", { length: 36 }).notNull(),
+    safetyStatus: varchar("safety_status", { length: 20 }).notNull().default("clear"),
+    messageCount: int("message_count").notNull().default(0),
+    expiresAt: timestamp("expires_at", { mode: "date" }),
+    lastMessageAt: timestamp("last_message_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -120,6 +141,8 @@ export const aiConversations = mysqlTable(
     foreignKey({ columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
     foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
     index("ai_conversations_user_id_idx").on(table.userId),
+    index("ai_conversations_child_idx").on(table.childId, table.createdAt),
+    index("ai_conversations_expiry_idx").on(table.expiresAt),
   ],
 );
 
@@ -131,6 +154,9 @@ export const aiMessages = mysqlTable(
     role: varchar("role", { length: 20 }).notNull(),
     content: text("content").notNull(),
     modelName: varchar("model_name", { length: 120 }),
+    safetyStatus: varchar("safety_status", { length: 20 }).notNull().default("clear"),
+    intent: varchar("intent", { length: 40 }),
+    sources: json("sources"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [

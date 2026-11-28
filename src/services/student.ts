@@ -12,11 +12,7 @@ import { getEligibilityPolicy } from "@/lib/parent/policy";
 import { db } from "@/lib/db";
 import {
   achievements,
-  aiConversations,
-  aiMessages,
   auditLogs,
-  aiModelConfigs,
-  aiPrompts,
   certificates,
   childCredentials,
   children,
@@ -50,9 +46,6 @@ import {
 import { DUMMY_PIN_HASH, verifyPin } from "@/lib/security/password";
 import type {
   AchievementItem,
-  AiConversationDto,
-  AiMessageDto,
-  StudentAiTutorData,
   CertificateItem,
   DailyChallenge,
   GameItem,
@@ -72,7 +65,6 @@ import type {
 } from "@/lib/student/dto";
 import { PARENT_CONSENT_VERSION } from "@/services/parent";
 import type {
-  AiTutorInput,
   GameScoreInput,
   LessonCompleteInput,
   QuizAttemptInput,
@@ -142,7 +134,7 @@ function ageCondition(minAgeColumn: SQLWrapper, maxAgeColumn: SQLWrapper, age: n
  * school class matches one of them. Legacy lessons with no class mappings stay
  * available by age, subject and curriculum access.
  */
-function visibleLessonCondition(identity: StudentIdentity, subjectIds?: string[]): SQL {
+export function visibleLessonCondition(identity: StudentIdentity, subjectIds?: string[]): SQL {
   const classAccess = sql`(
     not exists (select 1 from ${lessonClasses} as lc where lc.lesson_id = ${lessons.id})
     or exists (
@@ -1367,162 +1359,5 @@ export async function getStudentProfile(childId: string): Promise<StudentProfile
     },
     level,
     parentName: loaded.parentName,
-  };
-}
-
-async function tutorConfiguration() {
-  const [prompt] = await db
-    .select()
-    .from(aiPrompts)
-    .where(eq(aiPrompts.code, "student_tutor_v1"))
-    .limit(1);
-  const [model] = await db
-    .select()
-    .from(aiModelConfigs)
-    .where(and(eq(aiModelConfigs.provider, "gemini"), eq(aiModelConfigs.isActive, true)))
-    .limit(1);
-  return { prompt, model };
-}
-
-async function conversationMessages(conversationId: string): Promise<AiMessageDto[]> {
-  const rows = await db
-    .select()
-    .from(aiMessages)
-    .where(eq(aiMessages.conversationId, conversationId))
-    .orderBy(asc(aiMessages.createdAt));
-  return rows.map((row) => ({
-    id: row.id,
-    role: row.role,
-    content: row.content,
-    createdAt: row.createdAt.toISOString(),
-  }));
-}
-
-export async function getStudentAiTutorData(childId: string): Promise<StudentAiTutorData> {
-  const loaded = await loadStudent(childId);
-  assertPermission(loaded.identity, "aiTutorEnabled");
-  const { prompt, model } = await tutorConfiguration();
-
-  const [conversation] = await db
-    .select()
-    .from(aiConversations)
-    .where(
-      and(
-        eq(aiConversations.childId, childId),
-        eq(aiConversations.userId, loaded.parentUserId),
-      ),
-    )
-    .orderBy(desc(aiConversations.createdAt))
-    .limit(1);
-
-  return {
-    identity: loaded.identity,
-    available: Boolean(prompt && model && process.env.GEMINI_API_KEY),
-    modelName: model?.modelName ?? null,
-    conversation: conversation
-      ? {
-          id: conversation.id,
-          createdAt: conversation.createdAt.toISOString(),
-          messages: await conversationMessages(conversation.id),
-        }
-      : null,
-  };
-}
-
-export async function sendStudentAiMessage(
-  childId: string,
-  input: AiTutorInput,
-): Promise<AiConversationDto> {
-  const loaded = await loadStudent(childId);
-  assertPermission(loaded.identity, "aiTutorEnabled");
-  const { prompt, model } = await tutorConfiguration();
-  if (!prompt || !model || !process.env.GEMINI_API_KEY) {
-    throw new AuthError("not_configured", "The AI tutor is not configured yet. Ask your parent to check AI settings.");
-  }
-
-  let conversationId = input.conversationId;
-  if (conversationId) {
-    const [existing] = await db
-      .select({ id: aiConversations.id })
-      .from(aiConversations)
-      .where(
-        and(
-          eq(aiConversations.id, conversationId),
-          eq(aiConversations.childId, childId),
-          eq(aiConversations.userId, loaded.parentUserId),
-        ),
-      )
-      .limit(1);
-    if (!existing) {
-      throw new AuthError("not_found", "Conversation not found.");
-    }
-  } else {
-    const [created] = await db
-      .insert(aiConversations)
-      .values({ userId: loaded.parentUserId, childId })
-      .$returningId();
-    conversationId = created.id;
-  }
-
-  const history = await conversationMessages(conversationId);
-  await db.insert(aiMessages).values({
-    conversationId,
-    role: "user",
-    content: input.message,
-    modelName: null,
-  });
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: prompt.systemPrompt }] },
-        contents: [
-          ...history.slice(-6).map((message) => ({
-            role: message.role === "assistant" ? "model" : "user",
-            parts: [{ text: message.content }],
-          })),
-          { role: "user", parts: [{ text: input.message }] },
-        ],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 400 },
-      }),
-    },
-  );
-
-  if (!response.ok) {
-    throw new AuthError("internal_error", "The tutor could not answer right now. Please try again.");
-  }
-
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const answer = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
-  if (!answer) {
-    throw new AuthError("internal_error", "The tutor did not return an answer. Please try again.");
-  }
-
-  await db.insert(aiMessages).values({
-    conversationId,
-    role: "assistant",
-    content: answer,
-    modelName: model.modelName,
-  });
-  await db
-    .update(aiConversations)
-    .set({ updatedAt: new Date() })
-    .where(eq(aiConversations.id, conversationId));
-
-  return {
-    id: conversationId,
-    createdAt: (await db
-      .select({ createdAt: aiConversations.createdAt })
-      .from(aiConversations)
-      .where(eq(aiConversations.id, conversationId))
-      .limit(1))[0]!.createdAt.toISOString(),
-    messages: await conversationMessages(conversationId),
   };
 }

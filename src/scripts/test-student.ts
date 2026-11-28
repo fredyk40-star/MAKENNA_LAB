@@ -50,7 +50,6 @@ import {
 import {
   completeLesson,
   getStudentAchievements,
-  getStudentAiTutorData,
   getStudentCertificates,
   getStudentDashboard,
   getStudentGames,
@@ -62,9 +61,9 @@ import {
   loginStudent,
   logoutStudent,
   recordGameScore,
-  sendStudentAiMessage,
   submitQuizAttempt,
 } from "@/services/student";
+import { getStudentAiTutorData, sendStudentAiMessage } from "@/services/ai-tutor";
 
 // Never send real email from automated tests; capture preview links instead.
 process.env.EMAIL_PREVIEW_LINKS = "1";
