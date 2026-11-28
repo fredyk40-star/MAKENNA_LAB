@@ -39,18 +39,18 @@ html {
   text-size-adjust: 100%;
 }
 
-/* Light brand theme (Pearl/Ink and Graphite/Ice blends) for the theme toggle. */
+/* Light brand theme (Graphite/Ink blends) for the theme toggle. */
 [data-theme="light"] {
   color-scheme: light;
-  --background: #f5f2ff;
+  --background: #d9d9e2;
   --foreground: #0a0618;
   --muted: rgba(10, 6, 24, 0.72);
   --muted-foreground: rgba(10, 6, 24, 0.62);
-  --card: rgba(255, 255, 255, 0.72);
-  --card-border: rgba(10, 6, 24, 0.12);
-  --primary: #7c3aed;
-  --primary-foreground: #ffffff;
-  --ring: #7c3aed;
+  --card: rgba(255, 255, 255, 0.6);
+  --card-border: rgba(10, 6, 24, 0.14);
+  --primary: #4b5563;
+  --primary-foreground: #f5f2ff;
+  --ring: #4b5563;
 }
 
 body {
