@@ -6,6 +6,7 @@ import Link from "next/link";
 import { LogOut, Sparkles, Star } from "lucide-react";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { clearPendingSubmissions } from "@/lib/pwa/offline-queue";
 import { avatarLook } from "@/lib/parent/format";
 import type { StudentIdentity } from "@/lib/student/dto";
 
@@ -22,6 +23,7 @@ export function StudentTopBar({
 
   async function handleLogout() {
     await post("/api/student/logout", {});
+    await clearPendingSubmissions();
     router.push("/student/login");
     router.refresh();
   }

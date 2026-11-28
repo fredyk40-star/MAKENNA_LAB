@@ -1,18 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Gamepad2, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
+import { CloudUpload, Gamepad2, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { enqueueSubmission } from "@/lib/pwa/offline-queue";
 import type { GameItem, GameResultDto, GameSessionDto } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
 
 type ResponseValue = string | string[];
 type AnswerMap = Record<string, ResponseValue>;
+
+function elapsedSeconds(startedAt: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+}
+
+function newClientSessionId(): string {
+  const random =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `game-${random}`;
+}
 
 const ENGINE_LABELS: Record<string, string> = {
   "maths-challenge": "Maths challenge",
@@ -35,14 +49,16 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
   const [result, setResult] = useState<GameResultDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [queued, setQueued] = useState(false);
+  const clientSessionIdRef = useRef<string | null>(null);
 
   async function start(game: GameItem) {
     setBusy(true);
     setError(null);
+    const clientSessionId = newClientSessionId();
+    clientSessionIdRef.current = clientSessionId;
     try {
-      const data = await post(`/api/student/games/${game.id}/start`, {
-        clientSessionId: crypto.randomUUID(),
-      });
+      const data = await post(`/api/student/games/${game.id}/start`, { clientSessionId });
       if (!data.ok) {
         setError(data.error?.message ?? "Your game could not start.");
         return;
@@ -53,26 +69,52 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
       setFlipped([]);
       setMatched([]);
       setResult(null);
+      setQueued(false);
+    } catch {
+      setError("Your game could not start. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
   }
 
   async function submit(finalAnswers: AnswerMap = answers) {
-    if (!session) return;
+    if (!session || queued) return;
     setBusy(true);
     setError(null);
+
+    const clientSessionId = clientSessionIdRef.current ?? session.sessionId;
+    const submitKey = `game:${clientSessionId}`;
+    const url = `/api/student/games/sessions/${session.sessionId}/submit`;
+    const body = {
+      answers: Object.entries(finalAnswers).map(([itemId, response]) => ({ itemId, response })),
+      durationSeconds: elapsedSeconds(session.startedAt),
+    };
+
     try {
-      const data = await post(`/api/student/games/sessions/${session.sessionId}/submit`, {
-        answers: Object.entries(finalAnswers).map(([itemId, response]) => ({ itemId, response })),
-        durationSeconds: Math.max(0, Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000)),
-      });
+      let data;
+      try {
+        data = await post(url, body);
+      } catch {
+        await enqueueSubmission({
+          id: `game:${session.sessionId}:${submitKey}`,
+          kind: "game",
+          url,
+          method: "POST",
+          body,
+          idempotencyKey: submitKey,
+        });
+        setQueued(true);
+        return;
+      }
+
       if (!data.ok) {
         setError(data.error?.message ?? "Your score could not be saved.");
         return;
       }
       setResult(data.result as GameResultDto);
       router.refresh();
+    } catch {
+      setError("Your score could not be saved. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -169,7 +211,29 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
         >
           {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
-          {result ? (
+          {queued ? (
+            <div className="rounded-2xl border border-sky-400/25 bg-sky-400/10 p-5">
+              <p className="flex items-center gap-2 text-lg font-bold text-sky-100">
+                <CloudUpload className="size-5" aria-hidden /> Score saved offline
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-sky-100/75">
+                We&apos;ll send it for server grading when you reconnect. XP and badges are granted
+                once, by Makenna, so this round cannot be rewarded twice.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => void start(active)}
+                  className="rounded-full border border-sky-300/30 px-4 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-400/15"
+                >
+                  Play another round
+                </button>
+                <Link href="/student/dashboard" className="rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white/80">
+                  Back to dashboard
+                </Link>
+              </div>
+            </div>
+          ) : result ? (
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
               <p className="flex items-center gap-2 text-lg font-bold text-emerald-100">
                 <Trophy className="size-5" aria-hidden /> You scored {result.score}%!

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, CheckCircle2, Clock3, Sparkles } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, Download, Sparkles } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { cacheLessonAssets, cacheLessonForOffline } from "@/lib/pwa/lesson-cache";
 import type { LessonDetailDto } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
@@ -23,7 +25,29 @@ export function LessonClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [offlineState, setOfflineState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const tone = personalize(ageGroup);
+
+  async function saveForOffline() {
+    setOfflineState("saving");
+    setError(null);
+    try {
+      const saved = await cacheLessonForOffline(lesson.id);
+      if (!saved) {
+        setOfflineState("error");
+        setError("This lesson could not be saved. Check your connection and try again.");
+        return;
+      }
+      const assets = lesson.sections
+        .flatMap((section) => section.resources.map((resource) => resource.url))
+        .filter((url) => url.startsWith("/") && !url.startsWith("/api/"));
+      await cacheLessonAssets(["/logo/Makenna Lab Learning Emblem-1.png", ...assets]);
+      setOfflineState("saved");
+    } catch {
+      setOfflineState("error");
+      setError("Offline saving is not supported by this browser.");
+    }
+  }
 
   async function finish(progressPercent: number) {
     setBusy(true);
@@ -70,6 +94,26 @@ export function LessonClient({
         <p className="text-xs font-semibold uppercase tracking-widest text-white/40">
           {tone.instructions}
         </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+          <button
+            type="button"
+            onClick={() => void saveForOffline()}
+            disabled={offlineState === "saving" || offlineState === "saved"}
+            className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+          >
+            <Download className="size-3.5" aria-hidden />
+            {offlineState === "saving"
+              ? "Saving…"
+              : offlineState === "saved"
+                ? "Saved on this device"
+                : "Save for offline"}
+          </button>
+          {offlineState === "saved" && (
+            <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
+              Open saved copy →
+            </Link>
+          )}
+        </div>
       </StudentCard>
 
       {lesson.objectives.length > 0 && (

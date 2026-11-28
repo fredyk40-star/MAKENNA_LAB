@@ -7,7 +7,7 @@ aged 5–15, primarily following the Ghanaian education curriculum.
 
 ## Current phase
 
-Phase 7 — Super Administration portal, DB-driven operations & MFA-protected developer access.
+Phase 12 — Production-ready PWA with offline learning, secure sync and background updates (complete).
 
 ## Stack
 
@@ -60,6 +60,8 @@ Copy `.env.example` to `.env` and fill in the values.
 - `npm run test:auth` / `npm run test:auth:http` — Phase 4 authentication checks
 - `npm run test:parent` / `npm run test:parent:http` — Phase 5 parent-portal checks
 - `npm run test:student` / `npm run test:student:http` — Phase 6 student-portal checks (see `docs/STUDENT_PORTAL.md`)
+- `npm run test:pwa` / `npm run test:pwa:http` — Phase 12 manifest, service-worker, offline and cache-policy checks (see `docs/PWA.md`)
+- `npm run test:pwa:lighthouse` — optional Lighthouse audit against the local production server
 
 ## Project structure
 
@@ -70,6 +72,7 @@ src/
     ui/         # shadcn/ui primitives
     shared/     # shared feature components
     layout/     # app layout components
+    pwa/        # install prompt, splash, offline status and saved-lesson reader
   lib/
     db/         # database client
     auth/       # authentication layer
@@ -96,5 +99,9 @@ public/
 4. Authentication & roles (complete)
 5. Parent portal & child profiles (complete)
 6. Student portal, curriculum, lessons, quizzes, games, XP/badges & certificates (complete)
-7. Super Administration portal, AI studio/review, analytics & hardening (current)
-8. Deployment (Vercel)
+7. Super Administration portal, AI studio/review, analytics & hardening (complete)
+8. Deployment (Vercel) (complete)
+9. Assessment engine, server-authoritative grading and gamification (complete)
+10. Parent and developer operations hardening (complete)
+11. Production verification and release (complete)
+12. PWA, offline learning, secure sync, responsive/accessibility polish (complete)

@@ -24,6 +24,10 @@
   --color-ring: var(--ring);
   --color-navy: #050816;
   --color-abyss: #0a1030;
+  /* Phase 12 brand blends used by the PWA shell and install screens. */
+  --theme-pearl-ink: color-mix(in srgb, #f5f2ff 60%, #0a0618 40%);
+  --theme-graphite-ice: color-mix(in srgb, #4b5563 60%, #d8f3ff 40%);
+  --theme-asphalt-olive: color-mix(in srgb, #1c2430 60%, #6e7a3b 40%);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -38,4 +42,20 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

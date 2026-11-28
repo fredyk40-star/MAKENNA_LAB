@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Clock3,
+  CloudUpload,
   FileBadge,
   Lightbulb,
   Sparkles,
@@ -18,6 +20,7 @@ import {
 import { Alert } from "@/components/auth/AuthFields";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { enqueueSubmission } from "@/lib/pwa/offline-queue";
 import type {
   QuizAttemptDto,
   QuizAttemptQuestionDto,
@@ -33,6 +36,18 @@ type Answer = {
   responseData?: Record<string, string>;
 };
 type AnswerMap = Record<string, Answer>;
+
+function elapsedSeconds(startedAt: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+}
+
+function newIdempotencyKey(prefix: string): string {
+  const random =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}:${random}`;
+}
 
 function isAnswered(question: QuizAttemptQuestionDto, answer: Answer | undefined): boolean {
   if (!answer) return false;
@@ -59,15 +74,19 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
+  const [queued, setQueued] = useState(false);
   const submittingRef = useRef(false);
   const finishRef = useRef<() => Promise<void>>(async () => {});
+  const submitKeyRef = useRef<string | null>(null);
 
   async function start() {
     setBusy(true);
     setError(null);
+    const startKey = newIdempotencyKey("quiz-start");
     try {
       const data = await post(`/api/student/quizzes/${quiz.id}/start`, {
         mode: quiz.assessmentMode ?? "quiz",
+        idempotencyKey: startKey,
       });
       if (!data.ok) {
         setError(data.error?.message ?? "Your assessment could not start.");
@@ -78,10 +97,14 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
       setAnswers({});
       setIndex(0);
       setResult(null);
+      setQueued(false);
       submittingRef.current = false;
+      submitKeyRef.current = newIdempotencyKey("quiz-submit");
       setSecondsLeft(
         started.expiresAt ? Math.max(0, Math.ceil((new Date(started.expiresAt).getTime() - Date.now()) / 1000)) : null,
       );
+    } catch {
+      setError("Your assessment could not start. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -92,13 +115,34 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
     submittingRef.current = true;
     setBusy(true);
     setError(null);
+
+    const submitKey = submitKeyRef.current ?? newIdempotencyKey("quiz-submit");
+    submitKeyRef.current = submitKey;
+    const url = `/api/student/quizzes/attempts/${attempt.attemptId}/submit`;
+    const body = {
+      answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, ...answer })),
+      durationSeconds: attempt.startedAt ? elapsedSeconds(attempt.startedAt) : undefined,
+      idempotencyKey: submitKey,
+    };
+
     try {
-      const data = await post(`/api/student/quizzes/attempts/${attempt.attemptId}/submit`, {
-        answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, ...answer })),
-        durationSeconds: attempt.startedAt
-          ? Math.max(0, Math.floor((Date.now() - new Date(attempt.startedAt).getTime()) / 1000))
-          : undefined,
-      });
+      let data;
+      try {
+        data = await post(url, body);
+      } catch {
+        await enqueueSubmission({
+          id: `quiz:${attempt.attemptId}:${submitKey}`,
+          kind: "quiz",
+          url,
+          method: "POST",
+          body,
+          idempotencyKey: submitKey,
+        });
+        setQueued(true);
+        setSecondsLeft(null);
+        return;
+      }
+
       if (!data.ok) {
         setError(data.error?.message ?? "Your answers could not be graded.");
         submittingRef.current = false;
@@ -107,6 +151,9 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
       setResult(data.result as QuizResult);
       setSecondsLeft(null);
       router.refresh();
+    } catch {
+      setError("Your answers could not be saved. Please try again.");
+      submittingRef.current = false;
     } finally {
       setBusy(false);
     }
@@ -223,6 +270,34 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
           >
             Try another attempt
           </button>
+        </div>
+      </StudentCard>
+    );
+  }
+
+  if (queued) {
+    return (
+      <StudentCard
+        title="Answer saved offline"
+        description="Your answers are safe on this device."
+        icon={CloudUpload}
+        tone="sky"
+      >
+        <p className="text-sm leading-relaxed text-white/70">
+          We&apos;ll send them to Makenna for grading as soon as you reconnect. Your result, XP and
+          badges are awarded only by the server, so this answer cannot be counted twice.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => void start()}
+            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+          >
+            Start another attempt
+          </button>
+          <Link href="/student/dashboard" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold text-white/80">
+            Back to dashboard
+          </Link>
         </div>
       </StudentCard>
     );

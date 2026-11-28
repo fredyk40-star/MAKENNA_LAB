@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+
+import { PwaRuntime } from "@/components/pwa/PwaRuntime";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,8 +19,36 @@ export const metadata: Metadata = {
     default: "MAKENNA LAB",
     template: "%s | MAKENNA LAB",
   },
+  applicationName: "MAKENNA LAB",
   description:
     "Discover. Learn. Experiment. Create. MAKENNA LAB is an AI-powered educational playground for children aged 5–15.",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Makenna",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+/** Brand blends: Pearl/Ink, Graphite/Ice and Asphalt/Olive on dark navy. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#9794a3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0618" },
+  ],
 };
 
 export default function RootLayout({
@@ -34,6 +64,7 @@ export default function RootLayout({
         className="flex min-h-full flex-col bg-background font-sans text-foreground"
         suppressHydrationWarning
       >
+        <PwaRuntime />
         {children}
       </body>
     </html>
