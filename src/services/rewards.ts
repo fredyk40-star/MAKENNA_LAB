@@ -253,51 +253,87 @@ async function issueReward(input: {
   xp = Math.max(0, Math.round(xp));
   stars = Math.max(0, Math.round(stars));
 
-  const balanceAfter = current.xpTotal + xp;
-  const level = Math.floor(balanceAfter / LEVEL_SIZE) + 1;
-  const xpToNext = LEVEL_SIZE - (balanceAfter % LEVEL_SIZE) || LEVEL_SIZE;
-  const [previous] = await db
-    .select({ entryHash: xpTransactions.entryHash, createdAt: xpTransactions.createdAt })
-    .from(xpTransactions)
-    .where(eq(xpTransactions.childId, input.childId))
-    .orderBy(desc(xpTransactions.createdAt), desc(xpTransactions.id))
-    .limit(1);
-  // MySQL timestamps are second-precision. Keep ledger timestamps strictly
-  // increasing so verification can order the hash chain without ties, and
-  // avoid hashing a fractional timestamp the database would round differently.
-  const flooredNow = new Date(Math.floor(Date.now() / 1000) * 1000);
-  const now =
-    previous?.createdAt && previous.createdAt.getTime() >= flooredNow.getTime()
-      ? new Date(previous.createdAt.getTime() + 1000)
-      : flooredNow;
-  const previousHash = previous?.entryHash ?? "0".repeat(64);
-  const reason = input.reason ?? rule?.code ?? input.actionKey;
-  const entryHash = hashEntry({
-    previousHash,
-    childId: input.childId,
-    amount: xp,
-    reason,
-    referenceType: input.referenceType,
-    referenceId: input.referenceId,
-    referenceKey,
-    createdAt: utcSecond(now),
-  });
+  const result = await db.transaction(async (tx) => {
+    // Serialize XP awards per child so concurrent grants cannot fork the
+    // hash chain or drift the running balance.
+    await tx
+      .select()
+      .from(studentLevels)
+      .where(eq(studentLevels.childId, input.childId))
+      .for("update");
 
-  try {
-    await db.insert(xpTransactions).values({
+    const [currentRow] = await tx
+      .select()
+      .from(studentLevels)
+      .where(eq(studentLevels.childId, input.childId))
+      .limit(1);
+    const current = currentRow ?? { xpTotal: 0, stars: 0, level: 1, xpToNext: LEVEL_SIZE };
+
+    const balanceAfter = current.xpTotal + xp;
+    const level = Math.floor(balanceAfter / LEVEL_SIZE) + 1;
+    const xpToNext = LEVEL_SIZE - (balanceAfter % LEVEL_SIZE) || LEVEL_SIZE;
+
+    const [previous] = await tx
+      .select({ entryHash: xpTransactions.entryHash, createdAt: xpTransactions.createdAt })
+      .from(xpTransactions)
+      .where(eq(xpTransactions.childId, input.childId))
+      .orderBy(desc(xpTransactions.createdAt), desc(xpTransactions.id))
+      .limit(1);
+
+    // MySQL timestamps are second-precision. Keep ledger timestamps strictly
+    // increasing so verification can order the hash chain without ties, and
+    // avoid hashing a fractional timestamp the database would round differently.
+    const flooredNow = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const now =
+      previous?.createdAt && previous.createdAt.getTime() >= flooredNow.getTime()
+        ? new Date(previous.createdAt.getTime() + 1000)
+        : flooredNow;
+    const previousHash = previous?.entryHash ?? "0".repeat(64);
+    const reason = input.reason ?? rule?.code ?? input.actionKey;
+    const entryHash = hashEntry({
+      previousHash,
       childId: input.childId,
       amount: xp,
       reason,
       referenceType: input.referenceType,
       referenceId: input.referenceId,
       referenceKey,
-      balanceAfter,
-      previousHash,
-      entryHash,
-      createdAt: now,
+      createdAt: utcSecond(now),
     });
-  } catch {
-    // A concurrent request claimed the same reference key first.
+
+    try {
+      await tx.insert(xpTransactions).values({
+        childId: input.childId,
+        amount: xp,
+        reason,
+        referenceType: input.referenceType,
+        referenceId: input.referenceId,
+        referenceKey,
+        balanceAfter,
+        previousHash,
+        entryHash,
+        createdAt: now,
+      });
+    } catch {
+      // A concurrent request claimed the same reference key first.
+      return { duplicate: true as const };
+    }
+
+    await tx
+      .update(studentLevels)
+      .set({ xpTotal: balanceAfter, stars: current.stars + stars, level, xpToNext, updatedAt: now })
+      .where(eq(studentLevels.childId, input.childId));
+
+    return {
+      duplicate: false as const,
+      xp,
+      stars,
+      balanceAfter,
+      level,
+    };
+  });
+
+  if (result.duplicate) {
     const settled = await levelFor(input.childId);
     return {
       xpAwarded: 0,
@@ -307,12 +343,14 @@ async function issueReward(input: {
       duplicate: true,
     };
   }
-  await db
-    .update(studentLevels)
-    .set({ xpTotal: balanceAfter, stars: current.stars + stars, level, xpToNext, updatedAt: now })
-    .where(eq(studentLevels.childId, input.childId));
 
-  return { xpAwarded: xp, starsAwarded: stars, balanceAfter, level, duplicate: false };
+  return {
+    xpAwarded: result.xp,
+    starsAwarded: result.stars,
+    balanceAfter: result.balanceAfter,
+    level: result.level,
+    duplicate: false,
+  };
 }
 
 /** Verifies the append-only ledger has no altered or missing entries. */
@@ -351,6 +389,56 @@ export async function verifyXpLedger(childId: string): Promise<{ valid: boolean;
   return { valid: true, checked, brokenAt: null };
 }
 
+export async function repairXpLedger(childId: string): Promise<{ checked: number; repaired: number }> {
+  const rows = await db
+    .select()
+    .from(xpTransactions)
+    .where(eq(xpTransactions.childId, childId))
+    .orderBy(xpTransactions.createdAt, xpTransactions.id);
+
+  let previousHash = "0".repeat(64);
+  let previousBalance = 0;
+  let checked = 0;
+  let repaired = 0;
+
+  for (const row of rows) {
+    if (!row.entryHash || !row.previousHash || !row.referenceKey) {
+      // Pre-Phase-11 baseline row: leave untouched, advance balance.
+      previousBalance = row.balanceAfter ?? row.amount;
+      continue;
+    }
+    checked += 1;
+    const balanceAfter = previousBalance + row.amount;
+    const expected = hashEntry({
+      previousHash,
+      childId: row.childId,
+      amount: row.amount,
+      reason: row.reason,
+      referenceType: row.referenceType ?? "",
+      referenceId: row.referenceId ?? "",
+      referenceKey: row.referenceKey,
+      createdAt: utcSecond(row.createdAt),
+    });
+
+    const needsRepair =
+      row.previousHash !== previousHash ||
+      row.entryHash !== expected ||
+      row.balanceAfter !== balanceAfter;
+
+    if (needsRepair) {
+      await db
+        .update(xpTransactions)
+        .set({ previousHash, entryHash: expected, balanceAfter })
+        .where(eq(xpTransactions.id, row.id));
+      repaired += 1;
+    }
+
+    previousHash = expected;
+    previousBalance = balanceAfter;
+  }
+
+  return { checked, repaired };
+}
 export async function listXpTransactions(childId: string, limit = 50) {
   const rows = await db
     .select()

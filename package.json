@@ -31,6 +31,8 @@
     "test:ai-tutor:live": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-live.ts",
     "test:ai-tutor:http": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-http.ts",
     "check:tutor-usage": "node --conditions=react-server --import tsx src/scripts/check-tutor-usage.ts",
+    "check:xp-ledger": "node --conditions=react-server --import tsx src/scripts/check-xp-ledger.ts",
+    "repair:xp-ledger": "node --conditions=react-server --import tsx src/scripts/repair-xp-ledger.ts",
     "reset:rate-limits": "node --conditions=react-server --import tsx src/scripts/reset-rate-limits.ts",
     "test:pwa": "node --conditions=react-server --import tsx src/scripts/test-pwa.ts",
     "test:pwa:http": "node --conditions=react-server --import tsx src/scripts/test-pwa-http.ts",
