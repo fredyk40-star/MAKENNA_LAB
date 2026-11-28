@@ -29,6 +29,13 @@
       "when": 1795835000000,
       "tag": "0003_developer_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1795900000000,
+      "tag": "0004_resource_asset_blob_url",
+      "breakpoints": true
     }
   ]
 }

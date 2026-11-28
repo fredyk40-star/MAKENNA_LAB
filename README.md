@@ -7,7 +7,7 @@ aged 5–15, primarily following the Ghanaian education curriculum.
 
 ## Current phase
 
-Phase 6 — Student portal, DB-driven learning content & parent-controlled access.
+Phase 7 — Super Administration portal, DB-driven operations & MFA-protected developer access.
 
 ## Stack
 
@@ -43,10 +43,9 @@ Copy `.env.example` to `.env` and fill in the values.
 | `GEMINI_API_KEY` | AI (Gemini) API key |
 | `GMAIL_APP_PASSWORD_API_KEY` | Gmail SMTP app password |
 | `EMAIL_FROM` | From address for transactional email |
-| `R2_ACCOUNT_ID` | Cloudflare R2 account ID |
-| `R2_ACCESS_KEY_ID` | Cloudflare R2 access key |
-| `R2_SECRET_ACCESS_KEY` | Cloudflare R2 secret key |
-| `R2_BUCKET_NAME` | Cloudflare R2 bucket name |
+| `APP_URL` | Public deployment URL used in emailed setup/reset links |
+| `ADMIN_BOOTSTRAP_TOKEN` | Secret required only by the administrator bootstrap CLI |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob read/write token for uploaded lesson resources |
 
 ## Commands
 
@@ -96,7 +95,6 @@ public/
 3. Landing & marketing pages (complete)
 4. Authentication & roles (complete)
 5. Parent portal & child profiles (complete)
-6. Student portal, curriculum, lessons, quizzes, games, XP/badges & certificates (current)
-7. AI Tutor & Content Studio (admin authoring)
-8. Reports, analytics, notifications, PWA
-9. Deployment (Vercel) & hardening
+6. Student portal, curriculum, lessons, quizzes, games, XP/badges & certificates (complete)
+7. Super Administration portal, AI studio/review, analytics & hardening (current)
+8. Deployment (Vercel)

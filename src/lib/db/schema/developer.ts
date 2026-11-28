@@ -98,6 +98,7 @@ export const resourceAssets = mysqlTable(
     mimeType: varchar("mime_type", { length: 120 }).notNull(),
     sizeBytes: int("size_bytes").notNull(),
     contentBase64: longtext("content_base64").notNull(),
+    blobUrl: varchar("blob_url", { length: 1000 }),
     createdBy: varchar("created_by", { length: 36 }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },

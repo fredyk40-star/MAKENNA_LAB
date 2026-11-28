@@ -22,19 +22,16 @@ import {
   announcements,
   auditLogs,
   authMfaChallenges,
-  certificates,
   curricula,
   curriculumSubjects,
   dataDeletionRequests,
   featureFlags,
   games,
-  lessons,
   notifications,
   permissionDefinitions,
   resourceAssets,
   roles,
   sessions,
-  subjects,
   systemSettings,
   users,
 } from "@/lib/db/schema";
@@ -568,13 +565,13 @@ async function main(): Promise<void> {
     console.log("✓ account deletion requests are queued and rejectable");
 
     // 7. Generic CRUD across every creatable registry resource.
-    const role = await createCrud(
+    await createCrud(
       "roles",
       crudCodes.role,
       { code: crudCodes.role, name: "Developer Test Role", description: "Smoke test role" },
       { name: "Developer Test Role Updated" },
     );
-    const permission = await createCrud(
+    await createCrud(
       "permissions",
       crudCodes.permission,
       {

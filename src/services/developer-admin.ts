@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
+import { del, put } from "@vercel/blob";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
@@ -253,6 +254,7 @@ export type ResourceAssetDto = {
 export type StoredAssetDto = {
   mimeType: string;
   contentBase64: string;
+  blobUrl: string | null;
 };
 
 export type ResourceAssetInput = {
@@ -1343,6 +1345,31 @@ export async function deleteLessonSection(
   return { ok: true };
 }
 
+/**
+ * Vercel Blob is used when BLOB_READ_WRITE_TOKEN is configured; otherwise
+ * assets stay in the database so local development and tests need no account.
+ */
+function blobToken(): string | undefined {
+  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || undefined;
+}
+
+async function uploadAssetToBlob(
+  id: string,
+  fileName: string,
+  mimeType: string,
+  buffer: Buffer,
+): Promise<string | null> {
+  const token = blobToken();
+  if (!token) return null;
+  const safeName = fileName.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-120) || "asset";
+  const blob = await put(`makenna-lab/developer-assets/${id}/${safeName}`, buffer, {
+    access: "public",
+    contentType: mimeType,
+    token,
+  });
+  return blob.url;
+}
+
 function decodeAsset(contentBase64: string): Buffer {
   const clean = contentBase64.replace(/\s/g, "");
   if (!clean || !/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) {
@@ -1393,35 +1420,67 @@ export async function createResourceAsset(
     invalid("Declared file size does not match the uploaded file.");
   }
 
-  const [inserted] = await db
-    .insert(resourceAssets)
-    .values({
-      fileName: input.fileName,
-      mimeType: input.mimeType,
-      sizeBytes: buffer.length,
-      contentBase64: buffer.toString("base64"),
-      createdBy: context.user.id,
-    })
-    .$returningId();
-
-  await recordAdminAudit(context, "developer.resource.create", "resource_asset", inserted.id, {
+  const id = crypto.randomUUID();
+  const blobUrl = await uploadAssetToBlob(id, input.fileName, input.mimeType, buffer);
+  await db.insert(resourceAssets).values({
+    id,
     fileName: input.fileName,
     mimeType: input.mimeType,
     sizeBytes: buffer.length,
+    contentBase64: blobUrl ? "" : buffer.toString("base64"),
+    blobUrl,
+    createdBy: context.user.id,
+  });
+
+  await recordAdminAudit(context, "developer.resource.create", "resource_asset", id, {
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    sizeBytes: buffer.length,
+    storage: blobUrl ? "vercel_blob" : "database",
     type: getResourceType(input.mimeType),
   });
-  return getResourceAssetDto(inserted.id);
+  return getResourceAssetDto(id);
 }
 
 /** Only used by the authenticated asset-serving route; never placed in a list DTO. */
 export async function getResourceAsset(id: string): Promise<StoredAssetDto> {
   const [asset] = await db
-    .select({ mimeType: resourceAssets.mimeType, contentBase64: resourceAssets.contentBase64 })
+    .select({
+      mimeType: resourceAssets.mimeType,
+      contentBase64: resourceAssets.contentBase64,
+      blobUrl: resourceAssets.blobUrl,
+    })
     .from(resourceAssets)
     .where(eq(resourceAssets.id, id))
     .limit(1);
   if (!asset) notFound("Resource asset");
-  return { mimeType: asset.mimeType, contentBase64: asset.contentBase64 };
+  return {
+    mimeType: asset.mimeType,
+    contentBase64: asset.contentBase64,
+    blobUrl: asset.blobUrl,
+  };
+}
+
+export async function deleteResourceAsset(
+  id: string,
+  context: DeveloperContext,
+): Promise<{ ok: true }> {
+  const [asset] = await db
+    .select({ blobUrl: resourceAssets.blobUrl })
+    .from(resourceAssets)
+    .where(eq(resourceAssets.id, id))
+    .limit(1);
+  if (!asset) notFound("Resource asset");
+
+  if (asset.blobUrl) {
+    const token = blobToken();
+    if (token) {
+      await del(asset.blobUrl, { token });
+    }
+  }
+  await db.delete(resourceAssets).where(eq(resourceAssets.id, id));
+  await recordAdminAudit(context, "developer.resource.delete", "resource_asset", id, { id });
+  return { ok: true };
 }
 
 export async function listAiConversations(
