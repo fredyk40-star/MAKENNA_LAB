@@ -53,32 +53,19 @@ export function StudentNav({
   const links = LINKS.filter((link) => !link.permission || permissions[link.permission]);
 
   if (variant === "bottom") {
-    const byHref = (href: string) => LINKS.find((link) => link.href === href)!;
-    const extra = permissions.gamesEnabled
-      ? byHref("/student/games")
-      : permissions.aiTutorEnabled
-        ? byHref("/student/ai-tutor")
-        : byHref("/student/achievements");
-    const bottomLinks = [
-      byHref("/student/dashboard"),
-      byHref("/student/subjects"),
-      extra,
-      byHref("/student/rewards"),
-      byHref("/student/profile"),
-    ];
     return (
       <nav
         aria-label="Student quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-foreground/10 bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-foreground/10 bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-xl md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {bottomLinks.map(({ href, label, icon: Icon }) => {
+        {links.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold transition sm:text-xs ${
+              className={`flex min-h-14 min-w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
                 active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
               }`}
             >

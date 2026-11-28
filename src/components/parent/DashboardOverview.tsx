@@ -138,7 +138,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
         </ParentCard>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <ParentCard title="Recently completed lessons" description="The latest learning wins across your children." icon={BookOpenCheck}>
           {data.recentLessons.length === 0 ? (
             <p className="text-sm text-foreground/50">No completed lessons yet.</p>
@@ -151,7 +151,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
                     <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
                     <p className="text-xs text-foreground/45">{lesson.childName} · {formatDate(lesson.completedAt)}</p>
                   </div>
-                  <span className="text-xs font-semibold text-emerald-300">{lesson.progressPercent}%</span>
+                  <span className="shrink-0 text-xs font-semibold text-emerald-300">{lesson.progressPercent}%</span>
                 </li>
               ))}
             </ul>

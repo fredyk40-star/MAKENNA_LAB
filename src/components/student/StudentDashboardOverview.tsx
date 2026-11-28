@@ -167,7 +167,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
         </StudentCard>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <StudentCard
           title="Continue learning"
           description="Jump back into your latest lessons."
@@ -190,7 +190,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                       <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
                       <p className="text-xs text-foreground/45">{lesson.subjectName} · {lesson.xpReward} XP</p>
                     </div>
-                    <span className="text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
+                    <span className="shrink-0 text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
                   </Link>
                 </li>
               ))}
@@ -218,7 +218,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                         <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
                         <p className="text-xs text-foreground/45">{item.reason}</p>
                       </div>
-                      <span className="text-[10px] uppercase tracking-wider text-foreground/35">{item.type}</span>
+                      <span className="shrink-0 text-[10px] uppercase tracking-wider text-foreground/35">{item.type}</span>
                     </Link>
                   </li>
                 );
