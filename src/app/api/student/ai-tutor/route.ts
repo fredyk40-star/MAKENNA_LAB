@@ -30,7 +30,11 @@ export async function POST(request: Request) {
     const guarded =
       csrfGuard(request) ??
       rateLimitGuard(request, "student-ai-tutor", 100, 60 * 60 * 1000, identity.id);
-    if (guarded) return guarded;
+    if (guarded) {
+      const blockedBody = await guarded.json().catch(() => ({}));
+      console.log("[ai-tutor] blocked", { identityId: identity.id, status: guarded.status, body: blockedBody });
+      return guarded;
+    }
 
     const parsed = tutorMessageSchema.safeParse(await readJson(request));
     if (!parsed.success) return validationError(fieldErrors(parsed.error));
@@ -40,6 +44,7 @@ export async function POST(request: Request) {
       conversation: await sendStudentAiMessage(identity.id, parsed.data),
     });
   } catch (error) {
+    console.log("[ai-tutor] error", { message: error instanceof Error ? error.message : String(error) });
     return authErrorResponse(error);
   }
 }
