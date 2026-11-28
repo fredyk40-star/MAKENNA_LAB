@@ -1,0 +1,720 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+
+import { db } from "@/lib/db";
+import {
+  achievements,
+  badges,
+  certificateTemplates,
+  certificates,
+  dailyChallengeClaims,
+  dailyChallenges,
+  gameScores,
+  lessonProgress,
+  quizAttempts,
+  rewardRules,
+  studentAchievements,
+  studentBadges,
+  studentLevels,
+  studentStreaks,
+  xpTransactions,
+} from "@/lib/db/schema";
+import type { StudentIdentity } from "@/lib/student/dto";
+
+/**
+ * Phase 11 reward core.
+ *
+ * Every XP/star grant in the application goes through awardReward(). The XP
+ * ledger is append-only: this module exposes no update or delete path, each
+ * entry carries a SHA-256 hash chained to the previous entry, and a unique
+ * reference key makes a grant idempotent. Clients never submit XP or stars.
+ */
+
+export type RewardResult = {
+  xpAwarded: number;
+  starsAwarded: number;
+  balanceAfter: number;
+  level: number;
+  duplicate: boolean;
+};
+
+export type LevelSnapshot = {
+  level: number;
+  xpTotal: number;
+  xpToNext: number;
+  stars: number;
+  currentStreak: number;
+  longestStreak: number;
+};
+
+export type BadgeAward = { code: string; title: string; iconName: string | null; rewardXp: number; rewardStars: number };
+
+const LEVEL_SIZE = 100;
+
+function utcDay(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** MySQL timestamps are second-precision; hash inputs must match after storage. */
+function utcSecond(date: Date): string {
+  return date.toISOString().slice(0, 19) + "Z";
+}
+
+function startOfUtcDay(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+function hashEntry(input: {
+  previousHash: string;
+  childId: string;
+  amount: number;
+  reason: string;
+  referenceType: string;
+  referenceId: string;
+  referenceKey: string;
+  createdAt: string;
+}): string {
+  const canonical = [
+    input.previousHash,
+    input.childId,
+    String(input.amount),
+    input.reason,
+    input.referenceType,
+    input.referenceId,
+    input.referenceKey,
+    input.createdAt,
+  ].join("|");
+  return createHash("sha256").update(canonical).digest("hex");
+}
+
+export async function ensureLevelRow(childId: string): Promise<void> {
+  const [existing] = await db
+    .select({ id: studentLevels.id })
+    .from(studentLevels)
+    .where(eq(studentLevels.childId, childId))
+    .limit(1);
+  if (!existing) {
+    await db.insert(studentLevels).values({ childId, level: 1, xpTotal: 0, xpToNext: LEVEL_SIZE, stars: 0 });
+  }
+}
+
+async function levelFor(childId: string) {
+  await ensureLevelRow(childId);
+  const [row] = await db.select().from(studentLevels).where(eq(studentLevels.childId, childId)).limit(1);
+  return row!;
+}
+
+export async function getLevelSnapshot(childId: string): Promise<LevelSnapshot> {
+  const level = await levelFor(childId);
+  const [streak] = await db
+    .select()
+    .from(studentStreaks)
+    .where(eq(studentStreaks.childId, childId))
+    .limit(1);
+  return {
+    level: level.level,
+    xpTotal: level.xpTotal,
+    xpToNext: level.xpToNext,
+    stars: level.stars,
+    currentStreak: streak?.currentStreak ?? 0,
+    longestStreak: streak?.longestStreak ?? 0,
+  };
+}
+
+/** Records learning activity once per UTC day and returns the updated streak. */
+export async function touchStreak(childId: string, today = utcDay()): Promise<{ currentStreak: number; longestStreak: number }> {
+  const [existing] = await db
+    .select()
+    .from(studentStreaks)
+    .where(eq(studentStreaks.childId, childId))
+    .limit(1);
+
+  if (!existing) {
+    await db.insert(studentStreaks).values({ childId, currentStreak: 1, longestStreak: 1, lastActivityDate: today });
+    return { currentStreak: 1, longestStreak: 1 };
+  }
+  if (existing.lastActivityDate === today) {
+    return { currentStreak: existing.currentStreak, longestStreak: existing.longestStreak };
+  }
+
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const continued = existing.lastActivityDate === utcDay(yesterday);
+  const currentStreak = continued ? existing.currentStreak + 1 : 1;
+  const longestStreak = Math.max(existing.longestStreak, currentStreak);
+  await db
+    .update(studentStreaks)
+    .set({ currentStreak, longestStreak, lastActivityDate: today, updatedAt: new Date() })
+    .where(eq(studentStreaks.id, existing.id));
+  return { currentStreak, longestStreak };
+}
+
+async function ruleFor(actionKey: string) {
+  const [rule] = await db
+    .select()
+    .from(rewardRules)
+    .where(and(eq(rewardRules.actionKey, actionKey), eq(rewardRules.isActive, true)))
+    .limit(1);
+  return rule ?? null;
+}
+
+/**
+ * Issues a reward. Reference keys are unique so a retry, double-submit or
+ * repeated claim can never grant XP twice.
+ */
+/** Serialises ledger writes per child so the hash chain stays contiguous. */
+const rewardLocks = new Map<string, Promise<unknown>>();
+async function withRewardLock<T>(childId: string, operation: () => Promise<T>): Promise<T> {
+  const previous = rewardLocks.get(childId) ?? Promise.resolve();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const chain = previous.then(() => gate);
+  rewardLocks.set(childId, chain);
+  await previous;
+  try {
+    return await operation();
+  } finally {
+    release();
+    if (rewardLocks.get(childId) === chain) rewardLocks.delete(childId);
+  }
+}
+
+export async function awardReward(input: {
+  childId: string;
+  actionKey: string;
+  referenceType: string;
+  referenceId: string;
+  referenceKey?: string;
+  xp?: number;
+  stars?: number;
+  reason?: string;
+  enforceDailyCap?: boolean;
+}): Promise<RewardResult> {
+  return withRewardLock(input.childId, () => issueReward(input));
+}
+
+async function issueReward(input: {
+  childId: string;
+  actionKey: string;
+  referenceType: string;
+  referenceId: string;
+  referenceKey?: string;
+  xp?: number;
+  stars?: number;
+  reason?: string;
+  enforceDailyCap?: boolean;
+}): Promise<RewardResult> {
+  await ensureLevelRow(input.childId);
+  const referenceKey = input.referenceKey ?? `${input.referenceType}:${input.referenceId}`;
+  const [duplicate] = await db
+    .select({ id: xpTransactions.id })
+    .from(xpTransactions)
+    .where(eq(xpTransactions.referenceKey, referenceKey))
+    .limit(1);
+  const current = await levelFor(input.childId);
+
+  if (duplicate) {
+    return {
+      xpAwarded: 0,
+      starsAwarded: 0,
+      balanceAfter: current.xpTotal,
+      level: current.level,
+      duplicate: true,
+    };
+  }
+
+  const rule = await ruleFor(input.actionKey);
+  let xp = input.xp ?? rule?.xpAmount ?? 0;
+  let stars = input.stars ?? rule?.starsAmount ?? 0;
+
+  if (rule && rule.maxPerDay > 0 && input.enforceDailyCap !== false) {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [used] = await db
+      .select({ value: sql<number>`count(*)` })
+      .from(xpTransactions)
+      .where(
+        and(
+          eq(xpTransactions.childId, input.childId),
+          eq(xpTransactions.reason, rule.code),
+          gte(xpTransactions.createdAt, since),
+        ),
+      );
+    const remaining = Math.max(0, rule.maxPerDay - Number(used?.value ?? 0));
+    xp = Math.min(xp, remaining);
+    if (remaining === 0) stars = 0;
+  }
+
+  xp = Math.max(0, Math.round(xp));
+  stars = Math.max(0, Math.round(stars));
+
+  const balanceAfter = current.xpTotal + xp;
+  const level = Math.floor(balanceAfter / LEVEL_SIZE) + 1;
+  const xpToNext = LEVEL_SIZE - (balanceAfter % LEVEL_SIZE) || LEVEL_SIZE;
+  const [previous] = await db
+    .select({ entryHash: xpTransactions.entryHash, createdAt: xpTransactions.createdAt })
+    .from(xpTransactions)
+    .where(eq(xpTransactions.childId, input.childId))
+    .orderBy(desc(xpTransactions.createdAt), desc(xpTransactions.id))
+    .limit(1);
+  // MySQL timestamps are second-precision. Keep ledger timestamps strictly
+  // increasing so verification can order the hash chain without ties, and
+  // avoid hashing a fractional timestamp the database would round differently.
+  const flooredNow = new Date(Math.floor(Date.now() / 1000) * 1000);
+  const now =
+    previous?.createdAt && previous.createdAt.getTime() >= flooredNow.getTime()
+      ? new Date(previous.createdAt.getTime() + 1000)
+      : flooredNow;
+  const previousHash = previous?.entryHash ?? "0".repeat(64);
+  const reason = input.reason ?? rule?.code ?? input.actionKey;
+  const entryHash = hashEntry({
+    previousHash,
+    childId: input.childId,
+    amount: xp,
+    reason,
+    referenceType: input.referenceType,
+    referenceId: input.referenceId,
+    referenceKey,
+    createdAt: utcSecond(now),
+  });
+
+  try {
+    await db.insert(xpTransactions).values({
+      childId: input.childId,
+      amount: xp,
+      reason,
+      referenceType: input.referenceType,
+      referenceId: input.referenceId,
+      referenceKey,
+      balanceAfter,
+      previousHash,
+      entryHash,
+      createdAt: now,
+    });
+  } catch {
+    // A concurrent request claimed the same reference key first.
+    const settled = await levelFor(input.childId);
+    return {
+      xpAwarded: 0,
+      starsAwarded: 0,
+      balanceAfter: settled.xpTotal,
+      level: settled.level,
+      duplicate: true,
+    };
+  }
+  await db
+    .update(studentLevels)
+    .set({ xpTotal: balanceAfter, stars: current.stars + stars, level, xpToNext, updatedAt: now })
+    .where(eq(studentLevels.childId, input.childId));
+
+  return { xpAwarded: xp, starsAwarded: stars, balanceAfter, level, duplicate: false };
+}
+
+/** Verifies the append-only ledger has no altered or missing entries. */
+export async function verifyXpLedger(childId: string): Promise<{ valid: boolean; checked: number; brokenAt: string | null }> {
+  const rows = await db
+    .select()
+    .from(xpTransactions)
+    .where(eq(xpTransactions.childId, childId))
+    .orderBy(xpTransactions.createdAt, xpTransactions.id);
+  let previousHash = "0".repeat(64);
+  let previousBalance = 0;
+  let checked = 0;
+  for (const row of rows) {
+    // Rows written before Phase 11 predate the hash chain and are treated as a baseline.
+    if (!row.entryHash || !row.previousHash || !row.referenceKey) {
+      previousBalance = row.balanceAfter ?? row.amount;
+      continue;
+    }
+    const expected = hashEntry({
+      previousHash,
+      childId: row.childId,
+      amount: row.amount,
+      reason: row.reason,
+      referenceType: row.referenceType ?? "",
+      referenceId: row.referenceId ?? "",
+      referenceKey: row.referenceKey,
+      createdAt: utcSecond(row.createdAt),
+    });
+    if (row.previousHash !== previousHash || row.entryHash !== expected || row.balanceAfter !== previousBalance + row.amount) {
+      return { valid: false, checked, brokenAt: row.id };
+    }
+    previousHash = row.entryHash;
+    previousBalance = row.balanceAfter ?? previousBalance + row.amount;
+    checked += 1;
+  }
+  return { valid: true, checked, brokenAt: null };
+}
+
+export async function listXpTransactions(childId: string, limit = 50) {
+  const rows = await db
+    .select()
+    .from(xpTransactions)
+    .where(eq(xpTransactions.childId, childId))
+    .orderBy(desc(xpTransactions.createdAt))
+    .limit(limit);
+  return rows.map((row) => ({
+    id: row.id,
+    amount: row.amount,
+    reason: row.reason,
+    referenceType: row.referenceType,
+    referenceId: row.referenceId,
+    balanceAfter: row.balanceAfter ?? row.amount,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+type BadgeCriteria = { type?: string; threshold?: number; value?: number };
+
+function parseCriteria(value: unknown): BadgeCriteria {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const raw = value as Record<string, unknown>;
+    return {
+      type: typeof raw.type === "string" ? raw.type : undefined,
+      threshold: typeof raw.threshold === "number" ? raw.threshold : typeof raw.value === "number" ? raw.value : undefined,
+    };
+  }
+  return {};
+}
+
+async function criteriaMet(childId: string, criteria: BadgeCriteria): Promise<boolean> {
+  const target = criteria.threshold ?? 1;
+  switch (criteria.type) {
+    case "lesson_count": {
+      const [row] = await db
+        .select({ value: sql<number>`count(*)` })
+        .from(lessonProgress)
+        .where(and(eq(lessonProgress.childId, childId), eq(lessonProgress.status, "completed")));
+      return Number(row?.value ?? 0) >= target;
+    }
+    case "quiz_count": {
+      const [row] = await db
+        .select({ value: sql<number>`count(*)` })
+        .from(quizAttempts)
+        .where(and(eq(quizAttempts.childId, childId), eq(quizAttempts.status, "completed")));
+      return Number(row?.value ?? 0) >= target;
+    }
+    case "game_count": {
+      const [row] = await db
+        .select({ value: sql<number>`count(*)` })
+        .from(gameScores)
+        .where(eq(gameScores.childId, childId));
+      return Number(row?.value ?? 0) >= target;
+    }
+    case "streak": {
+      const [row] = await db.select().from(studentStreaks).where(eq(studentStreaks.childId, childId)).limit(1);
+      return (row?.currentStreak ?? 0) >= target;
+    }
+    case "xp_total": {
+      const level = await levelFor(childId);
+      return level.xpTotal >= target;
+    }
+    case "perfect_score": {
+      const [row] = await db
+        .select({ id: quizAttempts.id })
+        .from(quizAttempts)
+        .where(and(eq(quizAttempts.childId, childId), eq(quizAttempts.score, 100)))
+        .limit(1);
+      return Boolean(row);
+    }
+    default:
+      return false;
+  }
+}
+
+/** Evaluates active badges and returns only the ones newly unlocked. */
+export async function evaluateBadges(childId: string, ageYears: number): Promise<BadgeAward[]> {
+  const catalog = await db
+    .select()
+    .from(badges)
+    .where(eq(badges.isActive, true));
+  const unlocked: BadgeAward[] = [];
+  for (const badge of catalog) {
+    if (ageYears < badge.minAge || ageYears > badge.maxAge) continue;
+    const [existing] = await db
+      .select({ id: studentBadges.id })
+      .from(studentBadges)
+      .where(and(eq(studentBadges.childId, childId), eq(studentBadges.badgeId, badge.id)))
+      .limit(1);
+    if (existing) continue;
+    if (!(await criteriaMet(childId, parseCriteria(badge.criteria)))) continue;
+
+    try {
+      await db.insert(studentBadges).values({
+        childId,
+        badgeId: badge.id,
+        evidence: { code: badge.code, criteria: badge.criteria },
+      });
+    } catch {
+      continue;
+    }
+    await awardReward({
+      childId,
+      actionKey: "badge",
+      referenceType: "badge",
+      referenceId: badge.id,
+      referenceKey: `badge:${childId}:${badge.id}`,
+      xp: badge.rewardXp,
+      stars: badge.rewardStars,
+      reason: `Badge: ${badge.code}`,
+      enforceDailyCap: false,
+    });
+    unlocked.push({
+      code: badge.code,
+      title: badge.title,
+      iconName: badge.iconName,
+      rewardXp: badge.rewardXp,
+      rewardStars: badge.rewardStars,
+    });
+  }
+  return unlocked;
+}
+
+export async function getBadgeCatalog(ageYears: number) {
+  const rows = await db.select().from(badges).where(eq(badges.isActive, true));
+  return rows
+    .filter((badge) => ageYears >= badge.minAge && ageYears <= badge.maxAge)
+    .sort((a, b) => a.displayOrder - b.displayOrder)
+    .map((badge) => ({
+      id: badge.id,
+      code: badge.code,
+      title: badge.title,
+      description: badge.description,
+      iconName: badge.iconName,
+      criteria: parseCriteria(badge.criteria),
+      rewardXp: badge.rewardXp,
+      rewardStars: badge.rewardStars,
+    }));
+}
+
+/** Unlocks one of the original seeded achievements, at most once per child. */
+export async function unlockLegacyAchievement(childId: string, code: string): Promise<boolean> {
+  const [definition] = await db
+    .select({ id: achievements.id })
+    .from(achievements)
+    .where(eq(achievements.code, code))
+    .limit(1);
+  if (!definition) return false;
+
+  try {
+    await db.insert(studentAchievements).values({ childId, achievementId: definition.id, evidence: { code } });
+  } catch {
+    return false;
+  }
+  await awardReward({
+    childId,
+    actionKey: "achievement",
+    referenceType: "achievement",
+    referenceId: definition.id,
+    referenceKey: `achievement:${childId}:${definition.id}`,
+    xp: 0,
+    stars: 1,
+    reason: `Achievement: ${code}`,
+    enforceDailyCap: false,
+  });
+  return true;
+}
+
+/** Derives today's challenge progress from real activity and claims earned rewards once. */
+export async function evaluateDailyChallenges(
+  identity: StudentIdentity,
+  type: "lesson" | "quiz" | "game",
+): Promise<Array<{ code: string; title: string; xpAwarded: number; starsAwarded: number }>> {
+  const challenges = await db
+    .select()
+    .from(dailyChallenges)
+    .where(and(eq(dailyChallenges.ageGroupCode, identity.ageGroup.code), eq(dailyChallenges.isActive, true)));
+  const today = startOfUtcDay();
+  const claimed: Array<{ code: string; title: string; xpAwarded: number; starsAwarded: number }> = [];
+
+  for (const challenge of challenges) {
+    if (challenge.type !== type) continue;
+    let count = 0;
+    if (type === "lesson") {
+      const [row] = await db
+        .select({ value: sql<number>`count(*)` })
+        .from(lessonProgress)
+        .where(
+          and(
+            eq(lessonProgress.childId, identity.id),
+            eq(lessonProgress.status, "completed"),
+            gte(lessonProgress.completedAt, today),
+          ),
+        );
+      count = Number(row?.value ?? 0);
+    } else if (type === "quiz") {
+      const [row] = await db
+        .select({ value: sql<number>`count(*)` })
+        .from(quizAttempts)
+        .where(
+          and(
+            eq(quizAttempts.childId, identity.id),
+            eq(quizAttempts.status, "completed"),
+            gte(quizAttempts.completedAt, today),
+          ),
+        );
+      count = Number(row?.value ?? 0);
+    } else {
+      const [row] = await db
+        .select({ value: sql<number>`count(*)` })
+        .from(gameScores)
+        .where(and(eq(gameScores.childId, identity.id), gte(gameScores.playedAt, today)));
+      count = Number(row?.value ?? 0);
+    }
+    if (count < challenge.targetValue) continue;
+
+    const result = await claimDailyChallenge({
+      childId: identity.id,
+      challengeId: challenge.id,
+      xp: challenge.rewardXp,
+      stars: challenge.rewardStars,
+      day: utcDay(today),
+    });
+    if (result.claimed) {
+      claimed.push({ code: challenge.code, title: challenge.title, xpAwarded: result.xpAwarded, starsAwarded: result.starsAwarded });
+    }
+  }
+  return claimed;
+}
+
+/** Issues a certificate from an admin template, once per reference key. */
+export async function issueCertificate(input: {
+  childId: string;
+  templateCode: string;
+  referenceKey: string;
+  title?: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ code: string; title: string; issuedAt: string } | null> {
+  const [template] = await db
+    .select()
+    .from(certificateTemplates)
+    .where(and(eq(certificateTemplates.code, input.templateCode), eq(certificateTemplates.isActive, true)))
+    .limit(1);
+  if (!template) return null;
+
+  const [existing] = await db
+    .select()
+    .from(certificates)
+    .where(eq(certificates.referenceKey, input.referenceKey))
+    .limit(1);
+  if (existing) {
+    return { code: existing.code, title: existing.title, issuedAt: existing.issuedAt.toISOString() };
+  }
+
+  const code = `ML-${createHash("sha256")
+    .update(input.referenceKey)
+    .digest("hex")
+    .slice(0, 10)
+    .toUpperCase()}`;
+  // Match the database's second-precision timestamp so the first and repeated
+  // calls return exactly the same certificate DTO.
+  const issuedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+  await db.insert(certificates).values({
+    childId: input.childId,
+    code,
+    title: input.title ?? template.title,
+    issuedAt,
+    templateId: template.id,
+    referenceKey: input.referenceKey,
+    metadata: { templateCode: template.code, ...input.metadata },
+  });
+  return { code, title: input.title ?? template.title, issuedAt: issuedAt.toISOString() };
+}
+
+/** Claims a daily challenge reward at most once per child/challenge/day. */
+export async function claimDailyChallenge(input: {
+  childId: string;
+  challengeId: string;
+  xp: number;
+  stars: number;
+  day?: string;
+}): Promise<{ claimed: boolean; xpAwarded: number; starsAwarded: number }> {
+  const day = input.day ?? utcDay();
+  try {
+    await db.insert(dailyChallengeClaims).values({
+      childId: input.childId,
+      challengeId: input.challengeId,
+      claimDate: day,
+      xpAwarded: input.xp,
+      starsAwarded: input.stars,
+    });
+  } catch {
+    return { claimed: false, xpAwarded: 0, starsAwarded: 0 };
+  }
+  const reward = await awardReward({
+    childId: input.childId,
+    actionKey: "daily_challenge",
+    referenceType: "daily_challenge",
+    referenceId: input.challengeId,
+    referenceKey: `daily:${input.childId}:${input.challengeId}:${day}`,
+    xp: input.xp,
+    stars: input.stars,
+    reason: "daily_challenge",
+    enforceDailyCap: false,
+  });
+  return { claimed: true, xpAwarded: reward.xpAwarded, starsAwarded: reward.starsAwarded };
+}
+
+/** Parent/student-friendly reward snapshot backed by the immutable ledger. */
+export async function getRewardDashboard(identity: StudentIdentity) {
+  const level = await getLevelSnapshot(identity.id);
+  const catalog = await getBadgeCatalog(identity.ageYears);
+  const earned = await db
+    .select({ badgeId: studentBadges.badgeId, unlockedAt: studentBadges.unlockedAt })
+    .from(studentBadges)
+    .where(eq(studentBadges.childId, identity.id));
+  const earnedMap = new Map(earned.map((row) => [row.badgeId, row.unlockedAt.toISOString()]));
+  const ledger = await verifyXpLedger(identity.id);
+  return {
+    ...level,
+    badges: catalog.map((badge) => ({
+      code: badge.code,
+      title: badge.title,
+      description: badge.description,
+      iconName: badge.iconName,
+      criteria: badge.criteria,
+      rewardXp: badge.rewardXp,
+      rewardStars: badge.rewardStars,
+      unlockedAt: earnedMap.get(badge.id) ?? null,
+    })),
+    transactions: await listXpTransactions(identity.id),
+    ledger: { valid: ledger.valid, checked: ledger.checked },
+  };
+}
+
+export async function getActiveChallenges(ageGroupCode: string) {
+  return db
+    .select()
+    .from(dailyChallenges)
+    .where(and(eq(dailyChallenges.ageGroupCode, ageGroupCode), eq(dailyChallenges.isActive, true)));
+}
+
+export type RewardRuleDto = {
+  id: string;
+  code: string;
+  actionKey: string;
+  description: string | null;
+  xpAmount: number;
+  starsAmount: number;
+  maxPerDay: number;
+  isActive: boolean;
+};
+
+export async function getRewardRules(): Promise<RewardRuleDto[]> {
+  const rows = await db.select().from(rewardRules);
+  return rows.map((row) => ({
+    id: row.id,
+    code: row.code,
+    actionKey: row.actionKey,
+    description: row.description,
+    xpAmount: row.xpAmount,
+    starsAmount: row.starsAmount,
+    maxPerDay: row.maxPerDay,
+    isActive: row.isActive,
+  }));
+}

@@ -1,57 +1,141 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, FileBadge, Target, Trophy } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  FileBadge,
+  Lightbulb,
+  Sparkles,
+  Target,
+  Trophy,
+  XCircle,
+} from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
-import type { QuizDetailDto, QuizResult } from "@/lib/student/dto";
+import type {
+  QuizAttemptDto,
+  QuizAttemptQuestionDto,
+  QuizDetailDto,
+  QuizResult,
+} from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
 
-export function QuizClient({
-  quiz,
-  ageGroup,
-}: {
-  quiz: QuizDetailDto;
-  ageGroup: AgeGroup;
-}) {
+type Answer = {
+  optionId?: string;
+  responseText?: string;
+  responseData?: Record<string, string>;
+};
+type AnswerMap = Record<string, Answer>;
+
+function isAnswered(question: QuizAttemptQuestionDto, answer: Answer | undefined): boolean {
+  if (!answer) return false;
+  if (question.questionType === "mcq" || question.questionType === "true_false") {
+    return Boolean(answer.optionId);
+  }
+  if (question.questionType === "matching") {
+    const matches = question.matches ?? [];
+    return Boolean(
+      matches.length && matches.every((match) => Boolean(answer.responseData?.[match.promptText])),
+    );
+  }
+  return Boolean(answer.responseText?.trim());
+}
+
+export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: AgeGroup }) {
   const router = useRouter();
   const { post, ready } = useAuthFetch();
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const tone = personalize(ageGroup);
+  const [attempt, setAttempt] = useState<QuizAttemptDto | null>(null);
+  const [answers, setAnswers] = useState<AnswerMap>({});
   const [index, setIndex] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
-  const tone = personalize(ageGroup);
-  const question = quiz.questions[index];
+  const submittingRef = useRef(false);
+  const finishRef = useRef<() => Promise<void>>(async () => {});
 
-  async function submit() {
-    const missing = quiz.questions.filter((item) => !answers[item.id]);
-    if (missing.length > 0) {
-      setError(`Answer question ${missing[0]!.position} before you finish.`);
-      return;
-    }
+  async function start() {
     setBusy(true);
     setError(null);
     try {
-      const data = await post(`/api/student/quizzes/${quiz.id}/attempt`, {
-        answers: quiz.questions.map((item) => ({
-          questionId: item.id,
-          optionId: answers[item.id]!,
-        })),
+      const data = await post(`/api/student/quizzes/${quiz.id}/start`, {
+        mode: quiz.assessmentMode ?? "quiz",
       });
       if (!data.ok) {
-        setError(data.error?.message ?? "Your quiz could not be submitted.");
+        setError(data.error?.message ?? "Your assessment could not start.");
+        return;
+      }
+      const started = data.attempt as QuizAttemptDto;
+      setAttempt(started);
+      setAnswers({});
+      setIndex(0);
+      setResult(null);
+      submittingRef.current = false;
+      setSecondsLeft(
+        started.expiresAt ? Math.max(0, Math.ceil((new Date(started.expiresAt).getTime() - Date.now()) / 1000)) : null,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const finish = useCallback(async () => {
+    if (!attempt || submittingRef.current) return;
+    submittingRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await post(`/api/student/quizzes/attempts/${attempt.attemptId}/submit`, {
+        answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, ...answer })),
+        durationSeconds: attempt.startedAt
+          ? Math.max(0, Math.floor((Date.now() - new Date(attempt.startedAt).getTime()) / 1000))
+          : undefined,
+      });
+      if (!data.ok) {
+        setError(data.error?.message ?? "Your answers could not be graded.");
+        submittingRef.current = false;
         return;
       }
       setResult(data.result as QuizResult);
+      setSecondsLeft(null);
       router.refresh();
     } finally {
       setBusy(false);
     }
+  }, [attempt, answers, post, router]);
+
+  useEffect(() => {
+    finishRef.current = finish;
+  }, [finish]);
+
+  useEffect(() => {
+    if (!attempt?.expiresAt) return;
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((new Date(attempt.expiresAt!).getTime() - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left === 0) {
+        window.clearInterval(timer);
+        void finishRef.current();
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt]);
+
+  const questions = attempt?.questions ?? [];
+  const question = questions[index];
+  const answer = question ? answers[question.id] : undefined;
+
+  function setForQuestion(patch: Answer) {
+    if (!question) return;
+    setAnswers((current) => ({ ...current, [question.id]: { ...current[question.id], ...patch } }));
   }
 
   if (result) {
@@ -72,79 +156,223 @@ export function QuizClient({
               +{result.xpAwarded} XP
             </span>
           )}
+          {Boolean(result.starsAwarded) && (
+            <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100">
+              +{result.starsAwarded} ★
+            </span>
+          )}
+          {result.timedOut && (
+            <span className="rounded-full border border-rose-400/25 bg-rose-400/10 px-3 py-1.5 text-xs font-semibold text-rose-100">
+              Time expired
+            </span>
+          )}
         </div>
         {result.certificate && (
           <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100">
             <FileBadge className="size-4" aria-hidden /> Certificate earned: {result.certificate.code}
           </div>
         )}
+        {Boolean(result.badges?.length) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {result.badges?.map((badge) => (
+              <span key={badge.code} className="rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-xs text-violet-100">
+                <Sparkles className="mr-1 inline size-3" aria-hidden /> {badge.title}
+              </span>
+            ))}
+          </div>
+        )}
+        {Boolean(result.details?.length) && (
+          <div className="mt-6 space-y-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Lightbulb className="size-4 text-amber-300" aria-hidden /> Question-by-question feedback
+            </h3>
+            {result.details?.map((detail) => (
+              <div key={detail.questionId} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                <p className="flex items-start gap-2 text-sm font-semibold text-white">
+                  {detail.isCorrect ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden />
+                  ) : (
+                    <XCircle className="mt-0.5 size-4 shrink-0 text-rose-300" aria-hidden />
+                  )}
+                  {detail.prompt}
+                </p>
+                <p className="mt-2 text-xs text-white/60">
+                  {detail.marksAwarded}/{detail.marksAvailable} marks · Correct answer: {detail.correctAnswer}
+                </p>
+                {detail.explanation && <p className="mt-1 text-xs text-white/55">{detail.explanation}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+        {Boolean(result.recommendations?.length) && (
+          <div className="mt-5 rounded-2xl border border-sky-400/20 bg-sky-400/10 p-4">
+            <p className="text-sm font-semibold text-sky-100">What to revise next</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-sky-100/80">
+              {result.recommendations?.map((recommendation) => (
+                <li key={recommendation}>{recommendation}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="mt-6 flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => {
-              setResult(null);
-              setAnswers({});
-              setIndex(0);
-            }}
-            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+            onClick={() => void start()}
+            disabled={busy || !ready}
+            className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40"
           >
-            Try again
+            Try another attempt
           </button>
         </div>
       </StudentCard>
     );
   }
 
+  if (!attempt) {
+    return (
+      <div className="space-y-6">
+        <StudentCard
+          title={quiz.title}
+          description={quiz.description ?? undefined}
+          icon={Target}
+          tone="violet"
+          action={
+            <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/65">
+              {quiz.questionCount} questions · pass at {quiz.passingScore}%
+            </span>
+          }
+        >
+          <p className="text-xs text-white/45">{tone.instructions}</p>
+          {quiz.timeLimitSeconds && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-200/80">
+              <Clock3 className="size-3.5" aria-hidden /> You will have {Math.round(quiz.timeLimitSeconds / 60)} minutes.
+            </p>
+          )}
+        </StudentCard>
+        {error && <Alert tone="error">{error}</Alert>}
+        <button
+          type="button"
+          onClick={() => void start()}
+          disabled={busy || !ready}
+          className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+        >
+          <Trophy className="size-4" aria-hidden /> {busy ? "Preparing…" : "Start assessment"}
+        </button>
+      </div>
+    );
+  }
+
   if (!question) {
     return (
-      <StudentCard title="Quiz unavailable">
-        <p className="text-sm text-white/55">This quiz has no questions yet. Please check back later.</p>
+      <StudentCard title="Assessment unavailable">
+        <p className="text-sm text-white/55">This assessment has no questions yet. Please check back later.</p>
       </StudentCard>
     );
   }
+
+  const unanswered = questions.find((item) => !isAnswered(item, answers[item.id]))?.position;
 
   return (
     <div className="space-y-6">
       <StudentCard
         title={quiz.title}
-        description={quiz.description ?? undefined}
+        description={attempt.topic ?? quiz.description ?? undefined}
         icon={Target}
         tone="violet"
         action={
-          <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/65">
-            {quiz.questionCount} questions · pass at {quiz.passingScore}%
-          </span>
+          secondsLeft !== null ? (
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${secondsLeft < 30 ? "border-rose-400/30 bg-rose-400/10 text-rose-100" : "border-white/15 bg-white/5 text-white/65"}`}>
+              <Clock3 className="size-3.5" aria-hidden /> {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+            </span>
+          ) : undefined
         }
       >
-        <p className="text-xs text-white/45">{tone.instructions}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {questions.map((item, position) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setIndex(position)}
+              aria-label={`Go to question ${position + 1}`}
+              className={`size-7 rounded-full border text-xs font-semibold transition ${
+                position === index
+                  ? "border-violet-300 bg-violet-400/25 text-white"
+                  : isAnswered(item, answers[item.id])
+                    ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
+                    : "border-white/15 bg-white/5 text-white/45"
+              }`}
+            >
+              {position + 1}
+            </button>
+          ))}
+        </div>
       </StudentCard>
 
-      <StudentCard title={`Question ${question.position} of ${quiz.questions.length}`} icon={CheckCircle2}>
+      <StudentCard title={`Question ${index + 1} of ${questions.length}`} icon={CheckCircle2}>
         {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
         <p className="text-base font-semibold text-white sm:text-lg">{question.prompt}</p>
-        <div className="mt-5 grid gap-3">
-          {question.options.map((option) => {
-            const selected = answers[question.id] === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setAnswers((current) => ({ ...current, [question.id]: option.id }))}
-                aria-pressed={selected}
-                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${tone.buttonSize} ${
-                  selected
-                    ? "border-emerald-400/50 bg-emerald-400/15 text-white"
-                    : "border-white/12 bg-white/5 text-white/70 hover:border-white/30 hover:text-white"
-                }`}
-              >
-                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-white/25 text-white/45"}`}>
-                  {String.fromCharCode(65 + Number(option.id.slice(-1)) % 26)}
-                </span>
-                {option.content}
-              </button>
-            );
-          })}
-        </div>
+        <p className="mt-1 text-xs uppercase tracking-wide text-white/40">{question.questionType.replaceAll("_", " ")}</p>
+
+        {(question.questionType === "mcq" || question.questionType === "true_false") && (
+          <div className="mt-5 grid gap-3">
+            {question.options.map((option, position) => {
+              const selected = answer?.optionId === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setForQuestion({ optionId: option.id })}
+                  aria-pressed={selected}
+                  className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${tone.buttonSize} ${
+                    selected
+                      ? "border-emerald-400/50 bg-emerald-400/15 text-white"
+                      : "border-white/12 bg-white/5 text-white/70 hover:border-white/30 hover:text-white"
+                  }`}
+                >
+                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-white/25 text-white/45"}`}>
+                    {String.fromCharCode(65 + (position % 26))}
+                  </span>
+                  {option.content}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {(question.questionType === "fill_blank" || question.questionType === "short_answer") && (
+          <input
+            type="text"
+            value={answer?.responseText ?? ""}
+            onChange={(event) => setForQuestion({ responseText: event.target.value })}
+            placeholder="Type your answer"
+            maxLength={2000}
+            className="mt-5 w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-violet-400/50"
+          />
+        )}
+
+        {question.questionType === "matching" && (
+          <div className="mt-5 grid gap-3">
+            {(question.matches ?? []).map((match) => (
+              <label key={match.promptText} className="block text-sm text-white/75">
+                {match.promptText}
+                <select
+                  value={answer?.responseData?.[match.promptText] ?? ""}
+                  onChange={(event) =>
+                    setForQuestion({
+                      responseData: { ...answer?.responseData, [match.promptText]: event.target.value },
+                    })
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                >
+                  <option value="">Choose an answer…</option>
+                  {match.choices.map((choice) => (
+                    <option key={choice} value={choice}>{choice}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
@@ -156,10 +384,10 @@ export function QuizClient({
             <ArrowLeft className="size-4" aria-hidden /> Previous
           </button>
           <div className="flex gap-2">
-            {index < quiz.questions.length - 1 ? (
+            {index < questions.length - 1 ? (
               <button
                 type="button"
-                onClick={() => setIndex((current) => Math.min(quiz.questions.length - 1, current + 1))}
+                onClick={() => setIndex((current) => Math.min(questions.length - 1, current + 1))}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white/85 transition hover:bg-white/10"
               >
                 Next <ArrowRight className="size-4" aria-hidden />
@@ -167,11 +395,17 @@ export function QuizClient({
             ) : (
               <button
                 type="button"
-                onClick={submit}
-                disabled={busy || !ready}
+                onClick={() => {
+                  if (unanswered) {
+                    setError(`Answer question ${unanswered} before you finish, or let the timer submit your answers.`);
+                    return;
+                  }
+                  void finish();
+                }}
+                disabled={busy}
                 className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
               >
-                <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish quiz"}
+                <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish assessment"}
               </button>
             )}
           </div>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, FileBarChart, Flame, Target } from "lucide-react";
+import { Award, FileBarChart, Flame, ShieldCheck, Star, Target } from "lucide-react";
 
 import { ParentCard } from "@/components/parent/ParentCard";
 import { ParentShell } from "@/components/parent/ParentShell";
 import { requirePortalUser } from "@/lib/parent/page";
 import { avatarLook, formatDate } from "@/lib/parent/format";
-import { getReportsData } from "@/services/parent";
+import { getLearningReportData, getReportsData } from "@/services/parent";
 
 export const metadata: Metadata = {
   title: "Learning reports",
@@ -16,7 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
   const user = await requirePortalUser();
-  const rows = await getReportsData(user.id);
+  const [rows, insights] = await Promise.all([
+    getReportsData(user.id),
+    getLearningReportData(user.id),
+  ]);
 
   const completed = rows.filter((row) => row.status === "completed");
   const average = completed.length
@@ -95,6 +98,74 @@ export default async function ReportsPage() {
               </tbody>
             </table>
           </div>
+        )}
+      </ParentCard>
+
+      <ParentCard title="Rewards snapshot" description="Levels, stars, streaks and badges earned through real activity." icon={Star} tone="violet">
+        {insights.length === 0 ? (
+          <p className="text-sm text-white/50">Add a child profile to start tracking rewards.</p>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {insights.map((insight) => (
+              <li key={insight.childId} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                <p className="font-semibold text-white">{insight.childName}</p>
+                <p className="mt-1 text-xs text-white/45">
+                  Level {insight.level} · {insight.xpTotal} XP · {insight.stars} ★ · {insight.currentStreak}-day streak
+                </p>
+                <p className="mt-1 text-xs text-white/35">Longest streak: {insight.longestStreak} days</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {insight.badges.length === 0 ? (
+                    <span className="text-xs text-white/40">No badges yet</span>
+                  ) : (
+                    insight.badges.slice(0, 8).map((badge) => (
+                      <span key={`${insight.childId}-${badge.title}`} className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[11px] text-amber-100">
+                        {badge.title}
+                      </span>
+                    ))
+                  )}
+                </div>
+                {insight.certificates.length > 0 && (
+                  <p className="mt-3 flex items-start gap-1.5 text-xs text-emerald-200">
+                    <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                    {insight.certificates.length} certificate{insight.certificates.length === 1 ? "" : "s"} · latest {insight.certificates[0]!.code}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </ParentCard>
+
+      <ParentCard title="Assessment details" description="Graded results with correct-answer counts and revision guidance." icon={FileBarChart} tone="violet">
+        {insights.every((insight) => insight.quizResults.length === 0) ? (
+          <p className="text-sm text-white/50">Detailed results will appear after an assessment is submitted.</p>
+        ) : (
+          <ul className="space-y-3">
+            {insights.flatMap((insight) =>
+              insight.quizResults.slice(0, 10).map((quiz) => (
+                <li key={quiz.attemptId} className="rounded-xl border border-white/10 bg-black/20 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-white">{quiz.quizTitle}</p>
+                      <p className="text-xs text-white/45">
+                        {insight.childName} · {quiz.topic ?? quiz.mode} · {formatDate(quiz.completedAt)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-lg font-bold text-white">{quiz.score}%</p>
+                      <p className="text-xs text-white/45">{quiz.correctAnswers}/{quiz.totalQuestions} correct</p>
+                    </div>
+                  </div>
+                  <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${quiz.passed ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-200"}`}>
+                    {quiz.timedOut ? "Time expired" : quiz.passed ? "Passed" : "Needs practice"}
+                  </p>
+                  {quiz.recommendations.length > 0 && (
+                    <p className="mt-2 text-xs text-sky-200/75">Next: {quiz.recommendations[0]}</p>
+                  )}
+                </li>
+              )),
+            )}
+          </ul>
         )}
       </ParentCard>
     </ParentShell>

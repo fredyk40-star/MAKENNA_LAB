@@ -13,11 +13,13 @@ import {
   lessonCurriculumMap,
   lessonSections,
   lessons,
+  questionMatches,
   questionOptions,
   questions,
   quizzes,
   subjects,
   achievements,
+  badges,
 } from "./schema";
 
 /**
@@ -262,6 +264,17 @@ const LESSONS: LessonSeed[] = [
   },
 ];
 
+const GAME_ENGINE_BY_TYPE: Record<string, string> = {
+  phonics: "word-matching",
+  reading: "word-matching",
+  numbers: "maths-challenge",
+  maths: "maths-challenge",
+  pictures: "memory-cards",
+  science: "science-challenge",
+  "critical-thinking": "pattern-recognition",
+  programming: "coding-logic",
+};
+
 const GAMES = [
   { code: "phonics-match", age: "little_explorers", title: "Phonics Match", description: "Match picture sounds to their first letters.", reward: 12, type: "phonics" },
   { code: "number-hunt", age: "little_explorers", title: "Number Hunt", description: "Find and count hidden numbers in a bright scene.", reward: 12, type: "numbers" },
@@ -281,6 +294,144 @@ const ACHIEVEMENTS = [
   { code: "game-starter", title: "Game Starter", description: "Play your first learning game.", icon: "Gamepad2", min: 5, max: 15 },
   { code: "perfect-score", title: "Perfect Score", description: "Score 100% on a quiz.", icon: "Trophy", min: 8, max: 15 },
   { code: "star-collector", title: "Star Collector", description: "Earn five stars.", icon: "Star", min: 12, max: 15 },
+] as const;
+
+type ShowcaseQuestion = {
+  type: "mcq" | "true_false" | "fill_blank" | "matching" | "short_answer";
+  prompt: string;
+  explanation: string;
+  options?: Array<{ content: string; correct?: boolean }>;
+  matches?: Array<[string, string]>;
+};
+
+const SHOWCASE_ASSESSMENTS: Array<{
+  age: AgeCode;
+  subject: string;
+  code: string;
+  title: string;
+  topic: string;
+  timeLimitSeconds: number;
+  questions: ShowcaseQuestion[];
+}> = [
+  {
+    age: "little_explorers",
+    subject: "mathematics",
+    code: "number-skills-check",
+    title: "Number Skills Check",
+    topic: "Numbers and patterns",
+    timeLimitSeconds: 180,
+    questions: [
+      { type: "mcq", prompt: "Which number comes after 6?", explanation: "Counting up one from 6 gives 7.", options: [{ content: "7", correct: true }, { content: "4" }, { content: "9" }] },
+      { type: "true_false", prompt: "A triangle has three sides.", explanation: "A triangle always has three straight sides.", options: [{ content: "True", correct: true }, { content: "False" }] },
+      { type: "fill_blank", prompt: "Two plus two equals ____.", explanation: "2 + 2 makes 4.", options: [{ content: "4", correct: true }] },
+      { type: "matching", prompt: "Match each shape to its description.", explanation: "A circle is round and a square has four equal sides.", matches: [["Circle", "Round shape"], ["Square", "Four equal sides"]] },
+    ],
+  },
+  {
+    age: "young_discoverers",
+    subject: "mathematics",
+    code: "maths-mixed-review",
+    title: "Maths Mixed Review",
+    topic: "Fractions and measures",
+    timeLimitSeconds: 240,
+    questions: [
+      { type: "mcq", prompt: "What is half of 12?", explanation: "12 divided into 2 equal groups gives 6.", options: [{ content: "6", correct: true }, { content: "4" }, { content: "10" }] },
+      { type: "true_false", prompt: "One half is the same as two quarters.", explanation: "Two quarters make one whole half.", options: [{ content: "True", correct: true }, { content: "False" }] },
+      { type: "fill_blank", prompt: "7 × 3 = ____", explanation: "Seven groups of three make 21.", options: [{ content: "21", correct: true }] },
+      { type: "matching", prompt: "Match the unit to what it measures.", explanation: "Centimetres measure length and litres measure volume.", matches: [["cm", "Length"], ["litre", "Volume"]] },
+      { type: "short_answer", prompt: "Name the shape with three sides.", explanation: "A triangle has three straight sides.", options: [{ content: "triangle", correct: true }] },
+    ],
+  },
+  {
+    age: "future_innovators",
+    subject: "science-stem",
+    code: "science-logic-assessment",
+    title: "Science and Logic Assessment",
+    topic: "Scientific reasoning",
+    timeLimitSeconds: 300,
+    questions: [
+      { type: "mcq", prompt: "What is the chemical symbol for water?", explanation: "Water is made of two hydrogen atoms and one oxygen atom.", options: [{ content: "H2O", correct: true }, { content: "CO2" }, { content: "O2" }] },
+      { type: "true_false", prompt: "A hypothesis must be testable.", explanation: "A scientific hypothesis can be checked with evidence.", options: [{ content: "True", correct: true }, { content: "False" }] },
+      { type: "fill_blank", prompt: "If 3x = 18, x = ____", explanation: "Divide both sides by three.", options: [{ content: "6", correct: true }] },
+      { type: "matching", prompt: "Match each term to its meaning.", explanation: "These are core scientific reasoning terms.", matches: [["Variable", "A value that can change"], ["Evidence", "Data that supports a claim"]] },
+      { type: "short_answer", prompt: "Which process turns light into chemical energy in plants?", explanation: "Photosynthesis uses light energy to make glucose.", options: [{ content: "photosynthesis", correct: true }] },
+    ],
+  },
+];
+
+const BADGES = [
+  {
+    code: "quick-learner",
+    title: "Quick Learner",
+    description: "Finish your first lesson.",
+    icon: "BookOpen",
+    type: "lesson_count",
+    threshold: 1,
+    rewardXp: 5,
+    rewardStars: 0,
+    min: 5,
+    max: 15,
+  },
+  {
+    code: "curious-mind",
+    title: "Curious Mind",
+    description: "Complete three lessons.",
+    icon: "Sparkles",
+    type: "lesson_count",
+    threshold: 3,
+    rewardXp: 10,
+    rewardStars: 1,
+    min: 5,
+    max: 15,
+  },
+  {
+    code: "quiz-champion",
+    title: "Quiz Champion",
+    description: "Complete three quizzes or assessments.",
+    icon: "Target",
+    type: "quiz_count",
+    threshold: 3,
+    rewardXp: 15,
+    rewardStars: 1,
+    min: 8,
+    max: 15,
+  },
+  {
+    code: "game-explorer",
+    title: "Game Explorer",
+    description: "Play three learning games.",
+    icon: "Gamepad2",
+    type: "game_count",
+    threshold: 3,
+    rewardXp: 10,
+    rewardStars: 0,
+    min: 5,
+    max: 15,
+  },
+  {
+    code: "strength-in-routine",
+    title: "Daily Discoverer",
+    description: "Keep a three-day learning streak.",
+    icon: "Flame",
+    type: "streak",
+    threshold: 3,
+    rewardXp: 20,
+    rewardStars: 1,
+    min: 5,
+    max: 15,
+  },
+  {
+    code: "perfect-thinker",
+    title: "Perfect Thinker",
+    description: "Score full marks on an assessment.",
+    icon: "Trophy",
+    type: "perfect_score",
+    threshold: 1,
+    rewardXp: 15,
+    rewardStars: 1,
+    min: 8,
+    max: 15,
+  },
 ] as const;
 
 const CHALLENGES = [
@@ -377,21 +528,52 @@ export async function seedStudentCatalog(): Promise<void> {
     });
     await tx.insert(lessonSections).values(sectionRows).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
-    await tx.insert(quizzes).values(LESSONS.map((lesson, index) => ({
-      id: quizId(lesson.subject, lesson.age),
-      curriculumSubjectId: `curriculum-subject-${lesson.subject}`,
-      code: `${lesson.subject}-${lesson.age}`,
-      title: `${lesson.title} Quiz`,
-      description: `Check what you learned in ${lesson.title}.`,
-      difficulty: lesson.age === "little_explorers" ? 1 : lesson.age === "young_discoverers" ? 2 : 3,
-      timeLimitSeconds: null,
+    const showcaseQuizRows = SHOWCASE_ASSESSMENTS.map((assessment, index) => ({
+      id: `sq-${assessment.code}`,
+      curriculumSubjectId: `curriculum-subject-${assessment.subject}`,
+      code: assessment.code,
+      title: assessment.title,
+      description: `Timed mixed-format assessment on ${assessment.topic}.`,
+      difficulty: assessment.age === "little_explorers" ? 1 : assessment.age === "young_discoverers" ? 2 : 3,
+      timeLimitSeconds: assessment.timeLimitSeconds,
       passingScore: 60,
       isPublished: true,
-      sortOrder: index + 1,
-      minAge: AGES.find((age) => age.code === lesson.age)!.min,
-      maxAge: AGES.find((age) => age.code === lesson.age)!.max,
-      xpReward: lesson.age === "little_explorers" ? 25 : lesson.age === "young_discoverers" ? 30 : 40,
-    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+      sortOrder: 100 + index,
+      minAge: AGES.find((age) => age.code === assessment.age)!.min,
+      maxAge: AGES.find((age) => age.code === assessment.age)!.max,
+      xpReward: 40,
+      assessmentMode: "topic_assessment",
+      topic: assessment.topic,
+      shuffleQuestions: true,
+      shuffleOptions: true,
+      maxAttempts: 0,
+      cooldownMinutes: 0,
+    }));
+
+    await tx.insert(quizzes).values([
+      ...LESSONS.map((lesson, index) => ({
+        id: quizId(lesson.subject, lesson.age),
+        curriculumSubjectId: `curriculum-subject-${lesson.subject}`,
+        code: `${lesson.subject}-${lesson.age}`,
+        title: `${lesson.title} Quiz`,
+        description: `Check what you learned in ${lesson.title}.`,
+        difficulty: lesson.age === "little_explorers" ? 1 : lesson.age === "young_discoverers" ? 2 : 3,
+        timeLimitSeconds: null,
+        passingScore: 60,
+        isPublished: true,
+        sortOrder: index + 1,
+        minAge: AGES.find((age) => age.code === lesson.age)!.min,
+        maxAge: AGES.find((age) => age.code === lesson.age)!.max,
+        xpReward: lesson.age === "little_explorers" ? 25 : lesson.age === "young_discoverers" ? 30 : 40,
+        assessmentMode: "quiz",
+        topic: null,
+        shuffleQuestions: false,
+        shuffleOptions: false,
+        maxAttempts: 0,
+        cooldownMinutes: 0,
+      })),
+      ...showcaseQuizRows,
+    ]).onDuplicateKeyUpdate({ set: { id: sql`id`, assessmentMode: sql`values(assessment_mode)`, topic: sql`values(topic)` } });
 
     const questionRows = LESSONS.flatMap((lesson) => {
       return [
@@ -426,6 +608,51 @@ export async function seedStudentCatalog(): Promise<void> {
     });
     await tx.insert(questionOptions).values(optionRows).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
+    const showcaseQuestions = SHOWCASE_ASSESSMENTS.flatMap((assessment) =>
+      assessment.questions.map((question, index) => ({
+        id: `sq-${assessment.code}-q${index + 1}`,
+        quizId: `sq-${assessment.code}`,
+        position: index + 1,
+        prompt: question.prompt,
+        explanation: question.explanation,
+        questionType: question.type,
+        marks: 1,
+      })),
+    );
+    await tx.insert(questions).values(showcaseQuestions).onDuplicateKeyUpdate({
+      set: { id: sql`id`, questionType: sql`values(question_type)`, marks: sql`values(marks)` },
+    });
+
+    const showcaseOptions = SHOWCASE_ASSESSMENTS.flatMap((assessment) =>
+      assessment.questions.flatMap((question, questionIndex) =>
+        (question.options ?? []).map((option, optionIndex) => ({
+          id: `sqo-${assessment.code}-q${questionIndex + 1}-o${optionIndex + 1}`,
+          questionId: `sq-${assessment.code}-q${questionIndex + 1}`,
+          position: optionIndex + 1,
+          content: option.content,
+          isCorrect: Boolean(option.correct),
+        })),
+      ),
+    );
+    if (showcaseOptions.length) {
+      await tx.insert(questionOptions).values(showcaseOptions).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }
+
+    const showcaseMatches = SHOWCASE_ASSESSMENTS.flatMap((assessment) =>
+      assessment.questions.flatMap((question, questionIndex) =>
+        (question.matches ?? []).map((match, matchIndex) => ({
+          id: `sqm-${assessment.code}-q${questionIndex + 1}-m${matchIndex + 1}`,
+          questionId: `sq-${assessment.code}-q${questionIndex + 1}`,
+          position: matchIndex + 1,
+          promptText: match[0],
+          answerText: match[1],
+        })),
+      ),
+    );
+    if (showcaseMatches.length) {
+      await tx.insert(questionMatches).values(showcaseMatches).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }
+
     await tx.insert(games).values(GAMES.map((game, index) => ({
       id: `game-${game.code}`,
       code: game.code,
@@ -435,6 +662,23 @@ export async function seedStudentCatalog(): Promise<void> {
       gameType: game.type,
       minAge: AGES.find((age) => age.code === game.age)!.min,
       maxAge: AGES.find((age) => age.code === game.age)!.max,
+      displayOrder: index + 1,
+      isActive: true,
+      instructions: `Play ${game.title}: the questions are created for you and graded on the server.`,
+      config: { engine: GAME_ENGINE_BY_TYPE[game.type] ?? "maths-challenge", questionCount: 6 },
+    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+
+    await tx.insert(badges).values(BADGES.map((badge, index) => ({
+      id: `badge-${badge.code}`,
+      code: badge.code,
+      title: badge.title,
+      description: badge.description,
+      iconName: badge.icon,
+      criteria: { type: badge.type, threshold: badge.threshold },
+      rewardXp: badge.rewardXp,
+      rewardStars: badge.rewardStars,
+      minAge: badge.min,
+      maxAge: badge.max,
       displayOrder: index + 1,
       isActive: true,
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });

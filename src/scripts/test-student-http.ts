@@ -13,7 +13,9 @@ import {
   childCredentials,
   childSessions,
   children,
+  dailyChallengeClaims,
   gameScores,
+  gameSessions,
   games,
   lessonProgress,
   lessons,
@@ -24,7 +26,9 @@ import {
   quizzes,
   studentAchievements,
   studentAnswers,
+  studentBadges,
   studentLevels,
+  studentStreaks,
   users,
   xpTransactions,
 } from "@/lib/db/schema";
@@ -222,7 +226,11 @@ async function cleanup(): Promise<void> {
     await db.delete(quizAttempts).where(inArray(quizAttempts.childId, createdChildIds));
     await db.delete(lessonProgress).where(inArray(lessonProgress.childId, createdChildIds));
     await db.delete(gameScores).where(inArray(gameScores.childId, createdChildIds));
+    await db.delete(gameSessions).where(inArray(gameSessions.childId, createdChildIds));
     await db.delete(studentAchievements).where(inArray(studentAchievements.childId, createdChildIds));
+    await db.delete(studentBadges).where(inArray(studentBadges.childId, createdChildIds));
+    await db.delete(dailyChallengeClaims).where(inArray(dailyChallengeClaims.childId, createdChildIds));
+    await db.delete(studentStreaks).where(inArray(studentStreaks.childId, createdChildIds));
     await db.delete(certificates).where(inArray(certificates.childId, createdChildIds));
     await db.delete(xpTransactions).where(inArray(xpTransactions.childId, createdChildIds));
     await db.delete(studentLevels).where(inArray(studentLevels.childId, createdChildIds));
@@ -418,17 +426,95 @@ async function main() {
       ))).length, 1);
     console.log("✓ quiz answers from the detail API are graded against the database");
 
+    // 3b. Server-owned attempts expose no answer keys and cannot be replayed for XP.
+    const startAttempt = async (idempotencyKey: string) => {
+      const response = await request(childSession.jar, `/api/student/quizzes/${quiz.id}/start`, {
+        mode: "quiz",
+        idempotencyKey,
+      }, childSession.csrfToken);
+      assert.equal(response.status, 200);
+      const body = await json(response);
+      assertNoSecrets(body);
+      const attempt = body.attempt as Record<string, unknown>;
+      assert.ok(!JSON.stringify(attempt).includes("isCorrect"), "Attempt DTO must not expose answer keys");
+      return attempt;
+    };
+    const serverAttempt = await startAttempt(`http-attempt-${suffix}`);
+    const serverAttemptId = serverAttempt.attemptId as string;
+    assert.ok(serverAttemptId);
+    const repeatedStart = await startAttempt(`http-attempt-${suffix}`);
+    assert.equal(repeatedStart.attemptId, serverAttemptId);
+    const serverAnswers = (serverAttempt.questions as Array<{ id: string }>).map((question) => {
+      const correct = correctOptions.find((option) => option.questionId === question.id && option.isCorrect);
+      assert.ok(correct);
+      return { questionId: question.id, optionId: correct.id };
+    });
+    const submitAttempt = await request(childSession.jar, `/api/student/quizzes/attempts/${serverAttemptId}/submit`, {
+      answers: serverAnswers,
+    }, childSession.csrfToken);
+    assert.equal(submitAttempt.status, 200);
+    const submittedBody = await json(submitAttempt);
+    assertNoSecrets(submittedBody);
+    const submittedResult = submittedBody.result as Record<string, unknown>;
+    assert.equal(submittedResult.score, 100);
+    assert.equal(submittedResult.xpAwarded, 0, "A second pass must not award XP twice");
+    assert.equal((submittedResult.details as unknown[]).length, serverAnswers.length);
+    const storedAttemptResult = await request(childSession.jar, `/api/student/quizzes/attempts/${serverAttemptId}`);
+    assert.equal(storedAttemptResult.status, 200);
+    const storedResultBody = await json(storedAttemptResult);
+    assertNoSecrets(storedResultBody);
+    assert.equal((storedResultBody.result as Record<string, unknown>).score, 100);
+    const replaySubmit = await request(childSession.jar, `/api/student/quizzes/attempts/${serverAttemptId}/submit`, {
+      answers: [],
+    }, childSession.csrfToken);
+    assert.equal(replaySubmit.status, 200);
+    const replayedResult = ((await json(replaySubmit)).result) as Record<string, unknown>;
+    assert.equal(replayedResult.score, 100);
+    assert.equal(replayedResult.xpAwarded, 0);
+    const invalidAttempt = await startAttempt(`http-invalid-${suffix}`);
+    const invalidQuestion = (invalidAttempt.questions as Array<{ id: string }>)[0]!;
+    const invalidSubmit = await request(childSession.jar, `/api/student/quizzes/attempts/${invalidAttempt.attemptId as string}/submit`, {
+      answers: [{ questionId: invalidQuestion.id, optionId: "not-an-issued-option" }],
+    }, childSession.csrfToken);
+    assert.equal(invalidSubmit.status, 400);
+    assertNoSecrets(await json(invalidSubmit));
+    console.log("✓ server-owned quiz attempts hide keys, validate answers and never replay XP");
+
     const [gameRow] = await db.select().from(games).where(eq(games.code, "maths-dash")).limit(1);
     assert.ok(gameRow);
-    const gameResponse = await request(childSession.jar, `/api/student/games/${gameRow.id}/score`, {
-      score: 9100,
+    const clientSessionId = `http-game-${child.id}`;
+    const startResponse = await request(childSession.jar, `/api/student/games/${gameRow.id}/start`, {
+      clientSessionId,
     }, childSession.csrfToken);
-    assert.equal(gameResponse.status, 200);
-    const gameBody = await json(gameResponse);
+    assert.equal(startResponse.status, 200);
+    const startBody = await json(startResponse);
+    assertNoSecrets(startBody);
+    const session = startBody.session as Record<string, unknown>;
+    const sessionId = session.sessionId as string;
+    assert.ok(sessionId);
+    assert.ok(!JSON.stringify(session).includes("answer"), "Game answers must never be sent to the browser");
+
+    const [sessionRow] = await db.select().from(gameSessions).where(eq(gameSessions.id, sessionId)).limit(1);
+    assert.ok(sessionRow);
+    const payload = sessionRow.payload as { items: Array<{ itemId: string; answer: string | string[] }> };
+    const gameAnswers = payload.items.map((item) => ({ itemId: item.itemId, response: item.answer }));
+
+    const replayResponse = await request(childSession.jar, `/api/student/games/sessions/${sessionId}/submit`, {
+      answers: gameAnswers,
+    }, childSession.csrfToken);
+    assert.equal(replayResponse.status, 200);
+    const gameBody = await json(replayResponse);
     assertNoSecrets(gameBody);
     const gameResult = gameBody.result as Record<string, unknown>;
-    assert.equal(gameResult.score, 9100);
+    assert.equal(gameResult.score, 100);
     assert.equal(gameResult.xpAwarded, gameRow.rewardXp);
+    const repeatedSubmit = await request(childSession.jar, `/api/student/games/sessions/${sessionId}/submit`, {
+      answers: [],
+    }, childSession.csrfToken);
+    assert.equal(repeatedSubmit.status, 200);
+    const repeatedResult = ((await json(repeatedSubmit)).result) as Record<string, unknown>;
+    assert.equal(repeatedResult.score, gameResult.score);
+    assert.equal(repeatedResult.xpAwarded, 0, "A replayed game session must not award XP twice");
     const [scoreRow] = await db
       .select()
       .from(gameScores)
@@ -442,10 +528,27 @@ async function main() {
       .from(xpTransactions)
       .where(and(
         eq(xpTransactions.childId, child.id),
-        eq(xpTransactions.referenceType, "game"),
-        eq(xpTransactions.referenceId, gameRow.id),
+        eq(xpTransactions.referenceType, "game_session"),
+        eq(xpTransactions.referenceId, sessionId),
       ))).length, 1);
-    console.log("✓ game scores and XP match the stored game row");
+    console.log("✓ game scores and XP are server-graded and cannot be replayed for more XP");
+
+    const rewardsResponse = await request(childSession.jar, "/api/student/rewards");
+    assert.equal(rewardsResponse.status, 200);
+    const rewardsBody = await json(rewardsResponse);
+    assertNoSecrets(rewardsBody);
+    const rewards = rewardsBody.rewards as Record<string, unknown>;
+    assert.equal((rewards.ledger as Record<string, unknown>).valid, true);
+    assert.ok((rewards.badges as Array<{ code: string; unlockedAt: string | null }>).some(
+      (badge) => badge.code === "quick-learner" && badge.unlockedAt,
+    ));
+    assert.ok((rewards.transactions as Array<{ referenceType: string | null; referenceId: string | null }>).some(
+      (transaction) => transaction.referenceType === "lesson" && transaction.referenceId === "l-math-young",
+    ));
+    assert.ok((rewardsBody.challenges as unknown[]).length > 0);
+    const currentStreak = rewards.currentStreak as number;
+    assert.ok(currentStreak >= 1);
+    console.log("✓ rewards API returns ledger-verified XP, badges, streaks and challenges");
 
     const dashboardAfter = await json(await request(childSession.jar, "/api/student/dashboard"));
     assertNoSecrets(dashboardAfter);

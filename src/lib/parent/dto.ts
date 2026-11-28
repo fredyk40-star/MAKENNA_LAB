@@ -107,3 +107,29 @@ export type ReportRow = {
   achievements: number;
   xpTotal: number;
 };
+
+export type ParentLearningInsight = {
+  childId: string;
+  childName: string;
+  avatarId: string;
+  level: number;
+  xpTotal: number;
+  stars: number;
+  currentStreak: number;
+  longestStreak: number;
+  badges: Array<{ title: string; unlockedAt: string }>;
+  certificates: Array<{ code: string; title: string; issuedAt: string }>;
+  quizResults: Array<{
+    attemptId: string;
+    quizTitle: string;
+    topic: string | null;
+    mode: string;
+    score: number;
+    correctAnswers: number;
+    totalQuestions: number;
+    passed: boolean;
+    timedOut: boolean;
+    completedAt: string | null;
+    recommendations: string[];
+  }>;
+};

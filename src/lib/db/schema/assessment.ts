@@ -1,4 +1,4 @@
-import { boolean, double, foreignKey, index, int, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+import { boolean, double, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
 import { children } from "./parent-child";
 import { curriculumSubjects } from "./curriculum";
@@ -25,6 +25,12 @@ export const quizzes = mysqlTable(
     minAge: int("min_age").notNull().default(5),
     maxAge: int("max_age").notNull().default(15),
     xpReward: int("xp_reward").notNull().default(30),
+    assessmentMode: varchar("assessment_mode", { length: 20 }).notNull().default("quiz"),
+    topic: varchar("topic", { length: 120 }),
+    shuffleQuestions: boolean("shuffle_questions").notNull().default(false),
+    shuffleOptions: boolean("shuffle_options").notNull().default(false),
+    maxAttempts: int("max_attempts").notNull().default(0),
+    cooldownMinutes: int("cooldown_minutes").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -75,8 +81,16 @@ export const quizAttempts = mysqlTable(
     quizId: varchar("quiz_id", { length: 36 }).notNull(),
     childId: varchar("child_id", { length: 36 }).notNull(),
     status: varchar("status", { length: 20 }).notNull().default("in_progress"),
+    mode: varchar("mode", { length: 20 }).notNull().default("quiz"),
     score: double("score").notNull().default(0),
+    timeLimitSeconds: int("time_limit_seconds"),
+    questionOrder: json("question_order"),
+    idempotencyKey: varchar("idempotency_key", { length: 100 }),
+    durationSeconds: int("duration_seconds"),
+    timedOut: boolean("timed_out").notNull().default(false),
+    resultData: json("result_data"),
     startedAt: timestamp("started_at", { mode: "date" }).notNull().defaultNow(),
+    submittedAt: timestamp("submitted_at", { mode: "date" }),
     completedAt: timestamp("completed_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
@@ -85,6 +99,7 @@ export const quizAttempts = mysqlTable(
     foreignKey({ columns: [table.quizId], foreignColumns: [quizzes.id] }).onDelete("cascade").onUpdate("cascade"),
     foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
     index("quiz_attempts_child_quiz_idx").on(table.childId, table.quizId),
+    unique("quiz_attempts_idempotency_unique").on(table.idempotencyKey),
   ],
 );
 
@@ -95,7 +110,10 @@ export const studentAnswers = mysqlTable(
     quizAttemptId: varchar("quiz_attempt_id", { length: 36 }).notNull(),
     questionId: varchar("question_id", { length: 36 }).notNull(),
     selectedOptionId: varchar("selected_option_id", { length: 36 }),
+    responseText: text("response_text"),
+    responseData: json("response_data"),
     isCorrect: boolean("is_correct").notNull().default(false),
+    marksAwarded: int("marks_awarded").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [
@@ -103,5 +121,23 @@ export const studentAnswers = mysqlTable(
     foreignKey({ columns: [table.questionId], foreignColumns: [questions.id] }).onDelete("cascade").onUpdate("cascade"),
     foreignKey({ columns: [table.selectedOptionId], foreignColumns: [questionOptions.id] }).onDelete("set null").onUpdate("cascade"),
     index("student_answers_attempt_idx").on(table.quizAttemptId),
+    unique("student_answers_attempt_question_unique").on(table.quizAttemptId, table.questionId),
+  ],
+);
+
+/** Left/right pairs for matching questions, authored and graded server-side. */
+export const questionMatches = mysqlTable(
+  "question_matches",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    questionId: varchar("question_id", { length: 36 }).notNull(),
+    position: int("position").notNull(),
+    promptText: text("prompt_text").notNull(),
+    answerText: text("answer_text").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.questionId], foreignColumns: [questions.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("question_matches_question_idx").on(table.questionId),
   ],
 );

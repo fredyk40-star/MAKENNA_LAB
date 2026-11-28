@@ -9,6 +9,9 @@ import {
   ageGroups,
   aiGenerationJobs,
   auditLogs,
+  badges,
+  certificateTemplates,
+  rewardRules,
   aiModelConfigs,
   aiPrompts,
   announcements,
@@ -66,6 +69,10 @@ function pick(input: Record<string, unknown>, keys: string[]): Record<string, un
 
 function jsonTransform(value: unknown): unknown {
   return parseJsonObject(typeof value === "string" ? value : undefined);
+}
+
+function jsonObjectTransform(value: unknown): unknown {
+  return parseJsonObject(typeof value === "string" ? value : undefined) ?? {};
 }
 
 function dateTransform(value: unknown): unknown {
@@ -264,14 +271,16 @@ export const crudResources: Record<string, CrudResource> = {
     fields: [
       "curriculumSubjectId", "code", "title", "description", "difficulty",
       "timeLimitSeconds", "passingScore", "isPublished", "sortOrder", "minAge",
-      "maxAge", "xpReward",
+      "maxAge", "xpReward", "assessmentMode", "topic", "shuffleQuestions",
+      "shuffleOptions", "maxAttempts", "cooldownMinutes",
     ],
     publicFields: [
       "id", "curriculumSubjectId", "code", "title", "description", "difficulty",
       "timeLimitSeconds", "passingScore", "isPublished", "sortOrder", "minAge",
-      "maxAge", "xpReward", "createdAt", "updatedAt",
+      "maxAge", "xpReward", "assessmentMode", "topic", "shuffleQuestions",
+      "shuffleOptions", "maxAttempts", "cooldownMinutes", "createdAt", "updatedAt",
     ],
-    searchFields: ["code", "title", "description"],
+    searchFields: ["code", "title", "description", "topic"],
     filterField: "isPublished",
     filterParser: boolFilter,
     orderField: "sortOrder",
@@ -282,16 +291,17 @@ export const crudResources: Record<string, CrudResource> = {
     schema: resourceSchemas.games,
     fields: [
       "code", "title", "description", "rewardXp", "gameType", "minAge", "maxAge",
-      "displayOrder", "isActive",
+      "displayOrder", "isActive", "instructions", "config",
     ],
     publicFields: [
       "id", "code", "title", "description", "rewardXp", "gameType", "minAge",
-      "maxAge", "displayOrder", "isActive", "createdAt",
+      "maxAge", "displayOrder", "isActive", "instructions", "config", "createdAt",
     ],
     searchFields: ["code", "title", "gameType"],
     filterField: "isActive",
     filterParser: boolFilter,
     orderField: "displayOrder",
+    transforms: { config: jsonObjectTransform },
   },
   achievements: {
     table: achievements,
@@ -303,6 +313,52 @@ export const crudResources: Record<string, CrudResource> = {
     filterField: "isActive",
     filterParser: boolFilter,
     orderField: "displayOrder",
+  },
+  badges: {
+    table: badges,
+    label: "Badge",
+    schema: resourceSchemas.badges,
+    fields: [
+      "code", "title", "description", "iconName", "criteria", "rewardXp",
+      "rewardStars", "minAge", "maxAge", "displayOrder", "isActive",
+    ],
+    publicFields: [
+      "id", "code", "title", "description", "iconName", "criteria", "rewardXp",
+      "rewardStars", "minAge", "maxAge", "displayOrder", "isActive", "createdAt", "updatedAt",
+    ],
+    searchFields: ["code", "title", "description"],
+    filterField: "isActive",
+    filterParser: boolFilter,
+    orderField: "displayOrder",
+    transforms: { criteria: jsonObjectTransform },
+  },
+  rewardRules: {
+    table: rewardRules,
+    label: "Reward rule",
+    schema: resourceSchemas.rewardRules,
+    fields: ["code", "actionKey", "description", "xpAmount", "starsAmount", "maxPerDay", "isActive"],
+    publicFields: [
+      "id", "code", "actionKey", "description", "xpAmount", "starsAmount",
+      "maxPerDay", "isActive", "createdAt", "updatedAt",
+    ],
+    searchFields: ["code", "actionKey", "description"],
+    filterField: "isActive",
+    filterParser: boolFilter,
+    orderField: "code",
+  },
+  certificateTemplates: {
+    table: certificateTemplates,
+    label: "Certificate template",
+    schema: resourceSchemas.certificateTemplates,
+    fields: ["code", "title", "description", "criteria", "isActive", "displayOrder"],
+    publicFields: [
+      "id", "code", "title", "description", "criteria", "isActive", "displayOrder", "createdAt", "updatedAt",
+    ],
+    searchFields: ["code", "title", "description"],
+    filterField: "isActive",
+    filterParser: boolFilter,
+    orderField: "displayOrder",
+    transforms: { criteria: jsonObjectTransform },
   },
   certificates: {
     table: certificates,

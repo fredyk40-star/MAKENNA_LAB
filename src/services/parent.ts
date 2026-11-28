@@ -14,6 +14,7 @@ import type {
   ChildSummary,
   DashboardData,
   NotificationItem,
+  ParentLearningInsight,
   ProgressRow,
   RecentLesson,
   ReportRow,
@@ -25,6 +26,8 @@ import { db } from "@/lib/db";
 import {
   achievements as achievementDefinitions,
   auditLogs,
+  badges,
+  certificates,
   childCredentials,
   children,
   dataDeletionRequests,
@@ -36,7 +39,9 @@ import {
   quizzes,
   quizAttempts,
   studentAchievements,
+  studentBadges,
   studentLevels,
+  studentStreaks,
   users,
   xpTransactions,
 } from "@/lib/db/schema";
@@ -195,12 +200,12 @@ async function audit(userId: string, action: string, childId: string): Promise<v
 }
 
 function usernameBase(firstName: string, lastName: string | null | undefined): string {
-  const joined = `${firstName}${lastName ? `-${lastName}` : ""}`
+  const joined = `${firstName}${lastName ? `_${lastName}` : ""}`
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
     .slice(0, 18);
-  return joined.length >= 3 ? joined : `learner-${joined || "lab"}`;
+  return joined.length >= 3 ? joined : `learner_${joined || "lab"}`;
 }
 
 async function usernameExists(username: string): Promise<boolean> {
@@ -232,7 +237,7 @@ export async function generateChildUsername(
 
   const base = usernameBase(firstName, lastName);
   for (let attempt = 0; attempt < 8; attempt++) {
-    const candidate = `${base}-${randomBytes(3).toString("hex")}`;
+    const candidate = `${base}_${randomBytes(3).toString("hex")}`;
     if (!(await usernameExists(candidate))) {
       return candidate;
     }
@@ -786,4 +791,121 @@ export async function getReportsData(userId: string): Promise<ReportRow[]> {
     achievements: achievementMap.get(row.childId) ?? 0,
     xpTotal: levelMap.get(row.childId) ?? 0,
   }));
+}
+
+type StoredQuizResult = {
+  correctAnswers?: number;
+  totalQuestions?: number;
+  passed?: boolean;
+  timedOut?: boolean;
+  recommendations?: string[];
+};
+
+function parseStoredResult(value: unknown): StoredQuizResult {
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as StoredQuizResult)
+    : {};
+}
+
+/**
+ * Detailed, parent-scoped learning insights including graded assessment
+ * results, badges, certificates, XP and streaks. All data is derived from
+ * server-authored activity; parents cannot influence scores or rewards.
+ */
+export async function getLearningReportData(userId: string): Promise<ParentLearningInsight[]> {
+  const childIds = await ownedChildIds(userId);
+  if (childIds.length === 0) return [];
+
+  const childRows = await db
+    .select({ id: children.id, firstName: children.firstName, avatarId: children.avatarId })
+    .from(children)
+    .where(inArray(children.id, childIds));
+
+  const [levelRows, streakRows, badgeRows, certificateRows, quizRows] = await Promise.all([
+    db.select().from(studentLevels).where(inArray(studentLevels.childId, childIds)),
+    db.select().from(studentStreaks).where(inArray(studentStreaks.childId, childIds)),
+    db
+      .select({
+        childId: studentBadges.childId,
+        title: badges.title,
+        unlockedAt: studentBadges.unlockedAt,
+      })
+      .from(studentBadges)
+      .innerJoin(badges, eq(badges.id, studentBadges.badgeId))
+      .where(inArray(studentBadges.childId, childIds))
+      .orderBy(desc(studentBadges.unlockedAt)),
+    db
+      .select({
+        childId: certificates.childId,
+        code: certificates.code,
+        title: certificates.title,
+        issuedAt: certificates.issuedAt,
+      })
+      .from(certificates)
+      .where(inArray(certificates.childId, childIds))
+      .orderBy(desc(certificates.issuedAt)),
+    db
+      .select({
+        id: quizAttempts.id,
+        childId: quizAttempts.childId,
+        score: quizAttempts.score,
+        mode: quizAttempts.mode,
+        resultData: quizAttempts.resultData,
+        completedAt: quizAttempts.completedAt,
+        quizTitle: quizzes.title,
+        topic: quizzes.topic,
+      })
+      .from(quizAttempts)
+      .innerJoin(quizzes, eq(quizzes.id, quizAttempts.quizId))
+      .where(and(inArray(quizAttempts.childId, childIds), eq(quizAttempts.status, "completed")))
+      .orderBy(desc(quizAttempts.completedAt))
+      .limit(100),
+  ]);
+
+  return childRows.map((child) => {
+    const level = levelRows.find((row) => row.childId === child.id);
+    const streak = streakRows.find((row) => row.childId === child.id);
+    return {
+      childId: child.id,
+      childName: child.firstName,
+      avatarId: child.avatarId,
+      level: level?.level ?? 1,
+      xpTotal: level?.xpTotal ?? 0,
+      stars: level?.stars ?? 0,
+      currentStreak: streak?.currentStreak ?? 0,
+      longestStreak: streak?.longestStreak ?? 0,
+      badges: badgeRows
+        .filter((row) => row.childId === child.id)
+        .map((row) => ({ title: row.title, unlockedAt: row.unlockedAt.toISOString() })),
+      certificates: certificateRows
+        .filter((row) => row.childId === child.id)
+        .map((row) => ({ code: row.code, title: row.title, issuedAt: row.issuedAt.toISOString() })),
+      quizResults: quizRows
+        .filter((row) => row.childId === child.id)
+        .map((row) => {
+          const result = parseStoredResult(row.resultData);
+          return {
+            attemptId: row.id,
+            quizTitle: row.quizTitle,
+            topic: row.topic,
+            mode: row.mode,
+            score: row.score,
+            correctAnswers: result.correctAnswers ?? 0,
+            totalQuestions: result.totalQuestions ?? 0,
+            passed: result.passed ?? false,
+            timedOut: result.timedOut ?? false,
+            completedAt: row.completedAt?.toISOString() ?? null,
+            recommendations: result.recommendations ?? [],
+          };
+        }),
+    };
+  });
 }

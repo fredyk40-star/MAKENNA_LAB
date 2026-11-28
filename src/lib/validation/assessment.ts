@@ -1,0 +1,147 @@
+import { z } from "zod";
+
+/** Phase 11 validation for assessments, educational games and reward rules. */
+
+export const QUESTION_TYPES = ["mcq", "true_false", "fill_blank", "matching", "short_answer"] as const;
+export const ASSESSMENT_MODES = ["quiz", "practice", "topic_assessment"] as const;
+export const GAME_ENGINES = [
+  "maths-challenge",
+  "word-matching",
+  "memory-cards",
+  "science-challenge",
+  "pattern-recognition",
+  "coding-logic",
+] as const;
+
+export const quizStartSchema = z.object({
+  mode: z.enum(ASSESSMENT_MODES).default("quiz"),
+  questionCount: z.number().int().min(1).max(100).optional(),
+  idempotencyKey: z.string().trim().min(6).max(100).optional(),
+});
+export type QuizStartInput = z.infer<typeof quizStartSchema>;
+
+export const quizAnswerInputSchema = z.object({
+  questionId: z.string().min(1),
+  optionId: z.string().min(1).optional(),
+  responseText: z.string().trim().max(2000).optional(),
+  responseData: z.record(z.string(), z.string()).optional(),
+});
+export type QuizAnswerInput = z.infer<typeof quizAnswerInputSchema>;
+
+export const quizSubmitSchema = z.object({
+  attemptId: z.string().min(1),
+  answers: z.array(quizAnswerInputSchema).max(100),
+  durationSeconds: z.number().int().min(0).max(7200).optional(),
+  idempotencyKey: z.string().trim().min(6).max(100).optional(),
+});
+export type QuizSubmitInput = z.infer<typeof quizSubmitSchema>;
+
+export const quizQuestionOptionSchema = z.object({
+  content: z.string().trim().min(1).max(500),
+  isCorrect: z.boolean().default(false),
+});
+
+export const quizQuestionMatchSchema = z.object({
+  promptText: z.string().trim().min(1).max(500),
+  answerText: z.string().trim().min(1).max(500),
+});
+
+export const quizQuestionBuilderSchema = z.object({
+  position: z.number().int().min(1),
+  prompt: z.string().trim().min(1).max(2000),
+  explanation: z.string().trim().max(2000).optional(),
+  questionType: z.enum(QUESTION_TYPES),
+  marks: z.number().int().min(1).max(10).default(1),
+  options: z.array(quizQuestionOptionSchema).max(10).default([]),
+  matches: z.array(quizQuestionMatchSchema).max(10).default([]),
+});
+export type QuizQuestionBuilderInput = z.infer<typeof quizQuestionBuilderSchema>;
+
+export const quizBuilderSchema = z.object({
+  curriculumSubjectId: z.string().min(1),
+  code: z.string().trim().min(3).max(60).regex(/^[a-z0-9-]+$/),
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(2000).optional(),
+  difficulty: z.number().int().min(1).max(5).default(1),
+  timeLimitSeconds: z.number().int().min(30).max(7200).nullable().default(null),
+  passingScore: z.number().min(0).max(100).default(60),
+  minAge: z.number().int().min(3).max(18).default(5),
+  maxAge: z.number().int().min(3).max(18).default(15),
+  xpReward: z.number().int().min(0).max(500).default(30),
+  assessmentMode: z.enum(ASSESSMENT_MODES).default("quiz"),
+  topic: z.string().trim().max(120).optional(),
+  shuffleQuestions: z.boolean().default(false),
+  shuffleOptions: z.boolean().default(false),
+  maxAttempts: z.number().int().min(0).max(50).default(0),
+  cooldownMinutes: z.number().int().min(0).max(1440).default(0),
+  isPublished: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).default(0),
+  questions: z.array(quizQuestionBuilderSchema).min(1).max(100),
+});
+export type QuizBuilderInput = z.infer<typeof quizBuilderSchema>;
+
+export const gameSessionStartSchema = z.object({
+  clientSessionId: z.string().trim().min(6).max(100),
+});
+export type GameSessionStartInput = z.infer<typeof gameSessionStartSchema>;
+
+export const gameAnswerSchema = z.object({
+  itemId: z.string().min(1),
+  response: z.union([z.string().trim().max(1000), z.array(z.string().trim().max(1000)).max(20)]),
+});
+
+export const gameSessionSubmitSchema = z.object({
+  sessionId: z.string().min(1),
+  answers: z.array(gameAnswerSchema).max(100),
+  durationSeconds: z.number().int().min(0).max(7200).optional(),
+});
+export type GameSessionSubmitInput = z.infer<typeof gameSessionSubmitSchema>;
+
+export const rewardRuleSchema = z.object({
+  code: z.string().trim().min(3).max(60).regex(/^[a-z0-9_]+$/),
+  actionKey: z.string().trim().min(3).max(60).regex(/^[a-z0-9_]+$/),
+  description: z.string().trim().max(500).optional(),
+  xpAmount: z.number().int().min(0).max(1000),
+  starsAmount: z.number().int().min(0).max(100),
+  maxPerDay: z.number().int().min(0).max(1000).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const badgeCriteriaSchema = z.object({
+  type: z.enum(["lesson_count", "quiz_count", "game_count", "streak", "xp_total", "perfect_score"]),
+  threshold: z.number().int().min(1).max(10000).default(1),
+});
+
+export const badgeSchema = z.object({
+  code: z.string().trim().min(3).max(60).regex(/^[a-z0-9-]+$/),
+  title: z.string().trim().min(2).max(150),
+  description: z.string().trim().max(500).optional(),
+  iconName: z.string().trim().max(60).optional(),
+  criteria: badgeCriteriaSchema,
+  rewardXp: z.number().int().min(0).max(1000).default(0),
+  rewardStars: z.number().int().min(0).max(100).default(0),
+  minAge: z.number().int().min(3).max(18).default(5),
+  maxAge: z.number().int().min(3).max(18).default(15),
+  displayOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const certificateTemplateSchema = z.object({
+  code: z.string().trim().min(3).max(60).regex(/^[a-z0-9_]+$/),
+  title: z.string().trim().min(2).max(200),
+  description: z.string().trim().max(500).optional(),
+  criteria: z.object({
+    type: z.enum(["quiz_mastery", "perfect_score", "learning_milestone", "manual"]),
+    score: z.number().min(0).max(100).optional(),
+    lessons: z.number().int().min(1).optional(),
+  }),
+  isActive: z.boolean().default(true),
+  displayOrder: z.number().int().min(0).default(0),
+});
+
+export const gameConfigSchema = z.object({
+  engine: z.enum(GAME_ENGINES),
+  instructions: z.string().trim().max(1000).optional(),
+  questionCount: z.number().int().min(3).max(20).default(6),
+  config: z.record(z.string(), z.unknown()).default({}),
+});

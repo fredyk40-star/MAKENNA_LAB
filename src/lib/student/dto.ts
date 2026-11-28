@@ -109,11 +109,44 @@ export type QuizQuestionDto = {
   questionType: string;
   marks: number;
   options: Array<{ id: string; content: string }>;
+  matches?: Array<{ promptText: string; choices: string[] }>;
+};
+
+export type QuizAttemptQuestionDto = QuizQuestionDto & {
+  answerable: boolean;
+};
+
+export type QuizAttemptDto = {
+  attemptId: string;
+  quizId: string;
+  title: string;
+  mode: string;
+  topic: string | null;
+  timeLimitSeconds: number | null;
+  questionOrder: string[];
+  questions: QuizAttemptQuestionDto[];
+  startedAt: string;
+  expiresAt: string | null;
+};
+
+export type QuestionResultDto = {
+  questionId: string;
+  position: number;
+  prompt: string;
+  questionType: string;
+  isCorrect: boolean;
+  marksAwarded: number;
+  marksAvailable: number;
+  explanation: string | null;
+  correctAnswer: string;
+  revision: string;
 };
 
 export type QuizDetailDto = QuizListItem & {
   timeLimitSeconds: number | null;
   xpReward: number;
+  assessmentMode?: string;
+  topic?: string | null;
   questions: QuizQuestionDto[];
 };
 
@@ -201,6 +234,8 @@ export type StudentDashboardData = {
     averageQuizScore: number | null;
     achievements: number;
     certificates: number;
+    currentStreak: number;
+    longestStreak: number;
   };
   continueLearning: LessonListItem[];
   dailyChallenges: DailyChallenge[];
@@ -241,7 +276,14 @@ export type AiTutorConfigDto = {
 export type StudentProfileData = {
   identity: StudentIdentity;
   consent: { version: string; status: string; grantedAt: string | null };
-  level: { level: number; xpTotal: number; xpToNext: number; stars: number };
+  level: {
+    level: number;
+    xpTotal: number;
+    xpToNext: number;
+    stars: number;
+    currentStreak: number;
+    longestStreak: number;
+  };
   parentName: string | null;
 };
 
@@ -259,6 +301,49 @@ export type QuizResult = {
   passed: boolean;
   xpAwarded: number;
   certificate: CertificateItem | null;
+  starsAwarded?: number;
+  timedOut?: boolean;
+  duplicate?: boolean;
+  details?: QuestionResultDto[];
+  recommendations?: string[];
+  badges?: Array<{ code: string; title: string }>;
+  mode?: string;
+};
+
+export type GameSessionDto = {
+  sessionId: string;
+  gameId: string;
+  code: string;
+  title: string;
+  engine: string;
+  ageBand: "5-7" | "8-11" | "12-15";
+  timeLimitSeconds: number;
+  items: Array<{ itemId: string; prompt: string; choices?: string[]; image?: string }>;
+  startedAt: string;
+};
+
+export type GameResultDto = {
+  sessionId: string;
+  gameId: string;
+  score: number;
+  correctCount: number;
+  totalCount: number;
+  xpAwarded: number;
+  starsAwarded: number;
+  duplicate: boolean;
+  details: Array<{ itemId: string; prompt: string; isCorrect: boolean; correctAnswer: string; explanation: string }>;
+};
+
+export type RewardDashboardDto = {
+  level: number;
+  xpTotal: number;
+  xpToNext: number;
+  stars: number;
+  currentStreak: number;
+  longestStreak: number;
+  badges: Array<{ code: string; title: string; description: string | null; iconName: string | null; unlockedAt: string | null; criteria: unknown; rewardXp: number; rewardStars: number }>;
+  transactions: Array<{ id: string; amount: number; reason: string; referenceType: string | null; referenceId: string | null; balanceAfter: number; createdAt: string }>;
+  ledger: { valid: boolean; checked: number };
 };
 
 export type LessonCompletionResult = {

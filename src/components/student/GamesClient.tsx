@@ -7,110 +7,113 @@ import { Gamepad2, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
 import { Alert } from "@/components/auth/AuthFields";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
-import type { GameItem, GameScoreResult } from "@/lib/student/dto";
+import type { GameItem, GameResultDto, GameSessionDto } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
 
-const EMOJIS = ["🌟", "🚀", "🧩", "🎨", "🔬", "📚", "🎵", "🌍"];
+type ResponseValue = string | string[];
+type AnswerMap = Record<string, ResponseValue>;
 
-type Card = { id: string; emoji: string; matched: boolean };
+const ENGINE_LABELS: Record<string, string> = {
+  "maths-challenge": "Maths challenge",
+  "word-matching": "Word matching",
+  "memory-cards": "Memory cards",
+  "science-challenge": "Science challenge",
+  "pattern-recognition": "Pattern recognition",
+  "coding-logic": "Coding logic",
+};
 
-function buildDeck(game: GameItem): Card[] {
-  const seed = game.code.split("").reduce((total, char) => total + char.charCodeAt(0), 0);
-  const cards = EMOJIS.slice(seed % (EMOJIS.length - 2), seed % (EMOJIS.length - 2) + 3)
-    .flatMap((emoji, pair) => [
-      { id: `${game.id}-${pair}-a`, emoji, matched: false },
-      { id: `${game.id}-${pair}-b`, emoji, matched: false },
-    ]);
-  for (let i = cards.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j]!, cards[i]!];
-  }
-  return cards;
-}
-
-export function GamesClient({
-  games,
-  ageGroup,
-}: {
-  games: GameItem[];
-  ageGroup: AgeGroup;
-}) {
+export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: AgeGroup }) {
   const router = useRouter();
   const { post, ready } = useAuthFetch();
+  const tone = personalize(ageGroup);
   const [active, setActive] = useState<GameItem | null>(null);
-  const [deck, setDeck] = useState<Card[]>([]);
-  const [flipped, setFlipped] = useState<number[]>([]);
-  const [moves, setMoves] = useState(0);
-  const [result, setResult] = useState<GameScoreResult | null>(null);
+  const [session, setSession] = useState<GameSessionDto | null>(null);
+  const [answers, setAnswers] = useState<AnswerMap>({});
+  const [flipped, setFlipped] = useState<string[]>([]);
+  const [matched, setMatched] = useState<string[]>([]);
+  const [result, setResult] = useState<GameResultDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const tone = personalize(ageGroup);
 
-  async function recordScore(score: number) {
-    if (!active) return;
+  async function start(game: GameItem) {
     setBusy(true);
     setError(null);
     try {
-      const data = await post(`/api/student/games/${active.id}/score`, { score });
+      const data = await post(`/api/student/games/${game.id}/start`, {
+        clientSessionId: crypto.randomUUID(),
+      });
+      if (!data.ok) {
+        setError(data.error?.message ?? "Your game could not start.");
+        return;
+      }
+      setActive(game);
+      setSession(data.session as GameSessionDto);
+      setAnswers({});
+      setFlipped([]);
+      setMatched([]);
+      setResult(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(finalAnswers: AnswerMap = answers) {
+    if (!session) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await post(`/api/student/games/sessions/${session.sessionId}/submit`, {
+        answers: Object.entries(finalAnswers).map(([itemId, response]) => ({ itemId, response })),
+        durationSeconds: Math.max(0, Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000)),
+      });
       if (!data.ok) {
         setError(data.error?.message ?? "Your score could not be saved.");
         return;
       }
-      setResult(data.result as GameScoreResult);
+      setResult(data.result as GameResultDto);
       router.refresh();
     } finally {
       setBusy(false);
     }
   }
 
-  function flip(position: number) {
-    if (busy || result || flipped.includes(position) || deck[position]?.matched) return;
-    const next = [...flipped, position];
+  function flip(itemId: string) {
+    if (busy || result || flipped.includes(itemId) || matched.includes(itemId)) return;
+    const cards = session?.items ?? [];
+    const next = [...flipped, itemId];
     setFlipped(next);
     if (next.length < 2) return;
 
     const [first, second] = next;
-    const nextMoves = moves + 1;
-    setMoves(nextMoves);
-    const cards = [...deck];
-
-    if (cards[first]!.emoji === cards[second]!.emoji) {
-      cards[first]!.matched = true;
-      cards[second]!.matched = true;
-      setDeck(cards);
+    const firstCard = cards.find((card) => card.itemId === first);
+    const secondCard = cards.find((card) => card.itemId === second);
+    if (firstCard?.image && firstCard.image === secondCard?.image) {
+      const pair = [first, second];
+      setMatched((current) => [...current, ...pair]);
       setFlipped([]);
-      if (cards.every((card) => card.matched)) {
-        const score = Math.max(20, 100 - Math.max(0, nextMoves - 3) * 10);
-        void recordScore(score);
-      }
+      const nextAnswers: AnswerMap = { ...answers, [first]: pair, [second]: pair };
+      setAnswers(nextAnswers);
+      if (matched.length + pair.length === cards.length) void submit(nextAnswers);
     } else {
-      window.setTimeout(() => setFlipped([]), 750);
+      window.setTimeout(() => setFlipped([]), 700);
     }
   }
 
-  function start(game: GameItem) {
-    setActive(game);
-    setDeck(buildDeck(game));
-    setFlipped([]);
-    setMoves(0);
-    setResult(null);
-    setError(null);
-  }
+  const items = session?.items ?? [];
 
   return (
     <div className="space-y-6">
-      {!active ? (
+      {!active || !session ? (
         <StudentCard
           title="Learning games"
-          description="Play a real memory challenge and earn XP from your own result."
+          description="Play a short challenge created for your age group. Your score is graded on the server."
           icon={Gamepad2}
           tone="emerald"
         >
+          {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
           {games.length === 0 ? (
-            <EmptyState icon={Gamepad2}>
-              No games are available for your age group yet.
-            </EmptyState>
+            <EmptyState icon={Gamepad2}>No games are available for your age group yet.</EmptyState>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {games.map((game) => (
@@ -137,11 +140,11 @@ export function GamesClient({
                   </div>
                   <button
                     type="button"
-                    onClick={() => start(game)}
-                    disabled={!ready}
+                    onClick={() => void start(game)}
+                    disabled={busy || !ready}
                     className={`mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
                   >
-                    Play now
+                    {busy ? "Starting…" : "Play now"}
                   </button>
                 </li>
               ))}
@@ -151,65 +154,125 @@ export function GamesClient({
       ) : (
         <StudentCard
           title={active.title}
-          description="Find the three matching pairs. Fewer moves means a higher score."
+          description={ENGINE_LABELS[session.engine] ?? "Learning challenge"}
           icon={Gamepad2}
           tone="violet"
           action={
             <button
               type="button"
-              onClick={() => start(active)}
+              onClick={() => void start(active)}
               className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10"
             >
-              <RotateCcw className="size-3.5" aria-hidden /> Restart
+              <RotateCcw className="size-3.5" aria-hidden /> New round
             </button>
           }
         >
           {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
-          <div className="mb-4 flex flex-wrap gap-3 text-xs text-white/55">
-            <span>Moves: <strong className="text-white">{moves}</strong></span>
-            <span>Reward: <strong className="text-violet-200">{active.rewardXp} XP</strong></span>
-          </div>
-          <div className="grid max-w-md grid-cols-3 gap-3">
-            {deck.map((card, position) => {
-              const shown = flipped.includes(position) || card.matched;
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => flip(position)}
-                  disabled={shown || Boolean(result)}
-                  aria-label={shown ? `Card ${position + 1}: ${card.emoji}` : `Hidden card ${position + 1}`}
-                  className={`flex aspect-square items-center justify-center rounded-2xl border text-3xl transition ${
-                    card.matched
-                      ? "border-emerald-400/40 bg-emerald-400/15"
-                      : shown
-                        ? "border-sky-400/40 bg-sky-400/15"
-                        : "border-white/15 bg-white/5 hover:border-white/35"
-                  }`}
-                >
-                  {shown ? card.emoji : "?"}
-                </button>
-              );
-            })}
-          </div>
-          {result && (
-            <div className="mt-6 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
+
+          {result ? (
+            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
               <p className="flex items-center gap-2 text-lg font-bold text-emerald-100">
-                <Trophy className="size-5" aria-hidden /> You scored {result.score}!
+                <Trophy className="size-5" aria-hidden /> You scored {result.score}%!
               </p>
               <p className="mt-2 flex items-center gap-2 text-sm text-emerald-100/80">
-                <Star className="size-4" aria-hidden /> +{result.xpAwarded} XP added to your record.
+                <Star className="size-4" aria-hidden /> {result.correctCount} of {result.totalCount} correct · +{result.xpAwarded} XP
+                {result.starsAwarded > 0 ? ` · +${result.starsAwarded} ★` : ""}
               </p>
+              <div className="mt-4 space-y-2">
+                {result.details.map((detail) => (
+                  <div key={detail.itemId} className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs">
+                    <p className="font-semibold text-white">{detail.prompt}</p>
+                    <p className={detail.isCorrect ? "mt-1 text-emerald-200" : "mt-1 text-rose-200"}>
+                      {detail.isCorrect ? "Correct" : `Correct answer: ${detail.correctAnswer}`}
+                    </p>
+                    <p className="mt-1 text-white/50">{detail.explanation}</p>
+                  </div>
+                ))}
+              </div>
               <button
                 type="button"
-                onClick={() => setActive(null)}
+                onClick={() => {
+                  setActive(null);
+                  setSession(null);
+                }}
                 className="mt-4 rounded-full border border-emerald-300/30 px-4 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-400/15"
               >
                 Back to games
               </button>
             </div>
+          ) : session.engine === "memory-cards" ? (
+            <>
+              <p className="mb-4 text-xs text-white/50">Turn over two cards and find each matching pair.</p>
+              <div className="grid max-w-md grid-cols-3 gap-3">
+                {items.map((item) => {
+                  const shown = flipped.includes(item.itemId) || matched.includes(item.itemId);
+                  return (
+                    <button
+                      key={item.itemId}
+                      type="button"
+                      onClick={() => flip(item.itemId)}
+                      disabled={shown || busy}
+                      aria-label={shown ? `Card: ${item.image}` : "Hidden card"}
+                      className={`flex aspect-square items-center justify-center rounded-2xl border text-3xl transition ${
+                        matched.includes(item.itemId)
+                          ? "border-emerald-400/40 bg-emerald-400/15"
+                          : shown
+                            ? "border-sky-400/40 bg-sky-400/15"
+                            : "border-white/15 bg-white/5 hover:border-white/35"
+                      }`}
+                    >
+                      {shown ? item.image : "?"}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mb-4 text-xs text-white/50">{tone.instructions}</p>
+              <div className="space-y-4">
+                {items.map((item, position) => (
+                  <div key={item.itemId} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                    <p className="text-sm font-semibold text-white">{position + 1}. {item.prompt}</p>
+                    {item.choices?.length ? (
+                      <select
+                        value={typeof answers[item.itemId] === "string" ? (answers[item.itemId] as string) : ""}
+                        onChange={(event) =>
+                          setAnswers((current) => ({ ...current, [item.itemId]: event.target.value }))
+                        }
+                        className="mt-3 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                      >
+                        <option value="">Choose an answer…</option>
+                        {item.choices.map((choice) => (
+                          <option key={choice} value={choice}>{choice}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={typeof answers[item.itemId] === "string" ? (answers[item.itemId] as string) : ""}
+                        onChange={(event) =>
+                          setAnswers((current) => ({ ...current, [item.itemId]: event.target.value }))
+                        }
+                        placeholder="Type your answer"
+                        maxLength={1000}
+                        className="mt-3 w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => void submit()}
+                disabled={busy || items.some((item) => !answers[item.itemId])}
+                className={`mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-white transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+              >
+                <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish game"}
+              </button>
+            </>
           )}
-          {busy && <p className="mt-4 text-sm text-white/50">Saving your score…</p>}
+          {busy && !result && <p className="mt-4 text-sm text-white/50">Working…</p>}
         </StudentCard>
       )}
     </div>

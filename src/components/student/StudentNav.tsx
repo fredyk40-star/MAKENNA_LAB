@@ -32,6 +32,7 @@ const LINKS: NavLink[] = [
   { href: "/student/ai-tutor", label: "AI Tutor", icon: Bot, permission: "aiTutorEnabled" },
   { href: "/student/achievements", label: "Badges", icon: Award },
   { href: "/student/certificates", label: "Certificates", icon: FileBadge },
+  { href: "/student/rewards", label: "Rewards", icon: Sparkles },
   { href: "/student/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -52,12 +53,19 @@ export function StudentNav({
   const links = LINKS.filter((link) => !link.permission || permissions[link.permission]);
 
   if (variant === "bottom") {
+    const byHref = (href: string) => LINKS.find((link) => link.href === href)!;
     const extra = permissions.gamesEnabled
-      ? LINKS[2]
+      ? byHref("/student/games")
       : permissions.aiTutorEnabled
-        ? LINKS[3]
-        : LINKS[5];
-    const bottomLinks = [LINKS[0], LINKS[1], extra, LINKS[4], LINKS[6]];
+        ? byHref("/student/ai-tutor")
+        : byHref("/student/achievements");
+    const bottomLinks = [
+      byHref("/student/dashboard"),
+      byHref("/student/subjects"),
+      extra,
+      byHref("/student/rewards"),
+      byHref("/student/profile"),
+    ];
     return (
       <nav
         aria-label="Student quick navigation"

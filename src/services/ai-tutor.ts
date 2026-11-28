@@ -38,6 +38,7 @@ import {
   type TutorConfigInput,
 } from "@/lib/validation/ai-tutor";
 import {
+  GeminiProviderError,
   generateGeminiJson,
   isGeminiConfigured,
   type GeminiResponseSchema,
@@ -421,7 +422,8 @@ async function moderateAnswer(input: {
       timeoutMs: 20_000,
       responseSchema: TUTOR_MODERATION_JSON_SCHEMA,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof GeminiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
   const parsed = moderationOutputSchema.safeParse(result.data);
@@ -583,6 +585,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
       success: false,
       errorDetails: error instanceof Error ? error.message : "provider_error",
     });
+    if (error instanceof GeminiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
 

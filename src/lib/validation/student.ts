@@ -28,7 +28,9 @@ export const quizAttemptSchema = z.object({
     .array(
       z.object({
         questionId: z.string().min(1),
-        optionId: z.string().min(1),
+        optionId: z.string().min(1).optional(),
+        responseText: z.string().trim().max(2000).optional(),
+        responseData: z.record(z.string(), z.string()).optional(),
       }),
     )
     .min(1, { error: "Answer at least one question." }),
@@ -36,7 +38,16 @@ export const quizAttemptSchema = z.object({
 export type QuizAttemptInput = z.infer<typeof quizAttemptSchema>;
 
 export const gameScoreSchema = z.object({
-  score: z.number().int().min(0).max(100000),
+  sessionId: z.string().min(1),
+  answers: z
+    .array(
+      z.object({
+        itemId: z.string().min(1),
+        response: z.union([z.string().trim().max(1000), z.array(z.string().trim().max(1000)).max(20)]),
+      }),
+    )
+    .max(100)
+    .default([]),
 });
 export type GameScoreInput = z.infer<typeof gameScoreSchema>;
 

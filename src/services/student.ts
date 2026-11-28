@@ -1,7 +1,5 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
-
 import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 
 import { createChildSession, revokeChildSession } from "@/lib/auth/child-session";
@@ -32,11 +30,11 @@ import {
   parentConsents,
   parentProfiles,
   quizAttempts,
+  questionMatches,
   questionOptions,
   questions,
   quizzes,
   studentAchievements,
-  studentAnswers,
   studentLevels,
   subjects,
   curriculumSubjects,
@@ -64,6 +62,19 @@ import type {
   SubjectListItem,
 } from "@/lib/student/dto";
 import { PARENT_CONSENT_VERSION } from "@/services/parent";
+import {
+  awardReward,
+  evaluateBadges,
+  evaluateDailyChallenges,
+  getLevelSnapshot,
+  touchStreak,
+  unlockLegacyAchievement,
+} from "@/services/rewards";
+import {
+  startQuizAttempt,
+  submitQuizAttemptByIdentity,
+} from "@/services/assessment";
+import { startGameSession, submitGameSession } from "@/services/games";
 import type {
   GameScoreInput,
   LessonCompleteInput,
@@ -305,17 +316,8 @@ export async function getStudentIdentity(childId: string): Promise<StudentIdenti
   return (await loadStudent(childId)).identity;
 }
 
-function assertPermission(identity: StudentIdentity, key: keyof StudentIdentity["permissions"]): void {
-  if (!identity.permissions[key]) {
-    throw new AuthError("unauthorized", "Your parent has disabled this learning area.");
-  }
-}
-
-function assertVisible(identity: StudentIdentity, minAge: number, maxAge: number): void {
-  if (identity.ageYears < minAge || identity.ageYears > maxAge) {
-    throw new AuthError("not_found", "This activity is not available for your age group.");
-  }
-}
+import { assertPermission, assertVisible } from "@/lib/student/access";
+export { assertPermission, assertVisible };
 
 export type StudentLoginResult = {
   identity: StudentIdentity;
@@ -417,86 +419,9 @@ async function ensureLevelRow(childId: string): Promise<void> {
   }
 }
 
-async function awardRewards(input: {
-  childId: string;
-  xp: number;
-  stars: number;
-  reason: string;
-  referenceType: string;
-  referenceId: string;
-}): Promise<void> {
-  await db.transaction(async (tx) => {
-    if (input.xp > 0) {
-      await tx.insert(xpTransactions).values({
-        childId: input.childId,
-        amount: input.xp,
-        reason: input.reason.slice(0, 100),
-        referenceType: input.referenceType,
-        referenceId: input.referenceId.slice(0, 80),
-      });
-    }
-
-    const [level] = await tx
-      .select()
-      .from(studentLevels)
-      .where(eq(studentLevels.childId, input.childId))
-      .limit(1);
-    const xpTotal = (level?.xpTotal ?? 0) + input.xp;
-    const stars = (level?.stars ?? 0) + input.stars;
-    const nextLevel = Math.floor(xpTotal / 100) + 1;
-    const xpToNext = 100 - (xpTotal % 100) || 100;
-
-    if (level) {
-      await tx
-        .update(studentLevels)
-        .set({ xpTotal, stars, level: nextLevel, xpToNext, updatedAt: new Date() })
-        .where(eq(studentLevels.id, level.id));
-    } else {
-      await tx.insert(studentLevels).values({
-        childId: input.childId,
-        xpTotal,
-        stars,
-        level: nextLevel,
-        xpToNext,
-      });
-    }
-  });
-}
 
 async function unlockAchievement(childId: string, code: string): Promise<boolean> {
-  const [definition] = await db
-    .select({ id: achievements.id })
-    .from(achievements)
-    .where(eq(achievements.code, code))
-    .limit(1);
-  if (!definition) return false;
-
-  const [existing] = await db
-    .select({ id: studentAchievements.id })
-    .from(studentAchievements)
-    .where(
-      and(
-        eq(studentAchievements.childId, childId),
-        eq(studentAchievements.achievementId, definition.id),
-      ),
-    )
-    .limit(1);
-  if (existing) return false;
-
-  await db.insert(studentAchievements).values({
-    childId,
-    achievementId: definition.id,
-    evidence: { code },
-  });
-  await awardRewards({
-    childId,
-    xp: 0,
-    stars: 1,
-    reason: `Achievement: ${code}`,
-    referenceType: "achievement",
-    referenceId: definition.id,
-  });
-  return true;
+  return unlockLegacyAchievement(childId, code);
 }
 
 async function dailyChallengeProgress(identity: StudentIdentity): Promise<{
@@ -570,43 +495,11 @@ async function awardCompletedDailyChallenges(
   identity: StudentIdentity,
   type: "lesson" | "quiz" | "game",
 ): Promise<void> {
-  const { challenges, counts } = await dailyChallengeProgress(identity);
-  for (const challenge of challenges) {
-    if (challenge.type !== type || !challenge.completed) continue;
-    const [awarded] = await db
-      .select({ id: xpTransactions.id })
-      .from(xpTransactions)
-      .where(
-        and(
-          eq(xpTransactions.childId, identity.id),
-          eq(xpTransactions.referenceType, "daily_challenge"),
-          eq(xpTransactions.referenceId, challenge.id),
-          gte(xpTransactions.createdAt, startOfToday()),
-        ),
-      )
-      .limit(1);
-    if (awarded) continue;
-    await awardRewards({
-      childId: identity.id,
-      xp: challenge.rewardXp,
-      stars: challenge.rewardStars,
-      reason: `Daily challenge: ${challenge.title}`,
-      referenceType: "daily_challenge",
-      referenceId: challenge.id,
-    });
-  }
-  void counts;
+  await evaluateDailyChallenges(identity, type);
 }
 
 async function levelSnapshot(childId: string) {
-  await ensureLevelRow(childId);
-  const [row] = await db.select().from(studentLevels).where(eq(studentLevels.childId, childId)).limit(1);
-  return {
-    level: row?.level ?? 1,
-    xpTotal: row?.xpTotal ?? 0,
-    xpToNext: row?.xpToNext ?? 100,
-    stars: row?.stars ?? 0,
-  };
+  return getLevelSnapshot(childId);
 }
 
 async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]> {
@@ -860,6 +753,8 @@ export async function getStudentDashboard(childId: string): Promise<StudentDashb
       averageQuizScore,
       achievements: achievementItems.filter((item) => item.unlockedAt !== null).length,
       certificates: Number(certificateCount?.count ?? 0),
+      currentStreak: level.currentStreak,
+      longestStreak: level.longestStreak,
     },
     continueLearning,
     dailyChallenges: challenges,
@@ -1023,15 +918,18 @@ export async function completeLesson(
 
   let xpAwarded = 0;
   if (completedNow) {
-    xpAwarded = lesson.xpReward;
-    await awardRewards({
+    const lessonReward = await awardReward({
       childId,
-      xp: xpAwarded,
+      actionKey: "lesson_complete",
+      xp: lesson.xpReward,
       stars: 0,
-      reason: "Lesson completed",
+      reason: "lesson_complete",
       referenceType: "lesson",
       referenceId: lessonId,
+      referenceKey: `lesson:${childId}:${lessonId}`,
+      enforceDailyCap: false,
     });
+    xpAwarded = lessonReward.xpAwarded;
     await unlockAchievement(childId, "first-steps");
     const [completedLessons] = await db
       .select({ count: sql<number>`count(*)` })
@@ -1041,6 +939,8 @@ export async function completeLesson(
       await unlockAchievement(childId, "lesson-explorer");
     }
     await awardCompletedDailyChallenges(identity, "lesson");
+    await touchStreak(childId);
+    await evaluateBadges(childId, identity.ageYears);
   }
 
   return { lessonId, status, progressPercent: input.progressPercent, xpAwarded, achievementUnlocked: completedNow };
@@ -1055,7 +955,12 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
   }
 
   const [quiz] = await db
-    .select({ timeLimitSeconds: quizzes.timeLimitSeconds, xpReward: quizzes.xpReward })
+    .select({
+      timeLimitSeconds: quizzes.timeLimitSeconds,
+      xpReward: quizzes.xpReward,
+      assessmentMode: quizzes.assessmentMode,
+      topic: quizzes.topic,
+    })
     .from(quizzes)
     .where(eq(quizzes.id, quizId))
     .limit(1);
@@ -1071,18 +976,28 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
     .from(questions)
     .where(eq(questions.quizId, quizId))
     .orderBy(asc(questions.position));
-  const optionRows = questionRows.length
+  const questionIds = questionRows.map((row) => row.id);
+  const optionRows = questionIds.length
     ? await db
         .select({ id: questionOptions.id, questionId: questionOptions.questionId, position: questionOptions.position, content: questionOptions.content })
         .from(questionOptions)
-        .where(inArray(questionOptions.questionId, questionRows.map((row) => row.id)))
+        .where(inArray(questionOptions.questionId, questionIds))
         .orderBy(asc(questionOptions.position))
+    : [];
+  const matchRows = questionIds.length
+    ? await db
+        .select({ questionId: questionMatches.questionId, promptText: questionMatches.promptText, answerText: questionMatches.answerText })
+        .from(questionMatches)
+        .where(inArray(questionMatches.questionId, questionIds))
+        .orderBy(asc(questionMatches.position))
     : [];
 
   return {
     ...found,
     timeLimitSeconds: quiz?.timeLimitSeconds ?? null,
     xpReward: quiz?.xpReward ?? 0,
+    assessmentMode: quiz?.assessmentMode ?? "quiz",
+    topic: quiz?.topic ?? null,
     questions: questionRows.map((question) => ({
       id: question.id,
       position: question.position,
@@ -1093,161 +1008,30 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
       options: optionRows
         .filter((option) => option.questionId === question.id)
         .map((option) => ({ id: option.id, content: option.content })),
+      matches: matchRows
+        .filter((match) => match.questionId === question.id)
+        .map((match) => ({ promptText: match.promptText, choices: [match.answerText] })),
     })),
   };
 }
 
+/** Backwards-compatible wrapper around the Phase 11 server-owned attempt flow. */
 export async function submitQuizAttempt(
   childId: string,
   quizId: string,
   input: QuizAttemptInput,
 ): Promise<QuizResult> {
   const identity = await getStudentIdentity(childId);
-  assertPermission(identity, "quizzesEnabled");
-  const [quiz] = await db
-    .select({
-      id: quizzes.id,
-      title: quizzes.title,
-      passingScore: quizzes.passingScore,
-      xpReward: quizzes.xpReward,
-      minAge: quizzes.minAge,
-      maxAge: quizzes.maxAge,
-      isPublished: quizzes.isPublished,
-    })
-    .from(quizzes)
-    .where(eq(quizzes.id, quizId))
-    .limit(1);
-  if (!quiz || !quiz.isPublished) {
-    throw new AuthError("not_found", "Quiz not found.");
-  }
-  assertVisible(identity, quiz.minAge, quiz.maxAge);
-
-  const questionRows = await db
-    .select({ id: questions.id, marks: questions.marks })
-    .from(questions)
-    .where(eq(questions.quizId, quizId));
-  const marksByQuestion = new Map(questionRows.map((row) => [row.id, row.marks]));
-  const questionIds = new Set(questionRows.map((row) => row.id));
-  const seen = new Set<string>();
-  for (const answer of input.answers) {
-    if (!questionIds.has(answer.questionId) || seen.has(answer.questionId)) {
-      throw new AuthError("invalid_input", "This quiz contains an invalid answer.");
-    }
-    seen.add(answer.questionId);
-  }
-
-  const optionIds = input.answers.map((answer) => answer.optionId);
-  const optionRows = optionIds.length
-    ? await db
-        .select({ id: questionOptions.id, questionId: questionOptions.questionId, isCorrect: questionOptions.isCorrect })
-        .from(questionOptions)
-        .where(inArray(questionOptions.id, optionIds))
-    : [];
-  const optionMap = new Map(optionRows.map((option) => [option.id, option]));
-  for (const answer of input.answers) {
-    const option = optionMap.get(answer.optionId);
-    if (!option || option.questionId !== answer.questionId) {
-      throw new AuthError("invalid_input", "This quiz contains an invalid answer.");
-    }
-  }
-
-  const correctMarks = input.answers.reduce(
-    (total, answer) =>
-      optionMap.get(answer.optionId)?.isCorrect
-        ? total + (marksByQuestion.get(answer.questionId) ?? 1)
-        : total,
-    0,
-  );
-  const totalMarks = questionRows.reduce((total, row) => total + row.marks, 0);
-  const correctAnswers = input.answers.filter((answer) => optionMap.get(answer.optionId)?.isCorrect).length;
-  const totalQuestions = questionRows.length || input.answers.length;
-  const score = totalMarks > 0 ? Math.round((correctMarks / totalMarks) * 100) : 0;
-  const passed = score >= quiz.passingScore;
-
-  const [priorPass] = await db
-    .select({ id: quizAttempts.id })
-    .from(quizAttempts)
-    .where(
-      and(
-        eq(quizAttempts.childId, childId),
-        eq(quizAttempts.quizId, quizId),
-        eq(quizAttempts.status, "completed"),
-        gte(quizAttempts.score, quiz.passingScore),
-      ),
-    )
-    .limit(1);
-
-  const [attempt] = await db
-    .insert(quizAttempts)
-    .values({ quizId, childId, status: "completed", score, completedAt: new Date() })
-    .$returningId();
-
-  await db.insert(studentAnswers).values(
-    input.answers.map((answer) => ({
-      quizAttemptId: attempt.id,
+  const attempt = await startQuizAttempt(identity, quizId, { mode: "quiz" });
+  return submitQuizAttemptByIdentity(identity, attempt.attemptId, {
+    attemptId: attempt.attemptId,
+    answers: input.answers.map((answer) => ({
       questionId: answer.questionId,
-      selectedOptionId: answer.optionId,
-      isCorrect: Boolean(optionMap.get(answer.optionId)?.isCorrect),
+      optionId: answer.optionId,
+      responseText: answer.responseText,
+      responseData: answer.responseData,
     })),
-  );
-
-  let xpAwarded = 0;
-  if (passed && !priorPass) {
-    xpAwarded = quiz.xpReward;
-    await awardRewards({
-      childId,
-      xp: xpAwarded,
-      stars: 0,
-      reason: "Quiz passed",
-      referenceType: "quiz",
-      referenceId: quizId,
-    });
-    await unlockAchievement(childId, "quiz-ace");
-  }
-  if (score === 100) {
-    await unlockAchievement(childId, "perfect-score");
-  }
-  if (passed) {
-    await awardCompletedDailyChallenges(identity, "quiz");
-  }
-
-  let certificate: CertificateItem | null = null;
-  if (score >= 90) {
-    const existingCertificate = await db
-      .select()
-      .from(certificates)
-      .where(and(eq(certificates.childId, childId), eq(certificates.title, `${quiz.title} mastery`)))
-      .limit(1);
-    if (existingCertificate.length === 0) {
-      const code = `ML-${randomBytes(5).toString("hex").toUpperCase()}`;
-      const issuedAt = new Date();
-      await db.insert(certificates).values({
-        childId,
-        code,
-        title: `${quiz.title} mastery`,
-        issuedAt,
-        metadata: { quizId, score },
-      });
-      certificate = { id: code, code, title: `${quiz.title} mastery`, issuedAt: issuedAt.toISOString() };
-    } else {
-      certificate = {
-        id: existingCertificate[0]!.id,
-        code: existingCertificate[0]!.code,
-        title: existingCertificate[0]!.title,
-        issuedAt: existingCertificate[0]!.issuedAt.toISOString(),
-      };
-    }
-  }
-
-  return {
-    attemptId: attempt.id,
-    score,
-    correctAnswers,
-    totalQuestions,
-    passed,
-    xpAwarded,
-    certificate,
-  };
+  });
 }
 
 export async function getStudentGames(childId: string): Promise<GameItem[]> {
@@ -1280,49 +1064,22 @@ export async function getStudentGames(childId: string): Promise<GameItem[]> {
   }));
 }
 
+/** Client scores are never trusted: the server grades the authored session. */
 export async function recordGameScore(
   childId: string,
   gameId: string,
   input: GameScoreInput,
 ): Promise<GameScoreResult> {
   const identity = await getStudentIdentity(childId);
-  assertPermission(identity, "gamesEnabled");
-  const [game] = await db
-    .select({ id: games.id, rewardXp: games.rewardXp, minAge: games.minAge, maxAge: games.maxAge, isActive: games.isActive })
-    .from(games)
-    .where(eq(games.id, gameId))
-    .limit(1);
-  if (!game || !game.isActive) {
-    throw new AuthError("not_found", "Game not found.");
-  }
-  assertVisible(identity, game.minAge, game.maxAge);
-
-  await db.insert(gameScores).values({
-    gameId,
-    childId,
-    score: input.score,
-    xpAwarded: game.rewardXp,
+  const session = await startGameSession(identity, gameId, { clientSessionId: input.sessionId });
+  const result = await submitGameSession(identity, {
+    sessionId: session.sessionId,
+    answers: input.answers,
   });
-  await awardRewards({
-    childId,
-    xp: game.rewardXp,
-    stars: 0,
-    reason: "Game played",
-    referenceType: "game",
-    referenceId: gameId,
-  });
-  await unlockAchievement(childId, "first-steps");
-  await unlockAchievement(childId, "game-starter");
-  const level = await levelSnapshot(childId);
-  if (level.stars >= 5) {
-    await unlockAchievement(childId, "star-collector");
-  }
-  await awardCompletedDailyChallenges(identity, "game");
-
   return {
     gameId,
-    score: input.score,
-    xpAwarded: game.rewardXp,
+    score: result.score,
+    xpAwarded: result.xpAwarded,
     achievementUnlocked: true,
   };
 }

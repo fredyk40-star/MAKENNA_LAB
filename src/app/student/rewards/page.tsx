@@ -1,0 +1,168 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Award, CheckCircle2, Coins, Flame, LockKeyhole, ShieldCheck, Star } from "lucide-react";
+
+import { EmptyState, StudentCard } from "@/components/student/StudentCard";
+import { StudentShell } from "@/components/student/StudentShell";
+import { formatDate } from "@/lib/parent/format";
+import { requireStudentPageUser } from "@/lib/student/page";
+import { getRewardDashboard } from "@/services/rewards";
+import { getStudentDashboard } from "@/services/student";
+
+export const metadata: Metadata = { title: "My rewards" };
+export const dynamic = "force-dynamic";
+
+function criteriaLabel(criteria: unknown): string {
+  if (!criteria || typeof criteria !== "object") return "Keep learning to unlock this badge.";
+  const { type, threshold } = criteria as { type?: string; threshold?: number };
+  const labels: Record<string, string> = {
+    lesson_count: `Complete ${threshold ?? 1} lessons`,
+    quiz_count: `Finish ${threshold ?? 1} assessments`,
+    game_count: `Play ${threshold ?? 1} games`,
+    streak: `Reach a ${threshold ?? 1}-day streak`,
+    xp_total: `Earn ${threshold ?? 1} XP`,
+    perfect_score: "Score 100% on an assessment",
+  };
+  return labels[type ?? ""] ?? "Keep learning to unlock this badge.";
+}
+
+export default async function StudentRewardsPage() {
+  const identity = await requireStudentPageUser();
+  const [rewards, dashboard] = await Promise.all([
+    getRewardDashboard(identity),
+    getStudentDashboard(identity.id),
+  ]);
+  const unlocked = rewards.badges.filter((badge) => badge.unlockedAt !== null).length;
+  const progressPercent = Math.min(100, Math.round(((100 - rewards.xpToNext) / 100) * 100));
+
+  return (
+    <StudentShell
+      identity={identity}
+      eyebrow="Learning rewards"
+      title="My rewards"
+      description="XP, stars, streaks and badges are issued by Makenna Lab when you complete real learning activities."
+      stats={{ level: rewards.level, xpTotal: rewards.xpTotal, stars: rewards.stars }}
+      wide
+    >
+      <div className="grid gap-6 lg:grid-cols-3">
+        <StudentCard
+          title={`Level ${rewards.level}`}
+          description="Earn XP from lessons, assessments and games."
+          icon={Coins}
+          tone="violet"
+        >
+          <p className="text-3xl font-bold text-white">{rewards.xpTotal} XP</p>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-linear-to-r from-violet-500 to-cyan-300" style={{ width: `${progressPercent}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-white/50">{rewards.xpToNext} XP until your next level</p>
+        </StudentCard>
+
+        <StudentCard title="Stars" description="Collect stars for great results." icon={Star} tone="amber">
+          <p className="text-3xl font-bold text-amber-100">{rewards.stars} ★</p>
+          <p className="mt-3 text-xs text-white/50">Perfect assessment scores and challenge rewards add stars.</p>
+        </StudentCard>
+
+        <StudentCard title="Learning streak" description="Visit and learn a little every day." icon={Flame} tone="emerald">
+          <p className="text-3xl font-bold text-emerald-100">{rewards.currentStreak} days</p>
+          <p className="mt-3 text-xs text-white/50">Your longest streak: {rewards.longestStreak} days.</p>
+        </StudentCard>
+      </div>
+
+      <StudentCard
+        title="Daily challenges"
+        description="Small goals that refresh every day."
+        icon={CheckCircle2}
+        tone="sky"
+        action={<Link href="/student/dashboard" className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10">Go to dashboard</Link>}
+      >
+        {dashboard.dailyChallenges.length === 0 ? (
+          <EmptyState icon={CheckCircle2}>No daily challenges are available for your age group yet.</EmptyState>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {dashboard.dailyChallenges.map((challenge) => (
+              <li key={challenge.id} className={`rounded-2xl border p-4 ${challenge.completed ? "border-emerald-400/30 bg-emerald-400/10" : "border-white/10 bg-black/20"}`}>
+                <p className="font-semibold text-white">{challenge.title}</p>
+                <p className="mt-1 text-xs text-white/50">{challenge.description}</p>
+                <p className="mt-3 text-xs text-emerald-200">
+                  {challenge.progress}/{challenge.targetValue} · +{challenge.rewardXp} XP · +{challenge.rewardStars} ★
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.min(100, (challenge.progress / challenge.targetValue) * 100)}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </StudentCard>
+
+      <StudentCard
+        title={`${unlocked} of ${rewards.badges.length} badges unlocked`}
+        description="Badges are checked on the server after every learning activity."
+        icon={Award}
+        tone="amber"
+      >
+        {rewards.badges.length === 0 ? (
+          <EmptyState icon={Award}>No badges are configured for your age group yet.</EmptyState>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {rewards.badges.map((badge) => {
+              const earned = badge.unlockedAt !== null;
+              return (
+                <li key={badge.code} className={`rounded-2xl border p-5 ${earned ? "border-amber-400/30 bg-amber-400/10" : "border-white/10 bg-black/20 opacity-75"}`}>
+                  <div className="flex items-start gap-3">
+                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${earned ? "bg-amber-400/20 text-amber-200" : "bg-white/5 text-white/35"}`}>
+                      {earned ? <Award className="size-5" aria-hidden /> : <LockKeyhole className="size-5" aria-hidden />}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-white">{badge.title}</h3>
+                      <p className="mt-1 text-xs text-white/50">{badge.description}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs text-white/45">{criteriaLabel(badge.criteria)}</p>
+                  <p className={`mt-3 inline-flex items-center gap-1.5 text-xs ${earned ? "text-emerald-200" : "text-white/40"}`}>
+                    {earned ? <CheckCircle2 className="size-3.5" aria-hidden /> : <LockKeyhole className="size-3.5" aria-hidden />}
+                    {earned ? `Unlocked ${formatDate(badge.unlockedAt)}` : `+${badge.rewardXp} XP · +${badge.rewardStars} ★`}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </StudentCard>
+
+      <StudentCard
+        title="XP history"
+        description="A permanent, tamper-evident record of every XP change."
+        icon={ShieldCheck}
+        tone="emerald"
+        action={
+          <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${rewards.ledger.valid ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-100" : "border-rose-400/25 bg-rose-400/10 text-rose-100"}`}>
+            {rewards.ledger.valid ? `Verified · ${rewards.ledger.checked} entries` : "Verification failed"}
+          </span>
+        }
+      >
+        {rewards.transactions.length === 0 ? (
+          <EmptyState icon={ShieldCheck}>Your XP history will appear after your first activity.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-white/8">
+            {rewards.transactions.map((transaction) => (
+              <li key={transaction.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <div>
+                  <p className="font-medium text-white">{transaction.reason.replaceAll("_", " ")}</p>
+                  <p className="text-xs text-white/45">{formatDate(transaction.createdAt)}</p>
+                </div>
+                <div className="text-right">
+                  <p className={`font-bold ${transaction.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                    {transaction.amount >= 0 ? "+" : ""}{transaction.amount} XP
+                  </p>
+                  <p className="text-xs text-white/45">Balance {transaction.balanceAfter}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </StudentCard>
+    </StudentShell>
+  );
+}

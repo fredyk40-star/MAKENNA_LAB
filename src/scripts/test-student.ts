@@ -17,19 +17,25 @@ import {
   childCredentials,
   childSessions,
   children,
+  dailyChallengeClaims,
   dailyChallenges,
   gameScores,
+  gameSessions,
   games,
   lessonProgress,
   lessons,
   parentConsents,
   parentProfiles,
+  questionMatches,
   questionOptions,
+  questions,
   quizAttempts,
   quizzes,
   studentAchievements,
   studentAnswers,
+  studentBadges,
   studentLevels,
+  studentStreaks,
   systemSettings,
   users,
   xpTransactions,
@@ -39,6 +45,7 @@ import { CHILD_POLICY_SETTING_KEY } from "@/lib/parent/policy";
 import { hashToken } from "@/lib/security/password";
 import { LEARNING_INTERESTS } from "@/lib/validation/parent";
 import type { ChildCreateInput, ChildUpdateInput } from "@/lib/validation/parent";
+import { quizBuilderSchema, quizQuestionBuilderSchema } from "@/lib/validation/assessment";
 import { loginParent, registerParent, verifyEmail } from "@/services/auth";
 import {
   createChild,
@@ -60,10 +67,25 @@ import {
   getStudentSubject,
   loginStudent,
   logoutStudent,
-  recordGameScore,
   submitQuizAttempt,
 } from "@/services/student";
 import { getStudentAiTutorData, sendStudentAiMessage } from "@/services/ai-tutor";
+import {
+  createQuizWithQuestions,
+  getQuizAttemptResult,
+  listQuizAttempts,
+  startQuizAttempt,
+  submitQuizAttemptByIdentity,
+  validateQuestionConfig,
+} from "@/services/assessment";
+import { ageBand, engineForGame, startGameSession, submitGameSession } from "@/services/games";
+import {
+  awardReward,
+  claimDailyChallenge,
+  getRewardDashboard,
+  issueCertificate,
+  verifyXpLedger,
+} from "@/services/rewards";
 
 // Never send real email from automated tests; capture preview links instead.
 process.env.EMAIL_PREVIEW_LINKS = "1";
@@ -78,6 +100,7 @@ const password = "Violet-Tiger-42!Lab";
 const defaultPolicyValue = JSON.stringify({ minAge: 5, maxAge: 15, updatedBy: null });
 const createdUserIds: string[] = [];
 const createdChildIds: string[] = [];
+const createdQuizIds: string[] = [];
 let priorPolicyValue: string | null = null;
 let policyPinned = false;
 
@@ -273,9 +296,28 @@ async function cleanup(): Promise<void> {
       await db.delete(studentAnswers).where(inArray(studentAnswers.quizAttemptId, attempts.map((row) => row.id)));
     }
     await db.delete(quizAttempts).where(inArray(quizAttempts.childId, createdChildIds));
+    if (createdQuizIds.length) {
+      const quizQuestions = await db
+        .select({ id: questions.id })
+        .from(questions)
+        .where(inArray(questions.quizId, createdQuizIds));
+      const questionIds = quizQuestions.map((row) => row.id);
+      if (questionIds.length) {
+        await db.delete(studentAnswers).where(inArray(studentAnswers.questionId, questionIds));
+        await db.delete(questionOptions).where(inArray(questionOptions.questionId, questionIds));
+        await db.delete(questionMatches).where(inArray(questionMatches.questionId, questionIds));
+        await db.delete(questions).where(inArray(questions.id, questionIds));
+      }
+      await db.delete(quizAttempts).where(inArray(quizAttempts.quizId, createdQuizIds));
+      await db.delete(quizzes).where(inArray(quizzes.id, createdQuizIds));
+    }
     await db.delete(lessonProgress).where(inArray(lessonProgress.childId, createdChildIds));
     await db.delete(gameScores).where(inArray(gameScores.childId, createdChildIds));
+    await db.delete(gameSessions).where(inArray(gameSessions.childId, createdChildIds));
     await db.delete(studentAchievements).where(inArray(studentAchievements.childId, createdChildIds));
+    await db.delete(studentBadges).where(inArray(studentBadges.childId, createdChildIds));
+    await db.delete(dailyChallengeClaims).where(inArray(dailyChallengeClaims.childId, createdChildIds));
+    await db.delete(studentStreaks).where(inArray(studentStreaks.childId, createdChildIds));
     await db.delete(certificates).where(inArray(certificates.childId, createdChildIds));
     await db.delete(xpTransactions).where(inArray(xpTransactions.childId, createdChildIds));
     await db.delete(studentLevels).where(inArray(studentLevels.childId, createdChildIds));
@@ -622,9 +664,18 @@ async function main() {
 
     const [gameRow] = await db.select().from(games).where(eq(games.code, "maths-dash")).limit(1);
     assert.ok(gameRow);
-    const gameResult = await recordGameScore(young.id, gameRow.id, { score: 8750 });
-    assert.equal(gameResult.score, 8750);
+    const youngIdentity = await getStudentIdentity(young.id);
+    const session = await startGameSession(youngIdentity, gameRow.id, { clientSessionId: `test-game-${young.id}` });
+    const [gameSessionRow] = await db.select().from(gameSessions).where(eq(gameSessions.id, session.sessionId)).limit(1);
+    assert.ok(gameSessionRow?.payload, "Game session must store its server-authored payload");
+    const items = (gameSessionRow.payload as { items: Array<{ itemId: string; answer: string | string[] }> }).items;
+    const gameAnswers = items.map((item) => ({ itemId: item.itemId, response: item.answer }));
+    const gameResult = await submitGameSession(youngIdentity, { sessionId: session.sessionId, answers: gameAnswers });
+    assert.equal(gameResult.score, 100);
     assert.equal(gameResult.xpAwarded, gameRow.rewardXp);
+    const repeatGame = await submitGameSession(youngIdentity, { sessionId: session.sessionId, answers: [] });
+    assert.equal(repeatGame.score, gameResult.score, "A replayed session must reuse the stored result");
+    assert.equal(repeatGame.xpAwarded, 0, "XP must never be issued twice for one session");
     const [gameScoreRow] = await db
       .select()
       .from(gameScores)
@@ -633,13 +684,13 @@ async function main() {
     assert.ok(gameScoreRow);
     assert.equal(gameScoreRow.score, gameResult.score);
     assert.equal(gameScoreRow.xpAwarded, gameResult.xpAwarded);
-    assert.equal((await xpFor(young.id, "game", gameRow.id)).length, 1);
+    assert.equal((await xpFor(young.id, "game_session", session.sessionId)).length, 1);
     const gamesAfter = await getStudentGames(young.id);
     const played = gamesAfter.find((game) => game.id === gameRow.id);
-    assert.equal(played?.bestScore, 8750);
+    assert.equal(played?.bestScore, 100);
     assert.equal(played?.plays, 1);
     assertNoSecrets(gameResult);
-    console.log("✓ game score and XP come from the real game row");
+    console.log("✓ game score and XP are graded on the server from an authored session");
 
     const achievementDtos = await getStudentAchievements(young.id);
     for (const code of ["first-steps", "quiz-ace", "perfect-score", "game-starter"]) {
@@ -708,7 +759,403 @@ async function main() {
     assertNoSecrets(finalDashboard);
     console.log("✓ dashboard stats and daily challenge progress derive from the same database activity");
 
-    // 6. Child logout only revokes the child session.
+    // 6. Phase 11 assessments, reward controls and modular games are all server-owned.
+    assert.throws(
+      () => validateQuestionConfig(quizQuestionBuilderSchema.parse({
+        position: 1,
+        prompt: "Pick the right answer.",
+        questionType: "mcq",
+        marks: 1,
+        options: [{ content: "Only one option", isCorrect: true }],
+        matches: [],
+      })),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+    );
+    assert.throws(
+      () => validateQuestionConfig(quizQuestionBuilderSchema.parse({
+        position: 1,
+        prompt: "Match one pair.",
+        questionType: "matching",
+        marks: 1,
+        options: [],
+        matches: [{ promptText: "Bird", answerText: "Nest" }],
+      })),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+    );
+    console.log("✓ invalid question configurations are rejected before storage");
+
+    const futureIdentity = await getStudentIdentity(future.id);
+    const mixedQuizInput = quizBuilderSchema.parse({
+      curriculumSubjectId: "curriculum-subject-mathematics",
+      code: `phase11-mixed-${suffix}`,
+      title: "Phase 11 Mixed Assessment",
+      description: "Every supported question format in one assessment.",
+      difficulty: 2,
+      timeLimitSeconds: 300,
+      passingScore: 60,
+      minAge: 8,
+      maxAge: 15,
+      xpReward: 70,
+      assessmentMode: "topic_assessment",
+      topic: "Phase 11",
+      shuffleQuestions: true,
+      shuffleOptions: true,
+      maxAttempts: 2,
+      cooldownMinutes: 0,
+      isPublished: true,
+      sortOrder: 99,
+      questions: [
+        {
+          position: 1,
+          prompt: "What is 6 + 3?",
+          explanation: "6 plus 3 equals 9.",
+          questionType: "mcq",
+          marks: 1,
+          options: [{ content: "9", isCorrect: true }, { content: "8", isCorrect: false }],
+          matches: [],
+        },
+        {
+          position: 2,
+          prompt: "A triangle has three sides.",
+          explanation: "A triangle always has three straight sides.",
+          questionType: "true_false",
+          marks: 1,
+          options: [{ content: "True", isCorrect: true }, { content: "False", isCorrect: false }],
+          matches: [],
+        },
+        {
+          position: 3,
+          prompt: "Water freezes at ___ degrees Celsius.",
+          explanation: "Water freezes at 0°C.",
+          questionType: "fill_blank",
+          marks: 1,
+          options: [{ content: "0", isCorrect: true }],
+          matches: [],
+        },
+        {
+          position: 4,
+          prompt: "Match each animal to its home.",
+          explanation: "Birds live in nests and fish live in water.",
+          questionType: "matching",
+          marks: 1,
+          options: [],
+          matches: [
+            { promptText: "Bird", answerText: "Nest" },
+            { promptText: "Fish", answerText: "Water" },
+          ],
+        },
+        {
+          position: 5,
+          prompt: "Why do plants need sunlight?",
+          explanation: "Plants use sunlight to make food through photosynthesis.",
+          questionType: "short_answer",
+          marks: 1,
+          options: [{ content: "photosynthesis", isCorrect: true }],
+          matches: [],
+        },
+      ],
+    });
+    const mixedQuiz = await createQuizWithQuestions(mixedQuizInput);
+    createdQuizIds.push(mixedQuiz.id);
+    const [storedMixedQuiz] = await db.select().from(quizzes).where(eq(quizzes.id, mixedQuiz.id)).limit(1);
+    assert.ok(storedMixedQuiz);
+    assert.equal(storedMixedQuiz.assessmentMode, "topic_assessment");
+    const storedQuestions = await db.select().from(questions).where(eq(questions.quizId, mixedQuiz.id));
+    assert.equal(storedQuestions.length, 5);
+    console.log("✓ a validated multi-format assessment is created with all five question types");
+
+    const answersForAttempt = (attempt: Awaited<ReturnType<typeof startQuizAttempt>>, correct: boolean) =>
+      attempt.questions.map((question) => {
+        if (question.questionType === "mcq") {
+          const content = correct ? "9" : "8";
+          return { questionId: question.id, optionId: question.options.find((option) => option.content === content)!.id };
+        }
+        if (question.questionType === "true_false") {
+          const content = correct ? "True" : "False";
+          return { questionId: question.id, optionId: question.options.find((option) => option.content === content)!.id };
+        }
+        if (question.questionType === "fill_blank") {
+          return { questionId: question.id, responseText: correct ? "0" : "100" };
+        }
+        if (question.questionType === "short_answer") {
+          return { questionId: question.id, responseText: correct ? "photosynthesis" : "the sun" };
+        }
+        return {
+          questionId: question.id,
+          responseData: correct ? { Bird: "Nest", Fish: "Water" } : { Bird: "Water", Fish: "Nest" },
+        };
+      });
+
+    const mixedAttempt = await startQuizAttempt(futureIdentity, mixedQuiz.id, {
+      mode: "topic_assessment",
+      idempotencyKey: `phase11-start-${suffix}`,
+    });
+    assert.equal(new Set(mixedAttempt.questionOrder).size, 5);
+    assert.equal(mixedAttempt.timeLimitSeconds, 300);
+    assert.ok(mixedAttempt.expiresAt);
+    assert.ok(answersForAttempt(mixedAttempt, true).every((answer) => mixedAttempt.questionOrder.includes(answer.questionId)));
+    assert.ok(mixedAttempt.questions.every((question) => !("isCorrect" in question)), "Attempts must not expose answer keys");
+    const replayedStart = await startQuizAttempt(futureIdentity, mixedQuiz.id, {
+      mode: "topic_assessment",
+      idempotencyKey: `phase11-start-${suffix}`,
+    });
+    assert.equal(replayedStart.attemptId, mixedAttempt.attemptId);
+    console.log("✓ attempts fix question order, timer and option order on the server and are idempotent");
+
+    const mixedResult = await submitQuizAttemptByIdentity(futureIdentity, mixedAttempt.attemptId, {
+      attemptId: mixedAttempt.attemptId,
+      answers: answersForAttempt(mixedAttempt, true),
+      durationSeconds: 42,
+    });
+    assert.equal(mixedResult.score, 100);
+    assert.equal(mixedResult.correctAnswers, 5);
+    assert.equal(mixedResult.totalQuestions, 5);
+    assert.equal(mixedResult.passed, true);
+    assert.equal(mixedResult.xpAwarded, mixedQuizInput.xpReward);
+    assert.equal(mixedResult.details?.length, 5);
+    assert.ok(mixedResult.details!.every((detail) => detail.isCorrect && detail.explanation && detail.correctAnswer));
+    assert.ok(mixedResult.recommendations?.some((recommendation) => recommendation.includes("Great work")));
+    assert.ok(mixedResult.badges?.some((badge) => badge.code === "perfect-thinker"));
+    assert.equal(mixedResult.certificate?.title, "Phase 11 Mixed Assessment mastery");
+    const storedResult = await getQuizAttemptResult(future.id, mixedAttempt.attemptId);
+    assert.equal(storedResult?.score, 100);
+    assert.equal(storedResult?.details?.length, 5);
+    assert.equal((await xpFor(future.id, "quiz", mixedQuiz.id)).length, 1);
+    console.log("✓ server grading produces detailed results, explanations, recommendations, XP and a certificate");
+
+    const secondAttempt = await startQuizAttempt(futureIdentity, mixedQuiz.id, {
+      mode: "practice",
+      questionCount: 5,
+      idempotencyKey: `phase11-second-${suffix}`,
+    });
+    await assert.rejects(
+      submitQuizAttemptByIdentity(futureIdentity, secondAttempt.attemptId, {
+        attemptId: secondAttempt.attemptId,
+        answers: [{ questionId: secondAttempt.questions[0]!.id, optionId: "not-an-issued-option" }],
+      }),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+    );
+    const weakResult = await submitQuizAttemptByIdentity(futureIdentity, secondAttempt.attemptId, {
+      attemptId: secondAttempt.attemptId,
+      answers: answersForAttempt(secondAttempt, false),
+    });
+    assert.equal(weakResult.score, 0);
+    assert.equal(weakResult.passed, false);
+    assert.equal(weakResult.xpAwarded, 0, "A failed retry must never award XP");
+    assert.equal(weakResult.certificate, null);
+    assert.ok(weakResult.details!.some((detail) => !detail.isCorrect && detail.correctAnswer));
+    assert.ok((weakResult.recommendations?.length ?? 0) > 0);
+    assert.equal((await listQuizAttempts(future.id, mixedQuiz.id)).length, 2);
+    await assert.rejects(
+      startQuizAttempt(futureIdentity, mixedQuiz.id, { mode: "quiz" }),
+      (error: unknown) => {
+        expectAuthError(error, "too_many_attempts");
+        return true;
+      },
+    );
+    assert.equal((await xpFor(future.id, "quiz", mixedQuiz.id)).length, 1);
+    console.log("✓ tampered answers, failed retries and maximum-attempt limits cannot award extra XP");
+
+    const timedQuizInput = quizBuilderSchema.parse({
+      curriculumSubjectId: "curriculum-subject-mathematics",
+      code: `phase11-timed-${suffix}`,
+      title: "Phase 11 Timed Check",
+      difficulty: 1,
+      timeLimitSeconds: 30,
+      passingScore: 60,
+      minAge: 8,
+      maxAge: 15,
+      xpReward: 40,
+      assessmentMode: "quiz",
+      topic: "Timing",
+      isPublished: true,
+      sortOrder: 100,
+      questions: [{
+        position: 1,
+        prompt: "What is 6 + 3?",
+        questionType: "mcq",
+        marks: 1,
+        options: [{ content: "9", isCorrect: true }, { content: "8", isCorrect: false }],
+        matches: [],
+      }],
+    });
+    const timedQuiz = await createQuizWithQuestions(timedQuizInput);
+    createdQuizIds.push(timedQuiz.id);
+    const timedAttempt = await startQuizAttempt(futureIdentity, timedQuiz.id, { mode: "quiz" });
+    await db
+      .update(quizAttempts)
+      .set({ startedAt: new Date(Date.now() - 90_000) })
+      .where(eq(quizAttempts.id, timedAttempt.attemptId));
+    const timeoutResult = await submitQuizAttemptByIdentity(futureIdentity, timedAttempt.attemptId, {
+      attemptId: timedAttempt.attemptId,
+      answers: answersForAttempt(timedAttempt, true),
+    });
+    assert.equal(timeoutResult.timedOut, true);
+    assert.equal(timeoutResult.score, 0);
+    assert.equal(timeoutResult.passed, false);
+    assert.equal(timeoutResult.xpAwarded, 0);
+    console.log("✓ expired timers are enforced by the server even when every answer is correct");
+
+    const manualReference = `phase11-manual-${suffix}`;
+    const firstManualReward = await awardReward({
+      childId: future.id,
+      actionKey: "phase11_test",
+      referenceType: "phase11_test",
+      referenceId: manualReference,
+      referenceKey: `phase11-test:${future.id}:${manualReference}`,
+      xp: 17,
+      stars: 2,
+      reason: "phase11_test",
+      enforceDailyCap: false,
+    });
+    assert.equal(firstManualReward.xpAwarded, 17);
+    assert.equal(firstManualReward.starsAwarded, 2);
+    assert.equal(firstManualReward.duplicate, false);
+    const duplicateManualReward = await awardReward({
+      childId: future.id,
+      actionKey: "phase11_test",
+      referenceType: "phase11_test",
+      referenceId: manualReference,
+      referenceKey: `phase11-test:${future.id}:${manualReference}`,
+      xp: 17,
+      stars: 2,
+      reason: "phase11_test",
+      enforceDailyCap: false,
+    });
+    assert.equal(duplicateManualReward.xpAwarded, 0);
+    assert.equal(duplicateManualReward.duplicate, true);
+    assert.equal((await xpFor(future.id, "phase11_test", manualReference)).length, 1);
+    const ledger = await verifyXpLedger(future.id);
+    assert.equal(ledger.valid, true, `XP ledger verification failed at ${ledger.brokenAt ?? "unknown"}`);
+    console.log("✓ XP is ledger-backed, hash-chain verified and idempotent per reference key");
+
+    // Several grants inside one second must still form a single ordered chain.
+    for (const label of ["a", "b", "c"]) {
+      const referenceId = `phase11-rapid-${label}-${suffix}`;
+      const rapidReward = await awardReward({
+        childId: future.id,
+        actionKey: "phase11_test",
+        referenceType: "phase11_test",
+        referenceId,
+        referenceKey: `phase11-test:${future.id}:${referenceId}`,
+        xp: 1,
+        reason: "phase11_test",
+        enforceDailyCap: false,
+      });
+      assert.equal(rapidReward.duplicate, false);
+    }
+    const rapidLedger = await verifyXpLedger(future.id);
+    assert.equal(rapidLedger.valid, true, `Rapid grants broke the XP chain at ${rapidLedger.brokenAt ?? "unknown"}`);
+    console.log("✓ rapid consecutive grants keep a single, verifiable XP hash chain");
+
+    const [futureGameChallenge] = await db
+      .select()
+      .from(dailyChallenges)
+      .where(eq(dailyChallenges.code, "game-a-day-future"))
+      .limit(1);
+    assert.ok(futureGameChallenge);
+    const claimDay = "2001-01-01";
+    const firstClaim = await claimDailyChallenge({
+      childId: future.id,
+      challengeId: futureGameChallenge.id,
+      xp: futureGameChallenge.rewardXp,
+      stars: futureGameChallenge.rewardStars,
+      day: claimDay,
+    });
+    assert.equal(firstClaim.claimed, true);
+    const duplicateClaim = await claimDailyChallenge({
+      childId: future.id,
+      challengeId: futureGameChallenge.id,
+      xp: futureGameChallenge.rewardXp,
+      stars: futureGameChallenge.rewardStars,
+      day: claimDay,
+    });
+    assert.equal(duplicateClaim.claimed, false);
+    assert.equal(duplicateClaim.xpAwarded, 0);
+    console.log("✓ daily challenge rewards can only be claimed once per child and day");
+
+    const certificateReference = `phase11-certificate-${suffix}`;
+    const testCertificate = await issueCertificate({
+      childId: future.id,
+      templateCode: "quiz_mastery",
+      referenceKey: certificateReference,
+      title: "Phase 11 Test Certificate",
+    });
+    assert.ok(testCertificate);
+    const repeatedCertificate = await issueCertificate({
+      childId: future.id,
+      templateCode: "quiz_mastery",
+      referenceKey: certificateReference,
+      title: "Phase 11 Test Certificate",
+    });
+    assert.deepEqual(repeatedCertificate, testCertificate);
+    assert.equal((await db.select().from(certificates).where(eq(certificates.referenceKey, certificateReference))).length, 1);
+    console.log("✓ certificates are generated from templates once per reference key");
+
+    const littleIdentity = await getStudentIdentity(little.id);
+    const engineCases = [
+      { code: "number-hunt", engine: "maths-challenge", identity: littleIdentity },
+      { code: "phonics-match", engine: "word-matching", identity: littleIdentity },
+      { code: "picture-puzzle", engine: "memory-cards", identity: littleIdentity },
+      { code: "science-sorter", engine: "science-challenge", identity: youngIdentity },
+      { code: "logic-arena", engine: "pattern-recognition", identity: futureIdentity },
+      { code: "code-builder", engine: "coding-logic", identity: futureIdentity },
+    ] as const;
+    for (const testCase of engineCases) {
+      const [game] = await db.select().from(games).where(eq(games.code, testCase.code)).limit(1);
+      assert.ok(game, `Missing seeded game ${testCase.code}`);
+      assert.equal(engineForGame(game.gameType), testCase.engine);
+      const session = await startGameSession(testCase.identity, game.id, {
+        clientSessionId: `phase11-${testCase.code}-${suffix}`,
+      });
+      assert.equal(session.engine, testCase.engine);
+      assert.equal(session.ageBand, ageBand(testCase.identity.ageYears));
+      assert.ok(session.items.length > 0);
+      assert.ok(session.items.every((item) => !("answer" in item)), "Game sessions must not expose answers");
+      const [storedSession] = await db
+        .select()
+        .from(gameSessions)
+        .where(eq(gameSessions.id, session.sessionId))
+        .limit(1);
+      assert.ok(storedSession);
+      const storedItems = (storedSession.payload as { items: Array<{ itemId: string; answer: string | string[] }> }).items;
+      const gameAnswers = storedItems.map((item) => ({ itemId: item.itemId, response: item.answer }));
+      const gameResult = await submitGameSession(testCase.identity, {
+        sessionId: session.sessionId,
+        answers: gameAnswers,
+      });
+      assert.equal(gameResult.score, 100, `${testCase.engine} should grade a perfect round`);
+      assert.equal(gameResult.correctCount, gameResult.totalCount);
+      assert.equal(gameResult.xpAwarded, game.rewardXp);
+      assert.equal(gameResult.starsAwarded, 1);
+      const gameReplay = await submitGameSession(testCase.identity, {
+        sessionId: session.sessionId,
+        answers: [],
+      });
+      assert.equal(gameReplay.score, 100);
+      assert.equal(gameReplay.xpAwarded, 0, "A replayed game must never award XP twice");
+    }
+    assert.deepEqual([ageBand(6), ageBand(10), ageBand(14)], ["5-7", "8-11", "12-15"]);
+    console.log("✓ all six game engines generate age-banded, server-graded sessions without replay XP");
+
+    const rewardDashboard = await getRewardDashboard(futureIdentity);
+    assert.equal(rewardDashboard.ledger.valid, true);
+    assert.ok(rewardDashboard.badges.some((badge) => badge.code === "perfect-thinker" && badge.unlockedAt));
+    assert.ok(rewardDashboard.transactions.some((transaction) => transaction.referenceType === "quiz" && transaction.referenceId === mixedQuiz.id));
+    assert.ok(rewardDashboard.transactions.some((transaction) => transaction.referenceType === "phase11_test" && transaction.referenceId === manualReference));
+    assertNoSecrets(rewardDashboard);
+    console.log("✓ reward dashboard reports ledger-backed XP, badges, streaks and transactions");
+
+    // 7. Child logout only revokes the child session.
     const parentSession = await loginParent({ email: parent.email, password });
     assert.ok(await getSessionUser(parentSession.token));
     assert.equal(await getChildSessionChildId(parentSession.token), null);
@@ -719,7 +1166,7 @@ async function main() {
     assert.equal((await db.select().from(childSessions).where(eq(childSessions.tokenHash, hashToken(activityLogin.token)))).length, 0);
     console.log("✓ child logout revokes only the child session");
 
-    // 7. AI tutor DTO stays safe when Gemini is not configured; no external call is made.
+    // 8. AI tutor DTO stays safe when Gemini is not configured; no external call is made.
     await updateChildPermissions(parent.id, young.id, {
       aiTutorEnabled: true,
       lessonsEnabled: true,
@@ -753,7 +1200,7 @@ async function main() {
       });
     }
 
-    // 8. Updating a child profile with a new PIN also revokes child sessions.
+    // 9. Updating a child profile with a new PIN also revokes child sessions.
     const beforePinUpdate = await loginStudent({ username: young.username, pin: "739481" });
     assert.equal(await getChildSessionChildId(beforePinUpdate.token), young.id);
     await updateChild(parent.id, young.id, {

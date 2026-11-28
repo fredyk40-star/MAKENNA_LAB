@@ -1,0 +1,691 @@
+import "server-only";
+
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+
+import { AuthError } from "@/lib/auth/errors";
+import { db } from "@/lib/db";
+import {
+  questionMatches,
+  questionOptions,
+  questions,
+  quizAttempts,
+  quizzes,
+  studentAnswers,
+} from "@/lib/db/schema";
+import { assertPermission, assertVisible } from "@/lib/student/access";
+import type {
+  CertificateItem,
+  QuestionResultDto,
+  QuizAttemptDto,
+  QuizAttemptQuestionDto,
+  QuizResult,
+  StudentIdentity,
+} from "@/lib/student/dto";
+import type {
+  QuizAnswerInput as ValidatedAnswer,
+  QuizBuilderInput as ValidatedQuizBuilderInput,
+  QuizQuestionBuilderInput,
+  QuizStartInput,
+  QuizSubmitInput,
+} from "@/lib/validation/assessment";
+import {
+  awardReward,
+  evaluateBadges,
+  evaluateDailyChallenges,
+  issueCertificate,
+  touchStreak,
+  unlockLegacyAchievement,
+} from "@/services/rewards";
+
+/**
+ * Phase 11 assessment engine.
+ *
+ * Question order, option order and timer start are fixed on the server when an
+ * attempt begins. The browser only sends answers; scoring, grading and all
+ * reward issue decisions happen here.
+ */
+
+type IssuedLayoutItem = {
+  questionId: string;
+  optionIds: string[];
+  matches: Array<{ promptText: string; choices: string[] }>;
+};
+
+type StoredResult = QuizResult & { details: QuestionResultDto[]; recommendations: string[] };
+
+type QuestionRow = {
+  id: string;
+  position: number;
+  prompt: string;
+  explanation: string | null;
+  questionType: string;
+  marks: number;
+};
+
+type OptionRow = { id: string; questionId: string; content: string; isCorrect: boolean };
+type MatchRow = { id: string; questionId: string; promptText: string; answerText: string };
+
+function shuffled<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+  }
+  return copy;
+}
+
+function asObject(value: unknown): unknown {
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  return value;
+}
+
+function parseLayout(value: unknown): IssuedLayoutItem[] {
+  const parsed = asObject(value);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item) => ({
+      questionId: String(item.questionId ?? ""),
+      optionIds: Array.isArray(item.optionIds) ? item.optionIds.map(String) : [],
+      matches: Array.isArray(item.matches)
+        ? item.matches
+            .filter((match): match is Record<string, unknown> => Boolean(match) && typeof match === "object")
+            .map((match) => ({
+              promptText: String(match.promptText ?? ""),
+              choices: Array.isArray(match.choices) ? match.choices.map(String) : [],
+            }))
+        : [],
+    }))
+    .filter((item) => item.questionId);
+}
+
+function parseResult(value: unknown): StoredResult | null {
+  const parsed = asObject(value);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const raw = parsed as Record<string, unknown>;
+  if (typeof raw.score !== "number") return null;
+  return raw as unknown as StoredResult;
+}
+
+function normalise(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.,!?;:'"]/g, "");
+}
+
+async function quizById(quizId: string) {
+  const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, quizId)).limit(1);
+  return quiz ?? null;
+}
+
+async function questionsForQuiz(quizId: string): Promise<QuestionRow[]> {
+  return db
+    .select({
+      id: questions.id,
+      position: questions.position,
+      prompt: questions.prompt,
+      explanation: questions.explanation,
+      questionType: questions.questionType,
+      marks: questions.marks,
+    })
+    .from(questions)
+    .where(eq(questions.quizId, quizId))
+    .orderBy(asc(questions.position));
+}
+
+async function optionsForQuestions(questionIds: string[]): Promise<OptionRow[]> {
+  if (!questionIds.length) return [];
+  return db
+    .select({
+      id: questionOptions.id,
+      questionId: questionOptions.questionId,
+      content: questionOptions.content,
+      isCorrect: questionOptions.isCorrect,
+    })
+    .from(questionOptions)
+    .where(inArray(questionOptions.questionId, questionIds))
+    .orderBy(asc(questionOptions.position));
+}
+
+async function matchesForQuestions(questionIds: string[]): Promise<MatchRow[]> {
+  if (!questionIds.length) return [];
+  return db
+    .select({
+      id: questionMatches.id,
+      questionId: questionMatches.questionId,
+      promptText: questionMatches.promptText,
+      answerText: questionMatches.answerText,
+    })
+    .from(questionMatches)
+    .where(inArray(questionMatches.questionId, questionIds))
+    .orderBy(asc(questionMatches.position));
+}
+
+export function validateQuestionConfig(question: QuizQuestionBuilderInput): void {
+  if (question.questionType === "mcq" || question.questionType === "true_false") {
+    if (question.options.length < 2) {
+      throw new AuthError("invalid_input", "Choice questions need at least two options.");
+    }
+    if (question.options.filter((option) => option.isCorrect).length !== 1) {
+      throw new AuthError("invalid_input", "Each choice question needs exactly one correct option.");
+    }
+  } else if (question.questionType === "fill_blank" || question.questionType === "short_answer") {
+    if (!question.options.some((option) => option.isCorrect)) {
+      throw new AuthError("invalid_input", "Text questions need at least one accepted answer.");
+    }
+  } else if (question.questionType === "matching") {
+    if (question.matches.length < 2) {
+      throw new AuthError("invalid_input", "Matching questions need at least two pairs.");
+    }
+    const prompts = new Set(question.matches.map((match) => normalise(match.promptText)));
+    if (prompts.size !== question.matches.length) {
+      throw new AuthError("invalid_input", "Matching prompts must be unique.");
+    }
+  }
+}
+
+/** Developer-authored quiz with fully validated question configuration. */
+export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput): Promise<{ id: string }> {
+  for (const question of input.questions) validateQuestionConfig(question);
+  const codes = new Set<string>();
+  for (const question of input.questions) {
+    const key = `${question.position}:${question.prompt}`;
+    if (codes.has(key)) throw new AuthError("invalid_input", "Question positions and prompts must be unique.");
+    codes.add(key);
+  }
+
+  return db.transaction(async (tx) => {
+    const [quiz] = await tx
+      .insert(quizzes)
+      .values({
+        curriculumSubjectId: input.curriculumSubjectId,
+        code: input.code,
+        title: input.title,
+        description: input.description ?? null,
+        difficulty: input.difficulty,
+        timeLimitSeconds: input.timeLimitSeconds,
+        passingScore: input.passingScore,
+        isPublished: input.isPublished,
+        sortOrder: input.sortOrder,
+        minAge: input.minAge,
+        maxAge: input.maxAge,
+        xpReward: input.xpReward,
+        assessmentMode: input.assessmentMode,
+        topic: input.topic ?? null,
+        shuffleQuestions: input.shuffleQuestions,
+        shuffleOptions: input.shuffleOptions,
+        maxAttempts: input.maxAttempts,
+        cooldownMinutes: input.cooldownMinutes,
+      })
+      .$returningId();
+
+    for (const question of input.questions) {
+      const [row] = await tx
+        .insert(questions)
+        .values({
+          quizId: quiz.id,
+          position: question.position,
+          prompt: question.prompt,
+          explanation: question.explanation ?? null,
+          questionType: question.questionType,
+          marks: question.marks,
+        })
+        .$returningId();
+
+      if (question.options.length) {
+        await tx.insert(questionOptions).values(
+          question.options.map((option, index) => ({
+            questionId: row.id,
+            position: index + 1,
+            content: option.content,
+            isCorrect: option.isCorrect,
+          })),
+        );
+      }
+      if (question.matches.length) {
+        await tx.insert(questionMatches).values(
+          question.matches.map((match, index) => ({
+            questionId: row.id,
+            position: index + 1,
+            promptText: match.promptText,
+            answerText: match.answerText,
+          })),
+        );
+      }
+    }
+    return { id: quiz.id };
+  });
+}
+
+async function buildAttemptDto(attemptId: string): Promise<QuizAttemptDto> {
+  const [attempt] = await db.select().from(quizAttempts).where(eq(quizAttempts.id, attemptId)).limit(1);
+  const quiz = attempt ? await quizById(attempt.quizId) : null;
+  if (!attempt || !quiz) throw new AuthError("not_found", "This assessment is no longer available.");
+
+  const layout = parseLayout(attempt.questionOrder);
+  const questionIds = layout.map((item) => item.questionId);
+  const questionRows = await questionsForQuiz(quiz.id);
+  const optionRows = await optionsForQuestions(questionIds);
+  const questionMap = new Map(questionRows.map((row) => [row.id, row]));
+  const optionMap = new Map(optionRows.map((row) => [row.id, row]));
+
+  const questionDtos: QuizAttemptQuestionDto[] = layout.flatMap((item) => {
+    const question = questionMap.get(item.questionId);
+    if (!question) return [];
+    const options = item.optionIds.flatMap((id) => {
+      const option = optionMap.get(id);
+      return option ? [{ id: option.id, content: option.content }] : [];
+    });
+    const matches = item.matches.map((entry) => ({
+      promptText: entry.promptText,
+      choices: entry.choices,
+    }));
+    return [{
+      id: question.id,
+      position: question.position,
+      prompt: question.prompt,
+      explanation: null,
+      questionType: question.questionType,
+      marks: question.marks,
+      options,
+      matches,
+      answerable: true,
+    }];
+  });
+
+  return {
+    attemptId: attempt.id,
+    quizId: quiz.id,
+    title: quiz.title,
+    mode: attempt.mode,
+    topic: quiz.topic,
+    timeLimitSeconds: attempt.timeLimitSeconds,
+    questionOrder: questionIds,
+    questions: questionDtos,
+    startedAt: attempt.startedAt.toISOString(),
+    expiresAt: attempt.timeLimitSeconds
+      ? new Date(attempt.startedAt.getTime() + attempt.timeLimitSeconds * 1000).toISOString()
+      : null,
+  };
+}
+
+/** Creates a server-owned attempt with a fixed question/option order and timer. */
+export async function startQuizAttempt(
+  identity: StudentIdentity,
+  quizId: string,
+  input: QuizStartInput,
+): Promise<QuizAttemptDto> {
+  assertPermission(identity, "quizzesEnabled");
+  const quiz = await quizById(quizId);
+  if (!quiz || !quiz.isPublished) throw new AuthError("not_found", "Assessment not found.");
+  assertVisible(identity, quiz.minAge, quiz.maxAge);
+
+  if (input.idempotencyKey) {
+    const [existing] = await db
+      .select({ id: quizAttempts.id })
+      .from(quizAttempts)
+      .where(and(eq(quizAttempts.childId, identity.id), eq(quizAttempts.idempotencyKey, input.idempotencyKey)))
+      .limit(1);
+    if (existing) return buildAttemptDto(existing.id);
+  }
+
+  const [attemptCount] = await db
+    .select({ value: sqlCount() })
+    .from(quizAttempts)
+    .where(and(eq(quizAttempts.childId, identity.id), eq(quizAttempts.quizId, quizId)));
+  if (quiz.maxAttempts > 0 && Number(attemptCount?.value ?? 0) >= quiz.maxAttempts) {
+    throw new AuthError("too_many_attempts", "You have used all attempts for this assessment. Ask your parent or teacher to try another one.");
+  }
+  if (quiz.cooldownMinutes > 0) {
+    const [last] = await db
+      .select({ startedAt: quizAttempts.startedAt })
+      .from(quizAttempts)
+      .where(and(eq(quizAttempts.childId, identity.id), eq(quizAttempts.quizId, quizId)))
+      .orderBy(desc(quizAttempts.startedAt))
+      .limit(1);
+    if (last && Date.now() - last.startedAt.getTime() < quiz.cooldownMinutes * 60_000) {
+      throw new AuthError("too_many_attempts", "Please wait a little before trying this assessment again.");
+    }
+  }
+
+  const questionRows = await questionsForQuiz(quizId);
+  if (!questionRows.length) throw new AuthError("not_found", "This assessment has no questions yet.");
+  const selected = input.questionCount
+    ? shuffled(questionRows).slice(0, Math.min(input.questionCount, questionRows.length)).sort((a, b) => a.position - b.position)
+    : questionRows;
+  const ordered = quiz.shuffleQuestions ? shuffled(selected) : selected;
+  const optionRows = await optionsForQuestions(selected.map((row) => row.id));
+  const matchRows = await matchesForQuestions(selected.map((row) => row.id));
+
+  const layout: IssuedLayoutItem[] = ordered.map((question) => {
+    const options = optionRows.filter((option) => option.questionId === question.id);
+    const matches = matchRows.filter((match) => match.questionId === question.id);
+    return {
+      questionId: question.id,
+      optionIds: (quiz.shuffleOptions ? shuffled(options) : options).map((option) => option.id),
+      matches: (quiz.shuffleOptions ? shuffled(matches) : matches).map((match) => ({
+        promptText: match.promptText,
+        choices: quiz.shuffleOptions
+          ? shuffled(matches.map((entry) => entry.answerText))
+          : matches.map((entry) => entry.answerText),
+      })),
+    };
+  });
+
+  const [attempt] = await db
+    .insert(quizAttempts)
+    .values({
+      quizId,
+      childId: identity.id,
+      status: "in_progress",
+      mode: input.mode,
+      timeLimitSeconds: quiz.timeLimitSeconds,
+      questionOrder: layout,
+      idempotencyKey: input.idempotencyKey ?? null,
+      startedAt: new Date(),
+    })
+    .$returningId();
+
+  return buildAttemptDto(attempt.id);
+}
+
+function sqlCount() {
+  // Kept in one place so the count select stays type-safe across drivers.
+  return sql<number>`count(*)`;
+}
+
+async function gradeQuestion(input: {
+  question: QuestionRow;
+  answer: ValidatedAnswer | undefined;
+  layout: IssuedLayoutItem | undefined;
+  options: OptionRow[];
+  matches: MatchRow[];
+  topic: string | null;
+}): Promise<QuestionResultDto> {
+  const { question, answer, layout, options, matches, topic } = input;
+  let isCorrect = false;
+  let correctAnswer = "";
+  let response = "";
+
+  if (question.questionType === "mcq" || question.questionType === "true_false") {
+    const correct = options.find((option) => option.isCorrect);
+    correctAnswer = correct?.content ?? "";
+    const selected = options.find((option) => option.id === answer?.optionId);
+    response = selected?.content ?? "";
+    isCorrect = Boolean(selected?.isCorrect && layout?.optionIds.includes(selected.id));
+  } else if (question.questionType === "fill_blank" || question.questionType === "short_answer") {
+    const correctOptions = options.filter((option) => option.isCorrect);
+    correctAnswer = correctOptions.map((option) => option.content).join(" / ");
+    response = answer?.responseText ?? "";
+    isCorrect = correctOptions.some((option) => normalise(option.content) === normalise(response));
+  } else if (question.questionType === "matching") {
+    correctAnswer = matches.map((match) => `${match.promptText} → ${match.answerText}`).join(", ");
+    const responses = answer?.responseData ?? {};
+    const issuedPrompts = new Set(layout?.matches.map((match) => normalise(match.promptText)) ?? []);
+    isCorrect =
+      matches.length > 0 &&
+      matches.every((match) => {
+        const key = Object.keys(responses).find((entry) => normalise(entry) === normalise(match.promptText));
+        return Boolean(key && issuedPrompts.has(normalise(key)) && normalise(responses[key] ?? "") === normalise(match.answerText));
+      });
+    response = Object.entries(responses).map(([key, value]) => `${key} → ${value}`).join(", ");
+  }
+
+  const explanation = question.explanation?.trim();
+  return {
+    questionId: question.id,
+    position: question.position,
+    prompt: question.prompt,
+    questionType: question.questionType,
+    isCorrect,
+    marksAwarded: isCorrect ? question.marks : 0,
+    marksAvailable: question.marks,
+    explanation: explanation || null,
+    correctAnswer,
+    revision: `Review ${topic ?? "this topic"}: ${explanation || question.prompt}${response ? ` You answered: ${response}.` : ""}`,
+  };
+}
+
+function asCertificate(value: { code: string; title: string; issuedAt: string } | null): CertificateItem | null {
+  return value ? { id: value.code, code: value.code, title: value.title, issuedAt: value.issuedAt } : null;
+}
+
+function recommendationsFor(details: QuestionResultDto[], topic: string | null): string[] {
+  const missed = details.filter((detail) => !detail.isCorrect);
+  const recommendations = missed.slice(0, 3).map((detail) => detail.revision);
+  if (missed.length > 3) recommendations.push(`Practise ${topic ?? "this topic"} with another short activity.`);
+  if (!recommendations.length) recommendations.push(`Great work! Try a harder ${topic ?? "topic"} challenge next.`);
+  return recommendations;
+}
+
+/** Grades a submitted attempt entirely on the server and issues rewards once. */
+export async function submitQuizAttemptByIdentity(
+  identity: StudentIdentity,
+  attemptId: string,
+  input: QuizSubmitInput,
+): Promise<QuizResult> {
+  assertPermission(identity, "quizzesEnabled");
+  const [attempt] = await db.select().from(quizAttempts).where(eq(quizAttempts.id, attemptId)).limit(1);
+  if (!attempt || attempt.childId !== identity.id) throw new AuthError("not_found", "Assessment attempt not found.");
+  const quiz = await quizById(attempt.quizId);
+  if (!quiz) throw new AuthError("not_found", "Assessment not found.");
+
+  const storedResult = parseResult(attempt.resultData);
+  if (attempt.status === "completed" && storedResult) {
+    return { ...storedResult, xpAwarded: 0, starsAwarded: 0, duplicate: true };
+  }
+
+  const layout = parseLayout(attempt.questionOrder);
+  const answerMap = new Map<string, ValidatedAnswer>();
+  for (const answer of input.answers as ValidatedAnswer[]) {
+    if (!layout.some((item) => item.questionId === answer.questionId)) {
+      throw new AuthError("invalid_input", "That question is not part of this assessment.");
+    }
+    if (answerMap.has(answer.questionId)) {
+      throw new AuthError("invalid_input", "Each question can only be answered once.");
+    }
+    answerMap.set(answer.questionId, answer);
+  }
+  for (const item of layout) {
+    const issuedOptionIds = new Set(item.optionIds);
+    const issuedPrompts = new Set(item.matches.map((match) => normalise(match.promptText)));
+    const answer = answerMap.get(item.questionId);
+    if (!answer) continue;
+    if (answer.optionId && !issuedOptionIds.has(answer.optionId)) {
+      throw new AuthError("invalid_input", "That answer option is not part of this assessment.");
+    }
+    if (answer.responseData) {
+      for (const key of Object.keys(answer.responseData)) {
+        if (!issuedPrompts.has(normalise(key))) {
+          throw new AuthError("invalid_input", "That matching prompt is not part of this assessment.");
+        }
+      }
+    }
+  }
+
+  const questionRows = await questionsForQuiz(quiz.id);
+  const questionMap = new Map(questionRows.map((row) => [row.id, row]));
+  const optionRows = await optionsForQuestions(layout.map((item) => item.questionId));
+  const matchRows = await matchesForQuestions(layout.map((item) => item.questionId));
+  const details: QuestionResultDto[] = [];
+  for (const item of layout) {
+    const question = questionMap.get(item.questionId);
+    if (!question) continue;
+    const result = await gradeQuestion({
+      question,
+      answer: answerMap.get(item.questionId),
+      layout: item,
+      options: optionRows.filter((option) => option.questionId === question.id),
+      matches: matchRows.filter((match) => match.questionId === question.id),
+      topic: quiz.topic,
+    });
+    details.push(result);
+  }
+
+  const elapsed = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
+  const timedOut = Boolean(attempt.timeLimitSeconds && elapsed > attempt.timeLimitSeconds + 10);
+  const totalMarks = details.reduce((sum, detail) => sum + detail.marksAvailable, 0);
+  const earnedMarks = timedOut ? 0 : details.reduce((sum, detail) => sum + detail.marksAwarded, 0);
+  const score = totalMarks > 0 ? Math.round((earnedMarks / totalMarks) * 100) : 0;
+  const passed = !timedOut && score >= quiz.passingScore;
+  const correctAnswers = timedOut ? 0 : details.filter((detail) => detail.isCorrect).length;
+  const durationSeconds = input.durationSeconds ?? elapsed;
+
+  await db
+    .update(quizAttempts)
+    .set({
+      status: "completed",
+      score,
+      timedOut,
+      durationSeconds,
+      submittedAt: new Date(),
+      completedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(quizAttempts.id, attempt.id));
+
+  if (details.length) {
+    await db.insert(studentAnswers).values(
+      details.map((detail) => {
+        const answer = answerMap.get(detail.questionId);
+        return {
+          quizAttemptId: attempt.id,
+          questionId: detail.questionId,
+          selectedOptionId: answer?.optionId ?? null,
+          responseText: answer?.responseText?.slice(0, 2000) ?? null,
+          responseData: answer?.responseData ?? null,
+          isCorrect: detail.isCorrect,
+          marksAwarded: detail.marksAwarded,
+        };
+      }),
+    );
+  }
+
+  let xpAwarded = 0;
+  let starsAwarded = 0;
+  let certificate: CertificateItem | null = null;
+  const unlocked: Array<{ code: string; title: string }> = [];
+
+  if (passed) {
+    const priorPass = await db
+      .select({ id: quizAttempts.id })
+      .from(quizAttempts)
+      .where(
+        and(
+          eq(quizAttempts.childId, identity.id),
+          eq(quizAttempts.quizId, quiz.id),
+          eq(quizAttempts.status, "completed"),
+        ),
+      );
+    const alreadyPassed = priorPass.some((row) => row.id !== attempt.id);
+    if (!alreadyPassed) {
+      const reward = await awardReward({
+        childId: identity.id,
+        actionKey: "quiz_pass",
+        referenceType: "quiz",
+        referenceId: quiz.id,
+        referenceKey: `quiz:${identity.id}:${quiz.id}`,
+        xp: quiz.xpReward,
+        reason: "quiz_pass",
+        enforceDailyCap: false,
+      });
+      xpAwarded = reward.xpAwarded;
+      starsAwarded += reward.starsAwarded;
+      if (await unlockLegacyAchievement(identity.id, "quiz-ace")) unlocked.push({ code: "quiz-ace", title: "Quiz Ace" });
+    }
+    await evaluateDailyChallenges(identity, "quiz");
+  }
+
+  if (score === 100 && !timedOut) {
+    if (await unlockLegacyAchievement(identity.id, "perfect-score")) {
+      unlocked.push({ code: "perfect-score", title: "Perfect Score" });
+    }
+    certificate = asCertificate(await issueCertificate({
+      childId: identity.id,
+      templateCode: "perfect_score",
+      referenceKey: `perfect:${identity.id}:${quiz.id}`,
+      title: `${quiz.title} mastery`,
+      metadata: { quizId: quiz.id, score },
+    }));
+  }
+
+  if (score >= 90 && !timedOut) {
+    certificate =
+      certificate ??
+      asCertificate(await issueCertificate({
+        childId: identity.id,
+        templateCode: "quiz_mastery",
+        referenceKey: `quiz-mastery:${identity.id}:${quiz.id}`,
+        title: `${quiz.title} mastery`,
+        metadata: { quizId: quiz.id, score },
+      }));
+  }
+
+  await touchStreak(identity.id);
+  for (const badge of await evaluateBadges(identity.id, identity.ageYears)) {
+    unlocked.push({ code: badge.code, title: badge.title });
+  }
+
+  const result: StoredResult = {
+    attemptId: attempt.id,
+    score,
+    correctAnswers,
+    totalQuestions: details.length,
+    passed,
+    xpAwarded,
+    starsAwarded,
+    certificate,
+    timedOut,
+    duplicate: false,
+    details,
+    recommendations: recommendationsFor(details, quiz.topic),
+    badges: unlocked,
+    mode: attempt.mode,
+  };
+  await db
+    .update(quizAttempts)
+    .set({ resultData: result })
+    .where(eq(quizAttempts.id, attempt.id));
+
+  return result;
+}
+
+/** Returns a completed attempt's stored result; never re-issues rewards. */
+export async function getQuizAttemptResult(childId: string, attemptId: string): Promise<QuizResult | null> {
+  const [attempt] = await db
+    .select()
+    .from(quizAttempts)
+    .where(and(eq(quizAttempts.id, attemptId), eq(quizAttempts.childId, childId)))
+    .limit(1);
+  if (!attempt || attempt.status !== "completed") return null;
+  return parseResult(attempt.resultData);
+}
+
+export async function listQuizAttempts(childId: string, quizId: string) {
+  const rows = await db
+    .select({
+      id: quizAttempts.id,
+      score: quizAttempts.score,
+      status: quizAttempts.status,
+      mode: quizAttempts.mode,
+      timedOut: quizAttempts.timedOut,
+      startedAt: quizAttempts.startedAt,
+      completedAt: quizAttempts.completedAt,
+    })
+    .from(quizAttempts)
+    .where(and(eq(quizAttempts.childId, childId), eq(quizAttempts.quizId, quizId)))
+    .orderBy(quizAttempts.startedAt);
+  return rows.map((row) => ({
+    attemptId: row.id,
+    score: row.score,
+    status: row.status,
+    mode: row.mode,
+    timedOut: row.timedOut,
+    startedAt: row.startedAt.toISOString(),
+    completedAt: row.completedAt?.toISOString() ?? null,
+  }));
+}
