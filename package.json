@@ -29,7 +29,8 @@
     "test:ai:live": "node --conditions=react-server --import tsx src/scripts/test-ai-live.ts",
     "test:ai-tutor": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor.ts",
     "test:ai-tutor:live": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-live.ts",
-    "test:ai-tutor:http": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-http.ts"
+    "test:ai-tutor:http": "node --conditions=react-server --import tsx src/scripts/test-ai-tutor-http.ts",
+    "check:tutor-usage": "node --conditions=react-server --import tsx src/scripts/check-tutor-usage.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
