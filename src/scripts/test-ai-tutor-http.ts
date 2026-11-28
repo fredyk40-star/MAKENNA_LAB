@@ -65,6 +65,10 @@ class Jar {
     if (token) this.values.set("makenna_session", token);
   }
 
+  remove(name: string): void {
+    this.values.delete(name);
+  }
+
   header(): string {
     return [...this.values].map(([name, value]) => `${name}=${value}`).join("; ");
   }
@@ -167,6 +171,7 @@ async function loginChildHttp(
   const response = await request(jar, "/api/student/login", { username, pin }, csrfToken);
   assert.equal(response.status, 200, "Child login did not succeed");
   jar.absorb(response);
+  jar.remove("makenna_session");
   const body = await json(response, "child login response");
   assertNoSecrets(body);
   assert.equal(body.ok, true, "Child login response was not ok");

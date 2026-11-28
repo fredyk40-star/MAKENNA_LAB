@@ -44,8 +44,12 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    url.searchParams.set("next", path);
-    if (request.nextUrl.searchParams.get("pwa") === "1") {
+    const pwaLaunch = request.nextUrl.searchParams.get("pwa") === "1";
+    // Keep the PWA flag inside `next` as well as in the standalone parameter so
+    // a successful parent sign-in returns to /student/login?pwa=1, not the
+    // ungated desktop URL.
+    url.searchParams.set("next", pwaLaunch ? `${path}?pwa=1` : path);
+    if (pwaLaunch) {
       url.searchParams.set("pwa", "1");
     }
     return NextResponse.redirect(url);
