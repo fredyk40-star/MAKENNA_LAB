@@ -46,22 +46,28 @@ export function useAuthFetch() {
       body: Record<string, unknown>,
       method: "POST" | "PATCH" | "DELETE" = "POST",
     ): Promise<AuthResponse> => {
-      if (!csrfToken) {
-        return { ok: false, error: { code: "csrf_unavailable", message: "Security token not ready. Please retry." } };
+      // The double-submit token rotates on every issue and the cookie is shared
+      // across hook instances and tabs, so a cached token can go stale between
+      // requests. Always fetch a fresh token for each mutating request.
+      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+      const csrfData = (await csrfResponse.json()) as { csrfToken?: string };
+      const token = csrfData.csrfToken;
+      if (!token) {
+        return { ok: false, error: { code: "csrf_unavailable", message: "Could not initialise the security token. Refresh the page." } };
       }
       const response = await fetch(url, {
         method,
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
+          "X-CSRF-Token": token,
         },
         body: JSON.stringify(body),
       });
       const data = (await response.json()) as AuthResponse;
       return { ...data, ok: response.ok && data.ok !== false };
     },
-    [csrfToken],
+    [],
   );
 
   const post = useCallback(

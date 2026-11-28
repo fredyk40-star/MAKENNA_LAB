@@ -148,7 +148,7 @@ async function main() {
   const parentB = await registerVerifiedParent("b");
 
   // 1. Multiple child profiles, unique generated usernames and age groups.
-  const first = await createChild(parentA, childInput("Kwame", "482913", { ageYears: 8, preferred: "kwame-test-learner" }));
+  const first = await createChild(parentA, childInput("Kwame", "482913", { ageYears: 8, preferred: "kwame_test_learner" }));
   await createChild(parentA, childInput("Ama", "739481", { ageYears: 10 }));
   await createChild(parentA, childInput("Kofi", "629415", { ageYears: 6 }));
   const childrenA = await listChildren(parentA);
@@ -170,14 +170,14 @@ async function main() {
 
   // 3. Duplicate usernames are rejected in the service, including race-safe inserts.
   await assert.rejects(
-    generateChildUsername("Other", "Child", "kwame-test-learner"),
+    generateChildUsername("Other", "Child", "kwame_test_learner"),
     (error: unknown) => {
       expectAuthError(error, "username_taken");
       return true;
     },
   );
   await assert.rejects(
-    createChild(parentA, childInput("Duplicate", "391748", { preferred: "kwame-test-learner" })),
+    createChild(parentA, childInput("Duplicate", "391748", { preferred: "kwame_test_learner" })),
     (error: unknown) => {
       expectAuthError(error, "username_taken");
       return true;
