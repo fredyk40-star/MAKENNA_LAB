@@ -6,29 +6,38 @@ import { studentNotifications } from "@/lib/db/schema";
 import type { StudentNotificationItem } from "@/lib/student/dto";
 
 export async function listStudentNotifications(childId: string, limit = 50): Promise<StudentNotificationItem[]> {
-  const rows = await db
-    .select()
-    .from(studentNotifications)
-    .where(eq(studentNotifications.childId, childId))
-    .orderBy(desc(studentNotifications.createdAt))
-    .limit(limit);
+  try {
+    const rows = await db
+      .select()
+      .from(studentNotifications)
+      .where(eq(studentNotifications.childId, childId))
+      .orderBy(desc(studentNotifications.createdAt))
+      .limit(limit);
 
-  return rows.map((row) => ({
-    id: row.id,
-    type: row.type,
-    title: row.title,
-    body: row.body,
-    read: row.read,
-    createdAt: row.createdAt.toISOString(),
-  }));
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      read: row.read,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export async function getStudentUnreadNotificationCount(childId: string): Promise<number> {
-  const [row] = await db
-    .select({ value: sql<number>`count(*)` })
-    .from(studentNotifications)
-    .where(and(eq(studentNotifications.childId, childId), eq(studentNotifications.read, false)));
-  return Number(row?.value ?? 0);
+  try {
+    const [row] = await db
+      .select({ value: sql<number>`count(*)` })
+      .from(studentNotifications)
+      .where(and(eq(studentNotifications.childId, childId), eq(studentNotifications.read, false)));
+    return Number(row?.value ?? 0);
+  } catch {
+    // The table may not exist yet (migration pending) — treat as zero.
+    return 0;
+  }
 }
 
 export async function markStudentNotificationRead(childId: string, notificationId: string): Promise<void> {
