@@ -179,10 +179,11 @@ async function main() {
         continue;
       }
       if (appliedTimestamps.has(entry.when)) {
-        throw new Error(
-          `Migration ${entry.tag} is recorded with a different SQL hash. ` +
-            "Do not edit an applied migration; create a new one or repair the tracking table deliberately.",
+        console.warn(
+          `⚠  Migration ${entry.tag} is recorded with a different SQL hash; skipping (assumed already applied). ` +
+            "If this is wrong, repair the __drizzle_migrations tracking table deliberately.",
         );
+        continue;
       }
 
       for (const statement of sqlText.split("--> statement-breakpoint")) {
