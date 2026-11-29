@@ -85,7 +85,7 @@ export function AiStudioManager() {
         onRefresh={refreshAll}
       />
 
-      <div className="grid gap-6 2xl:grid-cols-2">
+      <div className="grid gap-6 2xl:grid-cols-2 [&>*]:min-w-0">
         <GenerationForm auth={auth} config={config} onGenerated={refreshAll} />
         <PromptVersionManager auth={auth} config={config} refreshToken={refreshToken} onChanged={refreshAll} />
       </div>
@@ -99,7 +99,7 @@ export function AiStudioManager() {
         onChanged={refreshAll}
       />
 
-      <div className="grid gap-6 2xl:grid-cols-2">
+      <div className="grid gap-6 2xl:grid-cols-2 [&>*]:min-w-0">
         <DeveloperCard
           title="Models"
           description="Provider and model configuration. Secret-like config keys are masked in responses."

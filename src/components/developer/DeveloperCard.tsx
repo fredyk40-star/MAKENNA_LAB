@@ -29,7 +29,7 @@ export function DeveloperCard({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-3xl border p-5 backdrop-blur-xl", toneClasses[tone], className)}>
+    <section className={cn("min-w-0 rounded-3xl border p-5 backdrop-blur-xl", toneClasses[tone], className)}>
       {(title || action) && (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">

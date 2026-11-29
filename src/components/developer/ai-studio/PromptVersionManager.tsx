@@ -184,7 +184,7 @@ export function PromptVersionManager({
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
-        <label className="flex min-w-[220px] flex-1 items-center gap-2 text-xs text-foreground/50">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-foreground/50 sm:min-w-[220px]">
           <span className="shrink-0">Generator</span>
           <select
             value={generatorFilter}
@@ -220,7 +220,7 @@ export function PromptVersionManager({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
         {loading ? (
           <div className="space-y-3 p-4">
             {[0, 1, 2].map((index) => (
@@ -232,7 +232,7 @@ export function PromptVersionManager({
             <DeveloperEmptyState title="No prompt versions found" description="Create a version for a generator to enable AI content creation." />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[660px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>

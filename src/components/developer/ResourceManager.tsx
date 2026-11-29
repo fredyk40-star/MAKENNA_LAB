@@ -181,7 +181,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
       <DeveloperCsrfNotice csrfError={csrfError} />
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-        <label className="relative min-w-[220px] flex-1">
+        <label className="relative min-w-0 flex-1 sm:min-w-[220px]">
           <span className="sr-only">Search {config.title}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
           <input
@@ -226,7 +226,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
 
       {loadError && <Alert tone="error">{loadError}</Alert>}
 
-      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3, 4].map((index) => (
@@ -241,7 +241,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>

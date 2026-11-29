@@ -84,7 +84,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
-        <label className="relative min-w-[200px] flex-1">
+        <label className="relative min-w-0 flex-1 sm:min-w-[200px]">
           <span className="sr-only">Search jobs</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
           <input
@@ -120,7 +120,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3].map((index) => (
@@ -132,7 +132,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
             <DeveloperEmptyState title="No generation jobs found" description="Submit a generation request to see its progress here." />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[1080px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
