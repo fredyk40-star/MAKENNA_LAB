@@ -80,6 +80,7 @@ export type DeveloperNavCounts = {
   aiPendingReview: number;
   unresolvedSafetyEvents: number;
   unreadNotifications: number;
+  unreadSupportMessages: number;
   draftLessons: number;
   auditLogsTotal: number;
 };
@@ -470,9 +471,58 @@ async function requireUser(userId: string): Promise<void> {
   if (!user) notFound("User");
 }
 
+/** Contact messages delivered to the signed-in developer's notification inbox. */
+export async function getSupportMessages(userId?: string) {
+  const rows = await db
+    .select({
+      id: notifications.id,
+      userId: notifications.userId,
+      type: notifications.type,
+      title: notifications.title,
+      body: notifications.body,
+      read: notifications.read,
+      createdAt: notifications.createdAt,
+    })
+    .from(notifications)
+    .where(
+      userId
+        ? and(eq(notifications.type, "contact"), eq(notifications.userId, userId))
+        : eq(notifications.type, "contact"),
+    )
+    .orderBy(desc(notifications.createdAt))
+    .limit(100);
+  return rows.map((row) => ({
+    id: row.id,
+    userId: row.userId,
+    type: row.type,
+    title: row.title,
+    body: row.body,
+    read: row.read,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+/** Marks this developer's unread contact messages as reviewed. */
+export async function markSupportMessagesRead(userId: string): Promise<number> {
+  const where = and(
+    eq(notifications.userId, userId),
+    eq(notifications.type, "contact"),
+    eq(notifications.read, false),
+  );
+  const [row] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(notifications)
+    .where(where);
+  const count = toNumber(row?.value);
+  if (count === 0) return 0;
+
+  await db.update(notifications).set({ read: true, readAt: new Date() }).where(where);
+  return count;
+}
+
 /** Counts used by navigation badges and dashboard quick actions. */
-export async function getDeveloperNavCounts(): Promise<DeveloperNavCounts> {
-  const [deletion, aiReview, safety, notificationRow, drafts, audit] = await Promise.all([
+export async function getDeveloperNavCounts(userId?: string): Promise<DeveloperNavCounts> {
+  const [deletion, aiReview, safety, notificationRow, drafts, audit, supportRow] = await Promise.all([
     db
       .select({ value: sql<number>`count(*)` })
       .from(dataDeletionRequests)
@@ -494,6 +544,16 @@ export async function getDeveloperNavCounts(): Promise<DeveloperNavCounts> {
       .from(lessons)
       .where(eq(lessons.status, "draft")),
     db.select({ value: sql<number>`count(*)` }).from(auditLogs),
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.type, "contact"),
+          eq(notifications.userId, userId ?? ""),
+          eq(notifications.read, false),
+        ),
+      ),
   ]);
 
   return {
@@ -501,6 +561,7 @@ export async function getDeveloperNavCounts(): Promise<DeveloperNavCounts> {
     aiPendingReview: toNumber(aiReview[0]?.value),
     unresolvedSafetyEvents: toNumber(safety[0]?.value),
     unreadNotifications: toNumber(notificationRow[0]?.value),
+    unreadSupportMessages: toNumber(supportRow[0]?.value),
     draftLessons: toNumber(drafts[0]?.value),
     auditLogsTotal: toNumber(audit[0]?.value),
   };

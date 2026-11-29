@@ -59,8 +59,8 @@ export async function submitContactMessage(input: ContactInput): Promise<{
     void sendPushToUsers(recipientIds, {
       title: `Contact form: ${input.topic}`,
       body: input.message.slice(0, 120),
-      url: "/developer/notifications",
-      tag: "contact",
+      url: "/developer/support",
+      tag: "support",
     }).catch(() => undefined);
   }
 

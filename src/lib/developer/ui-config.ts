@@ -603,6 +603,7 @@ export const developerNav = [
   { href: "/developer/certificates", label: "Certificates", icon: "Award" },
   { href: "/developer/analytics", label: "Analytics", icon: "BarChart3" },
   { href: "/developer/notifications", label: "Notifications", icon: "Bell" },
+  { href: "/developer/support", label: "Support", icon: "MessageSquare" },
   { href: "/developer/audit-logs", label: "Audit logs", icon: "ScrollText" },
   { href: "/developer/settings", label: "Settings", icon: "Settings" },
 ] as const;

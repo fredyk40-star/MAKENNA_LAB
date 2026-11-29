@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const guarded = await rateLimitGuard(request, "developer-nav-counts", 300, 60 * 1000, context.user.id);
     if (guarded) return guarded;
     return NextResponse.json(
-      { ok: true, counts: await getDeveloperNavCounts() },
+      { ok: true, counts: await getDeveloperNavCounts(context.user.id) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

@@ -15,6 +15,7 @@ import {
   HelpCircle,
   LayoutDashboard,
   Library,
+  MessageSquare,
   Network,
   PenLine,
   ScrollText,
@@ -47,6 +48,7 @@ const icons: Record<string, LucideIcon> = {
   Award,
   BarChart3,
   Bell,
+  MessageSquare,
   ScrollText,
   Settings,
   Network,
@@ -59,6 +61,7 @@ type NavCounts = {
   aiPendingReview: number;
   unresolvedSafetyEvents: number;
   unreadNotifications: number;
+  unreadSupportMessages: number;
   draftLessons: number;
   auditLogsTotal: number;
 };
@@ -81,6 +84,9 @@ function badgeFor(
   if (href === "/developer/notifications" && counts.unreadNotifications > 0) {
     return { count: counts.unreadNotifications, label: "unread notifications", tone: "rose" };
   }
+  if (href === "/developer/support" && counts.unreadSupportMessages > 0) {
+    return { count: counts.unreadSupportMessages, label: "new support messages", tone: "sky" };
+  }
   return null;
 }
 
@@ -90,16 +96,21 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
 
   useEffect(() => {
     let active = true;
-    fetch("/api/developer/nav-counts", { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { counts?: NavCounts } | null) => {
-        if (active && data?.counts) setCounts(data.counts);
-      })
-      .catch(() => {
-        // Badges are supplementary; navigation still works without counts.
-      });
+    function refreshCounts() {
+      fetch("/api/developer/nav-counts", { credentials: "include", cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { counts?: NavCounts } | null) => {
+          if (active && data?.counts) setCounts(data.counts);
+        })
+        .catch(() => {
+          // Badges are supplementary; navigation still works without counts.
+        });
+    }
+    refreshCounts();
+    window.addEventListener("makenna:support-read", refreshCounts);
     return () => {
       active = false;
+      window.removeEventListener("makenna:support-read", refreshCounts);
     };
   }, [pathname]);
 

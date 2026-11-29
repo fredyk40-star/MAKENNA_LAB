@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Inbox } from "lucide-react";
+
+import { DeveloperCard } from "@/components/developer/DeveloperCard";
+import { DeveloperShell } from "@/components/developer/DeveloperShell";
+import { SupportInbox } from "@/components/developer/SupportInbox";
+import { requireDeveloperPage } from "@/lib/developer/context";
+import { getSupportMessages } from "@/services/developer-admin";
+
+export const metadata: Metadata = { title: "Support | MAKENNA LAB Developer" };
+export const dynamic = "force-dynamic";
+
+export default async function SupportPage() {
+  const context = await requireDeveloperPage();
+  const messages = await getSupportMessages(context.user.id);
+
+  return (
+    <DeveloperShell
+      user={context.user}
+      eyebrow="Support"
+      title="Support inbox"
+      description="Messages sent through the public contact form, delivered directly to your developer account."
+    >
+      <DeveloperCard
+        title="Contact messages"
+        description="Newest first. Mark the inbox as reviewed once you have handled the enquiries."
+        icon={Inbox}
+        tone="emerald"
+        action={
+          <Link
+            href="/developer/notifications"
+            className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10"
+          >
+            All notifications
+          </Link>
+        }
+      >
+        <SupportInbox messages={messages} />
+      </DeveloperCard>
+    </DeveloperShell>
+  );
+}
