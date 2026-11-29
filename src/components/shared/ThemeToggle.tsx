@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 
@@ -35,7 +35,17 @@ function emitChange() {
  * icon transition and persists the choice for the visitor.
  */
 export function ThemeToggle({ className }: { className?: string }) {
+  const [mounted, setMounted] = useState(false);
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "light" || stored === "dark") {
+      document.documentElement.dataset.theme = stored;
+    }
+  }, []);
 
   const toggleTheme = useCallback(() => {
     const next: ThemeName = theme === "dark" ? "light" : "dark";
@@ -43,6 +53,20 @@ export function ThemeToggle({ className }: { className?: string }) {
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
     emitChange();
   }, [theme]);
+
+  if (!mounted) {
+    // Stable placeholder on server and first client render to avoid hydration mismatch.
+    return (
+      <button
+        type="button"
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 bg-foreground/5 text-foreground backdrop-blur-md transition-colors duration-300 ${className ?? ""}`}
+        aria-label="Toggle theme"
+        disabled
+      >
+        <Moon className="h-5 w-5" aria-hidden />
+      </button>
+    );
+  }
 
   return (
     <button
