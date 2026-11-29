@@ -69,7 +69,7 @@ async function cacheFirst(cacheName, request) {
     return response;
   } catch (error) {
     if (cached) return cached;
-    throw error;
+    return Response.error();
   }
 }
 
@@ -96,7 +96,7 @@ async function networkFirstShell(request) {
     }
     const fallback = await cache.match(OFFLINE_FALLBACK);
     if (fallback) return fallback;
-    throw error;
+    return Response.error();
   }
 }
 
@@ -112,7 +112,7 @@ async function lessonNetworkFirst(request) {
   } catch (error) {
     const cached = await cache.match(request);
     if (cached) return cached;
-    throw error;
+    return Response.error();
   }
 }
 

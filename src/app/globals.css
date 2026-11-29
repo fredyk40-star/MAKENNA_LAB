@@ -10,6 +10,10 @@
   --primary: #8b5cf6;
   --primary-foreground: #ffffff;
   --ring: #a78bfa;
+  /* iOS safe insets. viewport-fit=cover lets content reach the screen edge,
+     so fixed headers and their page shells consume these exactly once. */
+  --makenna-safe-top: env(safe-area-inset-top, 0px);
+  --makenna-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @theme inline {
@@ -37,6 +41,15 @@ html {
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  color-scheme: dark;
+}
+
+/* Keep native form controls (selects, date pickers) readable in both themes. */
+select,
+option,
+optgroup {
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 /* Light brand theme (Graphite/Ink blends) for the theme toggle. */
