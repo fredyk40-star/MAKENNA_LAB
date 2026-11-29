@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createECDH, createHash } from "node:crypto";
 import * as webpush from "web-push";
 
 import { and, eq } from "drizzle-orm";
@@ -16,16 +17,73 @@ export type PushPayload = {
   badge?: string;
 };
 
+function envValue(name: string): string {
+  return process.env[name]?.trim() ?? "";
+}
+
+function normalizeBase64Url(value: string): string {
+  return value.trim().replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function subjectIsValid(subject: string): boolean {
+  try {
+    const parsed = new URL(subject);
+    return parsed.protocol === "mailto:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** Derives the public key from the private key without ever exposing the private key. */
+function publicKeyFromPrivate(privateKey: string): string | null {
+  try {
+    const bytes = Buffer.from(normalizeBase64Url(privateKey), "base64url");
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(bytes);
+    return normalizeBase64Url(ecdh.getPublicKey().toString("base64url"));
+  } catch {
+    return null;
+  }
+}
+
+export type PushConfigurationStatus = {
+  configured: boolean;
+  subjectValid: boolean;
+  keysMatch: boolean;
+  ready: boolean;
+  publicKeyFingerprint: string | null;
+};
+
+/** Non-secret diagnostics for verifying a VAPID deployment. */
+export function getPushConfigurationStatus(): PushConfigurationStatus {
+  const publicKey = envValue("VAPID_PUBLIC_KEY");
+  const privateKey = envValue("VAPID_PRIVATE_KEY");
+  const subject = envValue("VAPID_SUBJECT") || "mailto:support@makennalab.com";
+  const configured = Boolean(publicKey && privateKey);
+  const keysMatch = configured ? publicKeyFromPrivate(privateKey) === normalizeBase64Url(publicKey) : false;
+  const subjectValid = subjectIsValid(subject);
+
+  return {
+    configured,
+    subjectValid,
+    keysMatch,
+    ready: configured && keysMatch && subjectValid,
+    publicKeyFingerprint: publicKey
+      ? createHash("sha256").update(normalizeBase64Url(publicKey)).digest("hex").slice(0, 12)
+      : null,
+  };
+}
+
 function vapidConfigured(): boolean {
-  return Boolean(process.env.VAPID_PUBLIC_KEY?.trim() && process.env.VAPID_PRIVATE_KEY?.trim());
+  return Boolean(envValue("VAPID_PUBLIC_KEY") && envValue("VAPID_PRIVATE_KEY"));
 }
 
 function configureWebPush(): void {
   if (!vapidConfigured()) return;
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT?.trim() || "mailto:support@makennalab.com",
-    process.env.VAPID_PUBLIC_KEY!.trim(),
-    process.env.VAPID_PRIVATE_KEY!.trim(),
+    envValue("VAPID_SUBJECT") || "mailto:support@makennalab.com",
+    envValue("VAPID_PUBLIC_KEY"),
+    envValue("VAPID_PRIVATE_KEY"),
   );
 }
 
@@ -41,7 +99,6 @@ export async function savePushSubscription(input: {
   auth: string;
   userAgent?: string | null;
 }): Promise<void> {
-  configureWebPush();
   const existing = await db
     .select({ id: pushSubscriptions.id })
     .from(pushSubscriptions)
@@ -89,8 +146,8 @@ export async function removeOwnedPushSubscription(
 
 async function sendToSubscription(sub: { endpoint: string; p256dh: string; auth: string }, payload: PushPayload): Promise<boolean> {
   if (!vapidConfigured()) return false;
-  configureWebPush();
   try {
+    configureWebPush();
     await webpush.sendNotification(
       {
         endpoint: sub.endpoint,
@@ -102,6 +159,12 @@ async function sendToSubscription(sub: { endpoint: string; p256dh: string; auth:
     return true;
   } catch (error) {
     const statusCode = (error as { statusCode?: number })?.statusCode;
+    const code = (error as { code?: string })?.code;
+    console.error("[push] delivery failed", {
+      statusCode,
+      code,
+      reason: statusCode === 401 || statusCode === 403 ? "vapid_or_auth" : "delivery",
+    });
     if (statusCode === 404 || statusCode === 410) {
       await removePushSubscription(sub.endpoint).catch(() => undefined);
     }

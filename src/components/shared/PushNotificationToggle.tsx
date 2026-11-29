@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, BellOff } from "lucide-react";
 
-import { subscribeToPush, unsubscribeFromPush } from "@/lib/pwa/push";
+import { sendTestPushNotification, subscribeToPush, unsubscribeFromPush } from "@/lib/pwa/push";
 
 export function PushNotificationToggle() {
   const mounted = useSyncExternalStore(
@@ -16,6 +16,7 @@ export function PushNotificationToggle() {
     : false;
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -79,6 +80,25 @@ export function PushNotificationToggle() {
     }
   }
 
+  async function sendTest() {
+    setTesting(true);
+    setMessage(null);
+    try {
+      const result = await sendTestPushNotification();
+      if (result.ok) {
+        setMessage("Test notification sent. Check your device.");
+      } else {
+        setMessage(
+          typeof result.data.error?.message === "string"
+            ? result.data.error.message
+            : "Could not send the test notification.",
+        );
+      }
+    } finally {
+      setTesting(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <button
@@ -90,6 +110,16 @@ export function PushNotificationToggle() {
         {enabled ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
         {busy ? "Working…" : enabled ? "Disable push notifications" : "Enable push notifications"}
       </button>
+      {enabled && (
+        <button
+          type="button"
+          onClick={() => void sendTest()}
+          disabled={testing || busy}
+          className="inline-flex items-center gap-2 self-start rounded-full border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-400/20 disabled:opacity-50"
+        >
+          {testing ? "Sending…" : "Send test notification"}
+        </button>
+      )}
       {message && <p className="text-xs text-foreground/55">{message}</p>}
     </div>
   );

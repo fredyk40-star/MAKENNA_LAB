@@ -11,11 +11,16 @@ export async function getVapidPublicKey(): Promise<string> {
  * State-changing push endpoints use the same double-submit CSRF protection as
  * the rest of the API. Fetch a fresh token per request: issuing one rotates it.
  */
-async function postWithCsrf(url: string, body: Record<string, unknown>): Promise<boolean> {
+type PushApiResult = {
+  ok: boolean;
+  data: { error?: { message?: string } } & Record<string, unknown>;
+};
+
+async function postWithCsrf(url: string, body: Record<string, unknown>): Promise<PushApiResult> {
   const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-  if (!csrfResponse.ok) return false;
+  if (!csrfResponse.ok) return { ok: false, data: {} };
   const csrfData = (await csrfResponse.json()) as { csrfToken?: string };
-  if (!csrfData.csrfToken) return false;
+  if (!csrfData.csrfToken) return { ok: false, data: {} };
 
   const response = await fetch(url, {
     method: "POST",
@@ -26,7 +31,8 @@ async function postWithCsrf(url: string, body: Record<string, unknown>): Promise
     },
     body: JSON.stringify(body),
   });
-  return response.ok;
+  const data = (await response.json().catch(() => ({}))) as PushApiResult["data"];
+  return { ok: response.ok && data.ok !== false, data };
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -52,14 +58,20 @@ export async function subscribeToPush(): Promise<boolean> {
       applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
     });
     const json = subscription.toJSON();
-    return await postWithCsrf("/api/push/subscribe", {
+    const result = await postWithCsrf("/api/push/subscribe", {
       endpoint: subscription.endpoint,
       keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth },
       userAgent: navigator.userAgent,
     });
+    return result.ok;
   } catch {
     return false;
   }
+}
+
+/** Sends a real test notification to the signed-in user's subscriptions. */
+export async function sendTestPushNotification(): Promise<PushApiResult> {
+  return postWithCsrf("/api/push/test", {});
 }
 
 export async function unsubscribeFromPush(): Promise<boolean> {
@@ -73,7 +85,7 @@ export async function unsubscribeFromPush(): Promise<boolean> {
     const removed = await postWithCsrf("/api/push/unsubscribe", {
       endpoint: subscription.endpoint,
     });
-    if (!removed) return false;
+    if (!removed.ok) return false;
     await subscription.unsubscribe();
     return true;
   } catch {
