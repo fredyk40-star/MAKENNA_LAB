@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CheckCircle2, CloudUpload, WifiOff } from "lucide-react";
 
 import { registerPwa } from "@/lib/pwa/register";
+import { playSound } from "@/lib/pwa/sound";
 import {
   pendingSubmissionCount,
   syncPendingQueue,
@@ -85,14 +86,22 @@ export function PwaRuntime() {
       setSynced(detail.sent);
       void refreshPending();
       void refreshBadge();
+      if (detail.sent > 0) playSound("success");
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
       noticeTimer.current = window.setTimeout(() => setSynced(null), 5000);
+    }
+
+    function onMessage(event: MessageEvent) {
+      if (event.data?.type === "PLAY_SOUND") {
+        playSound((event.data.name as "success" | "notify" | "error" | "tap") ?? "notify");
+      }
     }
 
     void refreshPending();
     void refreshBadge();
     window.addEventListener("makenna:connectivity", onConnectivity);
     window.addEventListener("makenna:pwa-sync", onSync);
+    navigator.serviceWorker?.addEventListener("message", onMessage);
     window.addEventListener("online", refreshPending);
     window.addEventListener("online", refreshBadge);
     window.addEventListener("focus", refreshBadge);
@@ -100,6 +109,7 @@ export function PwaRuntime() {
     return () => {
       window.removeEventListener("makenna:connectivity", onConnectivity);
       window.removeEventListener("makenna:pwa-sync", onSync);
+      navigator.serviceWorker?.removeEventListener("message", onMessage);
       window.removeEventListener("online", refreshPending);
       window.removeEventListener("online", refreshBadge);
       window.removeEventListener("focus", refreshBadge);
