@@ -4,7 +4,7 @@ import { Award, FileBarChart, Flame, ShieldCheck, Star, Target } from "lucide-re
 
 import { ParentCard } from "@/components/parent/ParentCard";
 import { ParentShell } from "@/components/parent/ParentShell";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentPageUser } from "@/lib/parent/page";
 import { avatarLook, formatDate } from "@/lib/parent/format";
 import { getLearningReportData, getReportsData } from "@/services/parent";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
-  const user = await requirePortalUser();
+  const user = await requireParentPageUser();
   const [rows, insights] = await Promise.all([
     getReportsData(user.id),
     getLearningReportData(user.id),

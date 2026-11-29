@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ParentAccountSettings } from "@/components/parent/ParentAccountSettings";
 import { ParentShell } from "@/components/parent/ParentShell";
 import { PushNotificationToggle } from "@/components/shared/PushNotificationToggle";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentPageUser } from "@/lib/parent/page";
 
 export const metadata: Metadata = {
   title: "Parent settings",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const user = await requirePortalUser();
+  const user = await requireParentPageUser();
 
   return (
     <ParentShell

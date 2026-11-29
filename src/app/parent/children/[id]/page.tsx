@@ -7,7 +7,7 @@ import { ParentCard } from "@/components/parent/ParentCard";
 import { ParentShell } from "@/components/parent/ParentShell";
 import { AuthError } from "@/lib/auth/errors";
 import { avatarLook, formatDate } from "@/lib/parent/format";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentPageUser } from "@/lib/parent/page";
 import { getEligibilityPolicy } from "@/lib/parent/policy";
 import { getChild } from "@/services/parent";
 
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 
 export default async function ChildDetailPage({ params }: Context) {
-  const user = await requirePortalUser();
+  const user = await requireParentPageUser();
   const { id } = await params;
 
   let child;

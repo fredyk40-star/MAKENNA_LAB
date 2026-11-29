@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { AiSettingsClient } from "@/components/parent/AiSettingsClient";
 import { ParentShell } from "@/components/parent/ParentShell";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentPageUser } from "@/lib/parent/page";
 import { listChildren } from "@/services/parent";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AiSettingsPage() {
-  const user = await requirePortalUser();
+  const user = await requireParentPageUser();
   const children = await listChildren(user.id);
 
   return (

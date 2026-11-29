@@ -4,7 +4,7 @@ import { BarChart3 } from "lucide-react";
 
 import { ParentCard } from "@/components/parent/ParentCard";
 import { ParentShell } from "@/components/parent/ParentShell";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentPageUser } from "@/lib/parent/page";
 import { avatarLook, formatDate } from "@/lib/parent/format";
 import { getProgressData } from "@/services/parent";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ProgressPage() {
-  const user = await requirePortalUser();
+  const user = await requireParentPageUser();
   const rows = await getProgressData(user.id);
 
   return (

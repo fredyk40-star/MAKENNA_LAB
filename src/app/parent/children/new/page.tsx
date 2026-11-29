@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ChildProfileForm } from "@/components/parent/ChildProfileForm";
 import { ParentShell } from "@/components/parent/ParentShell";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentPageUser } from "@/lib/parent/page";
 import { getEligibilityPolicy } from "@/lib/parent/policy";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function NewChildPage() {
-  const user = await requirePortalUser();
+  const user = await requireParentPageUser();
   const policy = await getEligibilityPolicy();
 
   return (
