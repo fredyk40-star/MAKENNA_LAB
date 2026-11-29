@@ -87,6 +87,7 @@ export function PwaRuntime() {
       void refreshPending();
       void refreshBadge();
       if (detail.sent > 0) playSound("success");
+      if (detail.failed > 0 && detail.sent === 0) playSound("error");
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
       noticeTimer.current = window.setTimeout(() => setSynced(null), 5000);
     }
@@ -105,6 +106,18 @@ export function PwaRuntime() {
     window.addEventListener("online", refreshPending);
     window.addEventListener("online", refreshBadge);
     window.addEventListener("focus", refreshBadge);
+    let lastTap = 0;
+    function onTap(event: Event) {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      const button = target.closest("button, [role='button']");
+      if (!button) return;
+      const now = Date.now();
+      if (now - lastTap < 120) return;
+      lastTap = now;
+      playSound("tap");
+    }
+    document.addEventListener("click", onTap, { passive: true });
     const badgeInterval = window.setInterval(() => void refreshBadge(), 5 * 60 * 1000);
     return () => {
       window.removeEventListener("makenna:connectivity", onConnectivity);
@@ -113,6 +126,7 @@ export function PwaRuntime() {
       window.removeEventListener("online", refreshPending);
       window.removeEventListener("online", refreshBadge);
       window.removeEventListener("focus", refreshBadge);
+      document.removeEventListener("click", onTap);
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
       window.clearInterval(badgeInterval);
     };
