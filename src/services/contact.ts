@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { notifications, roles, systemSettings, userRoles, users } from "@/lib/db/schema";
 import type { ContactInput } from "@/lib/validation/contact";
 import { sendContactMessageEmail } from "@/services/email";
+import { sendPushToUsers } from "@/services/push";
 
 const DEFAULT_OFFICE_EMAIL = "hello@makenna.lab";
 
@@ -55,6 +56,12 @@ export async function submitContactMessage(input: ContactInput): Promise<{
         })),
       );
     }
+    void sendPushToUsers(recipientIds, {
+      title: `Contact form: ${input.topic}`,
+      body: input.message.slice(0, 120),
+      url: "/developer/notifications",
+      tag: "contact",
+    }).catch(() => undefined);
   }
 
   let delivered = false;

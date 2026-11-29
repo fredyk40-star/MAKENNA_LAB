@@ -48,6 +48,28 @@ export const studentNotifications = mysqlTable(
   ],
 );
 
+export const pushSubscriptions = mysqlTable(
+  "push_subscriptions",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    userId: varchar("user_id", { length: 36 }),
+    childId: varchar("child_id", { length: 36 }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: varchar("user_agent", { length: 255 }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("push_subscriptions_user_id_idx").on(table.userId),
+    index("push_subscriptions_child_id_idx").on(table.childId),
+    unique("push_subscriptions_endpoint_unique").on(table.endpoint),
+  ],
+);
+
 export const announcements = mysqlTable(
   "announcements",
   {

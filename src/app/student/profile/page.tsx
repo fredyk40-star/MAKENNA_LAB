@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { CheckCircle2, ShieldCheck, Sparkles, Star, UserRound, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, ShieldCheck, Sparkles, Star, UserRound, XCircle } from "lucide-react";
 
+import { PushNotificationToggle } from "@/components/shared/PushNotificationToggle";
 import { StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { avatarLook, formatDate } from "@/lib/parent/format";
@@ -115,6 +116,10 @@ export default async function StudentProfilePage() {
                 </dd>
               </div>
             </dl>
+          </StudentCard>
+
+          <StudentCard title="Notifications" description="Get push alerts for badges, quizzes and daily challenges." icon={Bell} tone="sky">
+            <PushNotificationToggle />
           </StudentCard>
         </div>
       </div>

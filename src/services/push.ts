@@ -2,7 +2,7 @@ import "server-only";
 
 import * as webpush from "web-push";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { pushSubscriptions } from "@/lib/db/schema";

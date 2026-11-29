@@ -36,6 +36,7 @@ import {
   touchStreak,
   unlockLegacyAchievement,
 } from "@/services/rewards";
+import { sendPushToChild } from "@/services/push";
 
 /**
  * Phase 11 assessment engine.
@@ -650,6 +651,13 @@ export async function submitQuizAttemptByIdentity(
     .update(quizAttempts)
     .set({ resultData: result })
     .where(eq(quizAttempts.id, attempt.id));
+
+  void sendPushToChild(identity.id, {
+    title: passed ? "Quiz complete!" : "Quiz finished",
+    body: `You scored ${result.score}%${xpAwarded > 0 ? ` · +${xpAwarded} XP` : ""}`,
+    url: `/student/quizzes/${quiz.id}`,
+    tag: "quiz",
+  }).catch(() => undefined);
 
   return result;
 }
