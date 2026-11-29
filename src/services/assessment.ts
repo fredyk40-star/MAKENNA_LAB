@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
+import { normaliseAnswer } from "@/lib/assessment/normalize";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import {
@@ -32,7 +33,7 @@ import {
   awardReward,
   evaluateBadges,
   evaluateDailyChallenges,
-  issueCertificate,
+  issueCertificateForQuiz,
   touchStreak,
   unlockLegacyAchievement,
 } from "@/services/rewards";
@@ -114,9 +115,7 @@ function parseResult(value: unknown): StoredResult | null {
   return raw as unknown as StoredResult;
 }
 
-function normalise(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.,!?;:'"]/g, "");
-}
+const normalise = normaliseAnswer;
 
 async function quizById(quizId: string) {
   const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, quizId)).limit(1);
@@ -605,25 +604,17 @@ export async function submitQuizAttemptByIdentity(
     if (await unlockLegacyAchievement(identity.id, "perfect-score")) {
       unlocked.push({ code: "perfect-score", title: "Perfect Score" });
     }
-    certificate = asCertificate(await issueCertificate({
-      childId: identity.id,
-      templateCode: "perfect_score",
-      referenceKey: `perfect:${identity.id}:${quiz.id}`,
-      title: `${quiz.title} mastery`,
-      metadata: { quizId: quiz.id, score },
-    }));
   }
 
-  if (score >= 90 && !timedOut) {
-    certificate =
-      certificate ??
-      asCertificate(await issueCertificate({
+  if (!timedOut) {
+    certificate = asCertificate(
+      await issueCertificateForQuiz({
         childId: identity.id,
-        templateCode: "quiz_mastery",
-        referenceKey: `quiz-mastery:${identity.id}:${quiz.id}`,
+        quizId: quiz.id,
+        score,
         title: `${quiz.title} mastery`,
-        metadata: { quizId: quiz.id, score },
-      }));
+      }),
+    );
   }
 
   await touchStreak(identity.id);

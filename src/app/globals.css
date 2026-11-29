@@ -111,6 +111,69 @@ body {
   }
 }
 
+/* Developer tables become stacked label/value cards below md so status and
+   row actions stay reachable without horizontal scrolling. */
+@media (max-width: 767px) {
+  .responsive-table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    padding: 0.75rem;
+  }
+
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tbody {
+    display: block;
+  }
+
+  .responsive-table tbody > tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.02);
+    overflow: hidden;
+  }
+
+  .responsive-table tbody > tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .responsive-table td {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 1rem !important;
+    border: 0 !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+
+  .responsive-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    opacity: 0.8;
+  }
+
+  .responsive-table td[data-label=""]::before,
+  .responsive-table td:not([data-label])::before {
+    display: none;
+  }
+
+  .responsive-table td[data-label=""] {
+    padding: 0.75rem 1rem !important;
+    text-align: center !important;
+  }
+}
+
 img,
 svg,
 video,
@@ -131,5 +194,38 @@ canvas {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Certificates: print only the sheet, in landscape, with theme colours kept. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  /* Scoped with :has so printing any other page keeps its normal layout. */
+  body:has(.certificate-print-sheet) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.certificate-print-sheet) .certificate-print-sheet,
+  body:has(.certificate-print-sheet) .certificate-print-sheet * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .certificate-print-sheet {
+    position: fixed !important;
+    inset: 0 auto auto 0;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }

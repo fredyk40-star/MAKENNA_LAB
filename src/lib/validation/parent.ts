@@ -59,11 +59,20 @@ const username = z
   })
   .optional();
 
+export const languageCode = z.enum(["en", "twi", "ga", "ewe", "ha"]);
+
+const classId = z.string().trim().max(36).optional();
+
+const leaderboardOptIn = z.boolean().optional();
+
 export const childProfileSchema = z.object({
   firstName,
   lastName,
   dateOfBirth,
   schoolClass,
+  classId,
+  language: languageCode.optional(),
+  leaderboardOptIn,
   learningInterests,
   avatarId,
 });
@@ -123,6 +132,13 @@ export const childStatusSchema = z.object({
   status: z.enum(["active", "paused"]),
 });
 export type ChildStatusInput = z.infer<typeof childStatusSchema>;
+
+export const childPreferencesSchema = z.object({
+  language: languageCode.optional(),
+  leaderboardOptIn: z.boolean().optional(),
+});
+
+export type ChildPreferencesInput = z.infer<typeof childPreferencesSchema>;
 
 export const childPermissionsSchema = z.object({
   aiTutorEnabled: z.boolean(),

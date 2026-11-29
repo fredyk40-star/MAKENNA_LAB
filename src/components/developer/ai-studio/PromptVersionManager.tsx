@@ -233,7 +233,7 @@ export function PromptVersionManager({
           </div>
         ) : (
           <div className="w-full min-w-0 max-w-full overflow-x-auto">
-            <table className="w-full min-w-[660px] text-left text-sm">
+            <table className="responsive-table w-full min-w-[660px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3 font-medium">Prompt</th>
@@ -247,15 +247,15 @@ export function PromptVersionManager({
               <tbody className="divide-y divide-white/5">
                 {prompts.map((prompt) => (
                   <tr key={prompt.id} className={prompt.isActive ? "bg-emerald-400/[0.06]" : undefined}>
-                    <td className="px-4 py-3">
+                    <td data-label="Prompt" className="px-4 py-3">
                       <span className="font-medium text-foreground">{prompt.name}</span>
                       <span className="mt-1 block max-w-[220px] truncate font-mono text-[10px] text-foreground/35" title={prompt.code}>
                         {prompt.code}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-foreground/70">{prompt.generatorKey?.replaceAll("_", " ") ?? "general"}</td>
-                    <td className="px-4 py-3 text-foreground/70">v{prompt.version}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Generator" className="px-4 py-3 text-foreground/70">{prompt.generatorKey?.replaceAll("_", " ") ?? "general"}</td>
+                    <td data-label="Version" className="px-4 py-3 text-foreground/70">v{prompt.version}</td>
+                    <td data-label="State" className="px-4 py-3">
                       {prompt.isActive ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-200">
                           <Check className="size-3" aria-hidden /> Active
@@ -266,8 +266,8 @@ export function PromptVersionManager({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-foreground/55">{formatDate(prompt.updatedAt)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="Updated" className="px-4 py-3 text-xs text-foreground/55">{formatDate(prompt.updatedAt)}</td>
+                    <td data-label="Actions" className="px-4 py-3 text-right">
                       <div className="inline-flex gap-2">
                         <button
                           type="button"

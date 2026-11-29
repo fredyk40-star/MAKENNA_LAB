@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   Award,
   BarChart3,
   Bell,
@@ -33,6 +34,7 @@ import { developerNav } from "@/lib/developer/ui-config";
 import { cn } from "@/lib/utils";
 
 const icons: Record<string, LucideIcon> = {
+  Activity,
   LayoutDashboard,
   Users,
   GraduationCap,

@@ -147,23 +147,23 @@ export function StudentManager() {
           <div className="p-5"><DeveloperEmptyState title="No students found" description="Adjust your search or age-group filter." /></div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="responsive-table w-full min-w-[680px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr><th className="px-4 py-3">Student</th><th className="px-4 py-3">Age group</th><th className="px-4 py-3">Class</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th></tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((student) => (
                   <tr key={student.id} className="hover:bg-white/[0.03]">
-                    <td className="px-4 py-3">
+                    <td data-label="Student" className="px-4 py-3">
                       <button type="button" onClick={() => void openDetail(student.id)} className="font-medium text-foreground hover:text-emerald-200">
                         {student.fullName || `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || student.username || "Student"}
                       </button>
                       <p className="text-xs text-foreground/45">{student.username ? `@${student.username}` : "No username"}</p>
                     </td>
-                    <td className="px-4 py-3 text-foreground/60">{student.ageGroupCode ?? "—"}</td>
-                    <td className="px-4 py-3 text-foreground/60">{student.schoolClass ?? "—"}</td>
-                    <td className="px-4 py-3"><span className="rounded-full border border-foreground/15 px-2.5 py-1 text-xs capitalize text-foreground/70">{student.status}</span></td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="Age group" className="px-4 py-3 text-foreground/60">{student.ageGroupCode ?? "—"}</td>
+                    <td data-label="Class" className="px-4 py-3 text-foreground/60">{student.schoolClass ?? "—"}</td>
+                    <td data-label="Status" className="px-4 py-3"><span className="rounded-full border border-foreground/15 px-2.5 py-1 text-xs capitalize text-foreground/70">{student.status}</span></td>
+                    <td data-label="Actions" className="px-4 py-3 text-right">
                       <button
                         type="button"
                         disabled={!ready || busy}

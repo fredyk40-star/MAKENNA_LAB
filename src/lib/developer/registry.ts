@@ -253,16 +253,17 @@ export const crudResources: Record<string, CrudResource> = {
     schema: resourceSchemas.lessons,
     fields: [
       "subjectId", "code", "title", "description", "difficulty", "estimatedMinutes",
-      "isPublished", "sortOrder", "minAge", "maxAge", "xpReward", "status",
+      "isPublished", "sortOrder", "minAge", "maxAge", "xpReward", "status", "translations",
     ],
     publicFields: [
       "id", "subjectId", "code", "title", "description", "difficulty",
       "estimatedMinutes", "isPublished", "sortOrder", "minAge", "maxAge",
-      "xpReward", "status", "submittedAt", "reviewedAt", "archivedAt", "createdAt", "updatedAt",
+      "xpReward", "status", "translations", "submittedAt", "reviewedAt", "archivedAt", "createdAt", "updatedAt",
     ],
     searchFields: ["code", "title", "description"],
     filterField: "status",
     orderField: "sortOrder",
+    transforms: { translations: jsonTransform },
   },
   quizzes: {
     table: quizzes,

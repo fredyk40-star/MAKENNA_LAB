@@ -88,6 +88,30 @@ export const announcements = mysqlTable(
   ],
 );
 
+/**
+ * Client and edge telemetry (uncaught errors, CSP violations, PWA sync
+ * failures). Deliberately coarse: no cookies, tokens, emails or free text from
+ * learning activity are stored, so reports stay safe to keep for triage.
+ */
+export const clientEvents = mysqlTable(
+  "client_events",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    kind: varchar("kind", { length: 40 }).notNull(),
+    level: varchar("level", { length: 20 }).notNull().default("error"),
+    message: varchar("message", { length: 500 }),
+    source: varchar("source", { length: 500 }),
+    pageUrl: varchar("page_url", { length: 500 }),
+    userAgent: varchar("user_agent", { length: 300 }),
+    metadata: json("metadata"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("client_events_kind_created_idx").on(table.kind, table.createdAt),
+    index("client_events_created_idx").on(table.createdAt),
+  ],
+);
+
 export const auditLogs = mysqlTable(
   "audit_logs",
   {

@@ -93,6 +93,13 @@ export function Footer() {
             <p className="text-sm text-foreground/50">
               Discover. Learn. Experiment. Create.
             </p>
+            <Link
+              href="/developer/login"
+              className="text-sm text-foreground/50 hover:text-foreground mr-1"
+              aria-label="Developer login"
+            >
+              -
+            </Link>
           </div>
         </div>
       </div>

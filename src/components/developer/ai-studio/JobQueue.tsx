@@ -133,7 +133,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
           </div>
         ) : (
           <div className="w-full min-w-0 max-w-full overflow-x-auto">
-            <table className="w-full min-w-[1080px] text-left text-sm">
+            <table className="responsive-table w-full min-w-[1080px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -149,7 +149,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
               <tbody className="divide-y divide-white/5">
                 {items.map((job) => (
                   <tr key={job.id} className="align-top transition hover:bg-white/[0.03]">
-                    <td className="px-4 py-3">
+                    <td data-label="Status" className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className={`rounded-full border px-2.5 py-1 text-xs capitalize ${statusClass(job.status)}`}>
                           {job.status.replaceAll("_", " ")}
@@ -164,11 +164,11 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
                         {job.id.slice(0, 8)}…
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-foreground/75">
+                    <td data-label="Type" className="px-4 py-3 text-foreground/75">
                       <span className="capitalize">{job.generationType}</span>
                       <p className="mt-1 text-[11px] text-foreground/40">{job.jobType.replaceAll("_", " ")}</p>
                     </td>
-                    <td className="px-4 py-3 text-foreground/75">
+                    <td data-label="Model / prompt" className="px-4 py-3 text-foreground/75">
                       <span className="block max-w-[180px] truncate" title={job.modelName ?? ""}>
                         {job.modelName ?? "—"}
                       </span>
@@ -176,13 +176,13 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
                         {job.promptCode ? `${job.promptCode} · v${job.promptVersion ?? "?"}` : "—"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-foreground/75">
+                    <td data-label="Tokens" className="px-4 py-3 text-foreground/75">
                       <span>{job.tokensTotal.toLocaleString()}</span>
                       <span className="block text-[11px] text-foreground/40">
                         {job.tokensInput.toLocaleString()} in / {job.tokensOutput.toLocaleString()} out
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-foreground/75">
+                    <td data-label="Progress" className="px-4 py-3 text-foreground/75">
                       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-foreground/10">
                         <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.min(100, Math.max(0, job.progress))}%` }} />
                       </div>
@@ -190,12 +190,12 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
                         {job.progress}% · {job.attempts} attempt{job.attempts === 1 ? "" : "s"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-foreground/60">{formatDate(job.createdAt)}</td>
-                    <td className="px-4 py-3 text-xs text-foreground/60">
+                    <td data-label="Created" className="px-4 py-3 text-xs text-foreground/60">{formatDate(job.createdAt)}</td>
+                    <td data-label="Started / completed" className="px-4 py-3 text-xs text-foreground/60">
                       <span className="block">{formatDate(job.startedAt)}</span>
                       <span className="block">{formatDate(job.completedAt)}</span>
                     </td>
-                    <td className="max-w-[260px] px-4 py-3 text-xs text-foreground/60">
+                    <td data-label="Error details" className="max-w-[260px] px-4 py-3 text-xs text-foreground/60">
                       {job.errorDetails ? (
                         <span className="block break-words text-rose-300" title={job.errorDetails}>
                           {job.errorDetails.slice(0, 140)}

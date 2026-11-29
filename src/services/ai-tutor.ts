@@ -48,7 +48,7 @@ import {
   type GeminiResponseSchema,
   type GeminiUsage,
 } from "@/services/ai-provider";
-import { retrieveApprovedLessons, screenTutorSafety, TUTOR_SAFETY_CATEGORIES } from "@/services/ai-tutor-rag";
+import { retrieveApprovedLessons, retrieveKgTutorSources, screenTutorSafety, TUTOR_SAFETY_CATEGORIES } from "@/services/ai-tutor-rag";
 import { loadStudent } from "@/services/student";
 import { sendPushToChild } from "@/services/push";
 
@@ -588,12 +588,17 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   }
 
   const sources = await retrieveApprovedLessons(loaded.identity, input.message, 3);
+  const kgSources = await retrieveKgTutorSources(loaded.identity, input.message, 3);
+  // Merge both lesson catalog and KG phonics blueprint as tutor grounding context.
+  // KG sources are appended after the existing approved lessons so they serve as
+  // supplemental context without overwriting the primary lesson data.
+  const mergedSources = [...sources, ...kgSources];
   const hintAlreadyGiven = history.some(
     (message) => message.role === "assistant" && message.safetyStatus !== "blocked",
   );
   const systemInstruction = buildTutorSystemPrompt({
     identity: loaded.identity,
-    sources,
+    sources: mergedSources,
     intent,
     basePrompt: prompt.systemPrompt,
     hintAlreadyGiven,
@@ -609,7 +614,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   const userPrompt = `${buildTutorUserPrompt({
     message: input.message,
     intent,
-    sources,
+    sources: mergedSources,
     template: prompt.userPromptTemplate,
     ageBand: tutorAgeBand(loaded.identity.ageYears),
   })}\n\nRecent conversation:\n${recentHistory || "none"}`;

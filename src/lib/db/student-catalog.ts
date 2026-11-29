@@ -1,5 +1,10 @@
 import { sql } from "drizzle-orm";
 
+import { kgBuildSpellSeedQuizzes } from "@/lib/kg/build-spell";
+import { kgListenTapSeedQuizzes } from "@/lib/kg/listen-tap";
+import { kgMatchSortSeedQuizzes } from "@/lib/kg/match-sort";
+import { kgMiniQuizSeedQuizzes } from "@/lib/kg/mini-quiz";
+
 import { db } from "./index";
 import {
   ageGroups,
@@ -528,6 +533,104 @@ export async function seedStudentCatalog(): Promise<void> {
     });
     await tx.insert(lessonSections).values(sectionRows).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
+    const kgListenTapRows = kgListenTapSeedQuizzes();
+    const kgSubjectByArea: Record<string, string> = {
+      "language-literacy": "language-literacy",
+      mathematics: "mathematics",
+      "our-world": "science-stem",
+      "environmental-social": "science-stem",
+      "creative-arts": "creative-arts",
+    };
+    const kgMatchRows = kgMatchSortSeedQuizzes();
+    const kgBuildSpellRows = kgBuildSpellSeedQuizzes();
+    const kgMiniQuizRows = kgMiniQuizSeedQuizzes();
+    const kgQuizRows = [
+      ...kgListenTapRows.map((activity, index) => ({
+        id: activity.id,
+        curriculumSubjectId: `curriculum-subject-${kgSubjectByArea[activity.areaId] ?? "language-literacy"}`,
+        code: activity.code,
+        title: activity.title,
+        description: "Listen to the prompt and tap the card you heard.",
+        difficulty: 1,
+        timeLimitSeconds: null,
+        passingScore: 60,
+        isPublished: true,
+        sortOrder: 200 + index,
+        minAge: activity.minAge,
+        maxAge: activity.maxAge,
+        xpReward: 10,
+        assessmentMode: "practice",
+        topic: activity.topic,
+        shuffleQuestions: false,
+        shuffleOptions: false,
+        maxAttempts: 0,
+        cooldownMinutes: 0,
+      })),
+      ...kgMatchRows.map((activity, index) => ({
+        id: activity.id,
+        curriculumSubjectId: `curriculum-subject-${kgSubjectByArea[activity.areaId] ?? "language-literacy"}`,
+        code: activity.code,
+        title: activity.title,
+        description: "Match the pairs or sort each item into its group.",
+        difficulty: 1,
+        timeLimitSeconds: null,
+        passingScore: 60,
+        isPublished: true,
+        sortOrder: 300 + index,
+        minAge: activity.minAge,
+        maxAge: activity.maxAge,
+        xpReward: 10,
+        assessmentMode: "practice",
+        topic: activity.topic,
+        shuffleQuestions: false,
+        shuffleOptions: true,
+        maxAttempts: 0,
+        cooldownMinutes: 0,
+      })),
+      ...kgBuildSpellRows.map((activity, index) => ({
+        id: activity.id,
+        curriculumSubjectId: `curriculum-subject-${kgSubjectByArea[activity.areaId] ?? "language-literacy"}`,
+        code: activity.code,
+        title: activity.title,
+        description: "Put the letter tiles in order to build each word.",
+        difficulty: 1,
+        timeLimitSeconds: null,
+        passingScore: 60,
+        isPublished: true,
+        sortOrder: 400 + index,
+        minAge: activity.minAge,
+        maxAge: activity.maxAge,
+        xpReward: 10,
+        assessmentMode: "practice",
+        topic: activity.topic,
+        shuffleQuestions: false,
+        shuffleOptions: true,
+        maxAttempts: 0,
+        cooldownMinutes: 0,
+      })),
+      ...kgMiniQuizRows.map((activity, index) => ({
+        id: activity.id,
+        curriculumSubjectId: `curriculum-subject-${kgSubjectByArea[activity.areaId] ?? "language-literacy"}`,
+        code: activity.code,
+        title: activity.title,
+        description: "Answer three quick questions and collect your reward.",
+        difficulty: 1,
+        timeLimitSeconds: null,
+        passingScore: 60,
+        isPublished: true,
+        sortOrder: 500 + index,
+        minAge: activity.minAge,
+        maxAge: activity.maxAge,
+        xpReward: 15,
+        assessmentMode: "practice",
+        topic: activity.topic,
+        shuffleQuestions: false,
+        shuffleOptions: true,
+        maxAttempts: 0,
+        cooldownMinutes: 0,
+      })),
+    ];
+
     const showcaseQuizRows = SHOWCASE_ASSESSMENTS.map((assessment, index) => ({
       id: `sq-${assessment.code}`,
       curriculumSubjectId: `curriculum-subject-${assessment.subject}`,
@@ -572,6 +675,7 @@ export async function seedStudentCatalog(): Promise<void> {
         maxAttempts: 0,
         cooldownMinutes: 0,
       })),
+      ...kgQuizRows,
       ...showcaseQuizRows,
     ]).onDuplicateKeyUpdate({ set: { id: sql`id`, assessmentMode: sql`values(assessment_mode)`, topic: sql`values(topic)` } });
 
@@ -608,6 +712,98 @@ export async function seedStudentCatalog(): Promise<void> {
     });
     await tx.insert(questionOptions).values(optionRows).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
+    const kgQuestions = [
+      ...kgListenTapRows.flatMap((activity) =>
+        activity.questions.map((question, index) => ({
+          id: question.id,
+          quizId: activity.id,
+          position: index + 1,
+          prompt: question.prompt,
+          explanation: question.explanation,
+          questionType: "mcq",
+          marks: 1,
+        })),
+      ),
+      ...kgMatchRows.flatMap((activity) =>
+        activity.questions.map((question, index) => ({
+          id: question.id,
+          quizId: activity.id,
+          position: index + 1,
+          prompt: question.prompt,
+          explanation: question.explanation,
+          questionType: question.questionType,
+          marks: question.marks,
+        })),
+      ),
+      ...kgBuildSpellRows.flatMap((activity) =>
+        activity.questions.map((question, index) => ({
+          id: question.id,
+          quizId: activity.id,
+          position: index + 1,
+          prompt: question.prompt,
+          explanation: question.explanation,
+          questionType: question.questionType,
+          marks: question.marks,
+        })),
+      ),
+      ...kgMiniQuizRows.flatMap((activity) =>
+        activity.questions.map((question, index) => ({
+          id: question.id,
+          quizId: activity.id,
+          position: index + 1,
+          prompt: question.prompt,
+          explanation: question.explanation,
+          questionType: question.questionType,
+          marks: question.marks,
+        })),
+      ),
+    ];
+    if (kgQuestions.length) {
+      await tx.insert(questions).values(kgQuestions).onDuplicateKeyUpdate({
+        set: {
+          id: sql`id`,
+          prompt: sql`values(prompt)`,
+          explanation: sql`values(explanation)`,
+          questionType: sql`values(question_type)`,
+          marks: sql`values(marks)`,
+        },
+      });
+    }
+
+    const kgOptions = [
+      ...kgListenTapRows.flatMap((activity) =>
+        activity.questions.flatMap((question) =>
+          question.options.map((option, index) => ({
+            id: option.id,
+            questionId: question.id,
+            position: index + 1,
+            content: option.content,
+            isCorrect: option.isCorrect,
+          })),
+        ),
+      ),
+      ...kgMiniQuizRows.flatMap((activity) =>
+        activity.questions.flatMap((question) =>
+          question.options.map((option, index) => ({
+            id: option.id,
+            questionId: question.id,
+            position: index + 1,
+            content: option.content,
+            isCorrect: option.isCorrect,
+          })),
+        ),
+      ),
+    ];
+    if (kgOptions.length) {
+      await tx.insert(questionOptions).values(kgOptions).onDuplicateKeyUpdate({
+        set: {
+          id: sql`id`,
+          content: sql`values(content)`,
+          isCorrect: sql`values(is_correct)`,
+        },
+      });
+    }
+
     const showcaseQuestions = SHOWCASE_ASSESSMENTS.flatMap((assessment) =>
       assessment.questions.map((question, index) => ({
         id: `sq-${assessment.code}-q${index + 1}`,
@@ -636,6 +832,27 @@ export async function seedStudentCatalog(): Promise<void> {
     );
     if (showcaseOptions.length) {
       await tx.insert(questionOptions).values(showcaseOptions).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }
+
+    const kgMatches = [...kgMatchRows, ...kgBuildSpellRows].flatMap((activity) =>
+      activity.questions.flatMap((question) =>
+        question.matches.map((match, matchIndex) => ({
+          id: `${question.id}-m${matchIndex + 1}`,
+          questionId: question.id,
+          position: matchIndex + 1,
+          promptText: match.promptText,
+          answerText: match.answerText,
+        })),
+      ),
+    );
+    if (kgMatches.length) {
+      await tx.insert(questionMatches).values(kgMatches).onDuplicateKeyUpdate({
+        set: {
+          id: sql`id`,
+          promptText: sql`values(prompt_text)`,
+          answerText: sql`values(answer_text)`,
+        },
+      });
     }
 
     const showcaseMatches = SHOWCASE_ASSESSMENTS.flatMap((assessment) =>

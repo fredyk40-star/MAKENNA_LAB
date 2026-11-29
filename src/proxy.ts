@@ -18,6 +18,7 @@ const CHILD_COOKIE = "makenna_child_session";
  * handler re-validate the token, expiry and parent role against the database.
  */
 const PARENT_GATED_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
+const PUBLIC_TEACHER_PATHS = new Set(["/teacher/login", "/api/teacher/login"]);
 const PUBLIC_DEVELOPER_PATHS = new Set([
   "/developer/login",
   "/api/developer/login",
@@ -55,11 +56,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (PUBLIC_DEVELOPER_PATHS.has(path)) {
+  if (PUBLIC_DEVELOPER_PATHS.has(path) || PUBLIC_TEACHER_PATHS.has(path)) {
     return NextResponse.next();
   }
 
   const isStudent = path.startsWith("/student") || path.startsWith("/api/student");
+  const isTeacher = path.startsWith("/teacher") || path.startsWith("/api/teacher");
   const isDeveloper = path.startsWith("/developer") || path.startsWith("/api/developer");
   const cookie = isStudent ? CHILD_COOKIE : PARENT_COOKIE;
   if (!request.cookies.has(cookie)) {
@@ -70,7 +72,13 @@ export function proxy(request: NextRequest) {
       );
     }
     const url = request.nextUrl.clone();
-    url.pathname = isStudent ? "/student/login" : isDeveloper ? "/developer/login" : "/login";
+    url.pathname = isStudent
+      ? "/student/login"
+      : isDeveloper
+        ? "/developer/login"
+        : isTeacher
+          ? "/teacher/login"
+          : "/login";
     url.search = "";
     url.searchParams.set("next", path);
     return NextResponse.redirect(url);
@@ -87,6 +95,8 @@ export const config = {
     "/api/student/:path*",
     "/developer/:path*",
     "/api/developer/:path*",
+    "/teacher/:path*",
+    "/api/teacher/:path*",
     "/admin-setup",
     "/mfa",
     "/api/auth/mfa/verify",

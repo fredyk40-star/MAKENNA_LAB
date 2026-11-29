@@ -6,11 +6,18 @@ import { createChildSession, revokeChildSession } from "@/lib/auth/child-session
 import type { SessionContext } from "@/lib/auth/session";
 import { AuthError } from "@/lib/auth/errors";
 import { AGE_GROUPS, ageGroupForAge, calculateAgeYears } from "@/lib/parent/age";
-import { getEligibilityPolicy } from "@/lib/parent/policy";
+import {
+  assertAgeEligible,
+  getEligibilityPolicy,
+  type EligibilityPolicy,
+} from "@/lib/parent/policy";
+import { isKgPlacement } from "@/lib/kg/curriculum";
+import { certificateAssetPublicUrl, parseCertificateDesign } from "@/lib/certificates/design";
 import { db } from "@/lib/db";
 import {
   achievements,
   auditLogs,
+  certificateTemplates,
   certificates,
   childCredentials,
   children,
@@ -44,7 +51,6 @@ import {
 import { DUMMY_PIN_HASH, verifyPin } from "@/lib/security/password";
 import type {
   AchievementItem,
-  CertificateItem,
   DailyChallenge,
   GameItem,
   GameScoreResult,
@@ -55,6 +61,7 @@ import type {
   QuizListItem,
   QuizResult,
   Recommendation,
+  StudentCertificateView,
   StudentDashboardData,
   StudentIdentity,
   StudentProfileData,
@@ -108,6 +115,7 @@ type IdentityRow = {
   ageGroupCode: string;
   avatarId: string;
   schoolClass: string;
+  classId: string | null;
   learningInterests: string | null;
   childStatus: string;
   parentUserId: string;
@@ -219,6 +227,7 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
       ageGroupCode: children.ageGroupCode,
       avatarId: children.avatarId,
       schoolClass: children.schoolClass,
+      classId: children.classId,
       learningInterests: children.learningInterests,
       childStatus: children.status,
       parentUserId: parentProfiles.userId,
@@ -259,7 +268,7 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
 
 function validateStudentRow(
   row: IdentityRow,
-  policy: { minAge: number; maxAge: number },
+  policy: EligibilityPolicy,
 ): LoadedStudent {
   if (row.childStatus !== "active") {
     throw new AuthError("unauthorized", "This learning profile is paused. Ask your parent to resume it.");
@@ -292,10 +301,14 @@ function validateStudentRow(
     throw new AuthError("invalid_input", "This learning profile has an invalid date of birth.");
   }
 
-  if (age < policy.minAge || age > policy.maxAge) {
+  try {
+    assertAgeEligible(age, policy, {
+      kgClass: isKgPlacement(row.classId, row.schoolClass),
+    });
+  } catch (error) {
     throw new AuthError(
       "age_ineligible",
-      `Age ${age} is outside the supported range (${policy.minAge}–${policy.maxAge}).`,
+      error instanceof Error ? error.message : "This age is not currently supported.",
     );
   }
 
@@ -753,18 +766,26 @@ export async function getStudentDashboard(childId: string): Promise<StudentDashb
     }
   }
 
+  // Last seven calendar days, zero-filled, so the chart always shows a week
+  // rather than one full-width bar when only a single day has XP.
+  const activityStart = new Date();
+  activityStart.setUTCHours(0, 0, 0, 0);
+  activityStart.setUTCDate(activityStart.getUTCDate() - 6);
   const activityRows = await db
     .select({ amount: xpTransactions.amount, createdAt: xpTransactions.createdAt })
     .from(xpTransactions)
-    .where(and(eq(xpTransactions.childId, identity.id), gte(xpTransactions.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))));
+    .where(and(eq(xpTransactions.childId, identity.id), gte(xpTransactions.createdAt, activityStart)));
   const activityMap = new Map<string, number>();
   for (const row of activityRows) {
     const key = row.createdAt.toISOString().slice(0, 10);
     activityMap.set(key, (activityMap.get(key) ?? 0) + row.amount);
   }
-  const activity = [...activityMap.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, xp]) => ({ date, xp }));
+  const activity = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(activityStart.getTime() + index * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    return { date, xp: activityMap.get(date) ?? 0 };
+  });
 
   return {
     identity,
@@ -1113,19 +1134,40 @@ export async function getStudentAchievements(childId: string): Promise<Achieveme
   return achievementList(identity);
 }
 
-export async function getStudentCertificates(childId: string): Promise<CertificateItem[]> {
+export async function getStudentCertificates(childId: string): Promise<StudentCertificateView[]> {
   const identity = await getStudentIdentity(childId);
   const rows = await db
     .select()
     .from(certificates)
     .where(eq(certificates.childId, identity.id))
     .orderBy(desc(certificates.issuedAt));
-  return rows.map((row) => ({
-    id: row.id,
-    code: row.code,
-    title: row.title,
-    issuedAt: row.issuedAt.toISOString(),
-  }));
+
+  // Certificate designs live on the template, so one extra read covers the page.
+  const templates = rows.some((row) => row.templateId)
+    ? await db
+        .select({ id: certificateTemplates.id, criteria: certificateTemplates.criteria })
+        .from(certificateTemplates)
+    : [];
+  const designs = new Map(templates.map((template) => [template.id, parseCertificateDesign(template.criteria)]));
+  const recipient = [identity.firstName, identity.lastName].filter(Boolean).join(" ");
+
+  return rows.map((row) => {
+    const design = parseCertificateDesign(null);
+    const stored = row.templateId ? designs.get(row.templateId) : undefined;
+    const resolved = stored ?? design;
+    return {
+      id: row.id,
+      code: row.code,
+      title: row.title,
+      issuedAt: row.issuedAt.toISOString(),
+      recipient,
+      design: {
+        ...resolved,
+        logoUrl: certificateAssetPublicUrl(resolved.logoUrl),
+        media: resolved.media.map((item) => ({ ...item, url: certificateAssetPublicUrl(item.url) })),
+      },
+    };
+  });
 }
 
 export async function getStudentProfile(childId: string): Promise<StudentProfileData> {

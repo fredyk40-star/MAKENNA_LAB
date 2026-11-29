@@ -57,6 +57,8 @@ Copy `.env.example` to `.env` and fill in the values.
 - `npm run db:seed` — seed roles, baseline reference data and the student learning catalog
 - `npm run admin:bootstrap` — provision an administrator with the bootstrap secret
 - `npm run admin:set-child-policy` — administrator-only eligibility override
+- `npm run teacher:create -- --email= --name= --password= [--classes=basic4,basic5]` — provision a teacher and link school classes
+- `npm run test:unit` — run the Vitest unit suite
 - `npm run test:auth` / `npm run test:auth:http` — Phase 4 authentication checks
 - `npm run test:parent` / `npm run test:parent:http` — Phase 5 parent-portal checks
 - `npm run test:student` / `npm run test:student:http` — Phase 6 student-portal checks (see `docs/STUDENT_PORTAL.md`)
@@ -105,3 +107,25 @@ public/
 10. Parent and developer operations hardening (complete)
 11. Production verification and release (complete)
 12. PWA, offline learning, secure sync, responsive/accessibility polish (complete)
+13. Classroom, local languages, offline packs and observability (complete)
+
+## Phase 13 additions
+
+Apply migration `0014` (`npm run db:migrate`) and re-run `npm run db:seed` for the new
+`teacher` role before using the teacher portal.
+
+- **Teacher classroom** (`/teacher/login`): teacher-role accounts, linked classes, class
+  rosters with progress, and per-class lesson assignments shown on the student dashboard.
+  Teacher accounts are provisioned out-of-band with `npm run teacher:create`.
+- **Local languages**: each child has a language preference (English, Twi, Ga, Ewe, Hausa).
+  Lesson title/description/section copy can be translated from the developer Lessons form;
+  missing translations fall back to English field by field.
+- **Read-aloud**: lessons and quiz questions can be read with the on-device Web Speech API,
+  including offline. No audio is hosted or downloaded.
+- **Offline subject packs**: download every published lesson in a subject from the subject page.
+- **Parent data export**: download a JSON copy of one child's learning data from the child profile.
+- **Weekly challenge**: an opt-in, age-group XP challenge controlled by the parent. Only first
+  name, avatar and weekly XP are shared.
+- **Observability**: sanitized browser errors, CSP violation reports and offline sync failures are
+  collected at `/api/telemetry` and `/api/csp-report`, and reviewed under
+  Developer → Client errors. Reports are pruned after 30 days by the retention cron.

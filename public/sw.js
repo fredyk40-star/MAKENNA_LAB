@@ -67,7 +67,7 @@ async function cacheFirst(cacheName, request) {
     const response = await fetch(request);
     if (response && response.ok) await cache.put(request, response.clone());
     return response;
-  } catch (error) {
+  } catch {
     if (cached) return cached;
     return Response.error();
   }
@@ -86,7 +86,7 @@ async function networkFirstShell(request) {
       await cache.put(request, response.clone());
     }
     return response;
-  } catch (error) {
+  } catch {
     const cached = await cache.match(request);
     if (cached) return cached;
     const requestUrl = new URL(request.url);
@@ -109,7 +109,7 @@ async function lessonNetworkFirst(request) {
       await cache.put(request, response.clone());
     }
     return response;
-  } catch (error) {
+  } catch {
     const cached = await cache.match(request);
     if (cached) return cached;
     return Response.error();

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, KeyRound, Pause, Play, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
+import { Bot, KeyRound, Pause, Play, ShieldAlert, ShieldCheck, Trash2, Trophy } from "lucide-react";
 
 import { Alert, CheckboxField, Field, TextInput } from "@/components/auth/AuthFields";
 import { ParentCard } from "@/components/parent/ParentCard";
@@ -27,6 +27,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
     quizzesEnabled: child.quizzesEnabled,
     gamesEnabled: child.gamesEnabled,
   });
+  const [leaderboardOptIn, setLeaderboardOptIn] = useState(child.leaderboardOptIn);
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [reason, setReason] = useState("");
@@ -45,6 +46,25 @@ export function ChildControls({ child }: { child: ChildDto }) {
       setMessage({
         tone: result.ok ? "success" : "error",
         text: result.ok ? "Learning permissions updated." : (result.error?.message ?? "Could not update permissions."),
+      });
+      if (result.ok) router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveChallengeParticipation() {
+    setBusy("challenge");
+    setMessage(null);
+    try {
+      const result = await patch(`/api/parent/children/${child.id}/preferences`, { leaderboardOptIn });
+      setMessage({
+        tone: result.ok ? "success" : "error",
+        text: result.ok
+          ? leaderboardOptIn
+            ? "Weekly challenge participation enabled."
+            : "Weekly challenge participation disabled."
+          : (result.error?.message ?? "Could not update challenge participation."),
       });
       if (result.ok) router.refresh();
     } finally {
@@ -173,6 +193,32 @@ export function ChildControls({ child }: { child: ChildDto }) {
           className="mt-5 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground disabled:opacity-50"
         >
           {busy === "permissions" ? "Saving…" : "Save permissions"}
+        </button>
+      </ParentCard>
+
+      <ParentCard
+        title="Weekly challenge"
+        description="An optional, age-group challenge that compares only first names and weekly XP."
+        icon={Trophy}
+        tone="default"
+      >
+        <p className="text-xs leading-relaxed text-foreground/50">
+          When enabled, {child.firstName}&apos;s first name, avatar and XP earned this week appear on an
+          age-group list visible only to signed-in learners in the same age band. Usernames, school class
+          and full names are never shown.
+        </p>
+        <div className="mt-4">
+          <CheckboxField id="challenge-opt-in" checked={leaderboardOptIn} onChange={setLeaderboardOptIn}>
+            Include {child.firstName} in the weekly challenge
+          </CheckboxField>
+        </div>
+        <button
+          type="button"
+          onClick={saveChallengeParticipation}
+          disabled={busy === "challenge" || !ready}
+          className="mt-4 rounded-full border border-amber-400/40 px-5 py-2.5 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10 disabled:opacity-50"
+        >
+          {busy === "challenge" ? "Saving…" : "Save challenge setting"}
         </button>
       </ParentCard>
 

@@ -14,6 +14,22 @@ export type Personalization = {
 };
 
 const PERSONALIZATION: Record<string, Personalization> = {
+  kg1: {
+    label: "Little Explorer",
+    tagline: "Tap, listen and try again — learning is play!",
+    instructions: "Choose a big picture card, listen, then tap what you heard.",
+    buttonSize: "min-h-18 text-base sm:min-h-20 sm:text-lg",
+    cardAccent: "border-emerald-300/30 bg-emerald-300/10 text-emerald-100",
+    focus: ["Letters", "Numbers", "Colours", "Sounds"],
+  },
+  kg2: {
+    label: "Young Discoverer",
+    tagline: "Build words, count further and share what you know.",
+    instructions: "Follow the steps, check your answer and try another challenge.",
+    buttonSize: "min-h-16 text-base sm:min-h-18 sm:text-lg",
+    cardAccent: "border-sky-300/30 bg-sky-300/10 text-sky-100",
+    focus: ["Phonics", "Number sense", "Stories", "Our world"],
+  },
   little_explorers: {
     label: "Playful first steps",
     tagline: "Big choices, bright ideas, tiny discoveries.",

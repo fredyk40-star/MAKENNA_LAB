@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 import { PwaRuntime } from "@/components/pwa/PwaRuntime";
+import { TelemetryRuntime } from "@/components/pwa/TelemetryRuntime";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 
 const geistSans = Geist({
@@ -66,6 +67,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <ToastProvider>
+          <TelemetryRuntime />
           <PwaRuntime />
           {children}
         </ToastProvider>

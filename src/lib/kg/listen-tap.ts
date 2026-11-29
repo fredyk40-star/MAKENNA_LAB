@@ -70,6 +70,10 @@ const BANKS: Record<KgLevelId, Record<string, Record<string, KgListenTapRound[]>
       "Short stories": [
         round("r2", "Our story had a hen. Which animal was it?", "hen", [["hen", "🐔", "hen"], ["cow", "🐄", "cow"], ["cat", "🐱", "cat"], ["dog", "🐶", "dog"]]),
       ],
+      "Phonics blending and digraphs": [
+        round("k1b1", "The sounds S, H make which word?", "ship", [["ship", "🚢", "ship"], ["dog", "🐶", "dog"], ["cat", "🐱", "cat"], ["bird", "🐦", "bird"]]),
+        round("k1b2", "The sounds C, A, T make which word?", "cat", [["cat", "🐱", "cat"], ["bat", "🦇", "bat"], ["hat", "🎩", "hat"], ["rat", "🐀", "rat"]]),
+      ],
     },
     mathematics: {
       "Numbers 1–20": [
@@ -144,6 +148,15 @@ const BANKS: Record<KgLevelId, Record<string, Record<string, KgListenTapRound[]>
         round("k2ps1", "Tap the word cake.", "cake", [["cake", "🧁", "cake"], ["cap", "🧢", "cap"], ["cane", "🦮", "cane"], ["cave", "🦇", "cave"]]),
         round("k2ps2", "The sounds S, H, E make which word?", "she", [["she", "👱‍♀️", "she"], ["sea", "🌊", "sea"], ["see", "👀", "see"], ["sue", "👩", "sue"]]),
         round("k2ps3", "The sounds F, L, A make which word?", "flag", [["flag", "🚩", "flag"], ["lag", "🏳️", "lag"], ["bag", "👜", "bag"], ["wag", "🐕", "wag"]]),
+      ],
+      "Long vowel sound groups": [
+        round("k2lv1", "Tap the word rain.", "rain", [["cloud", "☁️", "cloud"], ["sun", "☀️", "sun"], ["rain", "🌧️", "rain"], ["snow", "❄️", "snow"]]),
+        round("k2lv2", "Tap the word moon.", "moon", [["sun", "☀️", "sun"], ["moon", "🌙", "moon"], ["star", "⭐", "star"], ["sky", "☁️", "sky"]]),
+        round("k2lv3", "Tap the word tree.", "tree", [["tree", "🌳", "tree"], ["plant", "🌱", "plant"], ["flower", "🌸", "flower"], ["grass", "🌿", "grass"]]),
+      ],
+      "Consonant clusters and blending": [
+        round("k2cl1", "The sounds S, T, R make which word?", "star", [["star", "⭐", "star"], ["sun", "☀️", "sun"], ["map", "🗺️", "map"], ["pen", "🖊️", "pen"]]),
+        round("k2cl2", "The sounds C, L, A make which word?", "clap", [["clap", "👏", "clap"], ["cap", "🧢", "cap"], ["pen", "🖊️", "pen"], ["dog", "🐶", "dog"]]),
       ],
     },
     mathematics: {

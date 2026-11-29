@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 
 import { StudentNav } from "@/components/student/StudentNav";
 import { StudentTopBar } from "@/components/student/StudentTopBar";
+import { kgLevelFromLabel } from "@/lib/kg/curriculum";
 import { personalize } from "@/lib/student/personalization";
 import type { StudentIdentity } from "@/lib/student/dto";
 
@@ -25,6 +26,10 @@ export function StudentShell({
   wide?: boolean;
 }) {
   const tone = personalize(identity.ageGroup);
+  const showKg =
+    identity.ageGroup.code === "kg1" ||
+    identity.ageGroup.code === "kg2" ||
+    kgLevelFromLabel(identity.schoolClass) !== null;
 
   return (
     <div className="min-h-screen bg-background pt-[var(--makenna-safe-top)] text-foreground">
@@ -38,7 +43,7 @@ export function StudentShell({
           <p className="mb-5 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/35">
             My learning
           </p>
-          <StudentNav permissions={identity.permissions} />
+          <StudentNav permissions={identity.permissions} showKg={showKg} />
           <div className={`mt-6 rounded-2xl border p-4 ${tone.cardAccent}`}>
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="size-3.5" aria-hidden /> {identity.ageGroup.name}
@@ -63,7 +68,7 @@ export function StudentShell({
                 ))}
               </div>
               <div className="mt-5">
-                <StudentNav permissions={identity.permissions} variant="collapsible" />
+                <StudentNav permissions={identity.permissions} showKg={showKg} variant="collapsible" />
               </div>
             </div>
 
@@ -72,7 +77,7 @@ export function StudentShell({
         </main>
       </div>
 
-      <StudentNav permissions={identity.permissions} variant="bottom" />
+      <StudentNav permissions={identity.permissions} showKg={showKg} variant="bottom" />
     </div>
   );
 }

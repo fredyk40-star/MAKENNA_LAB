@@ -7,6 +7,7 @@ import {
   BellRing,
   BookOpenCheck,
   Check,
+  Headphones,
   Sparkles,
   Target,
   TrendingUp,
@@ -63,6 +64,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
         <StatCard icon={Award} label="Achievements unlocked" value={data.summary.achievements} tone="border-amber-400/25 bg-amber-400/10 text-amber-300" />
         <StatCard icon={Sparkles} label="Active learners" value={data.summary.activeChildren} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-300" />
         <StatCard icon={BellRing} label="Unread notifications" value={data.summary.unreadNotifications} tone="border-rose-400/25 bg-rose-400/10 text-rose-300" />
+        <StatCard icon={Headphones} label="KG phonics progress" value={`${data.summary.kgPhonicsProgress.completedSoundGroups.length}/${data.summary.kgPhonicsProgress.totalSoundGroups} sound groups`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -124,7 +126,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
           {data.activity.length === 0 ? (
             <p className="rounded-xl border border-dashed border-foreground/15 p-5 text-sm text-foreground/50">No XP activity yet. Completed lessons and quizzes will appear here.</p>
           ) : (
-            <div className="flex h-40 items-end gap-2">
+            <div className="flex h-40 gap-2">
               {data.activity.map((point) => (
                 <div key={point.date} className="flex flex-1 flex-col items-center gap-2" title={`${point.date}: ${point.xp} XP`}>
                   <div className="flex w-full flex-1 items-end">

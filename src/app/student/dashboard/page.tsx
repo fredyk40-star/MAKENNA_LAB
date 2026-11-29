@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 
 import { StudentDashboardOverview } from "@/components/student/StudentDashboardOverview";
+import { TeacherAssignmentsCard } from "@/components/student/TeacherAssignmentsCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { requireStudentPageUser } from "@/lib/student/page";
 import { getStudentDashboard } from "@/services/student";
+import { listStudentClassAssignments } from "@/services/teacher";
 
 export const metadata: Metadata = { title: "Student dashboard" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentDashboardPage() {
   const identity = await requireStudentPageUser();
-  const data = await getStudentDashboard(identity.id);
+  const [data, assignments] = await Promise.all([
+    getStudentDashboard(identity.id),
+    listStudentClassAssignments(identity.id),
+  ]);
 
   return (
     <StudentShell
@@ -26,6 +31,7 @@ export default async function StudentDashboardPage() {
       wide
     >
       <StudentDashboardOverview data={data} />
+      <TeacherAssignmentsCard assignments={assignments} />
     </StudentShell>
   );
 }

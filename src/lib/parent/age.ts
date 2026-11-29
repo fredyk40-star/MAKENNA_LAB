@@ -14,6 +14,18 @@ export type AgeGroup = {
 };
 
 export const AGE_GROUPS: Record<string, AgeGroup> = {
+  kg1: {
+    code: "kg1",
+    name: "KG1 Little Explorers",
+    description: "Ages 4–5 · kindergarten lab",
+    emoji: "🌱",
+  },
+  kg2: {
+    code: "kg2",
+    name: "KG2 Young Discoverers",
+    description: "Ages 5–6 · kindergarten lab",
+    emoji: "🔍",
+  },
   little_explorers: {
     code: "little_explorers",
     name: "Little Explorers",
@@ -58,6 +70,7 @@ export function calculateAgeYears(dateOfBirth: string, today = new Date()): numb
 }
 
 export function ageGroupForAge(age: number): AgeGroup {
+  if (age === 4) return AGE_GROUPS.kg1;
   if (age >= 5 && age <= 7) return AGE_GROUPS.little_explorers;
   if (age >= 8 && age <= 11) return AGE_GROUPS.young_discoverers;
   if (age >= 12 && age <= 15) return AGE_GROUPS.future_innovators;

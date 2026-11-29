@@ -3,6 +3,8 @@ import "server-only";
 import { asc, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/lib/db";
+import { KG_LEVELS, type KgLevelId } from "@/lib/kg/curriculum";
+import { buildListenTapSession, listenTapTopicIndexes } from "@/lib/kg/listen-tap";
 import {
   curricula,
   lessonObjectives,
@@ -168,6 +170,64 @@ export async function retrieveApprovedLessons(
       snippet: source.snippet,
       imageAvailable: source.imageAvailable,
     }));
+}
+
+/**
+ * Tutor sources grounded in the reviewed KG Listen & Tap blueprint rounds
+ * (for example the phonics sound groups and blending topics). The student's
+ * class maps onto the KG level band (KG1 -> kg1, KG2 -> kg2) and only ready
+ * topics with reviewed rounds are eligible, mirroring the student activity
+ * catalogue.
+ */
+export async function retrieveKgTutorSources(
+  identity: StudentIdentity,
+  message: string,
+  limit = 3,
+): Promise<RetrievedTutorSource[]> {
+  const levelId: KgLevelId | null =
+    identity.schoolClass === "KG1" ? "kg1" : identity.schoolClass === "KG2" ? "kg2" : null;
+  if (!levelId) return [];
+
+  const terms = tokens(message);
+  const scored: Array<RetrievedTutorSource & { score: number }> = [];
+
+  for (const area of KG_LEVELS[levelId].areas) {
+    for (const topicIndex of listenTapTopicIndexes(levelId, area.id)) {
+      const session = buildListenTapSession(levelId, area.id, topicIndex);
+      if (!session) continue;
+      const topic = area.topics[topicIndex] ?? session.title;
+      for (let i = 0; i < session.rounds.length; i += 1) {
+        const roundItem = session.rounds[i];
+        const haystack = `${roundItem.prompt} ${roundItem.choices.map((choice) => `${choice.id} ${choice.label}`).join(" ")}`;
+        const score = terms.length === 0 ? 1 : scoreText(haystack, terms);
+        if (score > 0) {
+          scored.push({
+            id: `kg-${levelId}-${area.id}-${topicIndex}-r${i + 1}`,
+            lessonId: `kg-${levelId}-${area.id}`,
+            lessonTitle: `KG ${levelId.toUpperCase()} · ${area.title}`,
+            subjectName: "KG",
+            title: topic,
+            snippet: `${roundItem.prompt} Suggested tap: ${
+              roundItem.choices.find((choice) => choice.id === roundItem.answerId)?.label ?? roundItem.answerId
+            }.`,
+            imageAvailable: false,
+            score,
+          });
+        }
+      }
+    }
+  }
+
+  const top = scored.sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(limit, 5)));
+  return top.map((source) => ({
+    id: source.id,
+    lessonId: source.lessonId,
+    lessonTitle: source.lessonTitle,
+    subjectName: source.subjectName,
+    title: source.title,
+    snippet: source.snippet,
+    imageAvailable: source.imageAvailable,
+  }));
 }
 
 const SAFETY_RULES = [

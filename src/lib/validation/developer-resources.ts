@@ -145,6 +145,7 @@ export const lessonSchema = z.object({
   maxAge: number.min(3).max(18).default(15),
   xpReward: number.min(0).max(500).default(20),
   status: z.enum(["draft", "in_review", "approved", "published", "archived"]).default("draft"),
+  translations: jsonText,
 });
 
 export const quizSchema = z.object({

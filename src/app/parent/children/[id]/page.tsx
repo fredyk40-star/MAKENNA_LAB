@@ -9,7 +9,7 @@ import { AuthError } from "@/lib/auth/errors";
 import { avatarLook, formatDate } from "@/lib/parent/format";
 import { requireParentPageUser } from "@/lib/parent/page";
 import { getEligibilityPolicy } from "@/lib/parent/policy";
-import { getChild } from "@/services/parent";
+import { getChild, listSchoolClasses } from "@/services/parent";
 
 export const metadata: Metadata = {
   title: "Child profile",
@@ -33,7 +33,7 @@ export default async function ChildDetailPage({ params }: Context) {
     throw error;
   }
 
-  const policy = await getEligibilityPolicy();
+  const [policy, classes] = await Promise.all([getEligibilityPolicy(), listSchoolClasses()]);
   const look = avatarLook(child.avatarId);
 
   return (
@@ -54,13 +54,20 @@ export default async function ChildDetailPage({ params }: Context) {
             <p className="text-sm text-white/55">{child.ageGroup.name} · Age {child.ageYears} · {child.schoolClass}</p>
             <p className="mt-1 text-xs text-white/40">Username {child.username} · Added {formatDate(child.createdAt)}</p>
           </div>
+          <a
+            href={`/api/parent/children/${child.id}/export`}
+            download
+            className="ml-auto inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10"
+          >
+            Download my child&apos;s data
+          </a>
         </div>
       </ParentCard>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChildProfileForm child={child} minAge={policy.minAge} maxAge={policy.maxAge} />
-        <ChildControls child={child} />
-      </div>
+      {/* Stacked rather than two-column: the profile form already has its own
+          side panel, so a second column squeezed every input. */}
+      <ChildProfileForm child={child} minAge={policy.minAge} maxAge={policy.maxAge} classes={classes} />
+      <ChildControls child={child} />
     </ParentShell>
   );
 }

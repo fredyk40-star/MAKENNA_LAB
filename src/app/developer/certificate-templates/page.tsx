@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CertificateTemplateDesigner } from "@/components/developer/CertificateTemplateDesigner";
 import { DeveloperPage } from "@/components/developer/DeveloperPage";
 import { ResourceManager } from "@/components/developer/ResourceManager";
 import { resourceConfigs } from "@/lib/developer/ui-config";
@@ -12,9 +13,12 @@ export default function CertificateTemplatesPage() {
     <DeveloperPage
       eyebrow="Engagement"
       title="Certificate templates"
-      description="Define the milestone criteria that automatically issue certificates."
+      description="Define the milestone criteria that automatically issue certificates, then design the printed certificate."
     >
-      <ResourceManager config={resourceConfigs.certificateTemplates} />
+      <div className="space-y-6">
+        <CertificateTemplateDesigner />
+        <ResourceManager config={resourceConfigs.certificateTemplates} />
+      </div>
     </DeveloperPage>
   );
 }

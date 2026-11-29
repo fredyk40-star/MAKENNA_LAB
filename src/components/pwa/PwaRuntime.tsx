@@ -139,7 +139,9 @@ export function PwaRuntime() {
   }
 
   const showOffline = !online;
-  const showSynced = online && synced !== null;
+  // A zero-answer background sync must not raise a "back online" toast: that
+  // used to cover content on every ordinary page load.
+  const showSynced = online && synced !== null && synced > 0;
   const showPending = online && pending > 0 && synced === null;
 
   if (!showOffline && !showSynced && !showPending) return null;

@@ -92,13 +92,13 @@ export function AnalyticsView() {
           <DeveloperEmptyState title="No subjects found" description="Create subjects to see learning analytics." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
+            <table className="responsive-table w-full min-w-[520px] text-left text-sm">
               <thead className="border-b border-foreground/10 text-xs uppercase tracking-wide text-foreground/45">
                 <tr><th className="px-3 py-2">Subject</th><th className="px-3 py-2">Lessons</th><th className="px-3 py-2">Completed</th></tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {data.topSubjects.map((subject) => (
-                  <tr key={subject.id}><td className="px-3 py-2 text-foreground/85">{subject.name}</td><td className="px-3 py-2 text-foreground/60">{subject.lessons}</td><td className="px-3 py-2 text-foreground/60">{subject.completedLessons}</td></tr>
+                  <tr key={subject.id}><td data-label="Subject" className="px-3 py-2 text-foreground/85">{subject.name}</td><td data-label="Lessons" className="px-3 py-2 text-foreground/60">{subject.lessons}</td><td data-label="Completed" className="px-3 py-2 text-foreground/60">{subject.completedLessons}</td></tr>
                 ))}
               </tbody>
             </table>

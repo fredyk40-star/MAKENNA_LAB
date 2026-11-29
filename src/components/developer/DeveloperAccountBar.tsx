@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { LogOut, ShieldCheck } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { DeveloperNotesButton } from "@/components/developer/DeveloperNotesButton";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { DeveloperUser } from "@/lib/developer/dto";
 
@@ -30,6 +31,7 @@ export function DeveloperAccountBar({ user }: { user: DeveloperUser }) {
           <ShieldCheck className="size-3.5" aria-hidden />
           MFA verified
         </span>
+        <DeveloperNotesButton />
         <button
           type="button"
           onClick={logout}

@@ -12,6 +12,9 @@ export type ChildDto = {
   ageYears: number;
   ageGroup: AgeGroup;
   schoolClass: string;
+  classId: string | null;
+  language: string;
+  leaderboardOptIn: boolean;
   learningInterests: string[];
   avatarId: string;
   status: "active" | "paused";
@@ -80,6 +83,7 @@ export type DashboardData = {
     averageQuizScore: number | null;
     achievements: number;
     unreadNotifications: number;
+    kgPhonicsProgress: KgPhonicsProgressSummary;
   };
   children: ChildSummary[];
   recentLessons: RecentLesson[];
@@ -87,6 +91,15 @@ export type DashboardData = {
   achievements: AchievementItem[];
   activity: ActivityPoint[];
   notifications: NotificationItem[];
+};
+
+/** Per-child KG phonics sound‑group progress summary. */
+export type KgPhonicsProgressSummary = {
+  childId: string;
+  childName: string;
+  completedSoundGroups: string[]; // e.g. "long_vowel", "consonant_cluster", "blending_digraph"
+  totalSoundGroups: number;
+  progressPercent: number;
 };
 
 export type ProgressRow = {

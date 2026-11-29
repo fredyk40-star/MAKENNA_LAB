@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, CheckCircle2, Clock3, Download, Sparkles } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { ReadAloudButton } from "@/components/student/ReadAloudButton";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { cacheLessonAssets, cacheLessonForOffline } from "@/lib/pwa/lesson-cache";
@@ -16,9 +17,11 @@ import type { AgeGroup } from "@/lib/parent/age";
 export function LessonClient({
   lesson,
   ageGroup,
+  language,
 }: {
   lesson: LessonDetailDto;
   ageGroup: AgeGroup;
+  language: string;
 }) {
   const router = useRouter();
   const { post, ready } = useAuthFetch();
@@ -27,6 +30,16 @@ export function LessonClient({
   const [message, setMessage] = useState<string | null>(null);
   const [offlineState, setOfflineState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const tone = personalize(ageGroup);
+  const fullLessonText = [
+    lesson.title,
+    lesson.description ?? "",
+    ...lesson.objectives.map((objective) => objective.description),
+    ...lesson.sections.map((section) =>
+      [section.title, section.content ?? "", ...section.examples].filter(Boolean).join(". "),
+    ),
+  ]
+    .filter(Boolean)
+    .join(". ");
 
   async function saveForOffline() {
     setOfflineState("saving");
@@ -94,6 +107,14 @@ export function LessonClient({
         <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">
           {tone.instructions}
         </p>
+        <div className="mt-3">
+          <ReadAloudButton
+            id={`lesson-${lesson.id}`}
+            text={fullLessonText}
+            language={language}
+            label="Read the whole lesson"
+          />
+        </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-foreground/10 pt-4">
           <button
             type="button"
@@ -117,7 +138,18 @@ export function LessonClient({
       </StudentCard>
 
       {lesson.objectives.length > 0 && (
-        <StudentCard title="What you will learn" tone="violet">
+        <StudentCard
+          title="What you will learn"
+          tone="violet"
+          action={
+            <ReadAloudButton
+              id={`objectives-${lesson.id}`}
+              text={lesson.objectives.map((objective) => objective.description).join(". ")}
+              language={language}
+              label="Read objectives"
+            />
+          }
+        >
           <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/75">
             {lesson.objectives.map((objective) => (
               <li key={objective.id}>{objective.description}</li>
@@ -135,7 +167,19 @@ export function LessonClient({
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {lesson.sections.map((section) => (
-            <StudentCard key={section.id} title={section.title} tone="default">
+            <StudentCard
+              key={section.id}
+              title={section.title}
+              tone="default"
+              action={
+                <ReadAloudButton
+                  id={`section-${section.id}`}
+                  text={[section.title, section.content ?? "", ...section.examples].filter(Boolean).join(". ")}
+                  language={language}
+                  label="Read section"
+                />
+              }
+            >
               <p className="text-sm leading-relaxed text-foreground/75">{section.content}</p>
               {section.examples.length > 0 && (
                 <div className="mt-4 border-t border-foreground/10 pt-4">

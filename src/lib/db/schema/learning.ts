@@ -1,4 +1,4 @@
-import { boolean, foreignKey, index, int, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+import { boolean, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
 import { children } from "./parent-child";
 import {
@@ -21,6 +21,19 @@ import {
  * school class taxonomy.
  */
 
+/**
+ * Optional per-language lesson copy. Any missing field falls back to the
+ * English source content, so a partial translation is always safe to publish.
+ */
+export type LessonTranslations = Record<
+  string,
+  {
+    title?: string;
+    description?: string | null;
+    sections?: Record<string, { title?: string; content?: string | null }>;
+  }
+>;
+
 export const lessons = mysqlTable(
   "lessons",
   {
@@ -29,6 +42,7 @@ export const lessons = mysqlTable(
     code: varchar("code", { length: 60 }).notNull(),
     title: varchar("title", { length: 200 }).notNull(),
     description: text("description"),
+    translations: json("translations").$type<LessonTranslations>(),
     difficulty: int("difficulty").notNull().default(1),
     estimatedMinutes: int("estimated_minutes").notNull().default(15),
     isPublished: boolean("is_published").notNull().default(false),

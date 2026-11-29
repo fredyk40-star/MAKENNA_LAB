@@ -5,8 +5,10 @@ import { Award, CheckCircle2, Coins, Flame, LockKeyhole, ShieldCheck, Star } fro
 import { ShareButton } from "@/components/shared/ShareButton";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
+import { WeeklyChallengeCard } from "@/components/student/WeeklyChallengeCard";
 import { formatDate } from "@/lib/parent/format";
 import { requireStudentPageUser } from "@/lib/student/page";
+import { getWeeklyChallenge } from "@/services/challenge";
 import { getRewardDashboard } from "@/services/rewards";
 import { getStudentDashboard } from "@/services/student";
 
@@ -17,7 +19,7 @@ function criteriaLabel(criteria: unknown): string {
   if (!criteria || typeof criteria !== "object") return "Keep learning to unlock this badge.";
   const { type, threshold } = criteria as { type?: string; threshold?: number };
   const labels: Record<string, string> = {
-    lesson_count: `Complete ${threshold ?? 1} lessons`,
+    lesson_count: `Complete ${threshold ?? 1} lesson${threshold === 1 ? "" : "s"}`,
     quiz_count: `Finish ${threshold ?? 1} assessments`,
     game_count: `Play ${threshold ?? 1} games`,
     streak: `Reach a ${threshold ?? 1}-day streak`,
@@ -29,9 +31,10 @@ function criteriaLabel(criteria: unknown): string {
 
 export default async function StudentRewardsPage() {
   const identity = await requireStudentPageUser();
-  const [rewards, dashboard] = await Promise.all([
+  const [rewards, dashboard, challenge] = await Promise.all([
     getRewardDashboard(identity),
     getStudentDashboard(identity.id),
+    getWeeklyChallenge(identity.id),
   ]);
   const unlocked = rewards.badges.filter((badge) => badge.unlockedAt !== null).length;
   const progressPercent = Math.min(100, Math.round(((100 - rewards.xpToNext) / 100) * 100));
@@ -66,10 +69,16 @@ export default async function StudentRewardsPage() {
         </StudentCard>
 
         <StudentCard title="Learning streak" description="Visit and learn a little every day." icon={Flame} tone="emerald">
-          <p className="text-3xl font-bold text-emerald-100">{rewards.currentStreak} days</p>
-          <p className="mt-3 text-xs text-foreground/50">Your longest streak: {rewards.longestStreak} days.</p>
+          <p className="text-3xl font-bold text-emerald-100">
+            {rewards.currentStreak} {rewards.currentStreak === 1 ? "day" : "days"}
+          </p>
+          <p className="mt-3 text-xs text-foreground/50">
+            Your longest streak: {rewards.longestStreak} {rewards.longestStreak === 1 ? "day" : "days"}.
+          </p>
         </StudentCard>
       </div>
+
+      <WeeklyChallengeCard data={challenge} />
 
       <StudentCard
         title="Daily challenges"

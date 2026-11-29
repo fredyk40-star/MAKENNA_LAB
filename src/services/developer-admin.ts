@@ -1000,6 +1000,58 @@ export async function setDeveloperUserStatus(
   return getDeveloperUser(id);
 }
 
+export async function setDeveloperUserRoles(
+  id: string,
+  roleCodes: string[],
+  context: DeveloperContext,
+): Promise<UserDetailDto> {
+  const [target] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  if (!target) notFound("User");
+
+  const requested = [...new Set(roleCodes)];
+  const currentRows = await db
+    .select({ code: roles.code })
+    .from(roles)
+    .innerJoin(userRoles, eq(userRoles.roleId, roles.id))
+    .where(eq(userRoles.userId, id));
+  const current = currentRows.map((row) => row.code).sort();
+
+  const selectedRows = await db
+    .select({ id: roles.id, code: roles.code })
+    .from(roles)
+    .where(inArray(roles.code, requested));
+  if (selectedRows.length !== requested.length) {
+    invalid("One or more selected roles no longer exist.");
+  }
+
+  // Role changes are additive by design, but an administrator must not be able
+  // to lock themselves out of the portal by dropping their own super admin role.
+  if (
+    id === context.user.id &&
+    current.includes("super_admin") &&
+    !requested.includes("super_admin")
+  ) {
+    invalid("You cannot remove your own super administrator role.");
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.delete(userRoles).where(eq(userRoles.userId, id));
+    await tx.insert(userRoles).values(
+      selectedRows.map((role) => ({ userId: id, roleId: role.id })),
+    );
+  });
+
+  await recordAdminAudit(context, "developer.user.roles", "user", id, {
+    previousRoles: current,
+    roles: [...requested].sort(),
+  });
+  return getDeveloperUser(id);
+}
+
 export async function processDeletionRequest(
   requestId: string,
   decision: "approved" | "rejected",

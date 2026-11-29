@@ -55,10 +55,17 @@ export async function getEligibilityPolicy(): Promise<EligibilityPolicy> {
   }
 }
 
-export function assertAgeEligible(age: number, policy: EligibilityPolicy): void {
-  if (age < policy.minAge || age > policy.maxAge) {
+export function assertAgeEligible(
+  age: number,
+  policy: EligibilityPolicy,
+  options: { kgClass?: boolean } = {},
+): void {
+  // KG1 is blueprinted from age 4. Keep the global policy unchanged and allow
+  // age 4 only for a child explicitly linked to a seeded KG class.
+  const minAge = options.kgClass ? Math.min(policy.minAge, 4) : policy.minAge;
+  if (age < minAge || age > policy.maxAge) {
     throw new Error(
-      `Age ${age} is outside the supported range (${policy.minAge}–${policy.maxAge}).`,
+      `Age ${age} is outside the supported range (${minAge}–${policy.maxAge}).`,
     );
   }
 }

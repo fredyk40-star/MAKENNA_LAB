@@ -42,6 +42,13 @@ export const statusActionSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+export const userRolesSchema = z.object({
+  roleCodes: z
+    .array(z.string().trim().min(1).max(100).regex(/^[a-z0-9._-]+$/))
+    .min(1)
+    .max(20),
+});
+
 export const deletionDecisionSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
   note: z.string().trim().max(1000).optional(),

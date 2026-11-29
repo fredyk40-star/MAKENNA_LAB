@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { ReadAloudButton } from "@/components/student/ReadAloudButton";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
@@ -64,7 +65,15 @@ function isAnswered(question: QuizAttemptQuestionDto, answer: Answer | undefined
   return Boolean(answer.responseText?.trim());
 }
 
-export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: AgeGroup }) {
+export function QuizClient({
+  quiz,
+  ageGroup,
+  language,
+}: {
+  quiz: QuizDetailDto;
+  ageGroup: AgeGroup;
+  language: string;
+}) {
   const router = useRouter();
   const { post, ready } = useAuthFetch();
   const tone = personalize(ageGroup);
@@ -396,7 +405,19 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
       <StudentCard title={`Question ${index + 1} of ${questions.length}`} icon={CheckCircle2}>
         {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
         <p className="text-base font-semibold text-foreground sm:text-lg">{question.prompt}</p>
-        <p className="mt-1 text-xs uppercase tracking-wide text-foreground/40">{question.questionType.replaceAll("_", " ")}</p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs uppercase tracking-wide text-foreground/40">{question.questionType.replaceAll("_", " ")}</p>
+          <ReadAloudButton
+            id={`question-${question.id}`}
+            text={[
+              question.prompt,
+              ...question.options.map((option) => option.content),
+              ...(question.matches ?? []).map((match) => match.promptText),
+            ].join(". ")}
+            language={language}
+            label="Read question"
+          />
+        </div>
 
         {(question.questionType === "mcq" || question.questionType === "true_false") && (
           <div className="mt-5 grid gap-3">

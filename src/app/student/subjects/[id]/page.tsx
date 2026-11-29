@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, Target } from "lucide-react";
 
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
+import { OfflinePackButton } from "@/components/student/OfflinePackButton";
 import { StudentShell } from "@/components/student/StudentShell";
 import { requireStudentPageUser } from "@/lib/student/page";
 import { getStudentSubject } from "@/services/student";
@@ -34,6 +35,10 @@ export default async function StudentSubjectPage({ params }: Context) {
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-100">
           {data.subject.completedLessons}/{data.subject.lessonCount} lessons complete
         </span>
+        <OfflinePackButton
+          subjectName={data.subject.name}
+          lessons={data.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title }))}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

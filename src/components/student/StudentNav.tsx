@@ -10,6 +10,7 @@ import {
   BookOpen,
   FileBadge,
   Gamepad2,
+  GraduationCap,
   LayoutDashboard,
   Menu,
   Sparkles,
@@ -46,9 +47,11 @@ function isActive(pathname: string, href: string): boolean {
 /** Responsive navigation: desktop sidebar, tablet collapsible, mobile tab bar. */
 export function StudentNav({
   permissions,
+  showKg = false,
   variant = "sidebar",
 }: {
   permissions: StudentPermissions;
+  showKg?: boolean;
   variant?: "sidebar" | "collapsible" | "bottom";
 }) {
   const pathname = usePathname();
@@ -69,7 +72,10 @@ export function StudentNav({
       active = false;
     };
   }, [pathname]);
-  const links = LINKS.filter((link) => !link.permission || permissions[link.permission]);
+  const kgLink: NavLink = { href: "/student/kg", label: "KG Lab", icon: GraduationCap };
+  const links = [...LINKS.slice(0, 1), ...(showKg ? [kgLink] : []), ...LINKS.slice(1)].filter(
+    (link) => !link.permission || permissions[link.permission],
+  );
 
   if (variant === "bottom") {
     return (

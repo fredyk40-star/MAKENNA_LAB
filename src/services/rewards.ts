@@ -24,6 +24,7 @@ import {
   xpTransactions,
 } from "@/lib/db/schema";
 import type { StudentIdentity } from "@/lib/student/dto";
+import { parseCertificateAwardRule, pickCertificateTemplate } from "@/lib/certificates/eligibility";
 
 /**
  * Phase 11 reward core.
@@ -677,21 +678,13 @@ export async function evaluateDailyChallenges(
   return claimed;
 }
 
-/** Issues a certificate from an admin template, once per reference key. */
-export async function issueCertificate(input: {
-  childId: string;
-  templateCode: string;
-  referenceKey: string;
-  title?: string;
-  metadata?: Record<string, unknown>;
-}): Promise<{ code: string; title: string; issuedAt: string } | null> {
-  const [template] = await db
-    .select()
-    .from(certificateTemplates)
-    .where(and(eq(certificateTemplates.code, input.templateCode), eq(certificateTemplates.isActive, true)))
-    .limit(1);
-  if (!template) return null;
+type CertificateTemplateRecord = typeof certificateTemplates.$inferSelect;
 
+/** Inserts the award row for a template, reusing an existing reference key. */
+async function insertCertificate(
+  template: CertificateTemplateRecord,
+  input: { childId: string; referenceKey: string; title?: string; metadata?: Record<string, unknown> },
+): Promise<{ code: string; title: string; issuedAt: string }> {
   const [existing] = await db
     .select()
     .from(certificates)
@@ -719,6 +712,57 @@ export async function issueCertificate(input: {
     metadata: { templateCode: template.code, ...input.metadata },
   });
   return { code, title: input.title ?? template.title, issuedAt: issuedAt.toISOString() };
+}
+
+/** Issues a certificate from an admin template, once per reference key. */
+export async function issueCertificate(input: {
+  childId: string;
+  templateCode: string;
+  referenceKey: string;
+  title?: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ code: string; title: string; issuedAt: string } | null> {
+  const [template] = await db
+    .select()
+    .from(certificateTemplates)
+    .where(and(eq(certificateTemplates.code, input.templateCode), eq(certificateTemplates.isActive, true)))
+    .limit(1);
+  if (!template) return null;
+  return insertCertificate(template, input);
+}
+
+/**
+ * Chooses the best matching active template for a completed quiz and issues it.
+ * One award per learner and quiz is kept: perfect-score rules reuse the legacy
+ * `perfect:` key, every other rule reuses `quiz-mastery:`.
+ */
+export async function issueCertificateForQuiz(input: {
+  childId: string;
+  quizId: string;
+  score: number;
+  title?: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ code: string; title: string; issuedAt: string } | null> {
+  const templates = await db
+    .select()
+    .from(certificateTemplates)
+    .where(eq(certificateTemplates.isActive, true));
+  if (templates.length === 0) return null;
+
+  const template = pickCertificateTemplate(templates, { kind: "quiz", score: input.score });
+  if (!template) return null;
+
+  const rule = parseCertificateAwardRule(template.criteria);
+  const referenceKey = rule?.requirePerfect
+    ? `perfect:${input.childId}:${input.quizId}`
+    : `quiz-mastery:${input.childId}:${input.quizId}`;
+
+  return insertCertificate(template, {
+    childId: input.childId,
+    referenceKey,
+    title: input.title,
+    metadata: { quizId: input.quizId, score: input.score, ...input.metadata },
+  });
 }
 
 /** Claims a daily challenge reward at most once per child/challenge/day. */

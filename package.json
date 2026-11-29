@@ -14,6 +14,8 @@
     "admin:bootstrap": "node --conditions=react-server --import tsx src/scripts/bootstrap-admin.ts",
     "admin:bootstrap:developer": "node --conditions=react-server --import tsx src/scripts/bootstrap-developer.ts",
     "admin:set-child-policy": "node --conditions=react-server --import tsx src/scripts/set-child-policy.ts",
+    "teacher:create": "node --conditions=react-server --import tsx src/scripts/create-teacher.ts",
+    "test:unit": "vitest run",
     "test:auth": "node --conditions=react-server --import tsx src/scripts/test-auth.ts",
     "test:auth:http": "node --conditions=react-server --import tsx src/scripts/test-auth-http.ts",
     "test:parent": "node --conditions=react-server --import tsx src/scripts/test-parent.ts",
@@ -70,6 +72,7 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

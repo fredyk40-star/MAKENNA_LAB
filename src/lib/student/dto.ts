@@ -1,3 +1,4 @@
+import type { CertificateDesign } from "@/lib/certificates/design";
 import type { AgeGroup } from "@/lib/parent/age";
 
 /**
@@ -194,6 +195,12 @@ export type CertificateItem = {
   code: string;
   title: string;
   issuedAt: string;
+};
+
+/** Issued certificate plus the printable design and learner name. */
+export type StudentCertificateView = CertificateItem & {
+  recipient: string;
+  design: CertificateDesign;
 };
 
 export type TutorSourceDto = {

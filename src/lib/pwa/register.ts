@@ -60,6 +60,26 @@ export async function registerPwa(): Promise<void> {
   if (started || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   started = true;
 
+  if (process.env.NODE_ENV !== "production") {
+    // The dev worker caches unhashed /_next/static chunks cache-first, so a
+    // stale bundle can keep serving old UI (including the old modal stacking)
+    // long after a fix. Never run it outside production, and clear what earlier
+    // dev sessions left behind.
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((name) => name.startsWith("makenna-lab-pwa-"))
+          .map((name) => caches.delete(name)),
+      );
+    } catch {
+      // Development cleanup is best-effort.
+    }
+    return;
+  }
+
   navigator.serviceWorker.addEventListener("controllerchange", handleUpdateReady);
   navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
     if (event.data?.type === "UPDATE_READY") handleUpdateReady();

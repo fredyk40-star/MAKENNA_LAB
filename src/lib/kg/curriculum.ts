@@ -364,6 +364,7 @@ export const KG_LEVELS: Record<KgLevelId, KgLevel> = {
           "Food, animals, objects and clothing",
           "Nursery rhymes",
           "Short stories",
+          "Phonics blending and digraphs",
         ],
       },
       {
@@ -433,6 +434,8 @@ export const KG_LEVELS: Record<KgLevelId, KgLevel> = {
           "Simple sentences and comprehension",
           "Guided writing",
           "Phonics sound groups and blending",
+          "Long vowel sound groups",
+          "Consonant clusters and blending",
         ],
       },
       {

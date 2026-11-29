@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { QuizClient } from "@/components/student/QuizClient";
 import { StudentShell } from "@/components/student/StudentShell";
 import { requireStudentPageUser } from "@/lib/student/page";
+import { getChildLanguage } from "@/services/localization";
 import { getStudentQuiz } from "@/services/student";
 
 export const metadata: Metadata = { title: "Quiz" };
@@ -15,7 +16,10 @@ type Context = { params: Promise<{ id: string }> };
 export default async function StudentQuizPage({ params }: Context) {
   const identity = await requireStudentPageUser();
   const { id } = await params;
-  const quiz = await getStudentQuiz(identity.id, id);
+  const [quiz, language] = await Promise.all([
+    getStudentQuiz(identity.id, id),
+    getChildLanguage(identity.id),
+  ]);
 
   return (
     <StudentShell
@@ -30,7 +34,7 @@ export default async function StudentQuizPage({ params }: Context) {
       >
         <ArrowLeft className="size-4" aria-hidden /> Back to subject
       </Link>
-      <QuizClient quiz={quiz} ageGroup={identity.ageGroup} />
+      <QuizClient quiz={quiz} ageGroup={identity.ageGroup} language={language} />
     </StudentShell>
   );
 }

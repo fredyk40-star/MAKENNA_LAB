@@ -287,6 +287,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       num("sortOrder", "Sort order"), num("xpReward", "XP reward"), ...ageRangeFields,
       sel("status", "Status", ["draft", "in_review", "approved", "published", "archived"]),
       bool("isPublished", "Published to students"),
+      { name: "translations", label: "Translations (JSON)", type: "json", help: "Optional per-language lesson copy. Keys: en, twi, ga, ewe, ha. Section text is matched by section id, e.g. {\"twi\":{\"title\":\"…\",\"sections\":{\"<sectionId>\":{\"content\":\"…\"}}}}" },
     ],
     columns: [
       { key: "title", label: "Lesson" }, { key: "subjectId", label: "Subject ID" },
@@ -412,7 +413,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     ],
     fields: [
       tf("code", "Code", true), tf("title", "Title", true), area("description", "Description"),
-      { name: "criteria", label: "Criteria (JSON)", type: "json", help: "Example: {\"type\":\"quiz_mastery\",\"score\":90}" },
+      { name: "criteria", label: "Criteria (JSON)", type: "json", help: "Example: {\"issue\":{\"event\":\"quiz\",\"minScore\":80}}. Legacy {\"type\":\"quiz_mastery\",\"score\":90} still works." },
       num("displayOrder", "Display order"), bool("isActive", "Active"),
     ],
     columns: [{ key: "title", label: "Template" }, { key: "code", label: "Code" }, { key: "isActive", label: "Active", kind: "boolean" }],
@@ -605,5 +606,6 @@ export const developerNav = [
   { href: "/developer/notifications", label: "Notifications", icon: "Bell" },
   { href: "/developer/support", label: "Support", icon: "MessageSquare" },
   { href: "/developer/audit-logs", label: "Audit logs", icon: "ScrollText" },
+  { href: "/developer/telemetry", label: "Client errors", icon: "Activity" },
   { href: "/developer/settings", label: "Settings", icon: "Settings" },
 ] as const;

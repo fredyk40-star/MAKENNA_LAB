@@ -9,19 +9,25 @@ import { Alert, CheckboxField, Field, SubmitButton, TextInput } from "@/componen
 import { ParentCard } from "@/components/parent/ParentCard";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { isKgPlacement } from "@/lib/kg/curriculum";
 import { ageGroupForAge, calculateAgeYears } from "@/lib/parent/age";
 import { avatarLook } from "@/lib/parent/format";
 import type { ChildDto } from "@/lib/parent/dto";
+import { LANGUAGE_OPTIONS } from "@/lib/learning/language";
 import { AVATAR_IDS, LEARNING_INTERESTS } from "@/lib/validation/parent";
 
 type Fields = Record<string, string>;
 
+export type SchoolClassOption = { id: string; name: string; levelName: string | null };
+
 export function ChildProfileForm({
   child,
+  classes = [],
   minAge = 5,
   maxAge = 15,
 }: {
   child?: ChildDto;
+  classes?: SchoolClassOption[];
   minAge?: number;
   maxAge?: number;
 }) {
@@ -33,6 +39,8 @@ export function ChildProfileForm({
   const [lastName, setLastName] = useState(child?.lastName ?? "");
   const [dateOfBirth, setDateOfBirth] = useState(child?.dateOfBirth ?? "");
   const [schoolClass, setSchoolClass] = useState(child?.schoolClass ?? "");
+  const [classId, setClassId] = useState(child?.classId ?? "");
+  const [language, setLanguage] = useState(child?.language ?? "en");
   const [interests, setInterests] = useState<string[]>(child?.learningInterests ?? []);
   const [avatarId, setAvatarId] = useState(child?.avatarId ?? "emerald");
   const [username, setUsername] = useState("");
@@ -47,7 +55,9 @@ export function ChildProfileForm({
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const age = dateOfBirth && dateOfBirth <= todayIso ? calculateAgeYears(dateOfBirth) : null;
   const ageGroup = age !== null ? ageGroupForAge(age) : null;
-  const outsidePolicy = age !== null && (age < minAge || age > maxAge);
+  const kgPlacement = isKgPlacement(classId, schoolClass);
+  const outsidePolicy =
+    age !== null && !kgPlacement && (age < minAge || age > maxAge);
 
   function toggleInterest(value: string) {
     setInterests((current) =>
@@ -70,6 +80,8 @@ export function ChildProfileForm({
       lastName: lastName || undefined,
       dateOfBirth,
       schoolClass,
+      classId: classId || undefined,
+      language,
       learningInterests: interests,
       avatarId,
     };
@@ -131,6 +143,40 @@ export function ChildProfileForm({
             <Field label="School class" htmlFor="child-class" error={fields.schoolClass} hint="For example: Basic 4 or Grade 6.">
               <TextInput id="child-class" value={schoolClass} onChange={(event) => setSchoolClass(event.target.value)} placeholder="Basic 4" required />
             </Field>
+            {classes.length > 0 && (
+              <Field label="Match a class for the teacher portal" htmlFor="child-class-link" hint="Optional. Only a teacher linked to this class can see class-level progress.">
+                <select
+                  id="child-class-link"
+                  value={classId}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setClassId(next);
+                    const match = classes.find((option) => option.id === next);
+                    if (match) setSchoolClass(match.name);
+                  }}
+                  className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground outline-none focus:border-emerald-400/60"
+                >
+                  <option value="">Not linked</option>
+                  {classes.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.name}{option.levelName ? ` · ${option.levelName}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label="Learning language" htmlFor="child-language" hint="Used for translated lesson copy where available. Read-aloud uses the device voice.">
+              <select
+                id="child-language"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value)}
+                className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground outline-none focus:border-emerald-400/60"
+              >
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.code} value={option.code}>{option.label}</option>
+                ))}
+              </select>
+            </Field>
           </div>
 
           {age !== null && (
@@ -144,6 +190,9 @@ export function ChildProfileForm({
                   : `MAKENNA LAB currently supports ages ${minAge}–${maxAge}. Only an authorised administrator may change this policy.`}
               </p>
               {outsidePolicy && <p className="mt-1 text-xs text-rose-200">This profile cannot be saved with the current policy.</p>}
+              {!outsidePolicy && kgPlacement && age !== null && age < minAge && (
+                <p className="mt-1 text-xs text-emerald-200">KG1 learners aged 4 are supported when linked to a KG class.</p>
+              )}
             </div>
           )}
 

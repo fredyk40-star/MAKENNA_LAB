@@ -19,6 +19,7 @@ const roleSeeds = [
   { code: "parent", name: "Parent", description: "Parent / guardian account" },
   { code: "child", name: "Child", description: "Child learner account" },
   { code: "admin", name: "Admin", description: "Administrator account" },
+  { code: "teacher", name: "Teacher", description: "School teacher with class-level read access" },
   { code: "super_admin", name: "Super Admin", description: "Developer administrator with full access" },
 ];
 

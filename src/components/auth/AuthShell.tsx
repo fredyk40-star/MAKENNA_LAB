@@ -30,8 +30,10 @@ export function AuthShell({
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[720px] max-w-full -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]"
         />
+        {/* `initial={false}` keeps the form readable before hydration: auth pages
+            must never render invisible while JavaScript is still loading. */}
         <motion.section
-          initial={{ opacity: 0, y: 24 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
           className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10`}

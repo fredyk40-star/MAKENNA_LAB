@@ -6,6 +6,7 @@ import { deleteExpiredChildSessions } from "@/lib/auth/child-session";
 import { deleteExpiredSessions } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { rateLimitBuckets } from "@/lib/db/schema";
+import { pruneClientEvents } from "@/lib/telemetry/store";
 import { purgeExpiredTutorConversations } from "@/services/ai-tutor";
 
 /**
@@ -14,11 +15,13 @@ import { purgeExpiredTutorConversations } from "@/services/ai-tutor";
  */
 export async function runRetentionSweep(): Promise<{
   expiredTutorConversations: number;
+  prunedClientEvents: number;
 }> {
   await deleteExpiredSessions();
   await deleteExpiredChildSessions();
   await db.delete(rateLimitBuckets).where(lte(rateLimitBuckets.expiresAtMs, Date.now()));
   const expiredTutorConversations = await purgeExpiredTutorConversations();
+  const prunedClientEvents = await pruneClientEvents(30);
 
-  return { expiredTutorConversations };
+  return { expiredTutorConversations, prunedClientEvents };
 }

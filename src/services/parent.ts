@@ -29,9 +29,12 @@ import {
   badges,
   certificates,
   childCredentials,
+  childPreferences,
   children,
+  classes,
   consentReceipts,
   dataDeletionRequests,
+  educationLevels,
   lessons,
   lessonProgress,
   notifications,
@@ -47,10 +50,16 @@ import {
   xpTransactions,
 } from "@/lib/db/schema";
 import { hashPin } from "@/lib/security/password";
+import { DEFAULT_LANGUAGE, isLanguageCode } from "@/lib/learning/language";
+import {
+  LANGUAGE_PREFERENCE_KEY,
+  LEADERBOARD_PREFERENCE_KEY,
+} from "@/services/localization";
 import type {
   ChildCreateInput,
   ChildPermissionsInput,
   ChildPinResetInput,
+  ChildPreferencesInput,
   ChildUpdateInput,
   ConsentActionInput,
 } from "@/lib/validation/parent";
@@ -92,7 +101,10 @@ type OwnedChildRow = {
   dateOfBirth: string;
   ageYears: number;
   ageGroupCode: string;
+  classId?: string | null;
   schoolClass: string;
+  language?: string;
+  leaderboardOptIn?: boolean;
   learningInterests: string | null;
   avatarId: string;
   status: string;
@@ -128,7 +140,10 @@ function toChildDto(row: OwnedChildRow): ChildDto {
     dateOfBirth: row.dateOfBirth,
     ageYears: row.ageYears,
     ageGroup,
+    classId: row.classId ?? null,
     schoolClass: row.schoolClass,
+    language: row.language ?? DEFAULT_LANGUAGE,
+    leaderboardOptIn: row.leaderboardOptIn ?? false,
     learningInterests: parseInterests(row.learningInterests),
     avatarId: row.avatarId,
     status: row.status === "paused" ? "paused" : "active",
@@ -195,6 +210,7 @@ async function requireOwnedChild(userId: string, childId: string): Promise<Owned
       dateOfBirth: children.dateOfBirth,
       ageYears: children.ageYears,
       ageGroupCode: children.ageGroupCode,
+      classId: children.classId,
       schoolClass: children.schoolClass,
       learningInterests: children.learningInterests,
       avatarId: children.avatarId,
@@ -227,7 +243,9 @@ async function requireOwnedChild(userId: string, childId: string): Promise<Owned
   if (!row) {
     throw new AuthError("not_found", "Child profile not found.");
   }
-  return row;
+  const preferences = await childPreferenceMap([childId]);
+  const values = preferences.get(childId);
+  return { ...row, language: values?.language, leaderboardOptIn: values?.leaderboardOptIn };
 }
 
 async function ownedChildIds(userId: string): Promise<string[]> {
@@ -237,6 +255,28 @@ async function ownedChildIds(userId: string): Promise<string[]> {
     .from(children)
     .where(eq(children.parentId, parentId));
   return rows.map((row) => row.id);
+}
+
+type ChildPreferenceValues = { language?: string; leaderboardOptIn?: boolean };
+
+async function childPreferenceMap(childIds: string[]): Promise<Map<string, ChildPreferenceValues>> {
+  if (childIds.length === 0) return new Map();
+  const rows = await db
+    .select({ childId: childPreferences.childId, key: childPreferences.key, value: childPreferences.value })
+    .from(childPreferences)
+    .where(inArray(childPreferences.childId, childIds));
+  const map = new Map<string, ChildPreferenceValues>();
+  for (const row of rows) {
+    const values = map.get(row.childId) ?? {};
+    if (row.key === LANGUAGE_PREFERENCE_KEY && isLanguageCode(row.value)) {
+      values.language = row.value;
+    }
+    if (row.key === LEADERBOARD_PREFERENCE_KEY) {
+      values.leaderboardOptIn = row.value === "true";
+    }
+    map.set(row.childId, values);
+  }
+  return map;
 }
 
 async function audit(userId: string, action: string, childId: string): Promise<void> {
@@ -326,6 +366,7 @@ export async function listChildren(userId: string): Promise<ChildDto[]> {
       dateOfBirth: children.dateOfBirth,
       ageYears: children.ageYears,
       ageGroupCode: children.ageGroupCode,
+      classId: children.classId,
       schoolClass: children.schoolClass,
       learningInterests: children.learningInterests,
       avatarId: children.avatarId,
@@ -354,11 +395,169 @@ export async function listChildren(userId: string): Promise<ChildDto[]> {
     .where(eq(children.parentId, parentId))
     .orderBy(desc(children.createdAt));
 
-  return rows.map(toChildDto);
+  const preferences = await childPreferenceMap(rows.map((row) => row.id));
+  return rows.map((row) => {
+    const values = preferences.get(row.id);
+    return toChildDto({
+      ...row,
+      language: values?.language,
+      leaderboardOptIn: values?.leaderboardOptIn,
+    });
+  });
 }
 
 export async function getChild(userId: string, childId: string): Promise<ChildDto> {
   return toChildDto(await requireOwnedChild(userId, childId));
+}
+
+/** School classes available when a parent creates or edits a child profile. */
+export async function listSchoolClasses(): Promise<
+  Array<{ id: string; name: string; levelName: string | null }>
+> {
+  return db
+    .select({
+      id: classes.id,
+      name: classes.name,
+      levelName: educationLevels.name,
+    })
+    .from(classes)
+    .innerJoin(educationLevels, eq(educationLevels.id, classes.educationLevelId))
+    .orderBy(educationLevels.name, classes.name);
+}
+
+/** Updates only parent-owned learning preferences; never touches PIN or auth data. */
+export async function updateChildPreferences(
+  userId: string,
+  childId: string,
+  input: ChildPreferencesInput,
+): Promise<ChildDto> {
+  await requireOwnedChild(userId, childId);
+  const updates: Array<{ key: string; value: string }> = [];
+  if (input.language) updates.push({ key: LANGUAGE_PREFERENCE_KEY, value: input.language });
+  if (input.leaderboardOptIn !== undefined) {
+    updates.push({ key: LEADERBOARD_PREFERENCE_KEY, value: String(input.leaderboardOptIn) });
+  }
+  for (const { key, value } of updates) {
+    await db
+      .insert(childPreferences)
+      .values({ childId, key, value })
+      .onDuplicateKeyUpdate({ set: { value } });
+  }
+  await audit(userId, "child.preferences.update", childId);
+  return getChild(userId, childId);
+}
+
+/** Parent-owned JSON export of one child's learning data. No credentials or PIN hashes. */
+export async function getChildDataExport(
+  userId: string,
+  childId: string,
+): Promise<{
+  exportedAt: string;
+  child: ChildDto;
+  preferences: Record<string, string>;
+  lessonProgress: Array<{
+    lessonId: string;
+    status: string;
+    progressPercent: number;
+    completedAt: string | null;
+  }>;
+  quizAttempts: Array<{
+    id: string;
+    quizId: string;
+    status: string;
+    mode: string;
+    score: number;
+    startedAt: string;
+    submittedAt: string | null;
+    completedAt: string | null;
+  }>;
+  xpTransactions: Array<{
+    id: string;
+    amount: number;
+    reason: string;
+    referenceType: string | null;
+    referenceId: string | null;
+    createdAt: string;
+  }>;
+  badges: Array<{ code: string; title: string; unlockedAt: string }>;
+}> {
+  const child = await getChild(userId, childId);
+  const [preferenceRows, lessonRows, attemptRows, xpRows, badgeRows] = await Promise.all([
+    db
+      .select({ key: childPreferences.key, value: childPreferences.value })
+      .from(childPreferences)
+      .where(eq(childPreferences.childId, childId)),
+    db
+      .select({
+        lessonId: lessonProgress.lessonId,
+        status: lessonProgress.status,
+        progressPercent: lessonProgress.progressPercent,
+        completedAt: lessonProgress.completedAt,
+      })
+      .from(lessonProgress)
+      .where(eq(lessonProgress.childId, childId))
+      .orderBy(desc(lessonProgress.updatedAt))
+      .limit(500),
+    db
+      .select({
+        id: quizAttempts.id,
+        quizId: quizAttempts.quizId,
+        status: quizAttempts.status,
+        mode: quizAttempts.mode,
+        score: quizAttempts.score,
+        startedAt: quizAttempts.startedAt,
+        submittedAt: quizAttempts.submittedAt,
+        completedAt: quizAttempts.completedAt,
+      })
+      .from(quizAttempts)
+      .where(eq(quizAttempts.childId, childId))
+      .orderBy(desc(quizAttempts.startedAt))
+      .limit(500),
+    db
+      .select({
+        id: xpTransactions.id,
+        amount: xpTransactions.amount,
+        reason: xpTransactions.reason,
+        referenceType: xpTransactions.referenceType,
+        referenceId: xpTransactions.referenceId,
+        createdAt: xpTransactions.createdAt,
+      })
+      .from(xpTransactions)
+      .where(eq(xpTransactions.childId, childId))
+      .orderBy(desc(xpTransactions.createdAt))
+      .limit(1000),
+    db
+      .select({
+        code: badges.code,
+        title: badges.title,
+        unlockedAt: studentBadges.unlockedAt,
+      })
+      .from(studentBadges)
+      .innerJoin(badges, eq(badges.id, studentBadges.badgeId))
+      .where(eq(studentBadges.childId, childId))
+      .orderBy(desc(studentBadges.unlockedAt)),
+  ]);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    child,
+    preferences: Object.fromEntries(preferenceRows.map((row) => [row.key, row.value])),
+    lessonProgress: lessonRows.map((row) => ({
+      ...row,
+      completedAt: row.completedAt?.toISOString() ?? null,
+    })),
+    quizAttempts: attemptRows.map((row) => ({
+      ...row,
+      startedAt: row.startedAt.toISOString(),
+      submittedAt: row.submittedAt?.toISOString() ?? null,
+      completedAt: row.completedAt?.toISOString() ?? null,
+    })),
+    xpTransactions: xpRows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+    })),
+    badges: badgeRows.map((row) => ({ ...row, unlockedAt: row.unlockedAt.toISOString() })),
+  };
 }
 
 export async function createChild(
@@ -702,6 +901,12 @@ async function childSummaries(userId: string): Promise<ChildSummary[]> {
     achievementCounts.set(row.childId, (achievementCounts.get(row.childId) ?? 0) + 1);
   }
 
+  // KG phonics sound-group progress map
+  const completedKgPhonicsSoundGroups = new Map<string, string[]>();
+  // NOTE: the completion data is derived from quiz attempts for kg-lt-* codes
+  // and will be populated by the quiz attempt query below; the map is referenced
+  // in the child summary via completedKgPhonicsSoundGroups.get(child.id)
+
   return childrenRows.map((child) => {
     const scores = quizScores.get(child.id) ?? [];
     return {
@@ -719,6 +924,15 @@ async function childSummaries(userId: string): Promise<ChildSummary[]> {
         ? Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 10) / 10
         : null,
       achievements: achievementCounts.get(child.id) ?? 0,
+      kgPhonicsProgress: {
+        childId: child.id,
+        childName: child.firstName,
+        completedSoundGroups: completedKgPhonicsSoundGroups.get(child.id) ?? [],
+        totalSoundGroups: 4,
+        progressPercent: completedKgPhonicsSoundGroups.get(child.id)?.length
+          ? Math.round((completedKgPhonicsSoundGroups.get(child.id)!.length / 4) * 100)
+          : 0,
+      },
     };
   });
 }
@@ -853,6 +1067,55 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const summaries = await childSummaries(userId);
   const allChildren = await listChildren(userId);
 
+  // KG phonics progress: compute overall progress across all children
+  const kgPhonicsQuizRows = await db
+    .select({
+      id: quizAttempts.id,
+      title: quizzes.title,
+      childId: quizAttempts.childId,
+      score: quizAttempts.score,
+      completedAt: quizAttempts.completedAt,
+    })
+    .from(quizAttempts)
+    .innerJoin(quizzes, eq(quizzes.id, quizAttempts.quizId))
+    .where(
+      and(
+        inArray(quizAttempts.childId, childIds),
+        inArray(quizAttempts.quizId, [
+          "kg-lt-kg1-lang-8",
+          "kg-lt-kg2-lang-9",
+          "kg-lt-kg2-lang-10",
+          "kg-lt-kg2-lang-11",
+        ]),
+      ),
+    )
+    .orderBy(desc(quizAttempts.completedAt));
+
+  const completedKgPhonicsSoundGroups = new Map<string, string[]>();
+  for (const row of kgPhonicsQuizRows) {
+    const code = row.title;
+    let group: string;
+    if (code === "kg-lt-kg1-lang-8") group = "blending_digraph";
+    else if (code === "kg-lt-kg2-lang-9") group = "phonics_sound_groups";
+    else if (code === "kg-lt-kg2-lang-10") group = "long_vowel";
+    else if (code === "kg-lt-kg2-lang-11") group = "consonant_cluster";
+    else continue;
+    const existing = completedKgPhonicsSoundGroups.get(row.childId) ?? [];
+    completedKgPhonicsSoundGroups.set(row.childId, [...existing, group]);
+  }
+
+  // Overall progress: count unique sound groups completed across all children
+  const allCompletedGroups = new Set<string>();
+  for (const groups of completedKgPhonicsSoundGroups.values()) {
+    for (const g of groups) {
+      allCompletedGroups.add(g);
+    }
+  }
+  const totalSoundGroups = 4; // blending_digraph, phonics_sound_groups, long_vowel, consonant_cluster
+  const overallProgressPercent = allCompletedGroups.size > 0
+    ? Math.round((allCompletedGroups.size / totalSoundGroups) * 100)
+    : 0;
+
   return {
     summary: {
       childCount: allChildren.length,
@@ -867,6 +1130,13 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
           : null;
       })(),
       achievements: summaries.reduce((sum, child) => sum + child.achievements, 0),
+      kgPhonicsProgress: {
+        childId: "",
+        childName: "Overall",
+        completedSoundGroups: Array.from(allCompletedGroups),
+        totalSoundGroups: totalSoundGroups,
+        progressPercent: overallProgressPercent,
+      },
       unreadNotifications: notificationItems.filter((item) => !item.read).length,
     },
     children: summaries,

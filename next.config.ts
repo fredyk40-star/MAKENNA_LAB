@@ -13,6 +13,11 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
   {
+    // Route browser CSP reports and Reporting API payloads to the collector.
+    key: "Reporting-Endpoints",
+    value: 'csp-endpoint="/api/csp-report"',
+  },
+  {
     // Report-only first: review violations before enforcing a stricter policy.
     key: "Content-Security-Policy-Report-Only",
     value: [
@@ -29,6 +34,8 @@ const securityHeaders = [
       "media-src 'self' blob:",
       "worker-src 'self' blob:",
       "manifest-src 'self'",
+      "report-uri /api/csp-report",
+      "report-to csp-endpoint",
     ].join("; "),
   },
 ];
@@ -41,6 +48,18 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        // Scope the microphone exception to the optional KG speaking activity.
+        // The app never records or uploads audio; camera, location and payment
+        // stay denied. This entry wins over the global policy for this route.
+        source: "/student/kg/:area/pronounce-speak/:topic",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(self), geolocation=(), payment=()",
+          },
+        ],
       },
       {
         source: "/sw.js",

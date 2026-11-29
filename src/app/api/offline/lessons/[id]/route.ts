@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { authErrorResponse } from "@/lib/auth/api";
 import { requireStudentUser } from "@/lib/student/api";
+import { localizeLessonForChild } from "@/services/localization";
 import { getStudentLesson } from "@/services/student";
 
 export const runtime = "nodejs";
@@ -63,7 +64,7 @@ export async function GET(_request: Request, { params }: Context) {
   try {
     const identity = await requireStudentUser();
     const { id } = await params;
-    const lesson = await getStudentLesson(identity.id, id);
+    const lesson = await localizeLessonForChild(identity.id, await getStudentLesson(identity.id, id));
 
     return NextResponse.json(
       { ok: true, lesson: toOfflineLesson(lesson) },

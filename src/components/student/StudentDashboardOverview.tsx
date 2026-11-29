@@ -253,7 +253,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
           {data.activity.length === 0 ? (
             <EmptyState>Your XP activity will appear here after your first activity.</EmptyState>
           ) : (
-            <div className="flex h-32 items-end gap-2">
+            <div className="flex h-32 gap-2">
               {data.activity.map((point) => (
                 <div key={point.date} className="flex flex-1 flex-col items-center gap-1.5" title={`${point.date}: ${point.xp} XP`}>
                   <div className="flex w-full flex-1 items-end">

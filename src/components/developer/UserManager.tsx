@@ -20,6 +20,7 @@ type UserRow = {
   deletionRequests?: Array<{ id: string; status: string; reason?: string }>;
 };
 type Detail = UserRow & Record<string, unknown>;
+type RoleOption = { id: string; code: string; name: string };
 type Message = { tone: "success" | "error"; text: string } | null;
 
 export function UserManager() {
@@ -35,6 +36,11 @@ export function UserManager() {
   const [message, setMessage] = useState<Message>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [busy, setBusy] = useState(false);
+  const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
+  const [roleOptionsError, setRoleOptionsError] = useState("");
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+  const [rolesSaving, setRolesSaving] = useState(false);
+  const [rolesMessage, setRolesMessage] = useState<Message>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -77,8 +83,41 @@ export function UserManager() {
     queueMicrotask(() => void load());
   }, [load]);
 
+  useEffect(() => {
+    if (!detail) return;
+    let active = true;
+    fetch("/api/developer/roles?pageSize=100", { credentials: "include", cache: "no-store" })
+      .then(async (response) => {
+        const data = (await response.json()) as {
+          ok?: boolean;
+          items?: RoleOption[];
+          error?: { message?: string };
+        };
+        if (!response.ok || data.ok === false || !data.items) {
+          throw new Error(
+            response.status === 403
+              ? "You do not have permission to manage roles."
+              : data.error?.message ?? "Unable to load roles.",
+          );
+        }
+        if (!active) return;
+        setRoleOptions(data.items);
+        setRoleOptionsError("");
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setRoleOptions([]);
+        setRoleOptionsError(caught instanceof Error ? caught.message : "Unable to load roles.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [detail]);
+
   async function openDetail(id: string) {
     setMessage(null);
+    setRolesMessage(null);
+    setRoleOptionsError("");
     try {
       const response = await fetch(`/api/developer/users/${encodeURIComponent(id)}`, {
         credentials: "include",
@@ -89,6 +128,7 @@ export function UserManager() {
         throw new Error(data.error?.message ?? "Unable to load account details.");
       }
       setDetail(data.user);
+      setSelectedRoles(data.user.roles ?? []);
     } catch (caught) {
       setMessage({ tone: "error", text: caught instanceof Error ? caught.message : "Unable to load account." });
     }
@@ -108,6 +148,36 @@ export function UserManager() {
     await load();
   }
 
+  async function saveRoles() {
+    if (!detail || !ready || rolesSaving) return;
+    if (selectedRoles.length === 0) {
+      setRolesMessage({ tone: "error", text: "Select at least one role." });
+      return;
+    }
+    setRolesSaving(true);
+    setRolesMessage(null);
+    try {
+      const result = await patch(`/api/developer/users/${encodeURIComponent(detail.id)}/roles`, {
+        roleCodes: selectedRoles,
+      });
+      if (!result.ok) {
+        setRolesMessage({ tone: "error", text: result.error?.message ?? "Unable to update roles." });
+        return;
+      }
+      const updated = result.user as Detail | undefined;
+      if (updated) setDetail(updated);
+      setRolesMessage({ tone: "success", text: "Roles updated." });
+      await load();
+    } catch (caught) {
+      setRolesMessage({
+        tone: "error",
+        text: caught instanceof Error ? caught.message : "Unable to update roles.",
+      });
+    } finally {
+      setRolesSaving(false);
+    }
+  }
+
   async function decideDeletion(requestId: string, decision: "approved" | "rejected") {
     if (!detail || !ready || busy) return;
     setBusy(true);
@@ -125,6 +195,10 @@ export function UserManager() {
     setDetail(null);
     await load();
   }
+
+  const rolesDirty = detail
+    ? [...selectedRoles].sort().join("|") !== [...(detail.roles ?? [])].sort().join("|")
+    : false;
 
   return (
     <div className="space-y-5">
@@ -168,7 +242,7 @@ export function UserManager() {
           <div className="p-5"><DeveloperEmptyState title="No accounts found" description="Adjust your search or filter." /></div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
+            <table className="responsive-table w-full min-w-[700px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3">Account</th><th className="px-4 py-3">Roles</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
@@ -177,13 +251,13 @@ export function UserManager() {
               <tbody className="divide-y divide-white/5">
                 {items.map((user) => (
                   <tr key={user.id} className="hover:bg-white/[0.03]">
-                    <td className="px-4 py-3">
+                    <td data-label="Account" className="px-4 py-3">
                       <button type="button" onClick={() => void openDetail(user.id)} className="font-medium text-foreground hover:text-emerald-200">{user.fullName || "Unnamed account"}</button>
                       <p className="text-xs text-foreground/45">{user.email}</p>
                     </td>
-                    <td className="px-4 py-3 text-foreground/60">{(user.roles ?? []).join(", ") || "—"}</td>
-                    <td className="px-4 py-3"><span className="rounded-full border border-foreground/15 px-2.5 py-1 text-xs capitalize text-foreground/70">{user.status}</span></td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="Roles" className="px-4 py-3 text-foreground/60">{(user.roles ?? []).join(", ") || "—"}</td>
+                    <td data-label="Status" className="px-4 py-3"><span className="rounded-full border border-foreground/15 px-2.5 py-1 text-xs capitalize text-foreground/70">{user.status}</span></td>
+                    <td data-label="Actions" className="px-4 py-3 text-right">
                       <div className="inline-flex gap-2">
                         <button
                           type="button"
@@ -230,6 +304,80 @@ export function UserManager() {
               <div className="rounded-xl border border-foreground/10 p-3"><dt className="text-xs text-foreground/45">Children</dt><dd className="text-sm text-foreground/85">{(detail.children ?? []).length}</dd></div>
               <div className="rounded-xl border border-foreground/10 p-3"><dt className="text-xs text-foreground/45">Deletion requests</dt><dd className="text-sm text-foreground/85">{(detail.deletionRequests ?? []).length}</dd></div>
             </dl>
+
+            <div className="mt-5 rounded-xl border border-foreground/10 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground/80">Role assignments</h3>
+                <span className="text-xs text-foreground/45">
+                  {selectedRoles.length} selected
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-foreground/50">
+                Choose the roles this account should hold. Role changes apply immediately and are audited.
+              </p>
+
+              {roleOptionsError ? (
+                <div className="mt-3">
+                  <Alert tone="error">{roleOptionsError}</Alert>
+                </div>
+              ) : roleOptions.length === 0 ? (
+                <p className="mt-3 text-xs text-foreground/45">Loading roles…</p>
+              ) : (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {roleOptions.map((role) => {
+                    const checked = selectedRoles.includes(role.code);
+                    return (
+                      <label
+                        key={role.id}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition ${
+                          checked
+                            ? "border-emerald-400/30 bg-emerald-400/10"
+                            : "border-foreground/10 bg-foreground/[0.03] hover:border-foreground/25"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(event) =>
+                            setSelectedRoles((current) =>
+                              event.target.checked
+                                ? [...new Set([...current, role.code])]
+                                : current.filter((code) => code !== role.code),
+                            )
+                          }
+                          className="mt-0.5 size-4 shrink-0 rounded border-foreground/30 accent-emerald-400"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-foreground/85">{role.name}</span>
+                          <span className="block truncate font-mono text-[10px] text-foreground/40">{role.code}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              {rolesMessage && (
+                <p
+                  role="status"
+                  className={`mt-3 text-xs ${rolesMessage.tone === "error" ? "text-rose-300" : "text-emerald-300"}`}
+                >
+                  {rolesMessage.text}
+                </p>
+              )}
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => void saveRoles()}
+                  disabled={!ready || rolesSaving || !rolesDirty || Boolean(roleOptionsError)}
+                  className="rounded-lg bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-foreground disabled:opacity-40"
+                >
+                  {rolesSaving ? "Saving roles…" : "Save roles"}
+                </button>
+              </div>
+            </div>
+
             {(detail.deletionRequests ?? []).length > 0 && (
               <div className="mt-5 space-y-3">
                 <h3 className="text-sm font-semibold text-foreground/80">Deletion requests</h3>

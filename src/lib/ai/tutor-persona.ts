@@ -27,6 +27,17 @@ export const TUTOR_QUICK_ACTIONS: TutorQuickAction[] = [
   { id: "practice", label: "More practice", prompt: "Can I have more practice questions?" },
   { id: "summary", label: "Summarise the topic", prompt: "Can you summarise this topic for me?" },
   { id: "feedback", label: "Check my mistake", prompt: "I think my answer is wrong. Can you explain the mistake?" },
+  // KG phonics quick actions — grounded in the Listen & Tap blueprint rounds
+  { id: "kg_hint_cake", label: "Hint: cake sound", prompt: "Can you give me a hint for the cake sound?" },
+  { id: "kg_hint_she", label: "Hint: she sound", prompt: "Can you give me a hint for the she sound?" },
+  { id: "kg_hint_flag", label: "Hint: flag sound", prompt: "Can you give me a hint for the flag sound?" },
+  { id: "kg_more_rain", label: "More: rain practice", prompt: "Can I have more practice with the rain sound?" },
+  { id: "kg_more_moon", label: "More: moon practice", prompt: "Can I have more practice with the moon sound?" },
+  { id: "kg_more_tree", label: "More: tree practice", prompt: "Can I have more practice with the tree sound?" },
+  { id: "kg_more_star", label: "More: star practice", prompt: "Can I have more practice with the star sound?" },
+  { id: "kg_more_clap", label: "More: clap practice", prompt: "Can I have more practice with the clap sound?" },
+  { id: "kg_ship_hint", label: "Hint: ship sound", prompt: "Can you give me a hint for the ship sound?" },
+  { id: "kg_cat_hint", label: "Hint: cat sound", prompt: "Can you give me a hint for the cat sound?" },
 ];
 
 const AGE_RULES: Record<TutorAgeBand, string> = {

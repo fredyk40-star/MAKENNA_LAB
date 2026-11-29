@@ -1,0 +1,3 @@
+# OpenCode integration prompt
+
+Inspect the existing MAKENNA LAB project before making changes. Integrate the new image at `/images/kg-learning/kg-learning-asset-sheet-02.png` into the existing KG1/KG2 learning asset area or an appropriate visual asset gallery. Do not replace existing assets or redesign existing pages. Do not use the full composite sheet as the image for every lesson. If individual assets are needed, create carefully reviewed crops with descriptive filenames and preserve the original sheet as a reference. Ensure responsive sizing, accessible alt text, and successful production build. Report exactly which files were changed.

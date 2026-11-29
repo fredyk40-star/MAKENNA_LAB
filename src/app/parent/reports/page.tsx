@@ -112,7 +112,10 @@ export default async function ReportsPage() {
                 <p className="mt-1 text-xs text-foreground/45">
                   Level {insight.level} · {insight.xpTotal} XP · {insight.stars} ★ · {insight.currentStreak}-day streak
                 </p>
-                <p className="mt-1 text-xs text-foreground/35">Longest streak: {insight.longestStreak} days</p>
+                <p className="mt-1 text-xs text-foreground/35">
+                  Longest streak: {insight.longestStreak}{" "}
+                  {insight.longestStreak === 1 ? "day" : "days"}
+                </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {insight.badges.length === 0 ? (
                     <span className="text-xs text-foreground/40">No badges yet</span>

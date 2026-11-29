@@ -46,7 +46,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
     return (
       <nav
         aria-label="Parent portal navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-foreground/10 bg-card/95 px-2 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-0.5 border-t border-foreground/10 bg-card/95 px-1.5 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
         {LINKS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/parent/children" && pathname.startsWith(`${href}/`)) || (href === "/parent/children" && pathname.startsWith("/parent/children"));
@@ -55,7 +55,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-14 min-w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
+              className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[10px] font-semibold transition sm:text-[11px] ${
                 active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
               }`}
             >

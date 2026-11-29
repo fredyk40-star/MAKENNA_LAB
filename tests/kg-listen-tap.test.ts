@@ -36,6 +36,36 @@ describe("KG Listen & Tap sessions", () => {
     expect(kgListenTapQuizCode("kg2", "language-literacy", 9)).toBe("kg-lt-kg2-lang-9");
   });
 
+  it("builds long vowel and cluster phonics sessions from the new blueprint topics", () => {
+    const longVowels = buildListenTapSession("kg2", "language-literacy", 10);
+    expect(longVowels).not.toBeNull();
+    expect(longVowels!.rounds).toHaveLength(3);
+    expect(longVowels!.rounds.map((item) => item.prompt)).toEqual([
+      "Tap the word rain.",
+      "Tap the word moon.",
+      "Tap the word tree.",
+    ]);
+    expect(kgListenTapQuizCode("kg2", "language-literacy", 10)).toBe("kg-lt-kg2-lang-10");
+
+    const clusters = buildListenTapSession("kg2", "language-literacy", 11);
+    expect(clusters).not.toBeNull();
+    expect(clusters!.rounds).toHaveLength(2);
+    expect(clusters!.rounds.map((item) => item.prompt)).toEqual([
+      "The sounds S, T, R make which word?",
+      "The sounds C, L, A make which word?",
+    ]);
+    expect(kgListenTapQuizCode("kg2", "language-literacy", 11)).toBe("kg-lt-kg2-lang-11");
+
+    const kg1Phonics = buildListenTapSession("kg1", "language-literacy", 8);
+    expect(kg1Phonics).not.toBeNull();
+    expect(kg1Phonics!.rounds).toHaveLength(2);
+    expect(kg1Phonics!.rounds.map((item) => item.prompt)).toEqual([
+      "The sounds S, H make which word?",
+      "The sounds C, A, T make which word?",
+    ]);
+    expect(kgListenTapQuizCode("kg1", "language-literacy", 8)).toBe("kg-lt-kg1-lang-8");
+  });
+
   it("only exposes indexes that have an activity", () => {
     for (const level of Object.values(KG_LEVELS)) {
       for (const area of level.areas) {

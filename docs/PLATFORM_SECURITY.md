@@ -102,9 +102,17 @@ project settings → Environment Variables, comparing names and environments onl
       `Referrer-Policy`, and `Permissions-Policy` globally, but deployment must
       be verified; do not assume a policy is active.
 - [ ] **Requires production access — verify manually:** confirm the report-only
-      policy and reporting destination are acceptable. No `report-uri` is
-      configured yet because no collector was verified; add one only after an
-      owner confirms it cannot receive child personal data.
+      policy and reporting destination are acceptable. `next.config.ts` currently
+      sets `report-uri /api/csp-report` and a `Reporting-Endpoints` header; verify
+      the collector cannot receive child personal data and record the owner's
+      sign-off.
+- [ ] **Requires production access — verify manually:** confirm the global
+      `Permissions-Policy` still denies `camera`, `geolocation` and `payment`,
+      and that `microphone=(self)` is scoped only to
+      `/student/kg/:area/pronounce-speak/:topic`. The speaking activity does not
+      record or upload audio itself, but browser vendors may process speech
+      recognition text/audio with their own service; confirm this is acceptable
+      before enabling the activity for children.
 - [ ] **Requires production access — verify manually:** review reported
       violations (including Next.js inline scripts and assets), confirm no
       legitimate feature breaks, and record the observation window before
