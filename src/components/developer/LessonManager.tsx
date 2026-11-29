@@ -6,6 +6,7 @@ import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { ResourceManager } from "@/components/developer/ResourceManager";
+import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { resourceConfigs } from "@/lib/developer/ui-config";
 import { ListChecks, Plus, Trash2 } from "lucide-react";
@@ -278,7 +279,7 @@ export function LessonManager() {
       </section>
 
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+        <Modal onClose={() => setConfirmAction(null)}>
           <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-card p-6">
             <h2 className="text-lg font-semibold text-foreground">Confirm {confirmAction}?</h2>
             <p className="mt-2 text-sm text-foreground/60">
@@ -297,7 +298,7 @@ export function LessonManager() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

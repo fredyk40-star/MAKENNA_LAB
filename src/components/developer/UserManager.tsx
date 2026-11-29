@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
 import { RefreshCw, Search, ShieldBan, ShieldCheck, X } from "lucide-react";
@@ -214,8 +215,8 @@ export function UserManager() {
       )}
 
       {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6">
+        <Modal onClose={() => setDetail(null)}>
+          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{String(detail.fullName ?? "Account")}</h2>
@@ -259,7 +260,7 @@ export function UserManager() {
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

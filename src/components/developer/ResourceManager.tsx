@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
 import type { ResourceUiConfig, UiField } from "@/lib/developer/ui-config";
@@ -327,14 +328,10 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
       )}
 
       {(creating || editing) && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-        >
+        <Modal onClose={closeForm}>
           <form
             onSubmit={submitForm}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-surface-border bg-surface shadow-2xl"
+            className="flex max-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-surface-border bg-surface shadow-2xl"
           >
             <div className="flex shrink-0 items-start justify-between gap-4 border-b border-surface-border px-6 py-5">
               <div>
@@ -417,11 +414,11 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       {deleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs" role="dialog" aria-modal="true">
+        <Modal onClose={() => setDeleting(null)}>
           <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-surface p-6 shadow-2xl">
             <h2 className="text-lg font-semibold text-foreground">Delete this record?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -439,7 +436,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
