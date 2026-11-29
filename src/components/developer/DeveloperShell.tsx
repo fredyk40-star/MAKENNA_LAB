@@ -24,7 +24,7 @@ export function DeveloperShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <Navbar mode="portal" />
       <main className="relative flex flex-1 flex-col items-center px-4 pb-24 pt-24 sm:px-6 lg:px-8 lg:pt-28">
         <div aria-hidden className="pointer-events-none absolute left-1/4 top-20 h-[420px] w-[720px] rounded-full bg-emerald-500/10 blur-[140px]" />

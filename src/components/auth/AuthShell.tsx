@@ -23,7 +23,7 @@ export function AuthShell({
   wide = false,
 }: AuthShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <Navbar />
       <main className="relative flex flex-1 items-start justify-center px-6 pb-24 pt-32 sm:pt-36">
         <div

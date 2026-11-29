@@ -29,7 +29,7 @@ export function StudentTopBar({
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-foreground/10 bg-background/85 backdrop-blur-xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-foreground/10 bg-background/85 pt-[var(--makenna-safe-top)] backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
         <Link href="/student/dashboard" className="flex min-w-0 items-center gap-2.5">
           <BrandLogo size={36} showWordmark={false} priority />

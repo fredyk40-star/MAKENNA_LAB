@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <Navbar />
       <main className="flex-1 px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
         <div className="mx-auto max-w-6xl">

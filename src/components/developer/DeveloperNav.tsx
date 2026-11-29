@@ -107,7 +107,7 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
     return (
       <nav
         aria-label="Developer navigation"
-        className="flex gap-2 overflow-x-auto border-t border-foreground/10 bg-background/95 px-3 py-2 backdrop-blur-xl lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-2 overflow-x-auto border-t border-foreground/10 bg-background/95 px-3 pt-2 pb-[calc(0.5rem+var(--makenna-safe-bottom))] backdrop-blur-xl lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {developerNav.map((link) => {
           const Icon = icons[link.icon] ?? LayoutDashboard;

@@ -77,7 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[90] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-4 md:right-4 md:items-end"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--makenna-safe-bottom)+5.5rem)] z-[90] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-4 md:right-4 md:items-end"
         aria-live="polite"
       >
         {toasts.map((toast) => {

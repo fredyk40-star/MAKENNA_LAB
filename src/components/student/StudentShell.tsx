@@ -27,7 +27,7 @@ export function StudentShell({
   const tone = personalize(identity.ageGroup);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <StudentTopBar identity={identity} stats={stats} />
 
       <div aria-hidden className="pointer-events-none fixed left-1/4 top-16 h-[380px] w-[720px] rounded-full bg-violet-500/10 blur-[140px]" />

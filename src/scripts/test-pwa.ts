@@ -97,9 +97,16 @@ async function main() {
   const layout = await read("src/app/layout.tsx");
   assert.ok(layout.includes("appleWebApp"));
   assert.ok(layout.includes("themeColor"));
+  assert.ok(layout.includes("viewportFit: \"cover\""));
+  assert.ok(layout.includes("statusBarStyle: \"black-translucent\""));
   assert.ok(layout.includes("PwaRuntime"));
 
   const css = await read("src/app/globals.css");
+  assert.ok(css.includes("--makenna-safe-top: env(safe-area-inset-top, 0px)"));
+  assert.ok(css.includes("--makenna-safe-bottom: env(safe-area-inset-bottom, 0px)"));
+  // The safe area belongs on shells/headers, never on body: body padding would
+  // double up with min-h-screen children and create extra scroll.
+  assert.ok(!css.includes("padding-top: var(--makenna-safe-top)"));
   assert.ok(css.includes("prefers-reduced-motion"));
   assert.ok(css.includes("--theme-pearl-ink"));
   assert.ok(css.includes("--theme-graphite-ice"));
@@ -107,12 +114,37 @@ async function main() {
 
   const nav = await read("src/components/student/StudentNav.tsx");
   assert.ok(nav.includes('aria-current={active ? "page" : undefined}'));
-  assert.ok(nav.includes("safe-area-inset-bottom"));
+  assert.ok(nav.includes("--makenna-safe-bottom"));
 
   const navbar = await read("src/components/shared/Navbar.tsx");
   assert.ok(navbar.includes('href: "/contact"'));
   assert.ok(navbar.includes("/api/auth/session-state"));
   assert.ok(!navbar.includes('href: "#contact"'));
+  assert.ok(navbar.includes("pt-[var(--makenna-safe-top)]"));
+
+  const studentTopBar = await read("src/components/student/StudentTopBar.tsx");
+  assert.ok(studentTopBar.includes("pt-[var(--makenna-safe-top)]"));
+
+  const shellPaths = [
+    "src/app/page.tsx",
+    "src/app/contact/page.tsx",
+    "src/components/auth/AuthShell.tsx",
+    "src/components/parent/ParentShell.tsx",
+    "src/components/student/StudentShell.tsx",
+    "src/components/developer/DeveloperShell.tsx",
+    "src/components/shared/SimplePage.tsx",
+  ];
+  for (const shellPath of shellPaths) {
+    const shell = await read(shellPath);
+    assert.ok(shell.includes("pt-[var(--makenna-safe-top)]"), `${shellPath} must reserve the top safe area`);
+  }
+
+  const developerNav = await read("src/components/developer/DeveloperNav.tsx");
+  assert.ok(developerNav.includes("var(--makenna-safe-bottom)"));
+
+  const pwaSplashComponent = await read("src/components/pwa/PwaSplash.tsx");
+  assert.ok(pwaSplashComponent.includes("pt-[var(--makenna-safe-top)]"));
+  assert.ok(pwaSplashComponent.includes("pb-[var(--makenna-safe-bottom)]"));
 
   const contactPage = await read("src/app/contact/page.tsx");
   assert.ok(contactPage.includes("ContactForm"));

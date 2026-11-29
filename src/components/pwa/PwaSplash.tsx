@@ -27,7 +27,7 @@ export function PwaSplash({
     <main
       role="status"
       aria-live="polite"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-8 text-center text-foreground"
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-8 pt-[var(--makenna-safe-top)] pb-[var(--makenna-safe-bottom)] text-center text-foreground"
     >
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="absolute -top-1/3 left-1/2 size-[38rem] -translate-x-1/2 rounded-full bg-[#f5f2ff]/10 blur-3xl" />

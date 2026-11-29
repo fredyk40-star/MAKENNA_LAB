@@ -15,7 +15,7 @@ type SimplePageProps = {
 
 export function SimplePage({ eyebrow, title, children }: SimplePageProps) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background text-foreground">
+    <div className="relative flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <Navbar />
       <main className="relative flex flex-1 items-center justify-center px-6 py-28">
         <motion.div

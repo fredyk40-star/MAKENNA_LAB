@@ -45,6 +45,8 @@ async function main() {
 
   const website = await fetchText({ path: "/" });
   assert.ok(website.body.includes("MAKENNA"), "website visit must still show the landing page");
+  assert.match(website.body, /viewport-fit=cover/, "landing page must opt into safe-area insets");
+  assert.match(splash.body, /viewport-fit=cover/, "PWA sign-in must opt into safe-area insets");
 
   const icon = await fetch(`${baseUrl}/icons/icon-192.png`);
   assert.equal(icon.status, 200);

@@ -87,7 +87,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
   })();
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-foreground/10 bg-background/70 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-foreground/10 bg-background/70 pt-[var(--makenna-safe-top)] backdrop-blur-xl">
       <nav
         className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-6"
         aria-label="Main navigation"
@@ -143,7 +143,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
       {open ? (
         <motion.div
           id="mobile-navigation-menu"
-          className="border-t border-foreground/10 bg-background/95 px-5 pb-[env(safe-area-inset-bottom)] pt-4 backdrop-blur-xl md:hidden"
+          className="border-t border-foreground/10 bg-background/95 px-5 pb-[var(--makenna-safe-bottom)] pt-4 backdrop-blur-xl md:hidden"
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
           transition={{ duration: 0.25, ease: "easeOut" }}
