@@ -18,27 +18,40 @@ export const dynamic = "force-dynamic";
  * hidden. No user data, email address or identifier is returned.
  */
 export async function GET() {
-  const parentToken = await getSessionTokenFromCookies();
-  const parentUser = parentToken ? await getSessionUser(parentToken) : null;
+  try {
+    const parentToken = await getSessionTokenFromCookies();
+    const parentUser = parentToken ? await getSessionUser(parentToken) : null;
 
-  const childToken = await getChildSessionTokenFromCookies();
-  const childId = childToken ? await getChildSessionChildId(childToken) : null;
+    const childToken = await getChildSessionTokenFromCookies();
+    const childId = childToken ? await getChildSessionChildId(childToken) : null;
 
-  let role: "parent" | "developer" | "student" | null = null;
-  if (parentUser) {
-    const assigned = await db
-      .select({ code: roles.code })
-      .from(roles)
-      .innerJoin(userRoles, eq(userRoles.roleId, roles.id))
-      .where(eq(userRoles.userId, parentUser.id));
-    const codes = new Set(assigned.map((row) => row.code));
-    role = codes.has("super_admin") ? "developer" : "parent";
-  } else if (childId) {
-    role = "student";
+    let role: "parent" | "developer" | "student" | null = null;
+    if (parentUser) {
+      try {
+        const assigned = await db
+          .select({ code: roles.code })
+          .from(roles)
+          .innerJoin(userRoles, eq(userRoles.roleId, roles.id))
+          .where(eq(userRoles.userId, parentUser.id));
+        const codes = new Set(assigned.map((row) => row.code));
+        role = codes.has("super_admin") ? "developer" : "parent";
+      } catch (error) {
+        console.error("session-state role lookup failed", error);
+        role = "parent";
+      }
+    } else if (childId) {
+      role = "student";
+    }
+
+    return NextResponse.json(
+      { ok: true, authenticated: Boolean(parentUser || childId), role },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error("session-state failed", error);
+    return NextResponse.json(
+      { ok: true, authenticated: false, role: null },
+      { status: 200, headers: { "Cache-Control": "private, no-store" } },
+    );
   }
-
-  return NextResponse.json(
-    { ok: true, authenticated: Boolean(parentUser || childId), role },
-    { headers: { "Cache-Control": "private, no-store" } },
-  );
 }
