@@ -64,10 +64,9 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
         return [{ href: "/student/dashboard", label: "Learning", primary: true }];
       }
       if (auth.role === "developer") {
-        return [
-          { href: "/developer/dashboard", label: "Developer" },
-          { href: "/parent/dashboard", label: "Parent Portal", primary: true },
-        ];
+        // Deliberately no Developer entry point in the public header; the
+        // developer portal must not be advertised to signed-in users.
+        return [{ href: "/parent/dashboard", label: "Parent Portal", primary: true }];
       }
       return [
         { href: "/student/login", label: "Student Portal" },
