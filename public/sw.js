@@ -241,7 +241,49 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (isPublicShell(requestUrl.pathname)) {
+    if (isPublicShell(requestUrl.pathname)) {
     event.respondWith(networkFirstShell(request));
   }
+});
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "MAKENNA LAB", body: "You have a new notification.", url: "/student/notifications", tag: "makenna" };
+  try {
+    if (event.data) payload = { ...payload, ...event.data.json() };
+  } catch {
+    try {
+      payload.body = event.data?.text() ?? payload.body;
+    } catch {
+      // Keep the default payload.
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/favicon-32.png",
+      tag: payload.tag,
+      data: { url: payload.url },
+      renotify: true,
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/student/notifications";
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if ("focus" in client) {
+          await client.focus();
+          if ("navigate" in client) await client.navigate(targetUrl);
+          client.postMessage({ type: "PLAY_SOUND", name: "notify" });
+          return;
+        }
+      }
+      await self.clients.openWindow(targetUrl);
+    })(),
+  );
 });
