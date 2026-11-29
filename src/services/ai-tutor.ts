@@ -48,7 +48,7 @@ import {
   type GeminiResponseSchema,
   type GeminiUsage,
 } from "@/services/ai-provider";
-import { retrieveApprovedLessons, screenTutorSafety } from "@/services/ai-tutor-rag";
+import { retrieveApprovedLessons, screenTutorSafety, TUTOR_SAFETY_CATEGORIES } from "@/services/ai-tutor-rag";
 import { loadStudent } from "@/services/student";
 
 /**
@@ -412,7 +412,6 @@ async function logSafetyEvent(input: {
 async function moderateAnswer(input: {
   answer: string;
   modelName: string;
-  systemPrompt: string;
 }): Promise<{
   safe: boolean;
   severity: string;
@@ -435,7 +434,9 @@ async function moderateAnswer(input: {
   try {
     result = await generateGeminiJson({
       modelName: input.modelName,
-      systemInstruction: `${input.systemPrompt}\n\n${IMMUTABLE_MODERATION_RULES}\nReturn only valid JSON with safe, severity, categories and reasons.`,
+      // The developer-editable moderation prompt is deliberately excluded:
+      // safety policy must not be weakened by an admin-editable instruction.
+      systemInstruction: `${IMMUTABLE_MODERATION_RULES}\nReturn only valid JSON with safe, severity, categories and reasons.`,
       prompt: JSON.stringify({ answer: input.answer }).slice(0, 12_000),
       temperature: 0,
       maxOutputTokens: 768,
@@ -450,14 +451,17 @@ async function moderateAnswer(input: {
   if (!parsed.success) {
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
-  // The model's free-text reasons can echo child text, so retain category codes
-  // only. Deterministic rules above use fixed, safe reasons.
-  const categories = parsed.data.categories.slice(0, 10).map((category) => category.slice(0, 40));
+  // The model's free-text reasons and categories can echo a child's own words,
+  // so keep only known fixed codes and discard everything else.
+  const categories = parsed.data.categories
+    .filter((category) => TUTOR_SAFETY_CATEGORIES.has(category))
+    .slice(0, 10);
+  const safeCategories = categories.length > 0 ? categories : ["policy_review"];
   return {
     safe: parsed.data.safe,
     severity: parsed.data.severity,
-    categories,
-    reasons: categories.map((category) => `moderation_flagged:${category}`),
+    categories: safeCategories,
+    reasons: safeCategories.map((category) => `moderation_flagged:${category}`),
     usage: result.usage,
   };
 }
@@ -647,11 +651,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   }
   answer = redactSecrets(answer).slice(0, 5000);
 
-  const moderation = await moderateAnswer({
-    answer,
-    modelName,
-    systemPrompt: moderationPrompt.systemPrompt,
-  });
+  const moderation = await moderateAnswer({ answer, modelName });
   let safetyStatus = "clear";
   if (!moderation.safe) {
     answer = OUTPUT_BLOCKED_MESSAGE;

@@ -224,8 +224,10 @@ export async function verifyDeveloperMfa(
   const counter = totpCounterForCode(decryptSecret(mfa.secretCiphertext), code);
   let verified = false;
   if (counter !== null) {
-    // Atomic monotonic update: a code from an already-used time step fails.
-    await db
+    // Atomic monotonic update: a replay of an already-used time step matches
+    // zero rows, so the UPDATE's affected-row count is the only safe verdict.
+    // Re-reading the counter would see the first use's value and accept replays.
+    const [updateResult] = await db
       .update(users)
       .set({ totpCounter: counter })
       .where(
@@ -234,8 +236,7 @@ export async function verifyDeveloperMfa(
           or(isNull(users.totpCounter), lt(users.totpCounter, counter)),
         ),
       );
-    const [fresh] = await db.select({ totpCounter: users.totpCounter }).from(users).where(eq(users.id, user.id)).limit(1);
-    verified = fresh?.totpCounter === counter;
+    verified = Boolean(updateResult?.affectedRows);
   }
 
   if (!verified) {

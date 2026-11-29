@@ -629,6 +629,19 @@ function requestKeyFor(userId: string, input: GenerationRequest, options: { targ
   return createHash("sha256").update(source).digest("hex").slice(0, 64);
 }
 
+/** Fingerprint of the exact content that was moderated and approved. */
+export function generatedContentHash(content: unknown): string {
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+}
+
+/** Keeps only fixed category codes; free-text model output may echo source text. */
+function sanitizeModerationLabels(values: string[]): string[] {
+  const allowed = values
+    .filter((value) => /^[a-z][a-z0-9_]{1,39}$/.test(value))
+    .slice(0, 10);
+  return allowed.length > 0 ? allowed : ["policy_review"];
+}
+
 export type EnqueueOptions = {
   requestKey?: string;
   targetContentId?: string;
@@ -797,7 +810,7 @@ async function logSafetyEvent(input: {
   });
 }
 
-async function moderateContent(input: {
+export async function moderateContent(input: {
   content: Record<string, unknown>;
   modelName: string;
   userId: string;
@@ -818,7 +831,14 @@ async function moderateContent(input: {
   if (!parsed.success) {
     throw new AuthError("provider_error", "The moderation model returned an invalid response.");
   }
-  return { ...parsed.data, usage: result.usage };
+  const categories = sanitizeModerationLabels(parsed.data.categories);
+  return {
+    safe: parsed.data.safe,
+    severity: parsed.data.severity,
+    categories,
+    reasons: categories.map((category) => `moderation_flagged:${category}`),
+    usage: result.usage,
+  };
 }
 
 async function generateContentForJob(job: JobRow, modelName: string) {
@@ -949,8 +969,28 @@ export async function processAiGenerationJob(jobId: string): Promise<AiJobDto | 
       .set({ progress: 60, updatedAt: new Date() })
       .where(eq(aiGenerationJobs.id, job.id));
 
+    // Merge section regeneration before moderation so the full resulting
+    // document is screened, not only the newly generated fragment.
+    let finalContent = generated.content;
+    let sectionTarget: { id: string; version: number } | null = null;
+    if (generated.isSection && generated.section) {
+      const payload = jsonRecord(job.payload);
+      const targetId = String(payload.targetContentId);
+      const [existing] = await db
+        .select({ content: aiGeneratedContent.content, version: aiGeneratedContent.version })
+        .from(aiGeneratedContent)
+        .where(eq(aiGeneratedContent.id, targetId))
+        .limit(1);
+      if (!existing) notFound("AI generated content");
+      finalContent = {
+        ...jsonRecord(existing.content),
+        [generated.section]: (generated.content as { value?: unknown }).value,
+      };
+      sectionTarget = { id: targetId, version: existing.version };
+    }
+
     const moderation = await moderateContent({
-      content: generated.content,
+      content: finalContent,
       modelName,
       userId: job.userId,
       jobId: job.id,
@@ -993,31 +1033,31 @@ export async function processAiGenerationJob(jobId: string): Promise<AiJobDto | 
       return toJobDto(blocked!);
     }
 
+    const contentHash = generatedContentHash(finalContent);
+    const safetyStatus = moderation.severity === "medium" ? "review" : "safe";
     let contentId: string;
-    if (generated.isSection && generated.section) {
-      const payload = jsonRecord(job.payload);
-      contentId = String(payload.targetContentId);
-      const [existing] = await db.select().from(aiGeneratedContent).where(eq(aiGeneratedContent.id, contentId)).limit(1);
-      if (!existing) notFound("AI generated content");
-      const updatedContent = { ...jsonRecord(existing.content), [generated.section]: generated.content.value };
+    if (sectionTarget) {
       await db
         .update(aiGeneratedContent)
         .set({
-          content: updatedContent,
-          version: existing.version + 1,
+          content: finalContent,
+          contentHash,
+          safetyStatus,
+          version: sectionTarget.version + 1,
           reviewStatus: "draft",
           reviewedAt: null,
           reviewedBy: null,
           updatedAt: new Date(),
         })
-        .where(eq(aiGeneratedContent.id, contentId));
+        .where(eq(aiGeneratedContent.id, sectionTarget.id));
+      contentId = sectionTarget.id;
     } else {
       const [created] = await db
         .insert(aiGeneratedContent)
         .values({
           jobId: job.id,
           contentType: job.generationType,
-          content: generated.content,
+          content: finalContent,
           metadata: {
             promptCode: generated.prompt.code,
             promptVersion: generated.prompt.version,
@@ -1027,7 +1067,8 @@ export async function processAiGenerationJob(jobId: string): Promise<AiJobDto | 
             moderationSeverity: moderation.severity,
           },
           reviewStatus: "draft",
-          safetyStatus: moderation.severity === "medium" ? "review" : "safe",
+          safetyStatus,
+          contentHash,
           version: 1,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -1172,6 +1213,8 @@ export async function editAiGeneratedContent(
     .update(aiGeneratedContent)
     .set({
       content: validated.data,
+      contentHash: generatedContentHash(validated.data),
+      safetyStatus: "pending",
       version: row.version + 1,
       reviewStatus: "draft",
       reviewedAt: null,
@@ -1182,6 +1225,52 @@ export async function editAiGeneratedContent(
   await recordAdminAudit(context, "developer.ai.content.edited", "ai_generated_content", id, {
     version: row.version + 1,
     note: parsed.data.note ?? null,
+  });
+  return getAiGeneratedContent(id);
+}
+
+/** Re-runs mandatory moderation after a manual edit before approval is allowed. */
+export async function rescreenAiGeneratedContent(
+  context: DeveloperContext,
+  id: string,
+): Promise<AiGeneratedContentDto> {
+  const [row] = await db.select().from(aiGeneratedContent).where(eq(aiGeneratedContent.id, id)).limit(1);
+  if (!row) notFound("AI generated content");
+  if (row.publishedAt) invalid("Published content cannot be re-screened.");
+
+  const moderation = await moderateContent({
+    content: row.content as Record<string, unknown>,
+    modelName: await getActiveModelName(),
+    userId: context.user.id,
+    jobId: row.jobId,
+  });
+  const safe = moderation.safe && moderation.severity !== "high";
+  await db
+    .update(aiGeneratedContent)
+    .set({
+      contentHash: generatedContentHash(row.content),
+      safetyStatus: !safe ? "blocked" : moderation.severity === "medium" ? "review" : "safe",
+      reviewStatus: "draft",
+      reviewedAt: null,
+      reviewedBy: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(aiGeneratedContent.id, id));
+
+  if (!safe) {
+    await logSafetyEvent({
+      userId: context.user.id,
+      jobId: row.jobId,
+      contentId: id,
+      severity: moderation.severity,
+      categories: moderation.categories,
+      reasons: moderation.reasons,
+      eventType: "generated_content_rescreen_blocked",
+    });
+  }
+  await recordAdminAudit(context, "developer.ai.content.rescreened", "ai_generated_content", id, {
+    verdict: safe ? "safe" : "blocked",
+    severity: moderation.severity,
   });
   return getAiGeneratedContent(id);
 }

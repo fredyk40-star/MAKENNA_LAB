@@ -327,67 +327,91 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
       )}
 
       {(creating || editing) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={submitForm} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={submitForm}
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-surface-border bg-surface shadow-2xl"
+          >
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-surface-border px-6 py-5">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">
                   {editing ? `Edit ${config.title.toLowerCase()}` : `Create ${config.title.toLowerCase()}`}
                 </h2>
-                <p className="mt-1 text-sm text-foreground/50">Changes are stored in the platform database.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Changes are stored in the platform database.</p>
               </div>
-              <button type="button" onClick={closeForm} aria-label="Close" className="rounded-lg border border-foreground/15 p-2 text-foreground/60">
+              <button
+                type="button"
+                onClick={closeForm}
+                aria-label="Close"
+                className="rounded-lg border border-surface-border p-2 text-foreground/60 transition hover:text-foreground"
+              >
                 <X className="size-4" aria-hidden />
               </button>
             </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {config.fields.map((field) => (
-                <label key={field.name} className={field.type === "textarea" || field.type === "json" ? "sm:col-span-2" : ""}>
-                  <span className="mb-1.5 block text-sm font-medium text-foreground/75">
-                    {field.label}{field.required && <span className="text-rose-300"> *</span>}
-                  </span>
-                  {field.type === "boolean" ? (
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form[field.name])}
-                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.checked }))}
-                      className="size-4 accent-emerald-400"
-                    />
-                  ) : field.type === "select" ? (
-                    <select
-                      value={String(form[field.name] ?? "")}
-                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
-                      className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
-                    >
-                      <option value="">Select…</option>
-                      {field.options?.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                      ))}
-                    </select>
-                  ) : field.type === "textarea" || field.type === "json" ? (
-                    <textarea
-                      value={String(form[field.name] ?? "")}
-                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
-                      rows={field.type === "json" ? 5 : 4}
-                      placeholder={field.placeholder}
-                      className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
-                    />
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {config.fields.map((field) =>
+                  field.type === "boolean" ? (
+                    <label key={field.name} className="flex items-center gap-2 self-end pb-2.5">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(form[field.name])}
+                        onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.checked }))}
+                        className="size-4 rounded border-surface-border accent-emerald-400"
+                      />
+                      <span className="text-sm font-medium text-foreground/80">
+                        {field.label}{field.required && <span className="text-rose-300"> *</span>}
+                      </span>
+                    </label>
                   ) : (
-                    <input
-                      type={field.type === "number" ? "number" : field.type === "datetime" ? "datetime-local" : "text"}
-                      value={String(form[field.name] ?? "")}
-                      onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
-                      placeholder={field.placeholder}
-                      className="w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
-                    />
-                  )}
-                  {field.help && <span className="mt-1 block text-xs text-foreground/40">{field.help}</span>}
-                  {fieldErrors[field.name] && <span className="mt-1 block text-xs text-rose-300">{fieldErrors[field.name]}</span>}
-                </label>
-              ))}
+                    <label
+                      key={field.name}
+                      className={field.type === "textarea" || field.type === "json" ? "sm:col-span-2" : ""}
+                    >
+                      <span className="mb-1.5 block text-sm font-medium text-foreground/80">
+                        {field.label}{field.required && <span className="text-rose-300"> *</span>}
+                      </span>
+                      {field.type === "select" ? (
+                        <select
+                          value={String(form[field.name] ?? "")}
+                          onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                          className="w-full rounded-xl border border-surface-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
+                        >
+                          <option value="">Select…</option>
+                          {field.options?.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                      ) : field.type === "textarea" || field.type === "json" ? (
+                        <textarea
+                          value={String(form[field.name] ?? "")}
+                          onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                          rows={field.type === "json" ? 5 : 4}
+                          placeholder={field.placeholder}
+                          className="w-full rounded-xl border border-surface-border bg-input px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/40 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15"
+                        />
+                      ) : (
+                        <input
+                          type={field.type === "number" ? "number" : field.type === "datetime" ? "datetime-local" : "text"}
+                          value={String(form[field.name] ?? "")}
+                          onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                          placeholder={field.placeholder}
+                          className="w-full rounded-xl border border-surface-border bg-input px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/40 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15"
+                        />
+                      )}
+                      {field.help && <span className="mt-1.5 block text-xs text-muted-foreground">{field.help}</span>}
+                      {fieldErrors[field.name] && <span className="mt-1.5 block text-xs text-rose-300">{fieldErrors[field.name]}</span>}
+                    </label>
+                  ),
+                )}
+              </div>
             </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={closeForm} className="rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/70">Cancel</button>
+            <div className="flex shrink-0 justify-end gap-3 border-t border-surface-border bg-surface px-6 py-4">
+              <button type="button" onClick={closeForm} className="rounded-xl border border-surface-border px-4 py-2.5 text-sm text-foreground/70 transition hover:text-foreground">Cancel</button>
               <button type="submit" disabled={!ready || busy} className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40">
                 {busy ? "Saving…" : editing ? "Save changes" : "Create record"}
               </button>
@@ -397,14 +421,14 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
       )}
 
       {deleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-card p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-surface p-6 shadow-2xl">
             <h2 className="text-lg font-semibold text-foreground">Delete this record?</h2>
-            <p className="mt-2 text-sm text-foreground/60">
+            <p className="mt-2 text-sm text-muted-foreground">
               This permanently removes the selected {config.title.toLowerCase()} and related dependent rows. This action is audited.
             </p>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setDeleting(null)} className="rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/70">Cancel</button>
+              <button type="button" onClick={() => setDeleting(null)} className="rounded-xl border border-surface-border px-4 py-2.5 text-sm text-foreground/70">Cancel</button>
               <button
                 type="button"
                 onClick={confirmDelete}

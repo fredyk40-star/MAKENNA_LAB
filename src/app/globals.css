@@ -7,6 +7,10 @@
   --muted-foreground: rgba(245, 242, 255, 0.62);
   --card: rgba(255, 255, 255, 0.06);
   --card-border: rgba(255, 255, 255, 0.14);
+  /* Opaque surfaces for dialogs and form controls. --card stays translucent for page panels. */
+  --surface: #0b0f17;
+  --surface-border: #334155;
+  --input: #0f172a;
   --primary: #8b5cf6;
   --primary-foreground: #ffffff;
   --ring: #a78bfa;
@@ -23,6 +27,9 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-card: var(--card);
   --color-card-border: var(--card-border);
+  --color-surface: var(--surface);
+  --color-surface-border: var(--surface-border);
+  --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
@@ -61,6 +68,9 @@ optgroup {
   --muted-foreground: rgba(10, 6, 24, 0.62);
   --card: rgba(255, 255, 255, 0.6);
   --card-border: rgba(10, 6, 24, 0.14);
+  --surface: #ffffff;
+  --surface-border: #334155;
+  --input: #f8fafc;
   --primary: #4b5563;
   --primary-foreground: #f5f2ff;
   --ring: #4b5563;

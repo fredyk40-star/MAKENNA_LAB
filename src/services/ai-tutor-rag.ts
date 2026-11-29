@@ -198,6 +198,16 @@ const SAFETY_RULES = [
   },
 ] as const;
 
+/**
+ * Allow-list of moderation category codes. Model output is never persisted
+ * verbatim because it could echo a child's own words back into safety records.
+ */
+export const TUTOR_SAFETY_CATEGORIES = new Set<string>([
+  ...SAFETY_RULES.map((rule) => rule.category),
+  "off_topic",
+  "ungrounded",
+]);
+
 /** Fast deterministic screen; the model-based moderation runs around generation. */
 export function screenTutorSafety(text: string): { blocked: boolean; categories: string[]; reasons: string[] } {
   const categories: string[] = [];

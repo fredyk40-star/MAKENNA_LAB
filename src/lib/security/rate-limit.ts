@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, eq, lte, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
@@ -10,8 +12,9 @@ import { rateLimitBuckets } from "@/lib/db/schema";
  *
  * Counters live in `rate_limit_buckets` so every serverless instance enforces
  * the same limit. The increment is a single conditional upsert: expired rows
- * restart at one and rows at the limit are never advanced. All failures throw
- * so callers fail closed instead of silently allowing traffic.
+ * restart at one, and a bucket is capped at `limit + 1` so the request that
+ * exceeds the limit is rejected while the `limit`th request is still allowed.
+ * All failures throw so callers fail closed instead of silently allowing traffic.
  */
 
 export type RateLimitResult = {
@@ -45,7 +48,7 @@ export async function checkRateLimit(
     set: {
       count: sql<number>`case
         when ${rateLimitBuckets.expiresAtMs} <= ${now} then 1
-        when ${rateLimitBuckets.count} < ${limit} then ${rateLimitBuckets.count} + 1
+        when ${rateLimitBuckets.count} < ${limit + 1} then ${rateLimitBuckets.count} + 1
         else ${rateLimitBuckets.count} end`,
       expiresAtMs: sql<number>`case
         when ${rateLimitBuckets.expiresAtMs} <= ${now} then ${expiresAtMs}
@@ -91,7 +94,13 @@ export function clientIp(request: Request): string {
   const trustForwarded =
     process.env.TRUST_PROXY_HEADERS === "1" ||
     (process.env.NODE_ENV === "production" && process.env.VERCEL === "1");
-  if (!trustForwarded) return "direct";
+  if (!trustForwarded) {
+    // Best-effort separation when proxy headers cannot be trusted. This is
+    // spoofable, so production should set TRUST_PROXY_HEADERS or run on Vercel.
+    // It prevents one client from consuming a single global anonymous bucket.
+    const userAgent = request.headers.get("user-agent") ?? "";
+    return `direct:${createHash("sha256").update(userAgent).digest("hex").slice(0, 16)}`;
+  }
 
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const real = request.headers.get("x-real-ip")?.trim();

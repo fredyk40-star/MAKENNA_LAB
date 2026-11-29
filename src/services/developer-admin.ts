@@ -1,10 +1,13 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
 import { del, get, put } from "@vercel/blob";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
+import { sendPushToUsers } from "@/services/push";
 import {
   achievements,
   adminPermissions,
@@ -961,6 +964,12 @@ export async function processDeletionRequest(
 
   if (decision === "approved") {
     const now = new Date();
+    // Mark the request before deleting the child/user: both FKs cascade from
+    // data_deletion_requests, so a post-delete update would affect zero rows.
+    await db
+      .update(dataDeletionRequests)
+      .set({ status: "completed", processedAt: now })
+      .where(eq(dataDeletionRequests.id, requestId));
     if (request.deletionType === "child") {
       if (!request.childId) invalid("This deletion request is missing its child profile.");
       const [owned] = await db
@@ -992,10 +1001,6 @@ export async function processDeletionRequest(
         createdAt: now,
       });
     }
-    await db
-      .update(dataDeletionRequests)
-      .set({ status: "completed", processedAt: now })
-      .where(eq(dataDeletionRequests.id, requestId));
   } else {
     await db
       .update(dataDeletionRequests)
@@ -1912,6 +1917,7 @@ export async function reviewGeneratedContent(
       metadata: aiGeneratedContent.metadata,
       reviewStatus: aiGeneratedContent.reviewStatus,
       safetyStatus: aiGeneratedContent.safetyStatus,
+      contentHash: aiGeneratedContent.contentHash,
       publishedAt: aiGeneratedContent.publishedAt,
     })
     .from(aiGeneratedContent)
@@ -1924,10 +1930,20 @@ export async function reviewGeneratedContent(
   if (content.safetyStatus === "blocked") {
     throw new AuthError("invalid_input", "Content blocked by moderation cannot be approved.");
   }
-  // Legacy rows created before Phase 9 used "pending"; treat them as moderated
-  // by an administrator rather than blocking existing review flows.
-  if (decision === "approved" && !["safe", "review", "pending"].includes(content.safetyStatus ?? "")) {
-    throw new AuthError("invalid_input", "Content must pass moderation before approval.");
+  if (decision === "approved") {
+    const currentHash = createHash("sha256").update(JSON.stringify(content.content)).digest("hex");
+    if (content.contentHash && content.contentHash !== currentHash) {
+      throw new AuthError(
+        "invalid_input",
+        "Content changed after moderation. Regenerate or re-screen it before approval.",
+      );
+    }
+    const status = content.safetyStatus ?? "";
+    // Legacy rows have no content hash and used "pending"; an administrator
+    // could moderate those manually. Hashed content needs a real verdict.
+    if (!["safe", "review", "pending"].includes(status) || (content.contentHash && status === "pending")) {
+      throw new AuthError("invalid_input", "Content must pass moderation before approval.");
+    }
   }
 
   const now = new Date();
@@ -2107,6 +2123,13 @@ export async function broadcastNotification(
       })),
     );
   }
+
+  void sendPushToUsers(recipients, {
+    title: input.title,
+    body: body ?? undefined,
+    url: "/developer/notifications",
+    tag: "makenna-broadcast",
+  }).catch(() => undefined);
 
   await recordAdminAudit(context, "developer.notification.broadcast", "notification", input.userId ?? "all", {
     audience,
