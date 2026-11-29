@@ -56,6 +56,8 @@ export const aiGeneratedContent = mysqlTable(
     metadata: json("metadata"),
     reviewStatus: varchar("review_status", { length: 20 }).notNull().default("draft"),
     safetyStatus: varchar("safety_status", { length: 20 }).notNull().default("pending"),
+    /** Hash of the exact content that was moderated, so edits force re-review. */
+    contentHash: varchar("content_hash", { length: 64 }),
     version: int("version").notNull().default(1),
     publishedRefType: varchar("published_ref_type", { length: 30 }),
     publishedRefId: varchar("published_ref_id", { length: 36 }),
@@ -132,7 +134,7 @@ export const aiConversations = mysqlTable(
     childId: varchar("child_id", { length: 36 }).notNull(),
     safetyStatus: varchar("safety_status", { length: 20 }).notNull().default("clear"),
     messageCount: int("message_count").notNull().default(0),
-    expiresAt: timestamp("expires_at", { mode: "date" }),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
     lastMessageAt: timestamp("last_message_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
@@ -155,6 +157,7 @@ export const aiMessages = mysqlTable(
     content: text("content").notNull(),
     modelName: varchar("model_name", { length: 120 }),
     safetyStatus: varchar("safety_status", { length: 20 }).notNull().default("clear"),
+    contentHash: varchar("content_hash", { length: 64 }),
     intent: varchar("intent", { length: 40 }),
     sources: json("sources"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
@@ -162,6 +165,7 @@ export const aiMessages = mysqlTable(
   (table) => [
     foreignKey({ columns: [table.conversationId], foreignColumns: [aiConversations.id] }).onDelete("cascade").onUpdate("cascade"),
     index("ai_messages_conversation_idx").on(table.conversationId),
+    index("ai_messages_content_hash_idx").on(table.contentHash),
   ],
 );
 

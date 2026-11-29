@@ -43,15 +43,15 @@ export function csrfGuard(request: Request): NextResponse | null {
   return apiError("invalid_csrf", "Invalid CSRF token. Please refresh the page.", 403);
 }
 
-export function rateLimitGuard(
+export async function rateLimitGuard(
   request: Request,
   action: string,
   limit: number,
   windowMs: number,
   subject?: string,
-): NextResponse | null {
+): Promise<NextResponse | null> {
   const key = `${action}:${clientIp(request)}:${subject ?? ""}`;
-  const result = checkRateLimit(key, limit, windowMs);
+  const result = await checkRateLimit(key, limit, windowMs);
   if (result.allowed) {
     return null;
   }

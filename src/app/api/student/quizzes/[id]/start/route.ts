@@ -16,8 +16,7 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const identity = await requireStudentUser();
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "student-quiz-start", 60, 60 * 60 * 1000, identity.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "student-quiz-start", 60, 60 * 60 * 1000, identity.id));
     if (guarded) return guarded;
 
     const parsed = quizStartSchema.safeParse((await readJson(request)) ?? {});

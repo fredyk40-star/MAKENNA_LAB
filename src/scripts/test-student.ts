@@ -203,6 +203,7 @@ function childInput(
     username: options.username,
     pin,
     confirmPin: pin,
+    consent: true,
   };
 }
 

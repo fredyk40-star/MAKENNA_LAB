@@ -34,8 +34,7 @@ export async function POST(request: Request) {
   }
 
   const guarded =
-    csrfGuard(request) ??
-    rateLimitGuard(request, "developer-login", 10, 15 * 60 * 1000, parsed.data.email);
+    csrfGuard(request) ?? (await rateLimitGuard(request, "developer-login", 10, 15 * 60 * 1000, parsed.data.email));
   if (guarded) {
     return guarded;
   }

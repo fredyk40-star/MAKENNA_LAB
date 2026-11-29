@@ -1,4 +1,4 @@
-import { boolean, date, foreignKey, index, int, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+import { boolean, date, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
 import { users } from "./identity";
 
@@ -112,6 +112,12 @@ export const parentConsents = mysqlTable(
     parentId: varchar("parent_id", { length: 36 }).notNull(),
     consentVersion: varchar("consent_version", { length: 20 }).notNull(),
     status: varchar("status", { length: 20 }).notNull().default("pending"),
+    /** Versioned purposes accepted by the parent when consent was granted. */
+    purposes: json("purposes").$type<string[]>(),
+    /** Hash of the privacy notice text shown at grant time. */
+    policyHash: varchar("policy_hash", { length: 64 }),
+    ipAddress: varchar("ip_address", { length: 45 }),
+    userAgent: text("user_agent"),
     grantedAt: timestamp("granted_at", { mode: "date" }),
     revokedAt: timestamp("revoked_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),

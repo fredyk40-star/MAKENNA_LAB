@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const guarded = csrfGuard(request) ?? rateLimitGuard(request, "verify", 20, 60 * 60 * 1000);
+  const guarded = csrfGuard(request) ?? (await rateLimitGuard(request, "verify", 20, 60 * 60 * 1000));
   if (guarded) {
     return guarded;
   }

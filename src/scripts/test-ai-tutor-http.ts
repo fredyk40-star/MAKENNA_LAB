@@ -220,6 +220,7 @@ async function createTutorTestChild(parentId: string): Promise<{ id: string; use
     username: `tutorlearner${suffix}`,
     pin: childPin,
     confirmPin: childPin,
+    consent: true,
   };
   const child = await createChild(parentId, input);
   createdChildIds.push(child.id);

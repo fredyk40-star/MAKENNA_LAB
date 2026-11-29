@@ -15,7 +15,7 @@ import { lessonClasses, lessonCurriculumMap, lessonCurriculumMappings, lessonExe
 import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiTutorSettings, aiUsageLogs } from "./ai";
 import { quizzes, questions, questionMatches, questionOptions, quizAttempts, studentAnswers } from "./assessment";
 import { achievements, badges, certificateTemplates, certificates, dailyChallengeClaims, dailyChallenges, gameScores, gameSessions, games, rewardRules, studentAchievements, studentBadges, studentLevels, studentStreaks, xpTransactions } from "./gamification";
-import { announcements, auditLogs, dataDeletionRequests, featureFlags, notifications, studentNotifications, systemSettings } from "./administration";
+import { announcements, auditLogs, consentReceipts, dataDeletionRequests, deletionCompletions, featureFlags, notifications, rateLimitBuckets, studentNotifications, systemSettings } from "./administration";
 import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAssets, rolePermissions, superAdminMfa } from "./developer";
 
 export const schema = {
@@ -90,9 +90,12 @@ export const schema = {
   studentNotifications,
   announcements,
   auditLogs,
+  consentReceipts,
   systemSettings,
   dataDeletionRequests,
+  deletionCompletions,
   featureFlags,
+  rateLimitBuckets,
   superAdminMfa,
   authMfaChallenges,
   adminSetupTokens,

@@ -72,6 +72,9 @@ export const childCreateSchema = childProfileSchema.extend({
   username,
   pin,
   confirmPin: z.string({ error: "Confirm the PIN." }),
+  consent: z.literal(true, {
+    error: "You must accept the child data consent before creating a profile.",
+  }),
 }).refine((data) => data.pin === data.confirmPin, {
   error: "PINs do not match.",
   path: ["confirmPin"],
@@ -132,6 +135,11 @@ export type ChildPermissionsInput = z.infer<typeof childPermissionsSchema>;
 export const notificationReadSchema = z.object({
   id: z.string().min(1),
 });
+
+export const consentActionSchema = z.object({
+  action: z.enum(["grant", "revoke"]),
+});
+export type ConsentActionInput = z.infer<typeof consentActionSchema>;
 
 export const childDeletionRequestSchema = z.object({
   reason: z

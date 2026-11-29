@@ -23,7 +23,6 @@ export default async function StudentAiTutorPage() {
         ageBand: tutorAgeBand(identity.ageYears),
         quickActions: TUTOR_QUICK_ACTIONS,
         retentionDays: 30,
-        moderationEnabled: false,
       };
 
   return (

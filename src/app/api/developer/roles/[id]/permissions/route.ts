@@ -32,8 +32,8 @@ async function permissionCodes(roleId: string): Promise<string[]> {
 
 export async function GET(request: Request, { params }: Context) {
   try {
-    const context = await requireDeveloperApi(request);
-    const guarded = rateLimitGuard(request, "developer-role-permissions", 300, 60 * 1000, context.user.id);
+    const context = await requireDeveloperApi(request, "developer.roles.write");
+    const guarded = await rateLimitGuard(request, "developer-role-permissions", 300, 60 * 1000, context.user.id);
     if (guarded) return guarded;
 
     const parsedParams = idParamSchema.safeParse(await params);
@@ -57,10 +57,9 @@ export async function GET(request: Request, { params }: Context) {
 
 export async function POST(request: Request, { params }: Context) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.roles.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-role-permissions", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-role-permissions", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsedParams = idParamSchema.safeParse(await params);

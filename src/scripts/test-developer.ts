@@ -458,6 +458,7 @@ async function main(): Promise<void> {
       avatarId: "emerald",
       pin: "482913",
       confirmPin: "482913",
+      consent: true,
     };
     const child = await createChild(parentId, childInput);
     assert.ok(child.id);
@@ -923,7 +924,7 @@ async function main(): Promise<void> {
       .$returningId();
     const [conversation] = await db
       .insert(aiConversations)
-      .values({ userId: parentId, childId: child.id })
+      .values({ userId: parentId, childId: child.id, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) })
       .$returningId();
     await db.insert(aiMessages).values([
       { conversationId: conversation.id, role: "user", content: "Hello tutor" },

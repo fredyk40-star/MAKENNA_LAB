@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    await requireDeveloperApi(request);
+    await requireDeveloperApi(request, "developer.ai.read");
     const generatorKey = new URL(request.url).searchParams.get("generatorKey") ?? undefined;
     return NextResponse.json({ ok: true, prompts: await listAiPromptVersions(generatorKey) });
   } catch (error) {
@@ -21,10 +21,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.ai.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-ai-prompt", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-ai-prompt", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
     const parsed = promptCreateSchema.safeParse(await readDeveloperJson(request));
     if (!parsed.success) return developerValidationResponse(parsed.error);

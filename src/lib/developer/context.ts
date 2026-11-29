@@ -87,18 +87,47 @@ export async function getDeveloperContext(request?: Request): Promise<DeveloperC
   };
 }
 
-export async function requireDeveloperPage(): Promise<DeveloperContext> {
+export async function requireDeveloperPage(
+  requiredPermission = "developer.dashboard.read",
+): Promise<DeveloperContext> {
   const context = await getDeveloperContext();
-  if (!context) {
+  if (!context || !context.user.permissions.includes(requiredPermission)) {
     redirect("/developer/login?next=/developer/dashboard");
   }
   return context;
 }
 
-export async function requireDeveloperApi(request: Request): Promise<DeveloperContext> {
+/**
+ * Verifies the MFA-backed developer session and the specific permission for
+ * the endpoint. `super_admin` alone is no longer sufficient.
+ */
+export async function requireDeveloperApi(
+  request: Request,
+  requiredPermission = "developer.dashboard.read",
+): Promise<DeveloperContext> {
   const context = await getDeveloperContext(request);
-  if (!context) {
-    throw new AuthError("unauthorized", "Super administrator access with MFA is required.");
+  if (!context || !context.user.permissions.includes(requiredPermission)) {
+    throw new AuthError("unauthorized", "This developer permission is required.");
   }
   return context;
+}
+
+/** Maps generic CRUD resources to their seeded developer permission. */
+export function permissionForResource(resource: string, write: boolean): string {
+  if (/^(users|admin_users|deletion_requests)$/.test(resource)) {
+    return write ? "developer.users.write" : "developer.users.read";
+  }
+  if (/^(children|student_|child_)/.test(resource)) {
+    return write ? "developer.students.write" : "developer.students.read";
+  }
+  if (/^(ai_|prompt|model|generation|safety)/.test(resource)) {
+    return write ? "developer.ai.write" : "developer.ai.read";
+  }
+  if (/^(roles|permissions|admin_permissions)$/.test(resource)) {
+    return write ? "developer.roles.write" : "developer.roles.write";
+  }
+  if (/^(feature_flags|system_settings|notifications)$/.test(resource)) {
+    return write ? "developer.settings.write" : "developer.settings.write";
+  }
+  return write ? "developer.content.write" : "developer.content.read";
 }

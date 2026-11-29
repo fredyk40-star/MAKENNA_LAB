@@ -17,7 +17,7 @@ export async function POST(request: Request) {
 
   const parsed = emailSchema.safeParse({ email });
   const subject = parsed.success ? parsed.data.email : "invalid";
-  const guarded = csrfGuard(request) ?? rateLimitGuard(request, "resend", 5, 60 * 60 * 1000, subject);
+  const guarded = csrfGuard(request) ?? (await rateLimitGuard(request, "resend", 5, 60 * 60 * 1000, subject));
   if (guarded) {
     return guarded;
   }

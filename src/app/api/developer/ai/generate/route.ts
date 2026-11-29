@@ -12,10 +12,9 @@ export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.ai.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-ai-generate", 30, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-ai-generate", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const body = await readDeveloperJson(request);

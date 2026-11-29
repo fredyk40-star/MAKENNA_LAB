@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const guarded = csrfGuard(request) ?? rateLimitGuard(request, "reset", 10, 60 * 60 * 1000);
+  const guarded = csrfGuard(request) ?? (await rateLimitGuard(request, "reset", 10, 60 * 60 * 1000));
   if (guarded) {
     return guarded;
   }

@@ -122,6 +122,7 @@ function childInput(
     ...(options.preferred ? { username: options.preferred } : {}),
     pin,
     confirmPin: pin,
+    consent: true,
   };
 }
 

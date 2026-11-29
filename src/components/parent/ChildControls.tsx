@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, KeyRound, Pause, Play, ShieldAlert, Trash2 } from "lucide-react";
+import { Bot, KeyRound, Pause, Play, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 
 import { Alert, CheckboxField, Field, TextInput } from "@/components/auth/AuthFields";
 import { ParentCard } from "@/components/parent/ParentCard";
@@ -61,6 +61,21 @@ export function ChildControls({ child }: { child: ChildDto }) {
       setMessage({
         tone: result.ok ? "success" : "error",
         text: result.ok ? `${child.firstName}'s access is now ${status}.` : (result.error?.message ?? "Could not update access."),
+      });
+      if (result.ok) router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function updateConsent(action: "grant" | "revoke") {
+    setBusy("consent");
+    setMessage(null);
+    try {
+      const result = await post(`/api/parent/children/${child.id}/consent`, { action });
+      setMessage({
+        tone: result.ok ? "success" : "error",
+        text: result.ok ? (result.message as string) : (result.error?.message ?? "Could not update consent."),
       });
       if (result.ok) router.refresh();
     } finally {
@@ -179,6 +194,32 @@ export function ChildControls({ child }: { child: ChildDto }) {
         >
           {busy === "pin" ? "Resetting…" : "Reset PIN"}
         </button>
+      </ParentCard>
+
+      <ParentCard title="Parent consent" description="Consent is required for child sign-in. Withdrawing it immediately revokes child sessions." icon={ShieldCheck} tone="emerald">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-foreground/10 bg-black/20 p-4">
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Status: {child.consentStatus === "granted" ? "Granted" : child.consentStatus === "revoked" ? "Withdrawn" : "Not granted"}
+            </p>
+            <p className="mt-1 text-xs text-foreground/50">
+              Version {child.consentVersion ?? "—"}
+              {child.consentGrantedAt ? ` · granted ${formatDate(child.consentGrantedAt)}` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateConsent(child.consentStatus === "granted" ? "revoke" : "grant")}
+            disabled={busy === "consent" || !ready}
+            className="rounded-full border border-emerald-400/40 px-5 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-400/10 disabled:opacity-50"
+          >
+            {busy === "consent"
+              ? "Updating…"
+              : child.consentStatus === "granted"
+                ? "Withdraw consent"
+                : "Grant consent"}
+          </button>
+        </div>
       </ParentCard>
 
       <ParentCard title="Request profile deletion" description="Requests are reviewed by an administrator; nothing is deleted automatically." icon={Trash2} tone="rose">

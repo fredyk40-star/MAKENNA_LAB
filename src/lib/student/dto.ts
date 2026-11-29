@@ -260,7 +260,6 @@ export type StudentAiTutorData = {
   ageBand: "5-7" | "8-11" | "12-15";
   quickActions: TutorQuickAction[];
   retentionDays: number;
-  moderationEnabled: boolean;
 };
 
 export type AiTutorConfigDto = {
@@ -270,7 +269,6 @@ export type AiTutorConfigDto = {
   maxHistoryMessages: number;
   retentionDays: number;
   maxConversationMessages: number;
-  moderationEnabled: boolean;
 };
 
 export type StudentProfileData = {

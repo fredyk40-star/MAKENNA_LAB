@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const identity = await requireStudentUser();
-    const guarded = rateLimitGuard(request, "student-rewards", 120, 60 * 60 * 1000, identity.id);
+    const guarded = await rateLimitGuard(request, "student-rewards", 120, 60 * 60 * 1000, identity.id);
     if (guarded) return guarded;
 
     const [rewards, challenges] = await Promise.all([

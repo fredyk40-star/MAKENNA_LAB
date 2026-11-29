@@ -61,7 +61,11 @@ import type {
   StudentSubjectPageData,
   SubjectListItem,
 } from "@/lib/student/dto";
-import { PARENT_CONSENT_VERSION } from "@/services/parent";
+import {
+  CONSENT_POLICY_HASH,
+  CONSENT_PURPOSES,
+  PARENT_CONSENT_VERSION,
+} from "@/services/parent";
 import {
   awardReward,
   evaluateBadges,
@@ -112,6 +116,8 @@ type IdentityRow = {
   parentName: string | null;
   consentStatus: string | null;
   consentVersion: string | null;
+  consentPurposes: unknown;
+  consentPolicyHash: string | null;
   consentGrantedAt: Date | null;
   consentRevokedAt: Date | null;
   aiTutorEnabled: boolean;
@@ -221,6 +227,8 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
       parentName: users.fullName,
       consentStatus: parentConsents.status,
       consentVersion: parentConsents.consentVersion,
+      consentPurposes: parentConsents.purposes,
+      consentPolicyHash: parentConsents.policyHash,
       consentGrantedAt: parentConsents.grantedAt,
       consentRevokedAt: parentConsents.revokedAt,
       aiTutorEnabled: childCredentials.aiTutorEnabled,
@@ -259,13 +267,22 @@ function validateStudentRow(
   if (row.parentStatus !== "active" || !row.parentVerifiedAt) {
     throw new AuthError("unauthorized", "The parent account for this profile is not active.");
   }
+  const consentPurposes = Array.isArray(row.consentPurposes)
+    ? row.consentPurposes.filter((item): item is string => typeof item === "string")
+    : [];
+  const allPurposesAccepted = CONSENT_PURPOSES.every((purpose) => consentPurposes.includes(purpose));
   if (
     row.consentStatus !== "granted" ||
     row.consentVersion !== PARENT_CONSENT_VERSION ||
     row.consentGrantedAt === null ||
-    row.consentRevokedAt !== null
+    row.consentRevokedAt !== null ||
+    !allPurposesAccepted ||
+    row.consentPolicyHash !== CONSENT_POLICY_HASH
   ) {
-    throw new AuthError("unauthorized", "Parent consent is not active for this learning profile.");
+    throw new AuthError(
+      "unauthorized",
+      "Parent consent is not active for this learning profile. Ask your parent to review consent.",
+    );
   }
 
   let age: number;

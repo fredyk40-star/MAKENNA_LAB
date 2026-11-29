@@ -1,4 +1,4 @@
-import { boolean, foreignKey, index, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
+import { bigint, boolean, foreignKey, index, int, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * IDENTITY DOMAIN
@@ -24,6 +24,10 @@ export const users = mysqlTable(
     status: varchar("status", { length: 20 }).notNull().default("pending"),
     emailVerifiedAt: timestamp("email_verified_at", { mode: "date" }),
     lastLoginAt: timestamp("last_login_at", { mode: "date" }),
+    /** Increment to invalidate every parent and child session at once. */
+    tokenVersion: int("token_version").notNull().default(0),
+    /** Highest accepted TOTP counter, used to prevent replay within the step window. */
+    totpCounter: bigint("totp_counter", { mode: "number" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -74,6 +78,8 @@ export const sessions = mysqlTable(
     expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
     lastSeenAt: timestamp("last_seen_at", { mode: "date" }),
     mfaVerifiedAt: timestamp("mfa_verified_at", { mode: "date" }),
+    /** Copy of users.token_version issued with this session. */
+    tokenVersion: int("token_version").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [

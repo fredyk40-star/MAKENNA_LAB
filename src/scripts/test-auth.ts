@@ -138,6 +138,7 @@ async function main() {
       avatarId: "emerald",
       pin: "482913",
       confirmPin: "482913",
+      consent: true,
     }),
     (error: unknown) => {
       expectAuthError(error, "verification_required");
@@ -229,6 +230,7 @@ async function main() {
     avatarId: "emerald",
     pin: "482913",
     confirmPin: "482913",
+    consent: true,
   });
   assert.ok(child.id);
   console.log("✓ verified parents can create active child profiles");

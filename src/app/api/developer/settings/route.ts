@@ -17,8 +17,8 @@ const settingSchema = z.object({
 
 export async function GET(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
-    const guarded = rateLimitGuard(request, "developer-settings", 300, 60 * 1000, context.user.id);
+    const context = await requireDeveloperApi(request, "developer.settings.write");
+    const guarded = await rateLimitGuard(request, "developer-settings", 300, 60 * 1000, context.user.id);
     if (guarded) return guarded;
     return NextResponse.json({ ok: true, ...(await getDeveloperSettings()) });
   } catch (error) {
@@ -28,10 +28,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.settings.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-settings", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-settings", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsed = settingSchema.safeParse(await readDeveloperJson(request));

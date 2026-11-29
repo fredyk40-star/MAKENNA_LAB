@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    await requireDeveloperApi(request);
+    await requireDeveloperApi(request, "developer.ai.read");
     return NextResponse.json({ ok: true, config: await getStudentTutorConfig() });
   } catch (error) {
     return authErrorResponse(error);
@@ -20,10 +20,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.ai.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-ai-tutor-config", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-ai-tutor-config", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsed = tutorConfigUpdateSchema.safeParse(await readDeveloperJson(request));

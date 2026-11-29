@@ -54,6 +54,45 @@
       ]
     },
     {
+      "name": "Continue learning",
+      "short_name": "Learn",
+      "description": "Jump back into your lessons and subjects.",
+      "url": "/student/subjects",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "AI Tutor",
+      "short_name": "Tutor",
+      "description": "Chat with your AI learning tutor.",
+      "url": "/student/ai-tutor",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Rewards",
+      "short_name": "Rewards",
+      "description": "View your XP, badges and certificates.",
+      "url": "/student/rewards",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Install guide",
       "short_name": "Install",
       "description": "Show how to add MAKENNA LAB to your home screen.",
@@ -67,5 +106,31 @@
       ]
     }
   ],
+  "screenshots": [
+    {
+      "src": "/screenshots/wide.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "MAKENNA LAB learning dashboard"
+    },
+    {
+      "src": "/screenshots/narrow.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "MAKENNA LAB on a phone"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "prefer_related_applications": false
 }

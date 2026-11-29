@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const csrf = csrfGuard(request);
   if (csrf) return csrf;
 
-  const limited = rateLimitGuard(request, "contact-submit", 5, 60 * 60 * 1000);
+  const limited = await rateLimitGuard(request, "contact-submit", 5, 60 * 60 * 1000);
   if (limited) return limited;
 
   let body: unknown;

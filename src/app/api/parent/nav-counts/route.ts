@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const user = await requirePortalUser();
-    const guarded = rateLimitGuard(request, "parent-nav-counts", 300, 60 * 1000, user.id);
+    const guarded = await rateLimitGuard(request, "parent-nav-counts", 300, 60 * 1000, user.id);
     if (guarded) return guarded;
     return NextResponse.json(
       { ok: true, counts: await getParentNavCounts(user.id) },

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
-import { del, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
@@ -18,6 +18,7 @@ import {
   childSessions,
   children,
   dataDeletionRequests,
+  deletionCompletions,
   featureFlags,
   lessonExercises,
   lessonProgress,
@@ -947,6 +948,8 @@ export async function processDeletionRequest(
       userId: dataDeletionRequests.userId,
       status: dataDeletionRequests.status,
       requestedBy: dataDeletionRequests.requestedBy,
+      childId: dataDeletionRequests.childId,
+      deletionType: dataDeletionRequests.deletionType,
     })
     .from(dataDeletionRequests)
     .where(eq(dataDeletionRequests.id, requestId))
@@ -957,9 +960,42 @@ export async function processDeletionRequest(
   }
 
   if (decision === "approved") {
-    await requireUser(request.userId);
-    await db.delete(sessions).where(eq(sessions.userId, request.userId));
-    await db.delete(users).where(eq(users.id, request.userId));
+    const now = new Date();
+    if (request.deletionType === "child") {
+      if (!request.childId) invalid("This deletion request is missing its child profile.");
+      const [owned] = await db
+        .select({ id: children.id })
+        .from(children)
+        .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+        .where(and(eq(children.id, request.childId), eq(parentProfiles.userId, request.userId)))
+        .limit(1);
+      if (!owned) invalid("The child profile does not belong to the requesting parent.");
+
+      await db.delete(childSessions).where(eq(childSessions.childId, request.childId));
+      await db.delete(children).where(eq(children.id, request.childId));
+      await db.insert(deletionCompletions).values({
+        userId: request.userId,
+        childId: request.childId,
+        action: "child_deleted",
+        details: { requestId, decision },
+        createdAt: now,
+      });
+    } else {
+      await requireUser(request.userId);
+      await db.delete(sessions).where(eq(sessions.userId, request.userId));
+      await db.delete(users).where(eq(users.id, request.userId));
+      await db.insert(deletionCompletions).values({
+        userId: request.userId,
+        childId: null,
+        action: "account_deleted",
+        details: { requestId, decision },
+        createdAt: now,
+      });
+    }
+    await db
+      .update(dataDeletionRequests)
+      .set({ status: "completed", processedAt: now })
+      .where(eq(dataDeletionRequests.id, requestId));
   } else {
     await db
       .update(dataDeletionRequests)
@@ -1487,7 +1523,7 @@ async function uploadAssetToBlob(
   if (!token) return null;
   const safeName = fileName.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-120) || "asset";
   const blob = await put(`makenna-lab/developer-assets/${id}/${safeName}`, buffer, {
-    access: "public",
+    access: "private",
     contentType: mimeType,
     token,
   });
@@ -1511,6 +1547,40 @@ function decodeAsset(contentBase64: string): Buffer {
 
 function getResourceType(mimeType: string): string {
   return ALLOWED_ASSET_MIMES.has(mimeType) ? resourceTypeForMime(mimeType) : "file";
+}
+
+function startsWithBytes(buffer: Buffer, bytes: number[]): boolean {
+  return buffer.length >= bytes.length && bytes.every((byte, index) => buffer[index] === byte);
+}
+
+/** Sniffs the uploaded bytes so a declared MIME type cannot be spoofed. */
+function sniffAssetMime(buffer: Buffer): string | null {
+  if (startsWithBytes(buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
+  if (startsWithBytes(buffer, [0xff, 0xd8, 0xff])) return "image/jpeg";
+  if (startsWithBytes(buffer, [0x47, 0x49, 0x46, 0x38, 0x37]) || startsWithBytes(buffer, [0x47, 0x49, 0x46, 0x38, 0x39])) {
+    return "image/gif";
+  }
+  if (buffer.length >= 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+    return "image/webp";
+  }
+  if (buffer.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp") {
+    const brand = buffer.toString("ascii", 8, 12);
+    if (/^(avif|avis|mif1|msf1)$/i.test(brand)) return "image/avif";
+    if (/^(isom|iso2|mp41|mp42|avc1|M4V |M4A )/i.test(brand)) return "video/mp4";
+  }
+  if (startsWithBytes(buffer, [0x25, 0x50, 0x44, 0x46, 0x2d])) return "application/pdf";
+
+  const text = buffer.toString("utf8");
+  if (!text.includes("\u0000") && !/<\s*(?:script|html|svg|iframe|object|embed)\b/i.test(text)) {
+    return "text";
+  }
+  return null;
+}
+
+function declaredMimeMatches(declared: string, sniffed: string | null): boolean {
+  if (!sniffed) return false;
+  if (sniffed === "text") return declared.startsWith("text/");
+  return declared === sniffed;
 }
 
 async function getResourceAssetDto(id: string): Promise<ResourceAssetDto> {
@@ -1542,6 +1612,9 @@ export async function createResourceAsset(
   const buffer = decodeAsset(input.contentBase64);
   if (buffer.length !== input.sizeBytes) {
     invalid("Declared file size does not match the uploaded file.");
+  }
+  if (!declaredMimeMatches(input.mimeType, sniffAssetMime(buffer))) {
+    invalid("File contents do not match the declared file type.");
   }
 
   const id = crypto.randomUUID();
@@ -1583,6 +1656,47 @@ export async function getResourceAsset(id: string): Promise<StoredAssetDto> {
     contentBase64: asset.contentBase64,
     blobUrl: asset.blobUrl,
   };
+}
+
+/** Only the authenticated asset-serving route may load the stored bytes. */
+export async function readResourceAssetBytes(id: string): Promise<{
+  mimeType: string;
+  bytes: ArrayBuffer;
+}> {
+  const [asset] = await db
+    .select({
+      mimeType: resourceAssets.mimeType,
+      sizeBytes: resourceAssets.sizeBytes,
+      contentBase64: resourceAssets.contentBase64,
+      blobUrl: resourceAssets.blobUrl,
+    })
+    .from(resourceAssets)
+    .where(eq(resourceAssets.id, id))
+    .limit(1);
+  if (!asset) notFound("Resource asset");
+  if (!ALLOWED_ASSET_MIMES.has(asset.mimeType)) invalid("Unsupported file type.");
+
+  let bytes: ArrayBuffer;
+  if (asset.blobUrl) {
+    const token = blobToken();
+    if (!token) throw new AuthError("internal_error", "Stored file is unavailable.");
+    const stored = await get(asset.blobUrl, { access: "private", token, useCache: false });
+    if (!stored || stored.statusCode !== 200) {
+      throw new AuthError("internal_error", "Stored file is unavailable.");
+    }
+    bytes = await new Response(stored.stream).arrayBuffer();
+  } else {
+    const decoded = Buffer.from(asset.contentBase64, "base64");
+    bytes = decoded.buffer.slice(
+      decoded.byteOffset,
+      decoded.byteOffset + decoded.byteLength,
+    ) as ArrayBuffer;
+  }
+
+  if (bytes.byteLength !== asset.sizeBytes) {
+    throw new AuthError("internal_error", "Stored file failed its integrity check.");
+  }
+  return { mimeType: asset.mimeType, bytes };
 }
 
 export async function deleteResourceAsset(

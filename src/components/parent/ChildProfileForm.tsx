@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, UserPlus } from "lucide-react";
 
-import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
+import { Alert, CheckboxField, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { ParentCard } from "@/components/parent/ParentCard";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
@@ -38,6 +38,7 @@ export function ChildProfileForm({
   const [username, setUsername] = useState("");
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [fields, setFields] = useState<Fields>({});
@@ -76,6 +77,7 @@ export function ChildProfileForm({
       if (username) payload.username = username;
       payload.pin = pin;
       payload.confirmPin = confirmPin;
+      payload.consent = consent;
     } else if (pin || confirmPin) {
       payload.pin = pin;
       payload.confirmPin = confirmPin;
@@ -215,9 +217,28 @@ export function ChildProfileForm({
             </div>
           </div>
 
+          {!editing && (
+            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-4">
+              <CheckboxField
+                id="child-consent"
+                checked={consent}
+                onChange={setConsent}
+              >
+                <span className="font-medium">I give consent for this child profile.</span>
+                <span className="mt-1 block text-xs text-foreground/55">
+                  I accept storage of learning progress, learning notifications, and — only if I enable
+                  it later — sending this child&apos;s questions to the AI tutor provider. I can withdraw
+                  consent or request deletion at any time from the child controls. See our{" "}
+                  <Link href="/privacy" className="underline">Privacy Policy</Link>.
+                </span>
+                {fields.consent && <span className="mt-1 block text-xs text-rose-300">{fields.consent}</span>}
+              </CheckboxField>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-4">
             <div className="w-full sm:w-auto sm:min-w-56">
-              <SubmitButton busy={busy} disabled={!ready}>{editing ? "Save changes" : "Create child profile"}</SubmitButton>
+              <SubmitButton busy={busy} disabled={!ready || (!editing && !consent)}>{editing ? "Save changes" : "Create child profile"}</SubmitButton>
             </div>
             <Link href="/parent/children" className="text-sm font-medium text-foreground/60 transition hover:text-foreground">
               Cancel

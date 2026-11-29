@@ -13,7 +13,7 @@ type Context = { params: Promise<{ attemptId: string }> };
 export async function GET(request: Request, { params }: Context) {
   try {
     const identity = await requireStudentUser();
-    const guarded = rateLimitGuard(request, "student-quiz-result", 120, 60 * 60 * 1000, identity.id);
+    const guarded = await rateLimitGuard(request, "student-quiz-result", 120, 60 * 60 * 1000, identity.id);
     if (guarded) return guarded;
 
     const { attemptId } = await params;

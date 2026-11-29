@@ -13,7 +13,7 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, { params }: Context) {
   try {
-    await requireDeveloperApi(request);
+    await requireDeveloperApi(request, "developer.students.read");
     const parsed = idParamSchema.safeParse(await params);
     if (!parsed.success) return developerValidationResponse(parsed.error);
     return NextResponse.json({ ok: true, student: await getDeveloperStudent(parsed.data.id) });

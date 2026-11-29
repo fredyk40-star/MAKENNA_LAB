@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, isNull } from "drizzle-orm";
 
+import { revokeChildSessionsForParent } from "@/lib/auth/child-session";
 import { AuthError } from "@/lib/auth/errors";
 import { toPublicUser, type PublicUser } from "@/lib/auth/dto";
 import { createSession, revokeAllSessions, revokeSession, type SessionContext } from "@/lib/auth/session";
@@ -304,6 +305,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
   });
 
   await revokeAllSessions(record.userId);
+  await revokeChildSessionsForParent(record.userId);
 
   const [user] = await db.select().from(users).where(eq(users.id, record.userId)).limit(1);
   return toPublicUser(user!);

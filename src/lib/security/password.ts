@@ -68,12 +68,14 @@ export function generateToken(bytes = 32): string {
  * Checks the HIBP k-anonymity range API. Only the first 5 characters of the
  * SHA-1 digest leave the server. Network failures fail open by design; this is
  * a best-effort additional check, never the sole password policy.
- * Opt in with PASSWORD_BREACH_CHECK=1.
+ * Enabled by default in production; set PASSWORD_BREACH_CHECK=0 only for an
+ * explicit, documented exception (for example a network-isolated test run).
  */
 export async function isCompromisedPassword(password: string): Promise<boolean> {
-  if (process.env.PASSWORD_BREACH_CHECK !== "1") {
-    return false;
-  }
+  const disabled =
+    process.env.PASSWORD_BREACH_CHECK === "0" ||
+    (process.env.NODE_ENV !== "production" && process.env.PASSWORD_BREACH_CHECK !== "1");
+  if (disabled) return false;
 
   if (isCommonPassword(password)) {
     return true;

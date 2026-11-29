@@ -42,9 +42,41 @@ export function PwaRuntime() {
       setPending(await pendingSubmissionCount());
     }
 
+    async function refreshBadge() {
+      if (!("setAppBadge" in navigator)) return;
+      try {
+        let count = 0;
+        const studentResponse = await fetch("/api/student/notifications/count", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (studentResponse.ok) {
+          const data = (await studentResponse.json()) as { count?: number };
+          count = Number(data.count ?? 0);
+        } else if (studentResponse.status === 401 || studentResponse.status === 403) {
+          const parentResponse = await fetch("/api/parent/nav-counts", {
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (parentResponse.ok) {
+            const data = (await parentResponse.json()) as { counts?: { unreadNotifications?: number } };
+            count = Number(data.counts?.unreadNotifications ?? 0);
+          }
+        }
+        if (count > 0) {
+          await (navigator as Navigator & { setAppBadge?: (n: number) => Promise<void> }).setAppBadge?.(count);
+        } else {
+          await (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.();
+        }
+      } catch {
+        // Badge updates are supplementary; never break the page.
+      }
+    }
+
     function onConnectivity(event: Event) {
       const detail = (event as CustomEvent<ConnectivityDetail>).detail;
       if (detail?.online) void refreshPending();
+      if (detail?.online) void refreshBadge();
     }
 
     function onSync(event: Event) {
@@ -52,19 +84,27 @@ export function PwaRuntime() {
       setSyncing(false);
       setSynced(detail.sent);
       void refreshPending();
+      void refreshBadge();
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
       noticeTimer.current = window.setTimeout(() => setSynced(null), 5000);
     }
 
     void refreshPending();
+    void refreshBadge();
     window.addEventListener("makenna:connectivity", onConnectivity);
     window.addEventListener("makenna:pwa-sync", onSync);
     window.addEventListener("online", refreshPending);
+    window.addEventListener("online", refreshBadge);
+    window.addEventListener("focus", refreshBadge);
+    const badgeInterval = window.setInterval(() => void refreshBadge(), 5 * 60 * 1000);
     return () => {
       window.removeEventListener("makenna:connectivity", onConnectivity);
       window.removeEventListener("makenna:pwa-sync", onSync);
       window.removeEventListener("online", refreshPending);
+      window.removeEventListener("online", refreshBadge);
+      window.removeEventListener("focus", refreshBadge);
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+      window.clearInterval(badgeInterval);
     };
   }, []);
 

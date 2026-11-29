@@ -21,6 +21,9 @@ export type ChildDto = {
   quizzesEnabled: boolean;
   gamesEnabled: boolean;
   pinUpdatedAt: string | null;
+  consentStatus: "none" | "pending" | "granted" | "revoked";
+  consentVersion: string | null;
+  consentGrantedAt: string | null;
   createdAt: string;
 };
 

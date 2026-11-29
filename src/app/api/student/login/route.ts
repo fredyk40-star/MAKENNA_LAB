@@ -42,8 +42,7 @@ export async function POST(request: Request) {
   }
 
   const guarded =
-    csrfGuard(request) ??
-    rateLimitGuard(request, "student-login", 10, 15 * 60 * 1000, parsed.data.username);
+    csrfGuard(request) ?? (await rateLimitGuard(request, "student-login", 10, 15 * 60 * 1000, parsed.data.username));
   if (guarded) {
     return guarded;
   }

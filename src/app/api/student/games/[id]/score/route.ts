@@ -14,8 +14,7 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const identity = await requireStudentUser();
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "student-game-score", 120, 60 * 60 * 1000, identity.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "student-game-score", 120, 60 * 60 * 1000, identity.id));
     if (guarded) return guarded;
 
     const parsed = gameScoreSchema.safeParse(await readJson(request));

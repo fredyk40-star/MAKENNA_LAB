@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Save } from "lucide-react";
 
-import { Alert, CheckboxField, Field, TextInput } from "@/components/auth/AuthFields";
+import { Alert, Field, TextInput } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { AiTutorConfigDto } from "@/lib/student/dto";
 
-type NumericKey = Exclude<keyof AiTutorConfigDto, "moderationEnabled">;
+type NumericKey = keyof AiTutorConfigDto;
 
 const NUMERIC_FIELDS: Array<{ key: NumericKey; label: string; hint: string }> = [
   {
@@ -87,12 +87,6 @@ export function TutorLimitsForm() {
     setError(null);
   }
 
-  function updateModeration(checked: boolean) {
-    setConfig((current) => (current ? { ...current, moderationEnabled: checked } : current));
-    setSaved(false);
-    setError(null);
-  }
-
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!config || !ready || busy) return;
@@ -145,15 +139,9 @@ export function TutorLimitsForm() {
             ))}
           </div>
 
-          <CheckboxField
-            id="tutor-moderation"
-            checked={config.moderationEnabled}
-            onChange={updateModeration}
-          >
-            Safety checks on student chat
-          </CheckboxField>
           <p className="text-xs text-foreground/45">
-            Limits apply to every student chat. Safety checks review typed questions and replies. No camera or audio is used.
+            Limits apply to every student chat. Safety screening of typed questions and replies is always
+            enabled and cannot be turned off here. No camera or audio is used.
           </p>
 
           <button

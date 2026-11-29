@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { toPublicUser, type PublicUser } from "@/lib/auth/dto";
@@ -44,6 +44,14 @@ export async function createSession(
   const token = generateToken();
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_MS);
+  const [user] = await db
+    .select({ tokenVersion: users.tokenVersion })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!user) {
+    throw new Error("Cannot create a session for an unknown user.");
+  }
 
   await db.insert(sessions).values({
     userId,
@@ -53,6 +61,7 @@ export async function createSession(
     userAgent: context.userAgent?.slice(0, 2000),
     lastSeenAt: new Date(),
     mfaVerifiedAt: options.mfaVerified ? new Date() : null,
+    tokenVersion: user.tokenVersion,
   });
 
   return { token, expiresAt };
@@ -77,7 +86,7 @@ export async function getSessionUser(token: string): Promise<PublicUser | null> 
     .where(eq(users.id, session.userId))
     .limit(1);
 
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || session.tokenVersion !== user.tokenVersion) {
     await revokeSession(token);
     return null;
   }
@@ -94,8 +103,18 @@ export async function revokeSession(token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
 }
 
+/**
+ * Revokes every session and advances the user's token version so a stolen
+ * session token cannot be reused even if a delete somehow fails.
+ */
 export async function revokeAllSessions(userId: string): Promise<void> {
-  await db.delete(sessions).where(eq(sessions.userId, userId));
+  await db.transaction(async (tx) => {
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await tx
+      .update(users)
+      .set({ tokenVersion: sql`${users.tokenVersion} + 1` })
+      .where(eq(users.id, userId));
+  });
 }
 
 export async function deleteExpiredSessions(): Promise<void> {

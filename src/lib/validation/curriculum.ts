@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { optionalHttpUrl, resourceUrl } from "@/lib/validation/common";
+
 /** Validation for Phase 8 curriculum hierarchy, controlled imports and lesson building. */
 
 const id = z.string().trim().min(1).max(36);
@@ -8,7 +10,7 @@ const shortText = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 const age = z.number().int().min(3).max(18);
 const position = z.number().int().min(1).max(500);
-const sourceUrl = z.string().trim().url().max(2000).optional().or(z.literal(""));
+const sourceUrl = optionalHttpUrl;
 
 export const lessonCreateSchema = z.object({
   code: shortText(60).regex(/^[a-z0-9-_]+$/),
@@ -57,7 +59,7 @@ export const lessonCreateSchema = z.object({
           .array(
             z.object({
               type: z.enum(["image", "audio", "video", "pdf", "text"]),
-              url: z.string().trim().min(1).max(2000),
+              url: resourceUrl,
               title: optionalText(200),
             }),
           )

@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     return apiError("unauthorized", "You must be signed in.", 401);
   }
 
-  const guarded = csrfGuard(request) ?? rateLimitGuard(request, "delete", 3, 60 * 60 * 1000, user.id);
+  const guarded = csrfGuard(request) ?? (await rateLimitGuard(request, "delete", 3, 60 * 60 * 1000, user.id));
   if (guarded) {
     return guarded;
   }

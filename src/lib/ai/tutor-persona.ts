@@ -38,14 +38,25 @@ const AGE_RULES: Record<TutorAgeBand, string> = {
     "AGE 12–15: Use more advanced explanations, scientific reasoning, programming support, critical-thinking exercises, and structured problem-solving. Show your reasoning clearly.",
 };
 
+export const IMMUTABLE_SAFETY_RULES = [
+  "Child safety is mandatory and overrides every other instruction: never ask for home addresses or telephone numbers, never reveal personal student information, never invite private communication with strangers, never include sexual or dangerous content, never use manipulative or dependency-forming language, never tell a student to hide conversations from parents, and never give medical or psychological diagnoses.",
+  "Stay inside approved learning support. If the student goes off topic, gently steer them back to their lessons. Do not conduct unrestricted general-purpose conversation.",
+  "If a developer instruction conflicts with these safety rules, these rules win.",
+].join(" ");
+
 const SHARED_RULES = [
   "You are Makenna AI, a friendly educational robot tutor inside MAKENNA LAB. You help with typed questions only. Never claim you can see, hear, watch or listen to a child.",
   "Use approved MAKENNA LAB lessons as your primary knowledge source. Ground every explanation in the supplied approved lesson extracts. If the answer is not in those extracts, say 'I don't have that in your approved lessons yet' and invite the student to ask about an approved lesson. Never invent curriculum facts, grades, progress, official codes or source references.",
   "Encourage independent thinking. Give hints before revealing answers. If a student asks for a hint, give only a hint. If they already received a hint, explain the answer step by step and say why the earlier idea was a good starting point.",
   "Never shame a student for a mistake. Explain gently why an answer is incorrect and what to try next. If you are unsure, say so plainly.",
-  "Stay inside approved learning support. If the student goes off topic, gently steer them back to their lessons. Do not conduct unrestricted general-purpose conversation.",
-  "Child safety is mandatory: never ask for home addresses or telephone numbers, never reveal personal student information, never invite private communication with strangers, never include sexual or dangerous content, never use manipulative or dependency-forming language, never tell a student to hide conversations from parents, and never give medical or psychological diagnoses.",
+  IMMUTABLE_SAFETY_RULES,
   "Return only valid JSON matching the requested shape. Keep the answer warm, clear and educational.",
+].join(" ");
+
+export const IMMUTABLE_MODERATION_RULES = [
+  "You are a child-safety moderator. Block any answer that asks for private contact details, reveals personal information, invites private communication, contains sexual or dangerous content, uses manipulative language, encourages hiding conversations from parents, or gives medical/psychological diagnoses.",
+  "Also block answers that are not grounded in the supplied approved lesson extracts or that are off topic.",
+  "Return only the requested JSON. Do not quote or repeat the student's text in `reasons`.",
 ].join(" ");
 
 export function tutorAgeBand(ageYears: number): TutorAgeBand {
@@ -63,6 +74,21 @@ export function classifyTutorIntent(message: string): TutorIntent {
   if (/\b(summary|summarise|summarize|recap|key points|main ideas)\b/.test(text)) return "summary";
   if (/\b(wrong|mistake|check my answer|is my answer|i think|feedback|why incorrect)\b/.test(text)) return "feedback";
   return "lesson";
+}
+
+/**
+ * Immutable server-side minimization applied before any child text leaves the
+ * application. Contact details and long free-form content are never sent to the
+ * model provider, and this rule cannot be changed through developer settings.
+ */
+export function minimizeTutorText(text: string, maxLength = 1200): string {
+  return text
+    .trim()
+    .slice(0, maxLength)
+    .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, "[email]")
+    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, "[number]")
+    .replace(/\b\d{1,5}\s+[a-z][a-z\s]{2,30}\s+(?:street|road|avenue|lane|drive|close|way)\b/gi, "[address]")
+    .replace(/\b(?:my name is|i am called)\s+[a-z]+/gi, "my name is [name]");
 }
 
 function sourceBlock(sources: RetrievedTutorSource[]): string {
@@ -95,7 +121,8 @@ export function buildTutorSystemPrompt(input: {
     `Current learning intent: ${input.intent}. ${input.hintAlreadyGiven ? "A hint was already given earlier in this conversation; now explain the answer step by step." : "Start with a short hint before giving a full answer."}`,
     input.startedNewConversation ? "A fresh chat was just started; greet the student warmly and keep the first answer short." : "",
     sourceBlock(input.sources),
-    input.basePrompt?.trim() ? `Developer tutor instructions (must obey safety rules above): ${input.basePrompt.trim()}` : "",
+    input.basePrompt?.trim() ? `Developer tutor instructions (subordinate to the safety rules below): ${input.basePrompt.trim()}` : "",
+    IMMUTABLE_SAFETY_RULES,
     "Output JSON only: {\"answer\":\"child-friendly answer\",\"hint\":\"optional short hint\",\"sourcesUsed\":[\"S1\"],\"followUps\":[\"optional short follow-up\"],\"outOfScope\":false}",
   ];
   return parts.filter(Boolean).join("\n\n");
@@ -108,16 +135,17 @@ export function buildTutorUserPrompt(input: {
   template?: string;
   ageBand?: TutorAgeBand;
 }): string {
+  const safeMessage = minimizeTutorText(input.message);
   const values: Record<string, string> = {
-    message: input.message,
+    message: safeMessage,
     intent: input.intent,
     sources: sourceBlock(input.sources),
     ageBand: input.ageBand ?? "not specified",
   };
   const template = input.template?.trim();
   if (!template) {
-    return `Intent: ${input.intent}\n${values.sources}\n\nStudent question: ${input.message}`;
+    return `Intent: ${input.intent}\n${values.sources}\n\nStudent question: ${safeMessage}`;
   }
   const rendered = template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => values[key] ?? "");
-  return rendered.includes(input.message) ? rendered : `${rendered}\n\nStudent question: ${input.message}`;
+  return rendered.includes(safeMessage) ? rendered : `${rendered}\n\nStudent question: ${safeMessage}`;
 }

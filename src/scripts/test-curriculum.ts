@@ -878,6 +878,7 @@ async function main(): Promise<void> {
       username: `curstud${suffix}`,
       pin: childPin,
       confirmPin: childPin,
+      consent: true,
     });
     createdChildIds.push(child.id);
     const studentLogin = await loginStudent(

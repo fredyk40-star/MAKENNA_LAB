@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Award, CheckCircle2, Coins, Flame, LockKeyhole, ShieldCheck, Star } from "lucide-react";
 
+import { ShareButton } from "@/components/shared/ShareButton";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { formatDate } from "@/lib/parent/format";
@@ -50,6 +51,7 @@ export default async function StudentRewardsPage() {
           description="Earn XP from lessons, assessments and games."
           icon={Coins}
           tone="violet"
+          action={<ShareButton title="My MAKENNA LAB rewards" text={`Level ${rewards.level} · ${rewards.xpTotal} XP · ${rewards.stars} stars`} />}
         >
           <p className="text-3xl font-bold text-foreground">{rewards.xpTotal} XP</p>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-foreground/10">

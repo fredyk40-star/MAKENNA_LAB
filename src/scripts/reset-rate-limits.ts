@@ -1,10 +1,14 @@
 import { resetRateLimits } from "@/lib/security/rate-limit";
 
 /**
- * Clears all in-memory rate-limit buckets.
+ * Clears persisted rate-limit buckets.
  *
  *   npm run reset:rate-limits
  */
 
-resetRateLimits();
-console.log("Rate limit buckets reset.");
+async function main() {
+  await resetRateLimits();
+  console.log("Rate limit buckets reset.");
+}
+
+void main();

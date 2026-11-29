@@ -1,10 +1,10 @@
 import "server-only";
 
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { db } from "@/lib/db";
-import { childSessions, children } from "@/lib/db/schema";
+import { childSessions, children, parentProfiles } from "@/lib/db/schema";
 import { generateToken, hashToken } from "@/lib/security/password";
 import type { SessionContext } from "@/lib/auth/session";
 
@@ -82,6 +82,24 @@ export async function revokeChildSession(token: string): Promise<void> {
 
 export async function revokeAllChildSessions(childId: string): Promise<void> {
   await db.delete(childSessions).where(eq(childSessions.childId, childId));
+}
+
+/** Revokes learner sessions for every child owned by a parent account. */
+export async function revokeChildSessionsForParent(userId: string): Promise<void> {
+  const owned = await db
+    .select({ childId: children.id })
+    .from(children)
+    .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+    .where(eq(parentProfiles.userId, userId));
+  if (owned.length === 0) return;
+  await db
+    .delete(childSessions)
+    .where(
+      inArray(
+        childSessions.childId,
+        owned.map((row) => row.childId),
+      ),
+    );
 }
 
 export async function deleteExpiredChildSessions(): Promise<void> {

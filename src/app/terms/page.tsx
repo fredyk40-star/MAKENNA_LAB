@@ -35,6 +35,10 @@ export default function TermsPage() {
           Parents or guardians create and manage learner accounts. Learner
           activity requires an active parent session. Parents are responsible
           for the PINs, content, and supervision of the child using the Service.
+          Parents may withdraw consent at any time from the child controls, which
+          immediately revokes learner sessions, and may request deletion of a
+          child profile or its data. Such requests are reviewed by an
+          administrator before any data is removed.
         </p>
 
         <h2 className="mt-6 text-lg font-bold text-foreground">4. Acceptable use</h2>
@@ -48,7 +52,12 @@ export default function TermsPage() {
         <p className="mt-2">
           AI tutor responses are generated assistance, not guaranteed factual
           instruction. Families should review generated explanations with the
-          learner.
+          learner. Child-safety moderation is mandatory: questions are screened
+          on the server before being sent to the AI provider and generated
+          answers are moderated before display. To minimize what is shared, we
+          send only the question, a limited recent chat history, and short
+          extracts from approved lessons; unsafe questions are not sent.
+          Retention windows apply to stored learning and AI chat data.
         </p>
 
         <h2 className="mt-6 text-lg font-bold text-foreground">6. Intellectual property</h2>

@@ -19,10 +19,9 @@ const broadcastSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.notifications.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-notification-broadcast", 30, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-notification-broadcast", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsed = broadcastSchema.safeParse(await readDeveloperJson(request));

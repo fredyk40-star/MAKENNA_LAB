@@ -12,10 +12,9 @@ export const dynamic = "force-dynamic";
 /** Creates a multi-format quiz and its fully validated question configuration. */
 export async function POST(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.content.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-quiz-builder", 30, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-quiz-builder", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsed = quizBuilderSchema.safeParse(await readDeveloperJson(request));

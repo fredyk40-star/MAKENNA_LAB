@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.analytics.read");
     return NextResponse.json({ ok: true, user: context.user });
   } catch (error) {
     return authErrorResponse(error);

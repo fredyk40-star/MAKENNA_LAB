@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const identity = await requireStudentUser();
-    const guarded = rateLimitGuard(request, "student-notifications", 60, 60 * 1000, identity.id);
+    const guarded = await rateLimitGuard(request, "student-notifications", 60, 60 * 1000, identity.id);
     if (guarded) return guarded;
     const [notifications, unreadCount] = await Promise.all([
       listStudentNotifications(identity.id),

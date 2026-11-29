@@ -11,10 +11,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.content.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-lesson-builder", 30, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-lesson-builder", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsed = lessonCreateSchema.safeParse(await readDeveloperJson(request));

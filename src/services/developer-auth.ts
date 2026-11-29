@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { toPublicUser, type PublicUser } from "@/lib/auth/dto";
@@ -28,6 +28,7 @@ import { encryptSecret, decryptSecret } from "@/lib/security/secret-box";
 import {
   generateRecoveryCodes,
   generateTotpSecret,
+  totpCounterForCode,
   totpUri,
   verifyTotpCode,
 } from "@/lib/security/totp";
@@ -220,7 +221,22 @@ export async function verifyDeveloperMfa(
 
   const code = input.code.trim().toUpperCase();
   let usedRecoveryCode = false;
-  let verified = /^\d{6}$/.test(code) && verifyTotpCode(decryptSecret(mfa.secretCiphertext), code);
+  const counter = totpCounterForCode(decryptSecret(mfa.secretCiphertext), code);
+  let verified = false;
+  if (counter !== null) {
+    // Atomic monotonic update: a code from an already-used time step fails.
+    await db
+      .update(users)
+      .set({ totpCounter: counter })
+      .where(
+        and(
+          eq(users.id, user.id),
+          or(isNull(users.totpCounter), lt(users.totpCounter, counter)),
+        ),
+      );
+    const [fresh] = await db.select({ totpCounter: users.totpCounter }).from(users).where(eq(users.id, user.id)).limit(1);
+    verified = fresh?.totpCounter === counter;
+  }
 
   if (!verified) {
     const matchedHash = verifyRecoveryCode(mfa.recoveryCodes, code);

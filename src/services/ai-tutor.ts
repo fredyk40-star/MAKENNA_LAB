@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
@@ -19,6 +21,8 @@ import {
   buildTutorSystemPrompt,
   buildTutorUserPrompt,
   classifyTutorIntent,
+  IMMUTABLE_MODERATION_RULES,
+  minimizeTutorText,
   TUTOR_QUICK_ACTIONS,
   tutorAgeBand,
 } from "@/lib/ai/tutor-persona";
@@ -62,7 +66,6 @@ const DEFAULT_CONFIG: AiTutorConfigDto = {
   maxHistoryMessages: 8,
   retentionDays: 30,
   maxConversationMessages: 100,
-  moderationEnabled: true,
 };
 
 const INPUT_BLOCKED_MESSAGE =
@@ -148,7 +151,6 @@ async function getTutorSettings(): Promise<AiTutorConfigDto> {
     maxHistoryMessages: row.maxHistoryMessages,
     retentionDays: row.retentionDays,
     maxConversationMessages: row.maxConversationMessages,
-    moderationEnabled: row.moderationEnabled,
   };
 }
 
@@ -224,6 +226,29 @@ async function conversationMessages(conversationId: string): Promise<AiMessageDt
   }));
 }
 
+/** Hash of the minimized child text repeated in the last few minutes. */
+function tutorContentHash(childId: string, message: string, intent: string): string {
+  return createHash("sha256")
+    .update(`${childId}\n${intent}\n${minimizeTutorText(message)}`)
+    .digest("hex");
+}
+
+async function recentlyReviewed(conversationId: string, contentHash: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: aiMessages.id })
+    .from(aiMessages)
+    .where(
+      and(
+        eq(aiMessages.conversationId, conversationId),
+        eq(aiMessages.role, "user"),
+        eq(aiMessages.contentHash, contentHash),
+        gte(aiMessages.createdAt, new Date(Date.now() - 5 * 60 * 1000)),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 async function conversationDto(conversationId: string): Promise<AiConversationDto> {
   const [row] = await db
     .select()
@@ -289,7 +314,6 @@ export async function getStudentAiTutorData(childId: string): Promise<StudentAiT
     ageBand: tutorAgeBand(loaded.identity.ageYears),
     quickActions: TUTOR_QUICK_ACTIONS,
     retentionDays: config.retentionDays,
-    moderationEnabled: config.moderationEnabled,
   };
 }
 
@@ -358,7 +382,8 @@ async function logUsage(input: {
     outputTokens: input.usage?.outputTokens ?? 0,
     costUsd: 0,
     success: input.success,
-    errorDetails: input.errorDetails ? redactSecrets(input.errorDetails).slice(0, 2000) : null,
+    // Never persist provider bodies or child text in telemetry; codes only.
+    errorDetails: input.errorDetails ? redactSecrets(input.errorDetails).slice(0, 120) : null,
   });
 }
 
@@ -388,7 +413,6 @@ async function moderateAnswer(input: {
   answer: string;
   modelName: string;
   systemPrompt: string;
-  config: AiTutorConfigDto;
 }): Promise<{
   safe: boolean;
   severity: string;
@@ -407,15 +431,11 @@ async function moderateAnswer(input: {
       usage: zeroUsage,
     };
   }
-  if (!input.config.moderationEnabled) {
-    return { safe: true, severity: "low", categories: [], reasons: [], usage: zeroUsage };
-  }
-
   let result;
   try {
     result = await generateGeminiJson({
       modelName: input.modelName,
-      systemInstruction: `${input.systemPrompt}\nReturn only valid JSON with safe, severity, categories and reasons.`,
+      systemInstruction: `${input.systemPrompt}\n\n${IMMUTABLE_MODERATION_RULES}\nReturn only valid JSON with safe, severity, categories and reasons.`,
       prompt: JSON.stringify({ answer: input.answer }).slice(0, 12_000),
       temperature: 0,
       maxOutputTokens: 768,
@@ -430,7 +450,16 @@ async function moderateAnswer(input: {
   if (!parsed.success) {
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
-  return { ...parsed.data, usage: result.usage };
+  // The model's free-text reasons can echo child text, so retain category codes
+  // only. Deterministic rules above use fixed, safe reasons.
+  const categories = parsed.data.categories.slice(0, 10).map((category) => category.slice(0, 40));
+  return {
+    safe: parsed.data.safe,
+    severity: parsed.data.severity,
+    categories,
+    reasons: categories.map((category) => `moderation_flagged:${category}`),
+    usage: result.usage,
+  };
 }
 
 async function touchConversation(input: {
@@ -504,8 +533,16 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   });
   const history = await conversationMessages(conversation.id);
   const intent = classifyTutorIntent(input.message);
+  const contentHash = tutorContentHash(childId, input.message, intent);
   const blockedInput = screenTutorSafety(input.message);
   const modelName = model.modelName;
+
+  if (
+    !conversation.startedNew &&
+    (await recentlyReviewed(conversation.id, contentHash))
+  ) {
+    return conversationDto(conversation.id);
+  }
 
   if (blockedInput.blocked) {
     await db.insert(aiMessages).values([
@@ -513,6 +550,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
         conversationId: conversation.id,
         role: "user",
         content: "[blocked question]",
+        contentHash,
         safetyStatus: "blocked",
         intent,
       },
@@ -520,6 +558,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
         conversationId: conversation.id,
         role: "assistant",
         content: INPUT_BLOCKED_MESSAGE,
+        contentHash,
         modelName,
         safetyStatus: "blocked",
         intent,
@@ -557,7 +596,10 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   });
   const recentHistory = history
     .slice(-config.maxHistoryMessages)
-    .map((message) => `${message.role === "user" ? "Student" : "Makenna AI"}: ${message.content}`)
+    .map(
+      (message) =>
+        `${message.role === "user" ? "Student" : "Makenna AI"}: ${minimizeTutorText(message.content)}`,
+    )
     .join("\n");
   const userPrompt = `${buildTutorUserPrompt({
     message: input.message,
@@ -583,7 +625,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
       userId: loaded.parentUserId,
       modelName,
       success: false,
-      errorDetails: error instanceof Error ? error.message : "provider_error",
+      errorDetails: error instanceof GeminiProviderError ? error.code : "provider_error",
     });
     if (error instanceof GeminiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
@@ -609,7 +651,6 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
     answer,
     modelName,
     systemPrompt: moderationPrompt.systemPrompt,
-    config,
   });
   let safetyStatus = "clear";
   if (!moderation.safe) {
@@ -630,6 +671,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
       conversationId: conversation.id,
       role: "user",
       content: input.message,
+      contentHash,
       safetyStatus: "clear",
       intent,
     },
@@ -637,6 +679,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
       conversationId: conversation.id,
       role: "assistant",
       content: answer,
+      contentHash,
       modelName,
       safetyStatus,
       intent,

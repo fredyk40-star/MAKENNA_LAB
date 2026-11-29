@@ -83,8 +83,9 @@ function extractJson(text: string): string {
   return (fenced?.[1] ?? trimmed).trim();
 }
 
-function providerMessage(body: string, status: number): { message: string; retryable: boolean; details: string } {
-  const details = body.slice(0, 1000);
+function providerMessage(_body: string, status: number): { message: string; retryable: boolean; details: string } {
+  // Provider bodies can echo prompt text; only a status code is ever retained.
+  const details = `http_${status}`;
   if (status === 429) {
     return {
       message: "Gemini rate limit reached. Please wait and try again.",
@@ -187,7 +188,7 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
   if (payload.promptFeedback?.blockReason) {
     throw new GeminiProviderError("provider_error", "Gemini blocked this generation request.", {
       status: null,
-      details: payload.promptFeedback.blockReasonMessage ?? payload.promptFeedback.blockReason,
+      details: `blocked_${payload.promptFeedback.blockReason}`,
     });
   }
 
@@ -206,7 +207,7 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
     data = JSON.parse(extractJson(text)) as T;
   } catch {
     throw new GeminiProviderError("provider_error", "Gemini did not return valid structured JSON.", {
-      details: text.slice(0, 1000),
+      details: "invalid_json_output",
     });
   }
 

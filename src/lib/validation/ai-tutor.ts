@@ -31,6 +31,5 @@ export const tutorConfigUpdateSchema = z.object({
   maxHistoryMessages: z.number().int().min(2).max(20),
   retentionDays: z.number().int().min(1).max(365),
   maxConversationMessages: z.number().int().min(10).max(500),
-  moderationEnabled: z.boolean(),
 });
 export type TutorConfigInput = z.infer<typeof tutorConfigUpdateSchema>;

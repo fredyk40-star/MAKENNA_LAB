@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { optionalHttpUrl } from "@/lib/validation/common";
+
 /**
  * Validation schemas for generic developer catalogue CRUD.
  * JSON-like fields are submitted as text by the admin UI and parsed at the
@@ -46,7 +48,7 @@ export const curriculumSchema = z.object({
   status: z.enum(["draft", "published", "archived"]).default("draft"),
   description: optionalText(2000),
   sourceReference: optionalText(4000),
-  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+  sourceUrl: optionalHttpUrl,
 });
 
 export const subjectSchema = z.object({
@@ -94,7 +96,7 @@ export const strandSchema = z.object({
   name: requiredText(120),
   description: optionalText(2000),
   sourceReference: optionalText(4000),
-  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+  sourceUrl: optionalHttpUrl,
 });
 
 export const subStrandSchema = z.object({
@@ -103,7 +105,7 @@ export const subStrandSchema = z.object({
   name: requiredText(150),
   description: optionalText(2000),
   sourceReference: optionalText(4000),
-  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+  sourceUrl: optionalHttpUrl,
 });
 
 export const contentStandardSchema = z.object({
@@ -111,7 +113,7 @@ export const contentStandardSchema = z.object({
   indicatorCode: optionalCode(60),
   description: optionalText(4000),
   sourceReference: optionalText(4000),
-  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+  sourceUrl: optionalHttpUrl,
 });
 
 export const curriculumIndicatorSchema = z.object({
@@ -119,7 +121,7 @@ export const curriculumIndicatorSchema = z.object({
   code: optionalCode(60),
   description: optionalText(4000),
   sourceReference: optionalText(4000),
-  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+  sourceUrl: optionalHttpUrl,
 });
 
 export const learningObjectiveSchema = z.object({
@@ -127,7 +129,7 @@ export const learningObjectiveSchema = z.object({
   code: optionalCode(60),
   description: requiredText(4000),
   sourceReference: optionalText(4000),
-  sourceUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
+  sourceUrl: optionalHttpUrl,
 });
 
 export const lessonSchema = z.object({

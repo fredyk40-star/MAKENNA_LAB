@@ -31,7 +31,7 @@ const sectionSchema = z.object({
 
 export async function GET(request: Request, { params }: Context) {
   try {
-    await requireDeveloperApi(request);
+    await requireDeveloperApi(request, "developer.content.read");
     const parsedParams = idParamSchema.safeParse(await params);
     if (!parsedParams.success) return developerValidationResponse(parsedParams.error);
     const items = await listLessonSections(parsedParams.data.id);
@@ -43,10 +43,9 @@ export async function GET(request: Request, { params }: Context) {
 
 export async function POST(request: Request, { params }: Context) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.content.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-lesson-section", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-lesson-section", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsedParams = idParamSchema.safeParse(await params);

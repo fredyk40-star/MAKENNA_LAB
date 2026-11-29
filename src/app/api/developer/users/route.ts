@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const context = await requireDeveloperApi(request);
-    const guarded = rateLimitGuard(request, "developer-users-list", 300, 60 * 1000, context.user.id);
+    const context = await requireDeveloperApi(request, "developer.users.read");
+    const guarded = await rateLimitGuard(request, "developer-users-list", 300, 60 * 1000, context.user.id);
     if (guarded) return guarded;
     return NextResponse.json({ ok: true, ...(await listDeveloperUsers(developerListInput(request))) });
   } catch (error) {

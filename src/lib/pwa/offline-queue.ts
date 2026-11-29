@@ -41,6 +41,7 @@ export type QueuedSubmission = {
   attempts: number;
   blocked: boolean;
   lastError?: string;
+  lastAttemptAt?: number;
 };
 
 export type SyncResult = {
@@ -208,6 +209,12 @@ export async function syncPendingQueue(): Promise<SyncResult> {
         continue;
       }
 
+      const backoffMs = Math.min(1000 * 2 ** record.attempts, 60_000);
+      if (record.lastAttemptAt && now - record.lastAttemptAt < backoffMs) {
+        result.failed += 1;
+        continue;
+      }
+
       const token = await freshCsrfToken();
       if (!token) {
         result.blocked += 1;
@@ -241,6 +248,7 @@ export async function syncPendingQueue(): Promise<SyncResult> {
           await putSubmission(database, {
             ...record,
             blocked: true,
+            lastAttemptAt: now,
             lastError: "Sign in again to synchronise this answer.",
           });
           result.blocked += 1;
@@ -250,13 +258,16 @@ export async function syncPendingQueue(): Promise<SyncResult> {
         await putSubmission(database, {
           ...record,
           attempts: record.attempts + 1,
+          lastAttemptAt: now,
           lastError: `Server returned ${response.status}.`,
+          blocked: record.attempts + 1 >= 5,
         });
         result.failed += 1;
       } catch {
         await putSubmission(database, {
           ...record,
           attempts: record.attempts + 1,
+          lastAttemptAt: now,
           lastError: "Connection lost while synchronising.",
         });
         result.failed += 1;

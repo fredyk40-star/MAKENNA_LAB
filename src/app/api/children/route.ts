@@ -24,8 +24,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireParentUser();
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "child-create", 20, 60 * 60 * 1000, user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "child-create", 20, 60 * 60 * 1000, user.id));
     if (guarded) return guarded;
 
     const parsed = childCreateSchema.safeParse(await readJson(request));

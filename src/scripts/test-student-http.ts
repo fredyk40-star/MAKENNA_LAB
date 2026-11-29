@@ -168,6 +168,7 @@ async function createChildFor(username: string): Promise<{ id: string; username:
     username,
     pin: childPin,
     confirmPin: childPin,
+    consent: true,
   };
   const child = await createChild(parent, input);
   createdChildIds.push(child.id);

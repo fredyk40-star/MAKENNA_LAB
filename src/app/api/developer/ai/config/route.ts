@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    await requireDeveloperApi(request);
+    await requireDeveloperApi(request, "developer.ai.read");
     return NextResponse.json({ ok: true, config: await getGenerationConfig() });
   } catch (error) {
     return authErrorResponse(error);

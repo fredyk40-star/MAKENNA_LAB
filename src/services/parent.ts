@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
@@ -30,6 +30,7 @@ import {
   certificates,
   childCredentials,
   children,
+  consentReceipts,
   dataDeletionRequests,
   lessons,
   lessonProgress,
@@ -51,12 +52,38 @@ import type {
   ChildPermissionsInput,
   ChildPinResetInput,
   ChildUpdateInput,
+  ConsentActionInput,
 } from "@/lib/validation/parent";
 
 /** Parent-portal business logic. Every read and write is parent-scoped. */
 
 /** Students cannot sign in until this consent version is granted. */
-export const PARENT_CONSENT_VERSION = "v1";
+export const PARENT_CONSENT_VERSION = "v2";
+
+/** Every purpose a parent must accept for the current consent version. */
+export const CONSENT_PURPOSES = [
+  "learning_progress",
+  "ai_tutor_when_enabled",
+  "learning_notifications",
+] as const;
+
+/** Hash of the versioned notice text shown in the parent consent checkbox. */
+export const CONSENT_POLICY_HASH = createHash("sha256")
+  .update(
+    [
+      PARENT_CONSENT_VERSION,
+      "Store child learning progress and results.",
+      "Send child questions to the AI tutor provider only when the parent enables it.",
+      "Send learning notifications to the child account.",
+      "Parents may withdraw consent and request deletion at any time.",
+    ].join("\n"),
+  )
+  .digest("hex");
+
+export type ConsentContext = {
+  ipAddress?: string;
+  userAgent?: string;
+};
 
 type OwnedChildRow = {
   id: string;
@@ -76,6 +103,10 @@ type OwnedChildRow = {
   quizzesEnabled: boolean;
   gamesEnabled: boolean;
   pinUpdatedAt: Date;
+  parentId: string;
+  consentStatus: string | null;
+  consentVersion: string | null;
+  consentGrantedAt: Date | null;
 };
 
 function parseInterests(value: string | null): string[] {
@@ -107,6 +138,14 @@ function toChildDto(row: OwnedChildRow): ChildDto {
     quizzesEnabled: row.quizzesEnabled,
     gamesEnabled: row.gamesEnabled,
     pinUpdatedAt: row.pinUpdatedAt.toISOString(),
+    consentStatus:
+      row.consentStatus === "granted" ||
+      row.consentStatus === "revoked" ||
+      row.consentStatus === "pending"
+        ? row.consentStatus
+        : "none",
+    consentVersion: row.consentVersion,
+    consentGrantedAt: row.consentGrantedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -167,10 +206,22 @@ async function requireOwnedChild(userId: string, childId: string): Promise<Owned
       quizzesEnabled: childCredentials.quizzesEnabled,
       gamesEnabled: childCredentials.gamesEnabled,
       pinUpdatedAt: childCredentials.pinUpdatedAt,
+      parentId: children.parentId,
+      consentStatus: parentConsents.status,
+      consentVersion: parentConsents.consentVersion,
+      consentGrantedAt: parentConsents.grantedAt,
     })
     .from(children)
     .innerJoin(childCredentials, eq(childCredentials.childId, children.id))
+    .leftJoin(
+      parentConsents,
+      and(
+        eq(parentConsents.childId, children.id),
+        eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION),
+      ),
+    )
     .where(and(eq(children.id, childId), eq(children.parentId, parentId)))
+    .orderBy(desc(parentConsents.grantedAt))
     .limit(1);
 
   if (!row) {
@@ -196,6 +247,26 @@ async function audit(userId: string, action: string, childId: string): Promise<v
     entityType: "child",
     entityId: childId,
     details: { source: "parent-portal" },
+  });
+}
+
+async function recordConsentReceipt(input: {
+  childId: string;
+  parentId: string;
+  actorId: string;
+  action: "granted" | "revoked";
+  context: ConsentContext;
+}): Promise<void> {
+  await db.insert(consentReceipts).values({
+    childId: input.childId,
+    parentId: input.parentId,
+    actorId: input.actorId,
+    action: input.action,
+    consentVersion: PARENT_CONSENT_VERSION,
+    purposes: [...CONSENT_PURPOSES],
+    policyHash: CONSENT_POLICY_HASH,
+    ipAddress: input.context.ipAddress?.slice(0, 45) ?? null,
+    userAgent: input.context.userAgent?.slice(0, 2000) ?? null,
   });
 }
 
@@ -266,9 +337,20 @@ export async function listChildren(userId: string): Promise<ChildDto[]> {
       quizzesEnabled: childCredentials.quizzesEnabled,
       gamesEnabled: childCredentials.gamesEnabled,
       pinUpdatedAt: childCredentials.pinUpdatedAt,
+      parentId: children.parentId,
+      consentStatus: parentConsents.status,
+      consentVersion: parentConsents.consentVersion,
+      consentGrantedAt: parentConsents.grantedAt,
     })
     .from(children)
     .innerJoin(childCredentials, eq(childCredentials.childId, children.id))
+    .leftJoin(
+      parentConsents,
+      and(
+        eq(parentConsents.childId, children.id),
+        eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION),
+      ),
+    )
     .where(eq(children.parentId, parentId))
     .orderBy(desc(children.createdAt));
 
@@ -282,6 +364,7 @@ export async function getChild(userId: string, childId: string): Promise<ChildDt
 export async function createChild(
   userId: string,
   input: ChildCreateInput,
+  context: ConsentContext = {},
 ): Promise<ChildDto> {
   await assertVerifiedParent(userId);
   const parentId = await requireParentProfileId(userId);
@@ -335,13 +418,16 @@ export async function createChild(
         pinHash,
       });
 
-      // Creating a child profile is the guardian's explicit consent to let that
-      // child use the student portal under the parent-controlled permissions.
+      // The form requires an explicit, versioned consent acceptance.
       await tx.insert(parentConsents).values({
         childId: child.id,
         parentId,
         consentVersion: PARENT_CONSENT_VERSION,
         status: "granted",
+        purposes: [...CONSENT_PURPOSES],
+        policyHash: CONSENT_POLICY_HASH,
+        ipAddress: context.ipAddress?.slice(0, 45) ?? null,
+        userAgent: context.userAgent?.slice(0, 2000) ?? null,
         grantedAt: new Date(),
       });
       return [child];
@@ -353,8 +439,76 @@ export async function createChild(
     throw error;
   }
 
+  await recordConsentReceipt({
+    childId: inserted.id,
+    parentId,
+    actorId: userId,
+    action: "granted",
+    context,
+  });
   await audit(userId, "child.created", inserted.id);
   return (await listChildren(userId)).find((child) => child.id === inserted.id)!;
+}
+
+/** Grants or withdraws the versioned consent required for student access. */
+export async function updateChildConsent(
+  userId: string,
+  childId: string,
+  action: ConsentActionInput["action"],
+  context: ConsentContext = {},
+): Promise<void> {
+  const child = await requireOwnedChild(userId, childId);
+  const now = new Date();
+
+  if (action === "revoke") {
+    await db
+      .update(parentConsents)
+      .set({ status: "revoked", revokedAt: now })
+      .where(
+        and(
+          eq(parentConsents.childId, childId),
+          eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION),
+          eq(parentConsents.status, "granted"),
+        ),
+      );
+    await db.update(children).set({ status: "paused" }).where(eq(children.id, childId));
+    await revokeAllChildSessions(childId);
+  } else {
+    await db
+      .insert(parentConsents)
+      .values({
+        childId,
+        parentId: child.parentId,
+        consentVersion: PARENT_CONSENT_VERSION,
+        status: "granted",
+        purposes: [...CONSENT_PURPOSES],
+        policyHash: CONSENT_POLICY_HASH,
+        ipAddress: context.ipAddress?.slice(0, 45) ?? null,
+        userAgent: context.userAgent?.slice(0, 2000) ?? null,
+        grantedAt: now,
+        revokedAt: null,
+      })
+      .onDuplicateKeyUpdate({
+        set: {
+          status: "granted",
+          purposes: [...CONSENT_PURPOSES],
+          policyHash: CONSENT_POLICY_HASH,
+          ipAddress: context.ipAddress?.slice(0, 45) ?? null,
+          userAgent: context.userAgent?.slice(0, 2000) ?? null,
+          grantedAt: now,
+          revokedAt: null,
+        },
+      });
+  }
+
+  await recordConsentReceipt({
+    childId,
+    parentId: child.parentId,
+    actorId: userId,
+    action: action === "revoke" ? "revoked" : "granted",
+    context,
+  });
+  await audit(userId, action === "revoke" ? "child.consent.revoked" : "child.consent.granted", childId);
 }
 
 export async function updateChild(
@@ -492,7 +646,10 @@ export async function requestChildDeletion(
   await db.insert(dataDeletionRequests).values({
     userId,
     requestedBy: userId,
+    childId,
+    deletionType: "child",
     reason: `Child profile ${childId}: ${reason}`,
+    confirmation: reason,
     status: "pending",
   });
   await audit(userId, "child.deletion_requested", childId);

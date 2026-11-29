@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const identity = await requireStudentUser();
-    const guarded = rateLimitGuard(request, "student-ai-tutor-read", 120, 60 * 60 * 1000, identity.id);
+    const guarded = await rateLimitGuard(request, "student-ai-tutor-read", 120, 60 * 60 * 1000, identity.id);
     if (guarded) return guarded;
     return NextResponse.json({ ok: true, tutor: await getStudentAiTutorData(identity.id) });
   } catch (error) {
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const identity = await requireStudentUser();
     const guarded =
       csrfGuard(request) ??
-      rateLimitGuard(request, "student-ai-tutor", 100, 60 * 60 * 1000, identity.id);
+      (await rateLimitGuard(request, "student-ai-tutor", 100, 60 * 60 * 1000, identity.id));
     if (guarded) {
       const blockedBody = await guarded.json().catch(() => ({}));
       console.log("[ai-tutor] blocked", { identityId: identity.id, status: guarded.status, body: blockedBody });
@@ -53,8 +53,7 @@ export async function DELETE(request: Request) {
   try {
     const identity = await requireStudentUser();
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "student-ai-tutor-reset", 20, 60 * 60 * 1000, identity.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "student-ai-tutor-reset", 20, 60 * 60 * 1000, identity.id));
     if (guarded) return guarded;
 
     let body: unknown = {};

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    await requireDeveloperApi(request);
+    await requireDeveloperApi(request, "developer.ai.read");
     const input = developerListInput(request);
     const conditions: SQL[] = [];
     if (input.search) {

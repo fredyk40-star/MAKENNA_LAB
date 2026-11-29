@@ -36,10 +36,9 @@ const sectionSchema = z.object({
 
 export async function PATCH(request: Request, { params }: Context) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.content.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-lesson-section", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-lesson-section", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsedParams = paramsSchema.safeParse(await params);
@@ -80,10 +79,9 @@ export async function PATCH(request: Request, { params }: Context) {
 
 export async function DELETE(request: Request, { params }: Context) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.content.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-lesson-section", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-lesson-section", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
     const parsedParams = paramsSchema.safeParse(await params);

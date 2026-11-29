@@ -503,6 +503,7 @@ async function main() {
       username: `devhttp${suffix}`,
       pin: childPin,
       confirmPin: childPin,
+      consent: true,
     });
     const childId = child.id;
 
@@ -1024,7 +1025,7 @@ async function main() {
       .$returningId();
     const [seededConversation] = await db
       .insert(aiConversations)
-      .values({ userId: parentUserId, childId })
+      .values({ userId: parentUserId, childId, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) })
       .$returningId();
     await db.insert(aiMessages).values({
       conversationId: seededConversation.id,

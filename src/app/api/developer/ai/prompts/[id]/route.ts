@@ -14,10 +14,9 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: Context) {
   try {
-    const context = await requireDeveloperApi(request);
+    const context = await requireDeveloperApi(request, "developer.ai.write");
     const guarded =
-      csrfGuard(request) ??
-      rateLimitGuard(request, "developer-ai-prompt", 60, 60 * 60 * 1000, context.user.id);
+      csrfGuard(request) ?? (await rateLimitGuard(request, "developer-ai-prompt", 60, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
     const parsedParams = idParamSchema.safeParse(await params);
     if (!parsedParams.success) return developerValidationResponse(parsedParams.error);

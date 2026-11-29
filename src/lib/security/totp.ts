@@ -80,17 +80,22 @@ function codeForCounter(secret: string, counter: number): string {
   return String(binary % 1_000_000).padStart(6, "0");
 }
 
-export function verifyTotpCode(secret: string, code: string, window = 1): boolean {
+/** Returns the matching time-step counter so callers can reject replay. */
+export function totpCounterForCode(secret: string, code: string, window = 1): number | null {
   if (!/^\d{6}$/.test(code)) {
-    return false;
+    return null;
   }
   const counter = Math.floor(Date.now() / STEP_MS);
   for (let offset = -window; offset <= window; offset++) {
     if (safeEqual(codeForCounter(secret, counter + offset), code)) {
-      return true;
+      return counter + offset;
     }
   }
-  return false;
+  return null;
+}
+
+export function verifyTotpCode(secret: string, code: string, window = 1): boolean {
+  return totpCounterForCode(secret, code, window) !== null;
 }
 
 export function generateRecoveryCodes(count = 8): string[] {

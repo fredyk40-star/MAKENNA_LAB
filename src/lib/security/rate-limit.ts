@@ -1,14 +1,18 @@
+import "server-only";
+
+import { and, eq, lte, sql } from "drizzle-orm";
+
+import { db } from "@/lib/db";
+import { rateLimitBuckets } from "@/lib/db/schema";
+
 /**
- * Small in-memory sliding-window rate limiter.
+ * Shared fixed-window rate limiter backed by TiDB.
  *
- * Suitable for a single Node process. On a multi-instance/serverless deployment
- * replace the store with a shared one (e.g. TiDB table or Redis) so limits are
- * enforced across instances. All auth endpoints use it.
+ * Counters live in `rate_limit_buckets` so every serverless instance enforces
+ * the same limit. The increment is a single conditional upsert: expired rows
+ * restart at one and rows at the limit are never advanced. All failures throw
+ * so callers fail closed instead of silently allowing traffic.
  */
-
-type Bucket = { count: number; resetAt: number };
-
-const buckets = new Map<string, Bucket>();
 
 export type RateLimitResult = {
   allowed: boolean;
@@ -16,49 +20,81 @@ export type RateLimitResult = {
   retryAfterSeconds: number;
 };
 
-export function checkRateLimit(
+export async function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
   now = Date.now(),
-): RateLimitResult {
-  for (const [mapKey, bucket] of buckets) {
-    if (bucket.resetAt <= now) {
-      buckets.delete(mapKey);
-    }
+): Promise<RateLimitResult> {
+  if (key.length > 255) {
+    key = `${key.slice(0, 200)}:${Buffer.from(key).toString("hex").slice(0, 54)}`;
+  }
+  const expiresAtMs = now + windowMs;
+
+  // Expired buckets are removed so the table does not grow without bound.
+  await db
+    .delete(rateLimitBuckets)
+    .where(and(eq(rateLimitBuckets.bucketKey, key), lte(rateLimitBuckets.expiresAtMs, now)));
+
+  await db.insert(rateLimitBuckets).values({
+    bucketKey: key,
+    count: 1,
+    expiresAtMs,
+    updatedAt: new Date(now),
+  }).onDuplicateKeyUpdate({
+    set: {
+      count: sql<number>`case
+        when ${rateLimitBuckets.expiresAtMs} <= ${now} then 1
+        when ${rateLimitBuckets.count} < ${limit} then ${rateLimitBuckets.count} + 1
+        else ${rateLimitBuckets.count} end`,
+      expiresAtMs: sql<number>`case
+        when ${rateLimitBuckets.expiresAtMs} <= ${now} then ${expiresAtMs}
+        else ${rateLimitBuckets.expiresAtMs} end`,
+      updatedAt: new Date(now),
+    },
+  });
+
+  const [row] = await db
+    .select({ count: rateLimitBuckets.count, expiresAtMs: rateLimitBuckets.expiresAtMs })
+    .from(rateLimitBuckets)
+    .where(eq(rateLimitBuckets.bucketKey, key))
+    .limit(1);
+
+  if (!row) {
+    throw new Error("Rate limit state could not be read.");
   }
 
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, remaining: limit - 1, retryAfterSeconds: 0 };
-  }
-
-  if (bucket.count >= limit) {
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds: Math.ceil((bucket.resetAt - now) / 1000),
-    };
-  }
-
-  bucket.count += 1;
+  const allowed = row.count <= limit;
   return {
-    allowed: true,
-    remaining: Math.max(0, limit - bucket.count),
-    retryAfterSeconds: 0,
+    allowed,
+    remaining: Math.max(0, limit - row.count),
+    retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((row.expiresAtMs - now) / 1000)),
   };
 }
 
-/** Test helper: clears all in-memory buckets. */
-export function resetRateLimits(): void {
-  buckets.clear();
+/** Clears persisted rate-limit buckets. Intended for local/test use only. */
+export async function resetRateLimits(): Promise<void> {
+  await db.delete(rateLimitBuckets);
 }
 
+function looksLikeIp(value: string): boolean {
+  return value.length >= 3 && value.length <= 45 && /^[a-z0-9:.[\]%_-]+$/i.test(value);
+}
+
+/**
+ * Vercel overwrites forwarding headers at the edge. They are only trusted when
+ * the deployment explicitly opts in (or is identified as a Vercel production
+ * deployment); otherwise all requests share a non-routable local bucket and
+ * are separated by the authenticated subject where applicable.
+ */
 export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]!.trim();
-  }
-  return request.headers.get("x-real-ip") ?? "unknown";
+  const trustForwarded =
+    process.env.TRUST_PROXY_HEADERS === "1" ||
+    (process.env.NODE_ENV === "production" && process.env.VERCEL === "1");
+  if (!trustForwarded) return "direct";
+
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const real = request.headers.get("x-real-ip")?.trim();
+  const candidate = forwarded || real;
+  return candidate && looksLikeIp(candidate) ? candidate : "unknown";
 }
