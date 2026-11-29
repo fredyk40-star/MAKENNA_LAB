@@ -2,7 +2,7 @@ import "server-only";
 
 import * as webpush from "web-push";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { pushSubscriptions } from "@/lib/db/schema";
@@ -73,6 +73,18 @@ export async function savePushSubscription(input: {
 
 export async function removePushSubscription(endpoint: string): Promise<void> {
   await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
+}
+
+/** Deletes a subscription only when it belongs to the signed-in parent or child. */
+export async function removeOwnedPushSubscription(
+  endpoint: string,
+  owner: { userId?: string | null; childId?: string | null },
+): Promise<void> {
+  const conditions = [eq(pushSubscriptions.endpoint, endpoint)];
+  if (owner.userId) conditions.push(eq(pushSubscriptions.userId, owner.userId));
+  if (owner.childId) conditions.push(eq(pushSubscriptions.childId, owner.childId));
+  if (conditions.length === 1) return;
+  await db.delete(pushSubscriptions).where(and(...conditions));
 }
 
 async function sendToSubscription(sub: { endpoint: string; p256dh: string; auth: string }, payload: PushPayload): Promise<boolean> {

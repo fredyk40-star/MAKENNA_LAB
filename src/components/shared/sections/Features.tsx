@@ -4,12 +4,6 @@ import { motion } from "motion/react";
 import { Star, Medal, Award } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
-const STATS = [
-  { value: "50K+", label: "Learners in labs" },
-  { value: "120+", label: "Badges earned" },
-  { value: "4,800", label: "Certificates" },
-];
-
 const FEATURES = [
   { icon: Star, title: "XP rewards", text: "Children earn XP for every experiment and lesson." },
   { icon: Medal, title: "Badge gallery", text: "Milestones unlock playful badges and avatars." },
@@ -25,23 +19,6 @@ export function Features() {
           title="XP, badges and certificates"
           description="Learning is rewarded — play is celebrated."
         />
-
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="mt-16 grid gap-6 rounded-3xl border border-foreground/10 bg-foreground/5 p-10 shadow-xl backdrop-blur-xl sm:grid-cols-3"
-        >
-          {STATS.map((stat) => (
-            <div key={stat.label} className="text-center">
-              <p className="bg-linear-to-r from-emerald-300 via-fuchsia-300 to-cyan-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-5xl">
-                {stat.value}
-              </p>
-              <p className="mt-2 text-sm text-foreground/60">{stat.label}</p>
-            </div>
-          ))}
-        </motion.div>
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {FEATURES.map((feature, index) => (

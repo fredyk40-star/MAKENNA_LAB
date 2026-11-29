@@ -46,6 +46,8 @@ project settings → Environment Variables, comparing names and environments onl
 | `ALLOWED_DEV_ORIGINS` | **Requires production access — verify manually:** confirm this is unset in Production. It only populates Next.js `allowedDevOrigins` for local/cross-device development. | Unverified |
 | `AI_WORKER_SECRET` / `CRON_SECRET` | **Requires production access — verify manually:** confirm at least one is set for Production and is a long random value; `/api/developer/ai/jobs/process` accepts `Authorization: Bearer <secret>` using `AI_WORKER_SECRET` first, then `CRON_SECRET`. Do not print the value. | Unverified |
 | `ADMIN_BOOTSTRAP_TOKEN` | **Requires production access — verify manually:** confirm it is available only to the administrator bootstrap CLI/operator secret store, is not a public or client-accessible variable, and no bootstrap endpoint is exposed. | Unverified |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | **Requires production access — verify manually:** confirm both are set for Production as a matching pair generated with `npx web-push generate-vapid-keys`. The public key is served by `/api/push/vapid-public-key`; the private key must never be exposed. If either is missing, the Enable button cannot create a subscription. Do not print values. | Unverified |
+| `VAPID_SUBJECT` | **Requires production access — verify manually:** optional; if set it must be a `mailto:` or `https:` URL. Falls back to `mailto:support@makennalab.com`. | Unverified |
 
 - [ ] **Requires production access — verify manually:** confirm no secret is
       committed to the repository and no example file contains a real value.
@@ -127,6 +129,28 @@ project settings → Environment Variables, comparing names and environments onl
 - `0011_security_hardening.sql` backfills legacy NULL
       `ai_conversations.expires_at` values from `created_at` before applying
       `NOT NULL`, so pre-existing rows cannot block the migration.
+
+## 8. Web push verification
+
+The toggle at `/parent/settings` and `/student/profile` is CSRF-protected in
+both directions (`src/lib/pwa/push.ts` fetches a fresh `/api/auth/csrf` token
+for each POST), and `/api/push/unsubscribe` only deletes subscriptions owned by
+the signed-in parent or child.
+
+- [ ] **Requires production access — verify manually:** confirm the app is
+      served over HTTPS and `/sw.js` is registered with scope `/`; browsers
+      refuse `PushManager.subscribe()` otherwise.
+- [ ] **Requires production access — verify manually:** click Enable on both a
+      parent and a child account; confirm the UI reports success, the browser
+      network tab shows no `403 invalid_csrf`, and `push_subscriptions` has the
+      expected rows (check counts/ownership only, never print keys).
+- [ ] **Requires production access — verify manually:** trigger a notification
+      (e.g. award a badge) and confirm it appears, and clicking it opens the
+      intended page.
+- [ ] **Requires production access — verify manually:** confirm
+      `VAPID_PRIVATE_KEY` never appears in client bundles or logs, and that
+      rotating the VAPID pair is accompanied by re-subscribing clients (old
+      subscriptions become invalid).
 
 ## Notes / uncertainty
 
