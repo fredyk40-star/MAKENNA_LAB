@@ -54,7 +54,7 @@ export const pushSubscriptions = mysqlTable(
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     userId: varchar("user_id", { length: 36 }),
     childId: varchar("child_id", { length: 36 }),
-    endpoint: text("endpoint").notNull(),
+    endpoint: varchar("endpoint", { length: 512 }).notNull(),
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
     userAgent: varchar("user_agent", { length: 255 }),

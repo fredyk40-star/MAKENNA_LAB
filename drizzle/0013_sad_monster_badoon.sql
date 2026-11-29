@@ -2,7 +2,7 @@ CREATE TABLE `push_subscriptions` (
 	`id` varchar(36) NOT NULL,
 	`user_id` varchar(36),
 	`child_id` varchar(36),
-	`endpoint` text NOT NULL,
+	`endpoint` varchar(512) NOT NULL,
 	`p256dh` text NOT NULL,
 	`auth` text NOT NULL,
 	`user_agent` varchar(255),
