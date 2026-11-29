@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,6 +11,8 @@ import {
   Settings,
   Users,
 } from "lucide-react";
+
+import { CountBadge } from "@/components/shared/CountBadge";
 
 const LINKS = [
   { href: "/parent/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -22,12 +25,28 @@ const LINKS = [
 
 export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" }) {
   const pathname = usePathname();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/parent/nav-counts", { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { counts?: { unreadNotifications?: number } } | null) => {
+        if (active && data?.counts) setUnread(data.counts.unreadNotifications ?? 0);
+      })
+      .catch(() => {
+        // Badges are supplementary; navigation still works without counts.
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   if (variant === "bottom") {
     return (
       <nav
         aria-label="Parent portal navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-foreground/10 bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-xl md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-foreground/10 bg-card/95 px-2 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {LINKS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/parent/children" && pathname.startsWith(`${href}/`)) || (href === "/parent/children" && pathname.startsWith("/parent/children"));
@@ -36,11 +55,18 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 min-w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
+              className={`relative flex min-h-14 min-w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
                 active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
               }`}
             >
-              <Icon className="size-5" aria-hidden />
+              <span className="relative">
+                <Icon className="size-5" aria-hidden />
+                {href === "/parent/dashboard" && unread > 0 ? (
+                  <span className="absolute -right-2 -top-1">
+                    <CountBadge count={unread} label="unread notifications" tone="rose" />
+                  </span>
+                ) : null}
+              </span>
               <span className="truncate">{label}</span>
             </Link>
           );
@@ -69,6 +95,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
           >
             <Icon className="size-4" aria-hidden />
             {label}
+            {href === "/parent/dashboard" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
           </Link>
         );
       })}

@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { revokeAllChildSessions } from "@/lib/auth/child-session";
 import { AuthError } from "@/lib/auth/errors";
@@ -564,6 +564,14 @@ async function childSummaries(userId: string): Promise<ChildSummary[]> {
       achievements: achievementCounts.get(child.id) ?? 0,
     };
   });
+}
+
+export async function getParentNavCounts(userId: string): Promise<{ unreadNotifications: number }> {
+  const [row] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(notifications)
+    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)));
+  return { unreadNotifications: Number(row?.value ?? 0) };
 }
 
 export async function getDashboardData(userId: string): Promise<DashboardData> {
