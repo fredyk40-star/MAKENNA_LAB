@@ -111,6 +111,23 @@ project settings → Environment Variables, comparing names and environments onl
       sign-off, consider moving from report-only to enforcement; verify again in
       production and keep a documented rollback path.
 
+## 7. Migration tracking-table verification before deploy
+
+- [ ] **Requires production access — verify manually:** `drizzle/0010_mixed_silver_sable.sql`
+      and its journal timestamp were corrected during this security work. On a
+      database where the original 0010 was already applied, the runner cannot
+      match it by SQL hash and the corrected timestamp can look like a new
+      migration. Before deploying, inspect `__drizzle_migrations` (hashes and
+      timestamps only — never print secret values) and confirm there is no
+      duplicate logical 0010 row or unexpected pending migration.
+- [ ] **Requires production access — verify manually:** confirm a backup/PITR
+      point from `docs/BACKUP_RESTORE.md` is available before any repair of the
+      tracking table. Do not delete tracking rows without an owner-approved,
+      documented repair procedure.
+- `0011_security_hardening.sql` backfills legacy NULL
+      `ai_conversations.expires_at` values from `created_at` before applying
+      `NOT NULL`, so pre-existing rows cannot block the migration.
+
 ## Notes / uncertainty
 
 - `TRUST_PROXY_HEADERS`, `ALLOWED_ORIGINS`, and `ALLOWED_DEV_ORIGINS` are now

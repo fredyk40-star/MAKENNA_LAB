@@ -16,6 +16,7 @@ CREATE TABLE `rate_limit_buckets` (
 	CONSTRAINT `rate_limit_buckets_bucket_key` PRIMARY KEY(`bucket_key`)
 );
 --> statement-breakpoint
+UPDATE `ai_conversations` SET `expires_at` = `created_at` WHERE `expires_at` IS NULL;--> statement-breakpoint
 ALTER TABLE `ai_conversations` MODIFY COLUMN `expires_at` timestamp NOT NULL;--> statement-breakpoint
 ALTER TABLE `users` ADD `token_version` int DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE `users` ADD `totp_counter` bigint;--> statement-breakpoint
