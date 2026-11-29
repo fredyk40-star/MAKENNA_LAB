@@ -21,6 +21,7 @@ import { Alert } from "@/components/auth/AuthFields";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
+import { playSound } from "@/lib/pwa/sound";
 import type {
   QuizAttemptDto,
   QuizAttemptQuestionDto,
@@ -74,6 +75,15 @@ export function QuizClient({ quiz, ageGroup }: { quiz: QuizDetailDto; ageGroup: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
+
+  useEffect(() => {
+    if (!result) return;
+    if (result.passed) playSound("success");
+    else playSound("error");
+    if (result.badges?.length) {
+      setTimeout(() => playSound("notify"), 400);
+    }
+  }, [result]);
   const [queued, setQueued] = useState(false);
   const submittingRef = useRef(false);
   const finishRef = useRef<() => Promise<void>>(async () => {});

@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, Check } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { EmptyState } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { playSound } from "@/lib/pwa/sound";
 import type { StudentNotificationItem } from "@/lib/student/dto";
 
 type InboxState = {
@@ -18,6 +19,7 @@ type InboxState = {
 
 export function StudentNotificationsInbox() {
   const { post, ready, csrfError } = useAuthFetch();
+  const previousUnread = useRef(0);
   const [state, setState] = useState<InboxState>({
     notifications: [],
     unreadCount: 0,
@@ -38,9 +40,14 @@ export function StudentNotificationsInbox() {
       if (!response.ok || data.ok === false) {
         throw new Error(data.error?.message ?? "Unable to load notifications.");
       }
+      const nextUnread = data.unreadCount ?? 0;
+      if (nextUnread > previousUnread.current && previousUnread.current !== 0) {
+        playSound("notify");
+      }
+      previousUnread.current = nextUnread;
       setState({
         notifications: data.notifications ?? [],
-        unreadCount: data.unreadCount ?? 0,
+        unreadCount: nextUnread,
         loading: false,
         error: null,
       });
