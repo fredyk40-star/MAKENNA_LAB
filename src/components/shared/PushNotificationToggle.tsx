@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, BellOff } from "lucide-react";
 
 import { subscribeToPush, unsubscribeFromPush } from "@/lib/pwa/push";
 
 export function PushNotificationToggle() {
-  const [supported] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  });
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const supported = mounted
+    ? "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
+    : false;
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -21,6 +25,22 @@ export function PushNotificationToggle() {
       .then((subscription) => setEnabled(Boolean(subscription)))
       .catch(() => setEnabled(false));
   }, [supported]);
+
+  if (!mounted) {
+    return (
+      <p className="text-xs text-foreground/45">
+        Checking notification support…
+      </p>
+    );
+  }
+
+  if (!supported) {
+    return (
+      <p className="text-xs text-foreground/45">
+        Push notifications are not supported by this browser.
+      </p>
+    );
+  }
 
   async function toggle() {
     setBusy(true);
@@ -57,14 +77,6 @@ export function PushNotificationToggle() {
     } finally {
       setBusy(false);
     }
-  }
-
-  if (!supported) {
-    return (
-      <p className="text-xs text-foreground/45">
-        Push notifications are not supported by this browser.
-      </p>
-    );
   }
 
   return (
