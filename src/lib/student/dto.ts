@@ -354,6 +354,14 @@ export type LessonCompletionResult = {
   achievementUnlocked: boolean;
 };
 
+export type StudentNotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  read: boolean;
+  createdAt: string;
+};
 export type GameScoreResult = {
   gameId: string;
   score: number;

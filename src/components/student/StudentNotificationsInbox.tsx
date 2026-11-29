@@ -1,0 +1,137 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Bell, Check } from "lucide-react";
+
+import { Alert } from "@/components/auth/AuthFields";
+import { EmptyState } from "@/components/student/StudentCard";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import type { StudentNotificationItem } from "@/lib/student/dto";
+
+type InboxState = {
+  notifications: StudentNotificationItem[];
+  unreadCount: number;
+  loading: boolean;
+  error: string | null;
+};
+
+export function StudentNotificationsInbox() {
+  const { post, ready, csrfError } = useAuthFetch();
+  const [state, setState] = useState<InboxState>({
+    notifications: [],
+    unreadCount: 0,
+    loading: true,
+    error: null,
+  });
+
+  const load = useCallback(async () => {
+    setState((current) => ({ ...current, loading: true, error: null }));
+    try {
+      const response = await fetch("/api/student/notifications", { credentials: "include", cache: "no-store" });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        notifications?: StudentNotificationItem[];
+        unreadCount?: number;
+        error?: { message?: string };
+      };
+      if (!response.ok || data.ok === false) {
+        throw new Error(data.error?.message ?? "Unable to load notifications.");
+      }
+      setState({
+        notifications: data.notifications ?? [],
+        unreadCount: data.unreadCount ?? 0,
+        loading: false,
+        error: null,
+      });
+    } catch (caught) {
+      setState((current) => ({
+        ...current,
+        loading: false,
+        error: caught instanceof Error ? caught.message : "Unable to load notifications.",
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => void load());
+  }, [load]);
+
+  async function markRead(id: string) {
+    if (!ready) return;
+    const result = await post(`/api/student/notifications/${id}/read`, {});
+    if (!result.ok) return;
+    setState((current) => ({
+      ...current,
+      unreadCount: Math.max(0, current.unreadCount - 1),
+      notifications: current.notifications.map((item) =>
+        item.id === id ? { ...item, read: true } : item,
+      ),
+    }));
+  }
+
+  return (
+    <div className="space-y-4">
+      {csrfError && <Alert tone="error">Could not initialise the security token. Refresh the page.</Alert>}
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-foreground/60">
+          {state.unreadCount > 0
+            ? `${state.unreadCount} unread notification${state.unreadCount === 1 ? "" : "s"}`
+            : "You're all caught up."}
+        </p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10"
+        >
+          Refresh
+        </button>
+      </div>
+
+      {state.loading ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="h-20 animate-pulse rounded-xl bg-foreground/5" />
+          ))}
+        </div>
+      ) : state.notifications.length === 0 ? (
+        <EmptyState icon={Bell}>No notifications yet. Activity from your learning will appear here.</EmptyState>
+      ) : (
+        <ul className="space-y-3">
+          {state.notifications.map((item) => (
+            <li
+              key={item.id}
+              className={`flex items-start gap-3 rounded-xl border p-4 ${item.read ? "border-foreground/8 bg-foreground/3" : "border-sky-400/20 bg-sky-400/5"}`}
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
+                <Bell className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">{item.title}</p>
+                {item.body && <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p>}
+                <p className="mt-1 text-xs text-foreground/35">{new Date(item.createdAt).toLocaleString()}</p>
+              </div>
+              {!item.read && (
+                <button
+                  type="button"
+                  onClick={() => void markRead(item.id)}
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+                >
+                  <Check className="size-3.5" aria-hidden /> Mark read
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="pt-2">
+        <Link href="/student/dashboard" className="text-sm font-semibold text-emerald-300 hover:underline">
+          Back to dashboard
+        </Link>
+      </div>
+    </div>
+  );
+}

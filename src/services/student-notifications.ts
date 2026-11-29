@@ -1,0 +1,47 @@
+import { AuthError } from "@/lib/auth/errors";
+import { and, desc, eq, sql } from "drizzle-orm";
+
+import { db } from "@/lib/db";
+import { studentNotifications } from "@/lib/db/schema";
+import type { StudentNotificationItem } from "@/lib/student/dto";
+
+export async function listStudentNotifications(childId: string, limit = 50): Promise<StudentNotificationItem[]> {
+  const rows = await db
+    .select()
+    .from(studentNotifications)
+    .where(eq(studentNotifications.childId, childId))
+    .orderBy(desc(studentNotifications.createdAt))
+    .limit(limit);
+
+  return rows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    body: row.body,
+    read: row.read,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function getStudentUnreadNotificationCount(childId: string): Promise<number> {
+  const [row] = await db
+    .select({ value: sql<number>`count(*)` })
+    .from(studentNotifications)
+    .where(and(eq(studentNotifications.childId, childId), eq(studentNotifications.read, false)));
+  return Number(row?.value ?? 0);
+}
+
+export async function markStudentNotificationRead(childId: string, notificationId: string): Promise<void> {
+  const [row] = await db
+    .select({ id: studentNotifications.id })
+    .from(studentNotifications)
+    .where(and(eq(studentNotifications.id, notificationId), eq(studentNotifications.childId, childId)))
+    .limit(1);
+  if (!row) {
+    throw new AuthError("not_found", "Notification not found.");
+  }
+  await db
+    .update(studentNotifications)
+    .set({ read: true, readAt: new Date() })
+    .where(eq(studentNotifications.id, notificationId));
+}

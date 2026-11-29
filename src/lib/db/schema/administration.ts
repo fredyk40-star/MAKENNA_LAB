@@ -1,5 +1,6 @@
 import { boolean, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
+import { children } from "./parent-child";
 import { users } from "./identity";
 
 /**
@@ -24,6 +25,24 @@ export const notifications = mysqlTable(
   (table) => [
     foreignKey({ columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
     index("notifications_user_id_idx").on(table.userId),
+  ],
+);
+
+export const studentNotifications = mysqlTable(
+  "student_notifications",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    childId: varchar("child_id", { length: 36 }).notNull(),
+    type: varchar("type", { length: 40 }).notNull(),
+    title: varchar("title", { length: 150 }).notNull(),
+    body: text("body"),
+    read: boolean("read").notNull().default(false),
+    readAt: timestamp("read_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("student_notifications_child_id_idx").on(table.childId),
   ],
 );
 

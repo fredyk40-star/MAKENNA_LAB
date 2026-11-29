@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Award,
+  Bell,
   Bot,
   BookOpen,
   FileBadge,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 
 import type { StudentPermissions } from "@/lib/student/dto";
+import { CountBadge } from "@/components/shared/CountBadge";
 
 type NavLink = {
   href: string;
@@ -33,6 +35,7 @@ const LINKS: NavLink[] = [
   { href: "/student/achievements", label: "Badges", icon: Award },
   { href: "/student/certificates", label: "Certificates", icon: FileBadge },
   { href: "/student/rewards", label: "Rewards", icon: Sparkles },
+  { href: "/student/notifications", label: "Notifications", icon: Bell },
   { href: "/student/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -50,6 +53,22 @@ export function StudentNav({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/student/notifications/count", { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { count?: number } | null) => {
+        if (active && data) setUnread(data.count ?? 0);
+      })
+      .catch(() => {
+        // Badges are supplementary; navigation still works without counts.
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
   const links = LINKS.filter((link) => !link.permission || permissions[link.permission]);
 
   if (variant === "bottom") {
@@ -69,7 +88,14 @@ export function StudentNav({
                 active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
               }`}
             >
-              <Icon className="size-5" aria-hidden />
+              <span className="relative">
+                <Icon className="size-5" aria-hidden />
+                {href === "/student/notifications" && unread > 0 ? (
+                  <span className="absolute -right-2 -top-1">
+                    <CountBadge count={unread} label="unread notifications" tone="rose" />
+                  </span>
+                ) : null}
+              </span>
               <span className="truncate">{label}</span>
             </Link>
           );
@@ -112,6 +138,7 @@ export function StudentNav({
                   }`}
                 >
                   <Icon className="size-4" aria-hidden /> {label}
+                {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
                 </Link>
               );
             })}
@@ -138,6 +165,7 @@ export function StudentNav({
           >
             <Icon className="size-5 shrink-0" aria-hidden />
             <span className="truncate">{label}</span>
+            {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
             {active && <span className="ml-auto size-1.5 rounded-full bg-emerald-300" aria-hidden />}
           </Link>
         );
