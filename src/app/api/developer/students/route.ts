@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const parsed = developerChildCreateSchema.safeParse(await readDeveloperJson(request));
     if (!parsed.success) return developerValidationResponse(parsed.error);
 
-    const child = await createDeveloperChild(parsed.data, context);
+    const { pin: _pin, ...child } = await createDeveloperChild(parsed.data, context);
     return NextResponse.json({ ok: true, child }, { status: 201 });
   } catch (error) {
     return authErrorResponse(error);

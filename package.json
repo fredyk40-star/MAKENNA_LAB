@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "webview:assets": "node scripts/copy-webview-assets.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/lib/db/migrate.ts && node --conditions=react-server --import tsx src/scripts/migrate-alphabet.ts",
+    "db:migrate": "tsx src/lib/db/migrate.ts && node --conditions=react-server --import tsx src/scripts/migrate-alphabet.ts && node --conditions=react-server --import tsx src/scripts/migrate-child-requests.ts",
     "db:seed": "tsx src/lib/db/seed.ts",
     "db:seed:alphabet": "node --conditions=react-server --import tsx src/scripts/seed-alphabet.ts",
     "db:studio": "drizzle-kit studio",

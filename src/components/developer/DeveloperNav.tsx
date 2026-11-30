@@ -65,6 +65,7 @@ type NavCounts = {
   unreadNotifications: number;
   unreadSupportMessages: number;
   draftLessons: number;
+  pendingChildRequests: number;
   auditLogsTotal: number;
 };
 
@@ -75,6 +76,9 @@ function badgeFor(
   if (!counts) return null;
   if (href === "/developer/users" && counts.pendingDeletionRequests > 0) {
     return { count: counts.pendingDeletionRequests, label: "pending deletion requests", tone: "rose" };
+  }
+  if (href === "/developer/students" && counts.pendingChildRequests > 0) {
+    return { count: counts.pendingChildRequests, label: "pending child account requests", tone: "amber" };
   }
   if (href === "/developer/lessons" && counts.draftLessons > 0) {
     return { count: counts.draftLessons, label: "draft lessons", tone: "amber" };

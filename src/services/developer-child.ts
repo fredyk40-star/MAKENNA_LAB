@@ -47,6 +47,8 @@ export type DeveloperChildCreateResult = {
   parentEmail: string;
   emailDelivered: boolean;
   pinPreview?: string;
+  /** Raw PIN for server-side follow-up (for example encrypted storage). Never return this from an API. */
+  pin: string;
 };
 
 async function usernameExists(username: string): Promise<boolean> {
@@ -204,6 +206,7 @@ export async function createDeveloperChild(
     parentEmail: parentUser.email,
     emailDelivered: emailResult.delivered,
     pinPreview: emailResult.delivered ? undefined : pin,
+    pin,
   };
 }
 

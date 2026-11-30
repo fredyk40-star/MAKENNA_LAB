@@ -78,6 +78,20 @@ export const developerChildCreateSchema = z.object({
 });
 export type DeveloperChildCreateInput = z.infer<typeof developerChildCreateSchema>;
 
+/** Developer-adjusted child details when approving a parent request. */
+export const developerChildRequestApproveSchema = developerChildCreateSchema.pick({
+  fullName: true,
+  gender: true,
+  age: true,
+  classId: true,
+});
+export type DeveloperChildRequestApproveInput = z.infer<typeof developerChildRequestApproveSchema>;
+
+export const developerChildRequestRejectSchema = z.object({
+  note: z.string().trim().max(1000).optional(),
+});
+export type DeveloperChildRequestRejectInput = z.infer<typeof developerChildRequestRejectSchema>;
+
 export function developerFieldErrors(error: z.ZodError): Record<string, string> {
   const result: Record<string, string> = {};
   for (const issue of error.issues) {

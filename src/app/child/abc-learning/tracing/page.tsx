@@ -1,37 +1,40 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import { requireChildPageUser } from "@/lib/auth/child-page-guard";
 import { listLetters } from "@/services/alphabet";
 import { TracingBoard } from "@/components/child/TracingBoard";
 
 export const metadata: Metadata = {
   title: "Tracing & Writing – ABC Learning World",
-  description: "Practise writing alphabet letters with your finger or mouse",
+  description: "Trace letters with your finger or mouse",
 };
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export default async function TracingPage() {
-  const rows = await listLetters();
+  await requireChildPageUser();
+  const letters = await listLetters();
 
   return (
     <section className="p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-indigo-800">Tracing &amp; Writing</h1>
+        <h1 className="text-2xl font-bold text-indigo-800">
+          Tracing &amp; Writing
+        </h1>
         <Link href="/child/abc-learning" className="text-sm font-medium text-indigo-700 hover:underline">
           Back to portal
         </Link>
       </div>
-      <p className="mb-4 text-gray-700">Choose a letter, then trace it with your finger or mouse.</p>
-      <TracingBoard
-        letters={rows.map((letter) => ({
-          id: letter.id,
-          uppercase: letter.uppercase,
-          lowercase: letter.lowercase,
-          name: letter.name,
-        }))}
-      />
+
+      {letters.length === 0 ? (
+        <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+          No letters have been added yet.
+        </p>
+      ) : (
+        <TracingBoard letters={letters as { id: string; uppercase: string; lowercase: string; name: string }[]} />
+      )}
     </section>
   );
 }

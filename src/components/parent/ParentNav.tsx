@@ -8,15 +8,25 @@ import {
   Bot,
   FileBarChart,
   LayoutDashboard,
+  MonitorSmartphone,
   Settings,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
 
-const LINKS = [
+type ParentNavLink = {
+  href: string;
+  label: string;
+  mobileLabel?: string;
+  icon: LucideIcon;
+};
+
+const LINKS: ParentNavLink[] = [
   { href: "/parent/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/parent/children", label: "Children", icon: Users },
+  { href: "/parent/child-portal", label: "Child portal", mobileLabel: "Child app", icon: MonitorSmartphone },
   { href: "/parent/progress", label: "Progress", icon: BarChart3 },
   { href: "/parent/reports", label: "Reports", icon: FileBarChart },
   { href: "/parent/ai-settings", label: "AI Tutor", icon: Bot },
@@ -48,7 +58,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
         aria-label="Parent portal navigation"
         className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-0.5 border-t border-foreground/10 bg-card/95 px-1.5 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
-        {LINKS.map(({ href, label, icon: Icon }) => {
+        {LINKS.map(({ href, label, mobileLabel, icon: Icon }) => {
           const active = pathname === href || (href !== "/parent/children" && pathname.startsWith(`${href}/`)) || (href === "/parent/children" && pathname.startsWith("/parent/children"));
           return (
             <Link
@@ -67,7 +77,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
                   </span>
                 ) : null}
               </span>
-              <span className="truncate">{label}</span>
+              <span className="truncate">{mobileLabel ?? label}</span>
             </Link>
           );
         })}

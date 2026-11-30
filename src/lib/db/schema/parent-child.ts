@@ -88,6 +88,47 @@ export const childCredentials = mysqlTable(
 );
 
 /**
+ * Parent-submitted requests for a customized (child portal) account.
+ *
+ * The developer reviews each request on the Students page. Approval creates
+ * the child through the same service as a manually provisioned account, then
+ * keeps the generated PIN encrypted so the requesting parent can reveal it on
+ * the Child portal page as well as in email.
+ */
+export const childAccountRequests = mysqlTable(
+  "child_account_requests",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    parentId: varchar("parent_id", { length: 36 }).notNull(),
+    fullName: varchar("full_name", { length: 120 }).notNull(),
+    gender: varchar("gender", { length: 20 }).notNull(),
+    ageYears: int("age_years").notNull(),
+    classId: varchar("class_id", { length: 36 }),
+    /** Class name snapshot so the request stays readable if the class is removed. */
+    className: varchar("class_name", { length: 150 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    reviewNote: text("review_note"),
+    childId: varchar("child_id", { length: 36 }),
+    childUsername: varchar("child_username", { length: 40 }),
+    /** AES-GCM encrypted 8-digit PIN; only the parent can reveal it. */
+    pinCiphertext: text("pin_ciphertext"),
+    pinViewedAt: timestamp("pin_viewed_at", { mode: "date" }),
+    reviewedBy: varchar("reviewed_by", { length: 36 }),
+    reviewedAt: timestamp("reviewed_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ name: "car_parent_id_fk", columns: [table.parentId], foreignColumns: [parentProfiles.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ name: "car_class_id_fk", columns: [table.classId], foreignColumns: [classes.id] }).onDelete("set null").onUpdate("cascade"),
+    foreignKey({ name: "car_child_id_fk", columns: [table.childId], foreignColumns: [children.id] }).onDelete("set null").onUpdate("cascade"),
+    foreignKey({ name: "car_reviewed_by_fk", columns: [table.reviewedBy], foreignColumns: [users.id] }).onDelete("set null").onUpdate("cascade"),
+    index("car_parent_status_idx").on(table.parentId, table.status, table.createdAt),
+    index("car_status_created_idx").on(table.status, table.createdAt),
+  ],
+);
+
+/**
  * Student sessions are deliberately separate from parent `sessions`: children
  * are not `users`, and the two portal sessions must be able to coexist in the
  * same browser without either credential granting access to the other.

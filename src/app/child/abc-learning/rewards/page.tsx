@@ -6,17 +6,11 @@ import { listChildRewards } from "@/services/alphabet";
 
 export const metadata: Metadata = {
   title: "My Rewards – ABC Learning World",
-  description: "See the badges and rewards you have earned",
+  description: "View your earned rewards and badges",
 };
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
 
 function rewardLabel(rewardKey: string): string {
   return rewardKey
@@ -40,27 +34,26 @@ export default async function RewardsPage() {
       </div>
 
       {rewards.length === 0 ? (
-        <div className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
-          <p>No rewards earned yet. Finish the matching game to earn your first badge!</p>
-          <Link
-            href="/child/abc-learning/games"
-            className="mt-2 inline-block rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Go to games
-          </Link>
-        </div>
+        <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+          No rewards earned yet. Keep learning to unlock badges!
+        </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {rewards.map((reward) => (
-            <li key={reward.id} className="rounded-lg bg-white bg-opacity-80 p-4 shadow">
-              <p className="text-3xl" aria-hidden="true">
+            <div
+              key={reward.id}
+              className="rounded-lg bg-white bg-opacity-80 p-4 shadow hover:shadow-lg text-center"
+            >
+              <span className="mb-2 block text-3xl" aria-hidden>
                 🏅
+              </span>
+              <p className="text-sm font-semibold text-indigo-700">{rewardLabel(reward.rewardKey)}</p>
+              <p className="text-sm text-gray-700">
+                Earned {reward.earnedAt.toLocaleDateString()}
               </p>
-              <p className="mt-1 font-semibold text-indigo-700">{rewardLabel(reward.rewardKey)}</p>
-              <p className="text-xs text-gray-500">Earned {dateFormatter.format(reward.earnedAt)}</p>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );

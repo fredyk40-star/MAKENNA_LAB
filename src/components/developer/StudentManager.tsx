@@ -8,7 +8,7 @@ import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
-import { KeyRound, Pause, Play, Plus, RefreshCw, Search, X } from "lucide-react";
+import { Check, Inbox, KeyRound, Pause, Play, Plus, RefreshCw, Search, X } from "lucide-react";
 
 type StudentRow = {
   id: string;
@@ -37,6 +37,18 @@ type PinReset = {
   parentEmail: string;
   emailDelivered: boolean;
   pinPreview?: string;
+};
+type ChildRequest = {
+  id: string;
+  fullName: string;
+  gender: string;
+  ageYears: number;
+  classId: string | null;
+  className: string;
+  status: "pending" | "approved" | "rejected";
+  parentName: string;
+  parentEmail: string;
+  createdAt: string;
 };
 
 const emptyForm = {
@@ -71,6 +83,13 @@ export function StudentManager() {
   const [created, setCreated] = useState<CreatedChild | null>(null);
   const [pinReset, setPinReset] = useState<PinReset | null>(null);
   const [resettingPin, setResettingPin] = useState(false);
+  const [requests, setRequests] = useState<ChildRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestsError, setRequestsError] = useState("");
+  const [activeRequest, setActiveRequest] = useState<ChildRequest | null>(null);
+  const [showReject, setShowReject] = useState(false);
+  const [rejectNote, setRejectNote] = useState("");
+  const [rejecting, setRejecting] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -110,26 +129,84 @@ export function StudentManager() {
     queueMicrotask(() => void load());
   }, [load]);
 
+  const loadRequests = useCallback(async () => {
+    setRequestsLoading(true);
+    setRequestsError("");
+    try {
+      const response = await fetch("/api/developer/child-requests", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = (await response.json()) as {
+        ok?: boolean; items?: ChildRequest[]; error?: { message?: string };
+      };
+      if (!response.ok || !data.items) {
+        throw new Error(data.error?.message ?? "Unable to load child account requests.");
+      }
+      setRequests(data.items);
+    } catch (caught) {
+      setRequestsError(caught instanceof Error ? caught.message : "Unable to load child account requests.");
+    } finally {
+      setRequestsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => void loadRequests());
+  }, [loadRequests]);
+
+  async function loadClasses() {
+    setClassesError("");
+    if (classes.length > 0) return;
+    try {
+      const response = await fetch("/api/developer/students/classes", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = (await response.json()) as { ok?: boolean; classes?: SchoolClass[]; error?: { message?: string } };
+      if (!response.ok || !data.classes) {
+        throw new Error(data.error?.message ?? "Unable to load classes.");
+      }
+      setClasses(data.classes);
+    } catch (caught) {
+      setClassesError(caught instanceof Error ? caught.message : "Unable to load classes.");
+    }
+  }
+
+  function closeCreate() {
+    setCreateOpen(false);
+    setActiveRequest(null);
+    setShowReject(false);
+    setRejectNote("");
+  }
+
   async function openCreate() {
     setCreateOpen(true);
+    setActiveRequest(null);
+    setShowReject(false);
+    setRejectNote("");
     setCreated(null);
+    setForm(emptyForm);
     setFormErrors({});
-    setClassesError("");
-    if (classes.length === 0) {
-      try {
-        const response = await fetch("/api/developer/students/classes", {
-          credentials: "include",
-          cache: "no-store",
-        });
-        const data = (await response.json()) as { ok?: boolean; classes?: SchoolClass[]; error?: { message?: string } };
-        if (!response.ok || !data.classes) {
-          throw new Error(data.error?.message ?? "Unable to load classes.");
-        }
-        setClasses(data.classes);
-      } catch (caught) {
-        setClassesError(caught instanceof Error ? caught.message : "Unable to load classes.");
-      }
-    }
+    await loadClasses();
+  }
+
+  function openRequest(request: ChildRequest) {
+    setCreateOpen(true);
+    setActiveRequest(request);
+    setShowReject(false);
+    setRejectNote("");
+    setCreated(null);
+    setForm({
+      fullName: request.fullName,
+      gender: request.gender,
+      age: String(request.ageYears),
+      classId: request.classId ?? "",
+      parentName: request.parentName,
+      parentEmail: request.parentEmail,
+    });
+    setFormErrors({});
+    void loadClasses();
   }
 
   async function submitChild(event: React.FormEvent<HTMLFormElement>) {
@@ -137,10 +214,17 @@ export function StudentManager() {
     if (!ready || creating) return;
     setCreating(true);
     setFormErrors({});
-    const result = await post("/api/developer/students", {
-      ...form,
-      age: Number(form.age),
-    });
+    const result = activeRequest
+      ? await post(`/api/developer/child-requests/${encodeURIComponent(activeRequest.id)}/approve`, {
+          fullName: form.fullName,
+          gender: form.gender,
+          age: Number(form.age),
+          classId: form.classId,
+        })
+      : await post("/api/developer/students", {
+          ...form,
+          age: Number(form.age),
+        });
     setCreating(false);
     if (!result.ok) {
       setFormErrors((result.error?.fields ?? {}) as Record<string, string>);
@@ -149,9 +233,39 @@ export function StudentManager() {
     }
     const child = result.child as CreatedChild | undefined;
     if (child) setCreated(child);
+    if (activeRequest) {
+      setRequests((current) => current.filter((item) => item.id !== activeRequest.id));
+      setActiveRequest(null);
+      setShowReject(false);
+    }
     setForm(emptyForm);
-    setMessage({ tone: "success", text: "Child account created. Login details were sent to the parent." });
-    await load();
+    setMessage({
+      tone: "success",
+      text: activeRequest
+        ? "Request approved. Child account created and login details sent to the parent."
+        : "Child account created. Login details were sent to the parent.",
+    });
+    await Promise.all([load(), loadRequests()]);
+  }
+
+  async function rejectRequest() {
+    if (!activeRequest || !ready || rejecting) return;
+    setRejecting(true);
+    setMessage(null);
+    const result = await post(`/api/developer/child-requests/${encodeURIComponent(activeRequest.id)}/reject`, {
+      note: rejectNote.trim() || undefined,
+    });
+    setRejecting(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to reject the request." });
+      return;
+    }
+    setRequests((current) => current.filter((item) => item.id !== activeRequest.id));
+    closeCreate();
+    setMessage({
+      tone: "success",
+      text: "Request rejected. The parent will see the decision on the Child portal page.",
+    });
   }
 
   async function openDetail(id: string) {
@@ -248,6 +362,77 @@ export function StudentManager() {
         </button>
       </div>
 
+      <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-400/10 text-amber-200">
+              <Inbox className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">Child account requests</p>
+              <p className="mt-1 max-w-xl text-xs leading-relaxed text-foreground/55">
+                Parents submit these from the Child portal page. Open a request to review the prefilled details, then
+                create the account or reject it with a reason.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {requests.length > 0 && (
+              <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+                {requests.length} waiting
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void loadRequests()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/65"
+            >
+              <RefreshCw className={`size-3.5 ${requestsLoading ? "animate-spin" : ""}`} aria-hidden /> Refresh
+            </button>
+          </div>
+        </div>
+
+        {requestsError && <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">{requestsError}</p>}
+
+        {requestsLoading ? (
+          <div className="mt-4 space-y-2">
+            {Array.from({ length: 2 }, (_, index) => (
+              <div key={index} className="h-14 animate-pulse rounded-xl bg-foreground/5" />
+            ))}
+          </div>
+        ) : requests.length === 0 ? (
+          <p className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-foreground/15 px-3 py-3 text-xs text-foreground/50">
+            <Check className="size-4 text-emerald-300" aria-hidden /> No pending requests. New parent submissions appear here.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-foreground/10 rounded-xl border border-foreground/10 bg-black/15">
+            {requests.map((request) => (
+              <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">
+                    {request.fullName}
+                    <span className="ml-2 text-xs font-normal text-foreground/45">
+                      {request.className} · {request.gender} · age {request.ageYears}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-foreground/50">
+                    {request.parentName} · {request.parentEmail} ·{" "}
+                    {new Date(request.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openRequest(request)}
+                  className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-100"
+                >
+                  Review request
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {error && <Alert tone="error">{error}</Alert>}
 
       <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
@@ -303,17 +488,23 @@ export function StudentManager() {
       )}
 
       {createOpen && (
-        <Modal onClose={() => setCreateOpen(false)} labelledBy="child-customization-title">
+        <Modal onClose={closeCreate} labelledBy="child-customization-title">
           <div className="max-h-[calc(100dvh-4rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0b1b33] p-6 text-slate-100 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">Child customization</p>
-                <h2 id="child-customization-title" className="mt-1 text-xl font-semibold">Create a child account</h2>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  {activeRequest ? "Parent request" : "Child customization"}
+                </p>
+                <h2 id="child-customization-title" className="mt-1 text-xl font-semibold">
+                  {activeRequest ? "Review child account request" : "Create a child account"}
+                </h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  We generate a kid- ID and 8-digit PIN, then email both to the parent.
+                  {activeRequest
+                    ? `${activeRequest.parentName} · ${activeRequest.parentEmail}`
+                    : "We generate a kid- ID and 8-digit PIN, then email both to the parent."}
                 </p>
               </div>
-              <button type="button" onClick={() => setCreateOpen(false)} aria-label="Close" className="rounded-lg border border-white/15 p-2 text-slate-300">
+              <button type="button" onClick={closeCreate} aria-label="Close" className="rounded-lg border border-white/15 p-2 text-slate-300">
                 <X className="size-4" aria-hidden />
               </button>
             </div>
@@ -334,8 +525,8 @@ export function StudentManager() {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <button type="button" onClick={() => setCreated(null)} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm text-slate-200">Create another</button>
-                  <button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0b1b33]">Done</button>
+                  <button type="button" onClick={() => { setCreated(null); setActiveRequest(null); setShowReject(false); setRejectNote(""); setForm(emptyForm); }} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm text-slate-200">Create another</button>
+                  <button type="button" onClick={closeCreate} className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0b1b33]">Done</button>
                 </div>
               </div>
             ) : (
@@ -410,7 +601,8 @@ export function StudentManager() {
                       value={form.parentName}
                       onChange={(event) => setForm({ ...form, parentName: event.target.value })}
                       placeholder="Parent's full name"
-                      className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300"
+                      readOnly={Boolean(activeRequest)}
+                      className={`w-full rounded-xl border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300 ${activeRequest ? "bg-white/[0.03] text-slate-300" : "bg-white/5"}`}
                       required
                     />
                     {formErrors.parentName && <span className="text-xs text-rose-300">{formErrors.parentName}</span>}
@@ -423,7 +615,8 @@ export function StudentManager() {
                       value={form.parentEmail}
                       onChange={(event) => setForm({ ...form, parentEmail: event.target.value })}
                       placeholder="parent@example.com"
-                      className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300"
+                      readOnly={Boolean(activeRequest)}
+                      className={`w-full rounded-xl border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300 ${activeRequest ? "bg-white/[0.03] text-slate-300" : "bg-white/5"}`}
                       required
                     />
                     {formErrors.parentEmail && <span className="text-xs text-rose-300">{formErrors.parentEmail}</span>}
@@ -431,19 +624,62 @@ export function StudentManager() {
                 </div>
 
                 <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-relaxed text-slate-400">
-                  The parent must already have a verified account. The child signs in from the child login page using
-                  the kid- ID digits and the 8-digit PIN.
+                  {activeRequest
+                    ? "These details were submitted by the parent and are prefilled. Adjust the child details if needed; the parent name and email stay tied to the verified parent account."
+                    : "The parent must already have a verified account. The child signs in from the child login page using the kid- ID digits and the 8-digit PIN."}
                 </p>
 
-                <div className="flex justify-end gap-3 pt-1">
-                  <button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm text-slate-200">Cancel</button>
-                  <button
-                    type="submit"
-                    disabled={!ready || creating}
-                    className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0b1b33] disabled:opacity-50"
-                  >
-                    {creating ? "Creating…" : "Create account"}
-                  </button>
+                {activeRequest && showReject && (
+                  <div className="space-y-3 rounded-xl border border-rose-400/30 bg-rose-400/10 p-4">
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-rose-100">Reason for rejection (optional)</span>
+                      <textarea
+                        value={rejectNote}
+                        onChange={(event) => setRejectNote(event.target.value)}
+                        maxLength={1000}
+                        rows={2}
+                        placeholder="e.g. The class or age needs correcting."
+                        className="w-full rounded-xl border border-rose-400/25 bg-[#2a1220] px-4 py-3 text-sm text-white placeholder:text-rose-200/40 outline-none focus:border-rose-300"
+                      />
+                    </label>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <button type="button" onClick={() => setShowReject(false)} className="rounded-lg border border-white/20 px-3 py-2 text-xs text-slate-200">
+                        Keep reviewing
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!ready || rejecting}
+                        onClick={() => void rejectRequest()}
+                        className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {rejecting ? "Rejecting…" : "Confirm rejection"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div>
+                    {activeRequest && (
+                      <button
+                        type="button"
+                        onClick={() => setShowReject((current) => !current)}
+                        className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-4 py-2.5 text-sm font-medium text-rose-100"
+                      >
+                        Reject request
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex gap-3">
+                    <button type="button" onClick={closeCreate} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm text-slate-200">Cancel</button>
+                    <button
+                      type="submit"
+                      disabled={!ready || creating || showReject}
+                      className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0b1b33] disabled:opacity-50"
+                    >
+                      {creating ? "Creating…" : activeRequest ? "Create account & approve" : "Create account"}
+                    </button>
+                  </div>
                 </div>
               </form>
             )}

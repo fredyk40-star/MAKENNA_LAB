@@ -164,3 +164,25 @@ export const childDeletionRequestSchema = z.object({
     .min(10, { error: "Please explain your request in at least 10 characters." })
     .max(1000),
 });
+
+/**
+ * Parent-submitted request for a customized child portal account. Name, email
+ * and consent come from the signed-in parent profile, never from the form.
+ */
+export const childAccountRequestSchema = z.object({
+  fullName: z
+    .string({ error: "Enter the child's full name." })
+    .trim()
+    .min(2, { error: "Enter the child's full name." })
+    .max(120),
+  gender: z.enum(["male", "female", "other"], {
+    error: "Choose a gender.",
+  }),
+  age: z.coerce
+    .number({ error: "Enter the child's age." })
+    .int({ error: "Age must be a whole number." })
+    .min(3, { error: "Age must be between 3 and 18." })
+    .max(18, { error: "Age must be between 3 and 18." }),
+  classId: z.string({ error: "Choose a class." }).trim().min(1, { error: "Choose a class." }).max(36),
+});
+export type ChildAccountRequestInput = z.infer<typeof childAccountRequestSchema>;

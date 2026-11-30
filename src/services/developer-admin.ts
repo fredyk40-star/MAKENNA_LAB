@@ -23,6 +23,7 @@ import {
   aiMessages,
   aiSafetyEvents,
   auditLogs,
+  childAccountRequests,
   childCredentials,
   childSessions,
   children,
@@ -122,6 +123,7 @@ export type DeveloperNavCounts = {
   unreadNotifications: number;
   unreadSupportMessages: number;
   draftLessons: number;
+  pendingChildRequests: number;
   auditLogsTotal: number;
 };
 
@@ -563,7 +565,7 @@ export async function markSupportMessagesRead(userId: string): Promise<number> {
 
 /** Counts used by navigation badges and dashboard quick actions. */
 export async function getDeveloperNavCounts(userId?: string): Promise<DeveloperNavCounts> {
-  const [deletion, aiReview, safety, notificationRow, drafts, audit, supportRow] = await Promise.all([
+  const [deletion, aiReview, safety, notificationRow, drafts, audit, supportRow, childRequests] = await Promise.all([
     db
       .select({ value: sql<number>`count(*)` })
       .from(dataDeletionRequests)
@@ -595,6 +597,10 @@ export async function getDeveloperNavCounts(userId?: string): Promise<DeveloperN
           eq(notifications.read, false),
         ),
       ),
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(childAccountRequests)
+      .where(eq(childAccountRequests.status, "pending")),
   ]);
 
   return {
@@ -604,6 +610,7 @@ export async function getDeveloperNavCounts(userId?: string): Promise<DeveloperN
     unreadNotifications: toNumber(notificationRow[0]?.value),
     unreadSupportMessages: toNumber(supportRow[0]?.value),
     draftLessons: toNumber(drafts[0]?.value),
+    pendingChildRequests: toNumber(childRequests[0]?.value),
     auditLogsTotal: toNumber(audit[0]?.value),
   };
 }
