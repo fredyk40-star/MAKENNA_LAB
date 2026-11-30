@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Downloaded third-party sources and generated WebView bundles.
+    "vendor/**",
+    "public/webview-assets/**",
   ]),
 ]);
 

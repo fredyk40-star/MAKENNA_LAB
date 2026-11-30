@@ -4,9 +4,15 @@ import { createHash } from "node:crypto";
 
 import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
 import { del, get, put } from "@vercel/blob";
+import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
+import {
+  invalidateMaintenanceCache,
+  MAINTENANCE_MESSAGE_KEY,
+  MAINTENANCE_MODE_KEY,
+} from "@/lib/maintenance";
 import { sendPushToUsers } from "@/services/push";
 import {
   achievements,
@@ -72,7 +78,41 @@ const SETTING_ALLOWLIST = new Set([
   "child_eligibility_policy",
   "support_email",
   "maintenance_message",
+  MAINTENANCE_MODE_KEY,
 ]);
+
+/**
+ * Tables a full reset must keep so the developer can still sign in afterwards.
+ * Everything else, including lessons, learners and audit history, is wiped.
+ */
+const RESET_PRESERVED_TABLES = new Set([
+  "users",
+  "roles",
+  "user_roles",
+  "sessions",
+  "admin_permissions",
+  "role_permissions",
+  "permission_definitions",
+  "super_admin_mfa",
+  "system_settings",
+  "__drizzle_migrations",
+]);
+
+/** A short, readable roll-up shown before a reset is confirmed. */
+const RESET_PREVIEW_TABLES = [
+  "parent_profiles",
+  "children",
+  "child_credentials",
+  "lessons",
+  "quizzes",
+  "quiz_attempts",
+  "ai_generation_jobs",
+  "game_sessions",
+  "notifications",
+  "audit_logs",
+  "resource_assets",
+  "certificates",
+] as const;
 const USER_STATUSES = new Set(["active", "suspended", "inactive", "pending"]);
 
 export type DeveloperNavCounts = {
@@ -2184,7 +2224,14 @@ export async function upsertDeveloperSetting(
     .values({ key, value, createdAt: now, updatedAt: now })
     .onDuplicateKeyUpdate({ set: { value, updatedAt: now } });
 
-  await recordAdminAudit(context, "developer.settings.update", "system_setting", key, { key });
+  if (key === MAINTENANCE_MODE_KEY || key === MAINTENANCE_MESSAGE_KEY) {
+    invalidateMaintenanceCache();
+  }
+
+  await recordAdminAudit(context, "developer.settings.update", "system_setting", key, {
+    key,
+    ...(key === MAINTENANCE_MODE_KEY ? { value } : {}),
+  });
 
   const [row] = await db
     .select({
@@ -2199,6 +2246,178 @@ export async function upsertDeveloperSetting(
     .limit(1);
   if (!row) notFound("System setting");
   return row;
+}
+
+export type DatabaseResetPreview = {
+  developerAccounts: string[];
+  counts: Record<string, number>;
+};
+
+export type DatabaseResetResult = {
+  ok: true;
+  clearedTables: number;
+  deletedRows: number;
+  keptDeveloperAccounts: string[];
+  maintenanceEnabled: true;
+};
+
+/** Runs reset work on one pooled connection so session settings like
+ * FOREIGN_KEY_CHECKS apply to every statement in the wipe. */
+async function withResetConnection<T>(work: (connection: PoolConnection) => Promise<T>): Promise<T> {
+  const pool = db.$client.promise();
+  const connection = await pool.getConnection();
+  try {
+    return await work(connection);
+  } finally {
+    connection.release();
+  }
+}
+
+async function queryDeveloperAccounts(connection: PoolConnection): Promise<string[]> {
+  const [rows] = await connection.query<RowDataPacket[]>(
+    `SELECT DISTINCT users.email AS email
+       FROM users
+       INNER JOIN user_roles ON user_roles.user_id = users.id
+       INNER JOIN roles ON roles.id = user_roles.role_id
+      WHERE roles.code = 'super_admin'
+      ORDER BY users.email`,
+  );
+  return rows.map((row) => String(row.email));
+}
+
+/**
+ * Read-only preview of a reset: the developer accounts that will survive and
+ * a roll-up of the data that will be deleted. Shown before the confirmation
+ * field is enabled.
+ */
+export async function getDatabaseResetPreview(): Promise<DatabaseResetPreview> {
+  return withResetConnection(async (connection) => {
+    const [tableRows] = await connection.query<RowDataPacket[]>(
+      `SELECT TABLE_NAME AS tableName
+         FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'`,
+    );
+    const tableNames = new Set(tableRows.map((row) => String(row.tableName)));
+    const developerAccounts = await queryDeveloperAccounts(connection);
+
+    const counts: Record<string, number> = {};
+    for (const table of RESET_PREVIEW_TABLES) {
+      if (!tableNames.has(table)) continue;
+      const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT COUNT(*) AS total FROM \`${table}\``,
+      );
+      counts[table] = toNumber(rows[0]?.total);
+    }
+    return { developerAccounts, counts };
+  });
+}
+
+/**
+ * Wipes every table except the developer account and the identity scaffolding
+ * it needs to sign back in. Maintenance mode is switched on first so learners
+ * cannot read or write half-deleted data while the wipe runs.
+ */
+export async function resetDatabase(
+  context: DeveloperContext,
+  confirmation: string,
+): Promise<DatabaseResetResult> {
+  if (!context.user.roles.includes("super_admin")) {
+    throw new AuthError("unauthorized", "Only a verified developer may reset the database.");
+  }
+  if (confirmation.trim().toUpperCase() !== "RESET DATABASE") {
+    invalid("Type RESET DATABASE to confirm the wipe.");
+  }
+
+  const wiped = await withResetConnection(async (connection) => {
+    const developerAccounts = await queryDeveloperAccounts(connection);
+    const [developerRows] = await connection.query<RowDataPacket[]>(
+      `SELECT DISTINCT users.id AS id
+         FROM users
+         INNER JOIN user_roles ON user_roles.user_id = users.id
+         INNER JOIN roles ON roles.id = user_roles.role_id
+        WHERE roles.code = 'super_admin'`,
+    );
+    const developerIds = [...new Set(developerRows.map((row) => String(row.id)))];
+    if (developerIds.length === 0) {
+      invalid("No developer account was found, so the reset was cancelled.");
+    }
+
+    const placeholders = developerIds.map(() => "?").join(", ");
+    const [tableRows] = await connection.query<RowDataPacket[]>(
+      `SELECT TABLE_NAME AS tableName
+         FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'`,
+    );
+    const tableNames = tableRows.map((row) => String(row.tableName));
+
+    let clearedTables = 0;
+    let deletedRows = 0;
+    await connection.query("SET FOREIGN_KEY_CHECKS = 0");
+    try {
+      // Persist maintenance mode before deleting anything so the platform is
+      // already closed while the wipe is in progress.
+      await connection.query(
+        `INSERT INTO \`system_settings\` (\`id\`, \`key\`, \`value\`, \`created_at\`, \`updated_at\`)
+         VALUES (UUID(), ?, 'on', NOW(), NOW())
+         ON DUPLICATE KEY UPDATE \`value\` = 'on', \`updated_at\` = NOW()`,
+        [MAINTENANCE_MODE_KEY],
+      );
+
+      for (const table of tableNames) {
+        if (RESET_PRESERVED_TABLES.has(table)) continue;
+        const [result] = await connection.query<ResultSetHeader>(
+          `DELETE FROM \`${table}\``,
+        );
+        clearedTables += 1;
+        deletedRows += result.affectedRows;
+      }
+
+      const scopedDeletes: Array<[table: string, userColumn: string]> = [
+        ["users", "id"],
+        ["user_roles", "user_id"],
+        ["sessions", "user_id"],
+        ["admin_permissions", "admin_user_id"],
+        ["super_admin_mfa", "user_id"],
+      ];
+      for (const [table, userColumn] of scopedDeletes) {
+        if (!tableNames.includes(table)) continue;
+        const [result] = await connection.query<ResultSetHeader>(
+          `DELETE FROM \`${table}\` WHERE \`${userColumn}\` NOT IN (${placeholders})`,
+          developerIds,
+        );
+        clearedTables += 1;
+        deletedRows += result.affectedRows;
+      }
+
+      const [settingsResult] = await connection.query<ResultSetHeader>(
+        `DELETE FROM \`system_settings\` WHERE \`key\` NOT IN (?, ?)`,
+        [MAINTENANCE_MODE_KEY, MAINTENANCE_MESSAGE_KEY],
+      );
+      clearedTables += 1;
+      deletedRows += settingsResult.affectedRows;
+    } finally {
+      await connection.query("SET FOREIGN_KEY_CHECKS = 1");
+    }
+
+    return { clearedTables, deletedRows, developerAccounts };
+  });
+
+  invalidateMaintenanceCache();
+
+  await recordAdminAudit(context, "developer.database.reset", "database", "all", {
+    clearedTables: wiped.clearedTables,
+    deletedRows: wiped.deletedRows,
+    keptDeveloperAccounts: wiped.developerAccounts.length,
+    maintenanceEnabled: true,
+  });
+
+  return {
+    ok: true,
+    clearedTables: wiped.clearedTables,
+    deletedRows: wiped.deletedRows,
+    keptDeveloperAccounts: wiped.developerAccounts,
+    maintenanceEnabled: true,
+  };
 }
 
 export async function broadcastNotification(

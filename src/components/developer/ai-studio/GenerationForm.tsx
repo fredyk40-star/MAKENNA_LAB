@@ -237,8 +237,8 @@ export function GenerationForm({
       {!configured && (
         <div className="mb-4">
           <Alert tone="error">
-            Generation is disabled because the AI provider is not configured (GEMINI_API_KEY missing). Configure the
-            provider and active prompts before submitting.
+            Generation is disabled because the AI provider is not configured. Set GEMINI_API_KEY or GROQ_API_KEY
+            (and AI_PROVIDER if you want a specific one), then activate prompts before submitting.
           </Alert>
         </div>
       )}

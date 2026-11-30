@@ -1,0 +1,7 @@
+Simulation by PhET Interactive Simulations, University of Colorado Boulder,
+licensed under Creative Commons Attribution-NonCommercial 4.0 International
+(CC BY-NC 4.0): https://creativecommons.org/licenses/by-nc/4.0/
+PhET website: https://phet.colorado.edu/
+
+CC BY-NC 4.0 permits non-commercial use and redistribution with attribution.
+Confirm commercial-use permissions before release in a paid product.

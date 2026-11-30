@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# downloaded third-party webview bundles (generated into public/webview-assets/)
+/vendor/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

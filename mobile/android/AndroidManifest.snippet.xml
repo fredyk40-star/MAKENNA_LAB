@@ -1,0 +1,14 @@
+<!-- Merge into app/src/main/AndroidManifest.xml.
+     INTERNET is only needed for online mode; offline-only builds can omit it. -->
+<uses-permission android:name="android.permission.INTERNET" />
+
+<application
+    android:usesCleartextTraffic="false"
+    android:networkSecurityConfig="@xml/network_security_config">
+
+    <activity
+        android:name=".webview.WebActivity"
+        android:exported="false"
+        android:configChanges="orientation|screenSize|keyboardHidden" />
+
+</application>

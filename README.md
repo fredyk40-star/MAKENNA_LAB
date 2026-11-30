@@ -41,6 +41,8 @@ Copy `.env.example` to `.env` and fill in the values.
 | `DATABASE_URL` | TiDB Cloud / MySQL connection string |
 | `AUTH_SECRET` | Session signing secret |
 | `GEMINI_API_KEY` | AI (Gemini) API key |
+| `GROQ_API_KEY` | AI (Groq) API key — free tier, OpenAI-compatible |
+| `AI_PROVIDER` | `gemini` or `groq`; unset auto-selects Groq when its key exists |
 | `GMAIL_APP_PASSWORD_API_KEY` | Gmail SMTP app password |
 | `EMAIL_FROM` | From address for transactional email |
 | `APP_URL` | Public deployment URL used in emailed setup/reset links |

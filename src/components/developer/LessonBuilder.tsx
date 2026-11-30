@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { nextCodeFromPattern } from "@/lib/developer/code-suggestions";
 
 type Option = { id: string; name: string };
 type ObjectiveRow = {
@@ -57,8 +58,59 @@ const emptySection = (position: number): SectionRow => ({
 
 const RESOURCE_TYPES = new Set(["image", "audio", "video", "pdf", "text"]);
 
+type ErrorFields = Record<string, string>;
+
 function lines(value: string): string[] {
   return value.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+function validResourceUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("/")) return !trimmed.startsWith("//");
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** Mirrors the server schema so common mistakes are shown before the POST. */
+function validatePayload(payload: Record<string, unknown>): ErrorFields {
+  const errors: ErrorFields = {};
+  const code = String(payload.code ?? "");
+  const title = String(payload.title ?? "");
+  const minAge = Number(payload.minAge);
+  const maxAge = Number(payload.maxAge);
+
+  if (!/^[a-z0-9-_]+$/.test(code)) {
+    errors.code = "Use only lowercase letters, numbers, hyphens and underscores.";
+  } else if (code.length > 60) {
+    errors.code = "Keep the code under 60 characters.";
+  }
+  if (!title.trim()) errors.title = "Enter a title.";
+  if (title.length > 200) errors.title = "Keep the title under 200 characters.";
+  if (!payload.subjectId) errors.subjectId = "Select a subject.";
+  if (minAge > maxAge) errors.maxAge = "Maximum age must be greater than or equal to minimum age.";
+
+  const sections = Array.isArray(payload.sections)
+    ? (payload.sections as Array<{ position?: unknown; resources?: Array<{ url?: unknown }> }>)
+    : [];
+  sections.forEach((section, index) => {
+    const position = section.position;
+    if (typeof position !== "number" || !Number.isInteger(position) || position < 1 || position > 500) {
+      errors[`sections.${index}.position`] = "Section position must be a whole number from 1 to 500.";
+    }
+    (section.resources ?? []).forEach((resource, resourceIndex) => {
+      const url = typeof resource.url === "string" ? resource.url : "";
+      if (!validResourceUrl(url)) {
+        errors[`sections.${index}.resources.${resourceIndex}.url`] =
+          "Use an http(s) URL or an internal path starting with a single slash.";
+      }
+    });
+  });
+
+  return errors;
 }
 
 const inputClass =
@@ -70,6 +122,10 @@ export function LessonBuilder() {
   const [subjects, setSubjects] = useState<Option[]>([]);
   const [classes, setClasses] = useState<Option[]>([]);
   const [code, setCode] = useState("");
+  const [codeMode, setCodeMode] = useState<"pick" | "custom">("pick");
+  const [recentCodes, setRecentCodes] = useState<string[]>([]);
+  const [codesLoading, setCodesLoading] = useState(false);
+  const [codesError, setCodesError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [subjectId, setSubjectId] = useState("");
@@ -85,7 +141,9 @@ export function LessonBuilder() {
   const [sections, setSections] = useState<SectionRow[]>([emptySection(1)]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorFields, setErrorFields] = useState<ErrorFields>({});
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   const loadOptions = useCallback(async () => {
     try {
@@ -105,6 +163,58 @@ export function LessonBuilder() {
   useEffect(() => {
     queueMicrotask(() => void loadOptions());
   }, [loadOptions]);
+
+  function changeSubject(value: string) {
+    setSubjectId(value);
+    setRecentCodes([]);
+    setCode("");
+    setCodeMode("pick");
+    setCodesError(null);
+    setCodesLoading(Boolean(value));
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!subjectId) return;
+
+    fetch(`/api/developer/lessons/recent-codes?subjectId=${encodeURIComponent(subjectId)}`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load lesson codes.");
+        const data = (await response.json()) as { codes?: string[] };
+        if (!cancelled) setRecentCodes(Array.isArray(data.codes) ? data.codes : []);
+      })
+      .catch(() => {
+        if (!cancelled) setCodesError("Recent codes could not be loaded. You can still type a custom code.");
+      })
+      .finally(() => {
+        if (!cancelled) setCodesLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [subjectId]);
+
+  function suggestCode(pattern?: string) {
+    const source = pattern?.trim() || code.trim() || recentCodes[0] || "";
+    if (!source) return;
+    setCode(nextCodeFromPattern(source, recentCodes));
+    setCodeMode("custom");
+  }
+
+  function chooseRecentCode(value: string) {
+    if (value === "__custom__") {
+      setCodeMode("custom");
+      return;
+    }
+    if (!value) {
+      setCode("");
+      setCodeMode("pick");
+      return;
+    }
+    suggestCode(value);
+  }
 
   function updateObjective(index: number, patch: Partial<ObjectiveRow>) {
     setObjectives((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
@@ -174,18 +284,35 @@ export function LessonBuilder() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!ready || busy) return;
-    setBusy(true);
-    setError(null);
-    setCreatedId(null);
-    const response = await post("/api/developer/lessons/builder", buildPayload());
-    setBusy(false);
-    if (!response.ok) {
-      setError(response.error?.message ?? "Unable to create the lesson.");
+    if (!ready || submittingRef.current || busy) return;
+
+    const payload = buildPayload();
+    const problems = validatePayload(payload);
+    if (Object.keys(problems).length > 0) {
+      setError("Fix the highlighted fields before creating the lesson.");
+      setErrorFields(problems);
+      setCreatedId(null);
       return;
     }
-    const lesson = response.lesson as { id?: string } | undefined;
-    setCreatedId(lesson?.id ?? "created");
+
+    submittingRef.current = true;
+    setBusy(true);
+    setError(null);
+    setErrorFields({});
+    setCreatedId(null);
+    try {
+      const response = await post("/api/developer/lessons/builder", payload);
+      if (!response.ok) {
+        setError(response.error?.message ?? "Unable to create the lesson.");
+        setErrorFields(response.error?.fields ?? {});
+        return;
+      }
+      const lesson = response.lesson as { id?: string } | undefined;
+      setCreatedId(lesson?.id ?? "created");
+    } finally {
+      submittingRef.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -198,19 +325,60 @@ export function LessonBuilder() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1">
               <span className={labelClass}>Subject</span>
-              <select value={subjectId} onChange={(event) => setSubjectId(event.target.value)} required className={inputClass}>
+              <select value={subjectId} onChange={(event) => changeSubject(event.target.value)} required className={inputClass}>
                 <option value="">Select a subject</option>
                 {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
               </select>
             </label>
-            <label className="space-y-1">
+            <div className="space-y-1">
               <span className={labelClass}>Code</span>
-              <input value={code} onChange={(event) => setCode(event.target.value)} required placeholder="basic-4-fractions" className={inputClass} />
-            </label>
+              <div className="flex gap-2">
+                <select
+                  aria-label="Recent lesson code pattern"
+                  value={codeMode === "custom" ? "__custom__" : code}
+                  onChange={(event) => chooseRecentCode(event.target.value)}
+                  required={codeMode === "pick"}
+                  disabled={!subjectId || codesLoading}
+                  className={inputClass}
+                >
+                  <option value="">
+                    {codesLoading ? "Loading codes…" : subjectId ? "Choose a recent code pattern" : "Select a subject first"}
+                  </option>
+                  {recentCodes.map((recentCode) => (
+                    <option key={recentCode} value={recentCode}>{recentCode}</option>
+                  ))}
+                  <option value="__custom__">Type a custom code…</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => suggestCode()}
+                  disabled={!subjectId || (!code && recentCodes.length === 0)}
+                  className="shrink-0 rounded-xl border border-foreground/15 px-3 py-2 text-xs text-foreground/70 disabled:opacity-40"
+                >
+                  Suggest new
+                </button>
+              </div>
+              {codeMode === "custom" && (
+                <input
+                  aria-label="Lesson code"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  required
+                  maxLength={60}
+                  pattern="[a-z0-9_-]+"
+                  placeholder="basic-4-fractions"
+                  className={inputClass}
+                />
+              )}
+              <span className="text-xs text-foreground/40">
+                Pick a recent pattern and MAKENNA will generate an unused code, or type your own.
+              </span>
+              {codesError && <span className="text-xs text-amber-300">{codesError}</span>}
+            </div>
           </div>
           <label className="block space-y-1">
             <span className={labelClass}>Title</span>
-            <input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="Understanding fractions" className={inputClass} />
+            <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} placeholder="Understanding fractions" className={inputClass} />
           </label>
           <label className="block space-y-1">
             <span className={labelClass}>Description</span>
@@ -328,6 +496,15 @@ export function LessonBuilder() {
         </section>
 
         {error && <Alert tone="error">{error}</Alert>}
+        {Object.keys(errorFields).length > 0 && (
+          <ul className="space-y-1 rounded-xl border border-rose-400/30 bg-rose-500/5 p-4 text-sm text-rose-200" aria-live="polite">
+            {Object.entries(errorFields).map(([field, message]) => (
+              <li key={field}>
+                <span className="font-mono text-xs text-rose-300">{field}</span>: {message}
+              </li>
+            ))}
+          </ul>
+        )}
         {createdId && (
           <Alert tone="success">
             Draft lesson created. <Link href="/developer/lessons" className="underline">Open the lesson manager</Link> to submit it for review.

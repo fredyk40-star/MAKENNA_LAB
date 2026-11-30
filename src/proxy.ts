@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { getMaintenanceState } from "@/lib/maintenance";
+
 /**
  * Lightweight route protection.
  *
@@ -29,8 +31,37 @@ const PUBLIC_DEVELOPER_PATHS = new Set([
   "/api/auth/admin-setup/confirm",
 ]);
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+
+  // Maintenance mode blocks parents, students and teachers (pages and APIs)
+  // while leaving the developer portal reachable so an administrator can turn
+  // it back off. Public developer sign-in and MFA paths must stay open too.
+  const isDeveloperSurface = path.startsWith("/developer") || path.startsWith("/api/developer");
+  if (!isDeveloperSurface && !PUBLIC_DEVELOPER_PATHS.has(path)) {
+    const maintenance = await getMaintenanceState();
+    if (maintenance.enabled) {
+      if (path === "/maintenance") {
+        return NextResponse.next();
+      }
+      if (path.startsWith("/api/")) {
+        const response = NextResponse.json(
+          {
+            ok: false,
+            error: { code: "maintenance", message: maintenance.message },
+          },
+          { status: 503 },
+        );
+        response.headers.set("Retry-After", "60");
+        response.headers.set("Cache-Control", "private, no-store");
+        return response;
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = "/maintenance";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
 
   if (PARENT_GATED_STUDENT_PATHS.has(path)) {
     if (request.cookies.has(PARENT_COOKIE)) {

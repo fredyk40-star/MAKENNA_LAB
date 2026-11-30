@@ -270,7 +270,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
   lessons: {
     key: "lessons",
     title: "Lessons",
-    description: "Create drafts, submit for review, publish or archive learning content.",
+    description: "Edit lesson details here. Use the Lessons workflow to submit, approve, publish or archive.",
     api: "/api/developer/lessons",
     searchPlaceholder: "Search lessons…",
     filters: [
@@ -285,8 +285,6 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       tf("subjectId", "Subject ID", true), tf("code", "Code", true), tf("title", "Title", true),
       area("description", "Description"), num("difficulty", "Difficulty"), num("estimatedMinutes", "Minutes"),
       num("sortOrder", "Sort order"), num("xpReward", "XP reward"), ...ageRangeFields,
-      sel("status", "Status", ["draft", "in_review", "approved", "published", "archived"]),
-      bool("isPublished", "Published to students"),
       { name: "translations", label: "Translations (JSON)", type: "json", help: "Optional per-language lesson copy. Keys: en, twi, ga, ewe, ha. Section text is matched by section id, e.g. {\"twi\":{\"title\":\"…\",\"sections\":{\"<sectionId>\":{\"content\":\"…\"}}}}" },
     ],
     columns: [

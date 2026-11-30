@@ -1,0 +1,10 @@
+<!-- Merge into your app Info.plist. Arbitrary loads stay off; only local
+     development over http://localhost is allowed. Remove NSAllowsLocalNetworking
+     if you never use the localhost online mode. -->
+<key>NSAppTransportSecurity</key>
+<dict>
+    <key>NSAllowsArbitraryLoads</key>
+    <false/>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+</dict>

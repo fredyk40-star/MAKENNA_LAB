@@ -42,9 +42,12 @@ import {
   type TutorConfigInput,
 } from "@/lib/validation/ai-tutor";
 import {
-  GeminiProviderError,
-  generateGeminiJson,
-  isGeminiConfigured,
+  AiProviderError,
+  generateAiJson,
+  isAiConfigured,
+  redactAiSecrets,
+  resolveAiModelName,
+  resolveAiProvider,
   type GeminiResponseSchema,
   type GeminiUsage,
 } from "@/services/ai-provider";
@@ -57,7 +60,7 @@ import { sendPushToChild } from "@/services/push";
  *
  * Every answer is grounded in approved published lessons, moderated on the
  * server, age-personalised, quota-controlled and stored with a retention
- * expiry. The Gemini key is only read server-side by ai-provider.
+ * expiry. Provider keys are only read server-side by ai-provider.
  */
 
 const DEFAULT_CONFIG: AiTutorConfigDto = {
@@ -104,10 +107,7 @@ const TUTOR_MODERATION_JSON_SCHEMA: GeminiResponseSchema = {
   required: ["safe", "severity", "categories", "reasons"],
 };
 
-function redactSecrets(text: string): string {
-  const key = process.env.GEMINI_API_KEY;
-  return key ? text.split(key).join("[redacted]") : text;
-}
+const redactSecrets = redactAiSecrets;
 
 function toIso(value: Date | null | undefined): string | null {
   return value ? value.toISOString() : null;
@@ -186,7 +186,7 @@ function assertTutorPermission(identity: { permissions: { aiTutorEnabled: boolea
 }
 
 function assertTutorConfigured(): void {
-  if (!isGeminiConfigured()) {
+  if (!isAiConfigured()) {
     throw new AuthError("not_configured", "Makenna AI is not set up yet. Please try again later.");
   }
 }
@@ -202,11 +202,14 @@ async function tutorConfiguration() {
     .from(aiPrompts)
     .where(eq(aiPrompts.code, "student_tutor_moderation_v1"))
     .limit(1);
-  const [model] = await db
+  const activeModels = await db
     .select()
     .from(aiModelConfigs)
-    .where(and(eq(aiModelConfigs.provider, "gemini"), eq(aiModelConfigs.isActive, true)))
-    .limit(1);
+    .where(eq(aiModelConfigs.isActive, true))
+    .orderBy(desc(aiModelConfigs.updatedAt))
+    .limit(5);
+  const provider = resolveAiProvider();
+  const model = activeModels.find((row) => row.provider === provider) ?? activeModels[0];
   return { prompt, moderationPrompt, model };
 }
 
@@ -308,8 +311,8 @@ export async function getStudentAiTutorData(childId: string): Promise<StudentAiT
 
   return {
     identity: loaded.identity,
-    available: Boolean(prompt && moderationPrompt && model && isGeminiConfigured()),
-    modelName: model?.modelName ?? null,
+    available: Boolean(prompt && moderationPrompt && model && isAiConfigured()),
+    modelName: model ? resolveAiModelName(model.modelName) : null,
     conversation: conversation ? await conversationDto(conversation.id) : null,
     tutorName: "Makenna AI",
     ageBand: tutorAgeBand(loaded.identity.ageYears),
@@ -433,7 +436,7 @@ async function moderateAnswer(input: {
   }
   let result;
   try {
-    result = await generateGeminiJson({
+    result = await generateAiJson({
       modelName: input.modelName,
       // The developer-editable moderation prompt is deliberately excluded:
       // safety policy must not be weakened by an admin-editable instruction.
@@ -445,7 +448,7 @@ async function moderateAnswer(input: {
       responseSchema: TUTOR_MODERATION_JSON_SCHEMA,
     });
   } catch (error) {
-    if (error instanceof GeminiProviderError && error.code === "too_many_attempts") throw error;
+    if (error instanceof AiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
   const parsed = moderationOutputSchema.safeParse(result.data);
@@ -540,7 +543,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   const intent = classifyTutorIntent(input.message);
   const contentHash = tutorContentHash(childId, input.message, intent);
   const blockedInput = screenTutorSafety(input.message);
-  const modelName = model.modelName;
+  const modelName = resolveAiModelName(model.modelName);
 
   if (
     !conversation.startedNew &&
@@ -621,7 +624,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
 
   let generation;
   try {
-    generation = await generateGeminiJson({
+    generation = await generateAiJson({
       modelName,
       systemInstruction,
       prompt: userPrompt,
@@ -635,9 +638,9 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
       userId: loaded.parentUserId,
       modelName,
       success: false,
-      errorDetails: error instanceof GeminiProviderError ? error.code : "provider_error",
+      errorDetails: error instanceof AiProviderError ? error.code : "provider_error",
     });
-    if (error instanceof GeminiProviderError && error.code === "too_many_attempts") throw error;
+    if (error instanceof AiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
 

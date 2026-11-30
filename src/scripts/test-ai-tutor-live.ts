@@ -11,12 +11,20 @@ import {
 import { AuthError } from "@/lib/auth/errors";
 import { ageGroupForAge } from "@/lib/parent/age";
 import type { StudentIdentity } from "@/lib/student/dto";
-import { generateGeminiJson, isGeminiConfigured, type GeminiResponseSchema } from "@/services/ai-provider";
+import {
+  generateAiJson,
+  isAiConfigured,
+  redactAiSecrets,
+  resolveAiModelName,
+  resolveAiProvider,
+  type GeminiResponseSchema,
+} from "@/services/ai-provider";
 import { tutorOutputSchema } from "@/lib/validation/ai-tutor";
 
 /**
- * Live Gemini checks for the age-banded tutor. Explicitly opt in with
- * `npm run test:ai-tutor:live`; the key is never printed or sent to the console.
+ * Live provider checks for the age-banded tutor (Gemini or Groq, whichever
+ * AI_PROVIDER selects). Explicitly opt in with `npm run test:ai-tutor:live`;
+ * the key is never printed or sent to the console.
  */
 const AGES = [6, 10, 14] as const;
 const BASE_PROMPT = "You are Makenna AI, a helpful tutor for Ghanaian learners.";
@@ -34,9 +42,8 @@ const tutorResponseSchema: GeminiResponseSchema = {
 };
 
 function redact(message: string): string {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  let cleaned = key ? message.replaceAll(key, "[redacted]") : message;
-  cleaned = cleaned.replace(/AIza[0-9A-Za-z_-]{10,}/g, "[redacted]");
+  let cleaned = redactAiSecrets(message);
+  cleaned = cleaned.replace(/AIza[0-9A-Za-z_-]{10,}|gsk_[0-9A-Za-z]{10,}/g, "[redacted]");
   return cleaned;
 }
 
@@ -63,8 +70,10 @@ function simulatedIdentity(ageYears: number): StudentIdentity {
 }
 
 async function main(): Promise<void> {
-  if (!isGeminiConfigured()) {
-    console.log("• skipped live AI tutor test: GEMINI_API_KEY is not configured");
+  if (!isAiConfigured()) {
+    console.log(
+      `• skipped live AI tutor test: ${resolveAiProvider() === "groq" ? "GROQ_API_KEY" : "GEMINI_API_KEY"} is not configured`,
+    );
     return;
   }
 
@@ -81,8 +90,8 @@ async function main(): Promise<void> {
       });
       const prompt = buildTutorUserPrompt({ message, intent, sources: [] });
 
-      const result = await generateGeminiJson({
-        modelName: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+      const result = await generateAiJson({
+        modelName: resolveAiModelName(),
         systemInstruction,
         prompt,
         temperature: 0,
@@ -92,8 +101,8 @@ async function main(): Promise<void> {
       });
 
       const parsed = tutorOutputSchema.safeParse(result.data);
-      assert.ok(parsed.success, `Age ${age}: Gemini output did not match the tutor response schema`);
-      assert.ok(parsed.data.answer.trim().length > 0, `Age ${age}: Gemini returned an empty tutor answer`);
+      assert.ok(parsed.success, `Age ${age}: ${result.provider} output did not match the tutor response schema`);
+      assert.ok(parsed.data.answer.trim().length > 0, `Age ${age}: ${result.provider} returned an empty tutor answer`);
       assert.ok(Array.isArray(parsed.data.sourcesUsed), `Age ${age}: sourcesUsed was not an array`);
       answerLengths.push(parsed.data.answer.length);
       console.log(`✓ age ${age} (${tutorAgeBand(age)}): structured tutor answer validated`);
@@ -116,7 +125,7 @@ async function main(): Promise<void> {
     console.log("\nLive AI tutor tests passed.");
   } catch (error) {
     if (error instanceof AuthError && error.code === "not_configured") {
-      console.log("• skipped live AI tutor test: GEMINI_API_KEY is not configured");
+      console.log("• skipped live AI tutor test: no AI provider key is configured");
       return;
     }
     const details = error instanceof Error ? `${error.name}: ${error.message}` : String(error);

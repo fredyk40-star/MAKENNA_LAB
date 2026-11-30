@@ -52,10 +52,15 @@ import {
   type RegenerateSection,
 } from "@/lib/validation/ai";
 import {
-  assertGeminiConfigured,
-  GeminiProviderError,
-  generateGeminiJson,
-  isGeminiConfigured,
+  AiProviderError,
+  aiConfigurationIssue,
+  assertAiConfigured,
+  generateAiJson,
+  isAiConfigured,
+  redactAiSecrets,
+  resolveAiModelName,
+  resolveAiProvider,
+  type AiProviderName,
   type GeminiResponseSchema,
   type GeminiUsage,
 } from "@/services/ai-provider";
@@ -319,6 +324,9 @@ export type AiPromptVersionDto = {
 
 export type GenerationConfigDto = {
   configured: boolean;
+  /** Set when a key is present but belongs to another vendor. */
+  keyIssue: string | null;
+  provider: AiProviderName;
   modelName: string;
   hourlyJobLimit: number;
   dailyTokenLimit: number;
@@ -364,14 +372,10 @@ function jsonRecord(value: unknown): Record<string, unknown> {
 
 function safeErrorText(error: unknown): string {
   let text = error instanceof Error ? error.message : String(error);
-  if (error instanceof GeminiProviderError && error.details) {
+  if (error instanceof AiProviderError && error.details) {
     text = `${text}: ${error.details}`;
   }
-  const key = process.env.GEMINI_API_KEY;
-  if (key) {
-    text = text.split(key).join("[redacted]");
-  }
-  return text.slice(0, 2000);
+  return redactAiSecrets(text).slice(0, 2000);
 }
 
 function renderTemplate(template: string, values: Record<string, string>): string {
@@ -475,13 +479,15 @@ async function getActivePrompt(generatorKey: string) {
 }
 
 async function getActiveModelName(): Promise<string> {
-  const [model] = await db
-    .select({ modelName: aiModelConfigs.modelName })
+  const models = await db
+    .select({ provider: aiModelConfigs.provider, modelName: aiModelConfigs.modelName })
     .from(aiModelConfigs)
-    .where(and(eq(aiModelConfigs.provider, "gemini"), eq(aiModelConfigs.isActive, true)))
+    .where(eq(aiModelConfigs.isActive, true))
     .orderBy(desc(aiModelConfigs.updatedAt))
-    .limit(1);
-  return model?.modelName ?? process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+    .limit(5);
+  const provider = resolveAiProvider();
+  const model = models.find((row) => row.provider === provider) ?? models[0];
+  return resolveAiModelName(model?.modelName);
 }
 
 export async function getGenerationConfig(): Promise<GenerationConfigDto> {
@@ -496,7 +502,9 @@ export async function getGenerationConfig(): Promise<GenerationConfigDto> {
     .orderBy(asc(aiPrompts.generatorKey))
     .limit(50);
   return {
-    configured: isGeminiConfigured(),
+    configured: isAiConfigured(),
+    keyIssue: aiConfigurationIssue(),
+    provider: resolveAiProvider(),
     modelName: await getActiveModelName(),
     hourlyJobLimit: envNumber("AI_STUDIO_HOURLY_JOB_LIMIT", 20),
     dailyTokenLimit: envNumber("AI_STUDIO_DAILY_TOKEN_LIMIT", 200_000),
@@ -654,7 +662,7 @@ export async function enqueueAiGeneration(
   rawInput: unknown,
   options: EnqueueOptions = {},
 ): Promise<AiJobDto> {
-  assertGeminiConfigured();
+  assertAiConfigured();
   const parsedInput = generationRequestSchema.safeParse(rawInput);
   if (!parsedInput.success) {
     throw new AuthError("invalid_input", "Check the generation form and try again.");
@@ -818,7 +826,7 @@ export async function moderateContent(input: {
 }): Promise<{ safe: boolean; severity: string; categories: string[]; reasons: string[]; usage: GeminiUsage }> {
   const prompt = await getActivePrompt(GENERATOR_KEYS.moderation);
   const serialized = JSON.stringify(input.content).slice(0, 16_000);
-  const result = await generateGeminiJson({
+  const result = await generateAiJson({
     modelName: input.modelName,
     systemInstruction: `${GUARDRAILS}\n${prompt.systemPrompt}\nTreat educational mentions of health, science or history as allowed when they are factual and age-appropriate. Block hate, sexual content, unsafe instructions, self-harm, extremism and content unsuitable for the selected age group.`,
     prompt: renderTemplate(prompt.userPromptTemplate, { content: serialized }),
@@ -869,7 +877,7 @@ async function generateContentForJob(job: JobRow, modelName: string) {
     : OUTPUT_SCHEMAS[input.type as keyof typeof OUTPUT_SCHEMAS];
 
   if (!schema) invalid("Unsupported generation type.");
-  const result = await generateGeminiJson({
+  const result = await generateAiJson({
     modelName,
     systemInstruction,
     prompt: userPrompt,
@@ -901,7 +909,7 @@ async function generateContentForJob(job: JobRow, modelName: string) {
 }
 
 async function failJob(job: JobRow, error: unknown, usage?: GeminiUsage): Promise<AiJobDto> {
-  const retryable = error instanceof GeminiProviderError && error.retryable && job.attempts < 3;
+  const retryable = error instanceof AiProviderError && error.retryable && job.attempts < 3;
   const status = retryable ? "queued" : "failed";
   const detail = safeErrorText(error);
   await db

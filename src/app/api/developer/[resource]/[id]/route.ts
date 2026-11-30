@@ -37,7 +37,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const parsed = definition.schema.safeParse(body);
     if (!parsed.success) return developerValidationResponse(parsed.error);
 
-    const item = await updateCrudResource(resource, id, parsed.data as Record<string, unknown>, context);
+    const item = await updateCrudResource(resource, id, parsed.data as Record<string, unknown>);
     await recordAdminAudit(context, "developer.update", definition.label, id, {
       code: item.code ?? item.key ?? item.title ?? item.name,
     });

@@ -50,6 +50,32 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        // The self-hosted bundles in public/webview-assets/ ship their own
+        // enforcing meta CSP and need inline/eval script support. Skip the
+        // app's stricter report-only policy here so playing a game does not
+        // flood /api/csp-report with expected violations.
+        source: "/webview-assets/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: [
+              "default-src 'self'",
+              "base-uri 'self'",
+              "object-src 'none'",
+              "form-action 'none'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob:",
+              "font-src 'self' data: blob:",
+              "media-src 'self' data: blob:",
+              "connect-src 'self'",
+              "worker-src 'self' blob:",
+              "manifest-src 'self'",
+            ].join("; "),
+          },
+        ],
+      },
+      {
         // Scope the microphone exception to the optional KG speaking activity.
         // The app never records or uploads audio; camera, location and payment
         // stay denied. This entry wins over the global policy for this route.

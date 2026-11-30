@@ -10,10 +10,25 @@ import { getDeveloperSettings, upsertDeveloperSetting } from "@/services/develop
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const settingSchema = z.object({
-  key: z.enum(["child_eligibility_policy", "support_email", "maintenance_message"]),
-  value: z.string().max(20_000),
-});
+const settingSchema = z
+  .object({
+    key: z.enum([
+      "child_eligibility_policy",
+      "support_email",
+      "maintenance_message",
+      "maintenance_mode",
+    ]),
+    value: z.string().max(20_000),
+  })
+  .superRefine((data, ctx) => {
+    if (data.key === "maintenance_mode" && data.value !== "on" && data.value !== "off") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["value"],
+        message: "Maintenance mode must be on or off.",
+      });
+    }
+  });
 
 export async function GET(request: Request) {
   try {

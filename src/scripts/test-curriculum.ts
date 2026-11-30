@@ -588,7 +588,7 @@ async function main(): Promise<void> {
     assert.deepEqual(reactivated, { id: subjectId, isActive: true });
 
     // Student catalogues only expose lessons whose curriculum is published.
-    await updateCrudResource("curriculum", curriculumId, { status: "published" }, context);
+    await updateCrudResource("curriculum", curriculumId, { status: "published" });
     console.log("✓ all ten curriculum taxonomy resources support service CRUD and status changes");
 
     // 3. Rich lesson creation through createLesson().

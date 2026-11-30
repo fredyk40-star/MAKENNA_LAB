@@ -139,7 +139,7 @@ export const developerNotes: DeveloperNote[] = [
     summary:
       "Author a complete draft lesson with objectives, curriculum mappings, sections, media, examples and exercises.",
     steps: [
-      "Open Lesson builder and fill in the subject, code, title, class IDs, age range and reward fields.",
+      "Open Lesson builder and select a subject. Recent codes for that subject load automatically; choose a pattern to generate a new unused code, or choose to type your own.",
       "Add one or more objectives, optionally linking an indicator and learning objective ID.",
       "Add curriculum mappings using taxonomy IDs and a source reference.",
       "Add sections with one item per line for examples, resources and exercises, then submit.",
@@ -165,7 +165,7 @@ export const developerNotes: DeveloperNote[] = [
     ],
     notes: [
       "Model config values are redacted in API responses; never paste API keys into model config.",
-      "Generation is disabled without GEMINI_API_KEY and shows no demo content.",
+      "Generation is disabled without an AI provider key (GEMINI_API_KEY or GROQ_API_KEY) and shows no demo content.",
       "Equivalent generation requests are deduplicated for 10 minutes; edited content resets its safety status to pending.",
       "Generated content is not automatically published; approve and publish it through review.",
     ],

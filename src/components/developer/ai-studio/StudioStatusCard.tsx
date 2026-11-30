@@ -30,6 +30,8 @@ export function StudioStatusCard({
 }) {
   const prompts = config?.prompts ?? [];
   const configured = Boolean(config?.configured);
+  const providerName = config?.provider === "groq" ? "Groq" : "Gemini";
+  const providerKey = config?.provider === "groq" ? "GROQ_API_KEY" : "GEMINI_API_KEY";
 
   return (
     <DeveloperCard
@@ -55,8 +57,18 @@ export function StudioStatusCard({
             <span className="inline-flex items-start gap-2">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                <strong className="font-semibold">GEMINI_API_KEY is missing or unavailable on the server.</strong>{" "}
-                Generation is disabled until the provider key is configured. No demo content is shown in its place.
+                {config?.keyIssue ? (
+                  <>
+                    <strong className="font-semibold">{providerKey} is set but cannot be used.</strong>{" "}
+                    {config.keyIssue}
+                  </>
+                ) : (
+                  <>
+                    <strong className="font-semibold">{providerKey} is missing or unavailable on the server.</strong>{" "}
+                    Generation is disabled until the {providerName} key is configured (set AI_PROVIDER to switch
+                    providers). No demo content is shown in its place.
+                  </>
+                )}
               </span>
             </span>
           </Alert>
@@ -64,7 +76,10 @@ export function StudioStatusCard({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Provider" value={loading ? "Loading…" : configured ? "Connected" : "Not configured"} />
+        <Metric
+          label="Provider"
+          value={loading ? "Loading…" : configured ? `${providerName} · connected` : `${providerName} · not configured`}
+        />
         <Metric label="Model" value={config?.modelName || "—"} />
         <Metric
           label="Quotas"

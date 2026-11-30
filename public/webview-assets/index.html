@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="makenna-webview-csp" http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MAKENNA LAB - Kid-safe apps</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 2rem 1rem; background: #f8fafc; color: #0f172a; }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
+    p { color: #475569; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1.5rem; }
+    .card { display: block; padding: 1.25rem; min-height: 96px; background: #fff; border: 2px solid #cbd5e1; border-radius: 14px; color: #0f172a; text-decoration: none; }
+    .card:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .card-title { display: block; font-weight: 700; font-size: 1.1rem; }
+    .card-desc { display: block; margin-top: 0.35rem; color: #64748b; font-size: 0.9rem; }
+    footer { margin-top: 2rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kid-safe apps</h1>
+    <p>Ages 6-8. Ad-free, no login, and self-hosted inside MAKENNA LAB.</p>
+    <div class="grid">
+
+      <a class="card" href="./blockly-games/index.html?lang=en">
+        <span class="card-title">Blockly Games</span>
+        <span class="card-desc">Coding puzzles with blocks</span>
+      </a>
+      <a class="card" href="./phet/fraction-matcher/index.html">
+        <span class="card-title">Fraction Matcher</span>
+        <span class="card-desc">Match fractions, shapes and numbers</span>
+      </a>
+      <a class="card" href="./phet/energy-forms-and-changes/index.html">
+        <span class="card-title">Energy Forms &amp; Changes</span>
+        <span class="card-desc">Explore heat, light and energy</span>
+      </a>
+      <a class="card" href="./phet/wave-interference/index.html">
+        <span class="card-title">Wave Interference</span>
+        <span class="card-desc">Make waves and spot the patterns</span>
+      </a>
+      <a class="card" href="./chrome-music-lab/song-maker/index.html">
+        <span class="card-title">Song Maker</span>
+        <span class="card-desc">Build a tune with colours</span>
+      </a>
+    </div>
+    <footer><a href="./ATTRIBUTION.html">Attribution &amp; licenses</a></footer>
+  </main>
+</body>
+</html>
