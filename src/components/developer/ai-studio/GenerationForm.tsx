@@ -14,10 +14,7 @@ type OptionKey =
   | "ageGroups"
   | "subjects"
   | "curriculum"
-  | "curriculumSubjects"
-  | "strands"
-  | "subStrands"
-  | "curriculumIndicators";
+  | "curriculumSubjects";
 
 const optionPaths: Record<OptionKey, string> = {
   educationLevels: "/api/developer/educationLevels",
@@ -26,10 +23,14 @@ const optionPaths: Record<OptionKey, string> = {
   subjects: "/api/developer/subjects",
   curriculum: "/api/developer/curriculum",
   curriculumSubjects: "/api/developer/curriculumSubjects",
-  strands: "/api/developer/strands",
-  subStrands: "/api/developer/subStrands",
-  curriculumIndicators: "/api/developer/curriculumIndicators",
 };
+
+type OptionListState = { key: string; items: OptionRecord[]; error: boolean };
+
+const strandPath = "/api/developer/strands";
+const subStrandPath = "/api/developer/subStrands";
+const contentStandardPath = "/api/developer/contentStandards";
+const indicatorPath = "/api/developer/curriculumIndicators";
 
 const optionKeys = Object.keys(optionPaths) as OptionKey[];
 
@@ -41,10 +42,16 @@ function emptyOptions(): Record<OptionKey, OptionRecord[]> {
     subjects: [],
     curriculum: [],
     curriculumSubjects: [],
-    strands: [],
-    subStrands: [],
-    curriculumIndicators: [],
   };
+}
+
+/** Indicators hang off content standards, which hang off the chosen sub-strand. */
+async function loadIndicators(subStrandId: string): Promise<OptionRecord[]> {
+  const standards = await loadOptions(contentStandardPath, subStrandId);
+  const results = await Promise.all(
+    standards.map((standard) => loadOptions(indicatorPath, standard.id).catch(() => [] as OptionRecord[])),
+  );
+  return results.flat();
 }
 
 const initialValues: GenerationValues = {
@@ -71,6 +78,8 @@ function SelectField({
   onChange,
   required = false,
   placeholder = "Select…",
+  hint,
+  loading = false,
 }: {
   id: string;
   label: string;
@@ -79,17 +88,20 @@ function SelectField({
   onChange: (value: string) => void;
   required?: boolean;
   placeholder?: string;
+  hint?: string;
+  loading?: boolean;
 }) {
   return (
-    <Field label={`${label}${required ? " *" : ""}`} htmlFor={id}>
+    <Field label={`${label}${required ? " *" : ""}`} htmlFor={id} hint={hint}>
       <select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={controlClass}
         required={required}
+        disabled={loading}
       >
-        <option value="">{placeholder}</option>
+        <option value="">{loading ? "Loading…" : placeholder}</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
             {optionLabel(option)}
@@ -114,6 +126,9 @@ export function GenerationForm({
   const [options, setOptions] = useState<Record<OptionKey, OptionRecord[]>>(emptyOptions);
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [optionsError, setOptionsError] = useState("");
+  const [strandList, setStrandList] = useState<OptionListState | null>(null);
+  const [subStrandList, setSubStrandList] = useState<OptionListState | null>(null);
+  const [indicatorList, setIndicatorList] = useState<OptionListState | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -135,6 +150,57 @@ export function GenerationForm({
   useEffect(() => {
     queueMicrotask(() => void loadOptionsData());
   }, [loadOptionsData]);
+
+  // Load only the strands that belong to the chosen curriculum subject.
+  useEffect(() => {
+    const key = values.curriculumSubjectId;
+    if (!key) return;
+    let active = true;
+    loadOptions(strandPath, key)
+      .then((items) => {
+        if (active) setStrandList({ key, items, error: false });
+      })
+      .catch(() => {
+        if (active) setStrandList({ key, items: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [values.curriculumSubjectId]);
+
+  // Sub-strands belong to the chosen strand.
+  useEffect(() => {
+    const key = values.strandId;
+    if (!key) return;
+    let active = true;
+    loadOptions(subStrandPath, key)
+      .then((items) => {
+        if (active) setSubStrandList({ key, items, error: false });
+      })
+      .catch(() => {
+        if (active) setSubStrandList({ key, items: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [values.strandId]);
+
+  // Indicators belong to content standards under the chosen sub-strand.
+  useEffect(() => {
+    const key = values.subStrandId;
+    if (!key) return;
+    let active = true;
+    loadIndicators(key)
+      .then((items) => {
+        if (active) setIndicatorList({ key, items, error: false });
+      })
+      .catch(() => {
+        if (active) setIndicatorList({ key, items: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [values.subStrandId]);
 
   function setValue<K extends keyof GenerationValues>(key: K, value: GenerationValues[K]) {
     setValues((current) => {
@@ -160,6 +226,16 @@ export function GenerationForm({
     });
   }
 
+  const strandState = strandList?.key === values.curriculumSubjectId ? strandList : null;
+  const subStrandState = subStrandList?.key === values.strandId ? subStrandList : null;
+  const indicatorState = indicatorList?.key === values.subStrandId ? indicatorList : null;
+  const strands = strandState?.items ?? [];
+  const subStrands = subStrandState?.items ?? [];
+  const indicators = indicatorState?.items ?? [];
+  const strandsLoading = Boolean(values.curriculumSubjectId) && !strandState;
+  const subStrandsLoading = Boolean(values.strandId) && !subStrandState;
+  const indicatorsLoading = Boolean(values.subStrandId) && !indicatorState;
+
   const classes = useMemo(
     () => options.classes.filter((item) => !values.educationLevelId || item.educationLevelId === values.educationLevelId),
     [options.classes, values.educationLevelId],
@@ -173,18 +249,6 @@ export function GenerationForm({
       ),
     [curriculumFilterId, options.curriculumSubjects, values.subjectId],
   );
-  const strands = useMemo(
-    () =>
-      options.strands.filter(
-        (item) => !values.curriculumSubjectId || item.curriculumSubjectId === values.curriculumSubjectId,
-      ),
-    [options.strands, values.curriculumSubjectId],
-  );
-  const subStrands = useMemo(
-    () => options.subStrands.filter((item) => !values.strandId || item.strandId === values.strandId),
-    [options.subStrands, values.strandId],
-  );
-  const indicators = options.curriculumIndicators;
   const configured = Boolean(config?.configured);
   const validNumbers = values.difficulty >= 1 && values.difficulty <= 5 && values.durationMinutes >= 5 && values.durationMinutes <= 180;
   const complete = Boolean(
@@ -193,13 +257,38 @@ export function GenerationForm({
       values.ageGroupId &&
       values.subjectId &&
       values.curriculumSubjectId &&
-      values.strandId &&
-      values.subStrandId &&
-      values.curriculumIndicatorId &&
       values.topic.trim() &&
       validNumbers,
   );
   const canSubmit = auth.ready && configured && complete && !busy && !optionsLoading;
+
+  const strandHint = !values.curriculumSubjectId
+    ? "Choose a curriculum subject first."
+    : strandsLoading
+      ? "Loading strands…"
+      : strandState?.error
+        ? "Could not load strands. Refresh to retry."
+        : strands.length
+          ? "Optional: leave blank to generate without a strand."
+          : "No strands exist for this curriculum subject yet. Add them under Taxonomy → Strands, or generate without a strand.";
+  const subStrandHint = !values.strandId
+    ? "Choose a strand first."
+    : subStrandsLoading
+      ? "Loading sub-strands…"
+      : subStrandState?.error
+        ? "Could not load sub-strands. Refresh to retry."
+        : subStrands.length
+          ? "Optional: leave blank to generate without a sub-strand."
+          : "No sub-strands exist for this strand yet.";
+  const indicatorHint = !values.subStrandId
+    ? "Choose a sub-strand first."
+    : indicatorsLoading
+      ? "Loading indicators…"
+      : indicatorState?.error
+        ? "Could not load indicators. Refresh to retry."
+        : indicators.length
+          ? "Optional: leave blank to generate without an indicator."
+          : "No indicators exist for this sub-strand yet.";
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -314,30 +403,38 @@ export function GenerationForm({
             value={values.curriculumSubjectId}
             options={curriculumSubjects}
             onChange={(value) => setValue("curriculumSubjectId", value)}
+            hint={
+              values.subjectId && !curriculumSubjects.length && !optionsLoading
+                ? "No curriculum subject exists for this subject. Add one under Taxonomy → Curriculum subjects."
+                : undefined
+            }
           />
           <SelectField
             id="ai-strand"
             label="Strand"
-            required
             value={values.strandId}
             options={strands}
             onChange={(value) => setValue("strandId", value)}
+            loading={strandsLoading}
+            hint={strandHint}
           />
           <SelectField
             id="ai-sub-strand"
             label="Sub-strand"
-            required
             value={values.subStrandId}
             options={subStrands}
             onChange={(value) => setValue("subStrandId", value)}
+            loading={subStrandsLoading}
+            hint={subStrandHint}
           />
           <SelectField
             id="ai-indicator"
             label="Curriculum indicator"
-            required
             value={values.curriculumIndicatorId}
             options={indicators}
             onChange={(value) => setValue("curriculumIndicatorId", value)}
+            loading={indicatorsLoading}
+            hint={indicatorHint}
           />
           <Field label="Difficulty (1–5) *" htmlFor="ai-difficulty">
             <select
@@ -361,7 +458,7 @@ export function GenerationForm({
               max={180}
               value={values.durationMinutes}
               onChange={(event) => setValue("durationMinutes", Number(event.target.value))}
-              className={controlClass}
+              className={inputClass}
             />
           </Field>
           <Field label="Topic *" htmlFor="ai-topic">

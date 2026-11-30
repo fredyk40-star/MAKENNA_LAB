@@ -7,6 +7,7 @@ import { classes, educationLevels } from "./schema/curriculum";
 import { permissionDefinitions, rolePermissions } from "./schema/developer";
 import { roles } from "./schema/identity";
 import { seedStudentCatalog } from "./student-catalog";
+import { seedAlphabetContent } from "./alphabet-seed";
 
 /**
  * Database seed script.
@@ -148,6 +149,7 @@ async function seed() {
   });
 
   await seedStudentCatalog();
+  await seedAlphabetContent();
 
   console.log("Database seeded successfully.");
 }

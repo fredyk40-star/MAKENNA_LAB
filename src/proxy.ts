@@ -20,6 +20,7 @@ const CHILD_COOKIE = "makenna_child_session";
  * handler re-validate the token, expiry and parent role against the database.
  */
 const PARENT_GATED_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
+const PUBLIC_CHILD_PATHS = new Set(["/child/login"]);
 const PUBLIC_TEACHER_PATHS = new Set(["/teacher/login", "/api/teacher/login"]);
 const PUBLIC_DEVELOPER_PATHS = new Set([
   "/developer/login",
@@ -61,6 +62,24 @@ export async function proxy(request: NextRequest) {
       url.search = "";
       return NextResponse.redirect(url);
     }
+  }
+
+  if (PUBLIC_CHILD_PATHS.has(path)) {
+    return NextResponse.next();
+  }
+
+  // The ABC learning portal is for signed-in children only. As with the student
+  // routes, this is an optimistic cookie-presence check; the page re-validates
+  // the session against the database.
+  if (path.startsWith("/child/abc-learning")) {
+    if (request.cookies.has(CHILD_COOKIE)) {
+      return NextResponse.next();
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/child/login";
+    url.search = "";
+    url.searchParams.set("error", "session");
+    return NextResponse.redirect(url);
   }
 
   if (PARENT_GATED_STUDENT_PATHS.has(path)) {
@@ -128,6 +147,7 @@ export const config = {
     "/api/developer/:path*",
     "/teacher/:path*",
     "/api/teacher/:path*",
+    "/child/:path*",
     "/admin-setup",
     "/mfa",
     "/api/auth/mfa/verify",

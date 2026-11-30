@@ -199,6 +199,50 @@ export async function sendContactMessageEmail(input: {
   });
 }
 
+export async function sendChildCredentialsEmail(
+  to: string,
+  parentName: string,
+  childName: string,
+  childId: string,
+  pin: string,
+): Promise<SendResult> {
+  const link = getAppUrl();
+  return send({
+    to,
+    subject: `Your child's MAKENNA LAB login details: ${childName}`,
+    html: shell(
+      "Child account ready",
+      `Hi ${escapeHtml(parentName)}, a learning account was created for ${escapeHtml(childName)}. Sign in at the parent login page using ID <strong>${escapeHtml(childId)}</strong> and PIN <strong>${escapeHtml(pin)}</strong>. Keep these details private.`,
+      "Open MAKENNA LAB",
+      link,
+    ),
+    text: `Hi ${parentName}, a learning account was created for ${childName}. Sign in at ${link}/login with ID ${childId} and PIN ${pin}.`,
+    devLink: link,
+  });
+}
+
+export async function sendChildPinResetEmail(
+  to: string,
+  parentName: string,
+  childName: string,
+  childId: string,
+  pin: string,
+): Promise<SendResult> {
+  const link = getAppUrl();
+  return send({
+    to,
+    subject: `New PIN for ${childName}'s MAKENNA LAB account`,
+    html: shell(
+      "Child PIN reset",
+      `Hi ${escapeHtml(parentName)}, the PIN for ${escapeHtml(childName)} was reset. Sign in at the parent login page using ID <strong>${escapeHtml(childId)}</strong> and the new PIN <strong>${escapeHtml(pin)}</strong>. Any previous child sessions have been signed out.`,
+      "Open MAKENNA LAB",
+      link,
+    ),
+    text: `Hi ${parentName}, the PIN for ${childName} was reset. Sign in at ${link}/login with ID ${childId} and PIN ${pin}. Previous child sessions were signed out.`,
+    devLink: link,
+  });
+}
+
 export async function sendAdminSetupEmail(
   to: string,
   fullName: string,

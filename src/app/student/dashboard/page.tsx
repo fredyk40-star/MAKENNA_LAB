@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ChildWelcomeVoice } from "@/components/student/ChildWelcomeVoice";
 import { StudentDashboardOverview } from "@/components/student/StudentDashboardOverview";
 import { TeacherAssignmentsCard } from "@/components/student/TeacherAssignmentsCard";
 import { StudentShell } from "@/components/student/StudentShell";
@@ -30,6 +31,7 @@ export default async function StudentDashboardPage() {
       }}
       wide
     >
+      <ChildWelcomeVoice childId={identity.id} firstName={identity.firstName} />
       <StudentDashboardOverview data={data} />
       <TeacherAssignmentsCard assignments={assignments} />
     </StudentShell>

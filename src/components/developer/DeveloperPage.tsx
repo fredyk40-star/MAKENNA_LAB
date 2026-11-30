@@ -8,14 +8,16 @@ export async function DeveloperPage({
   eyebrow,
   title,
   description,
+  permission = "developer.dashboard.read",
   children,
 }: {
   eyebrow: string;
   title: string;
   description: string;
+  permission?: string;
   children: ReactNode;
 }) {
-  const context = await requireDeveloperPage();
+  const context = await requireDeveloperPage(permission);
   return (
     <DeveloperShell user={context.user} eyebrow={eyebrow} title={title} description={description}>
       {children}

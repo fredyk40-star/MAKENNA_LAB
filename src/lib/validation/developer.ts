@@ -68,6 +68,16 @@ export const mfaResolveSchema = z.object({
   note: z.string().trim().max(1000).optional(),
 });
 
+export const developerChildCreateSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  gender: z.enum(["male", "female", "other"]),
+  age: z.coerce.number().int().min(3).max(18),
+  classId: z.string().trim().min(1).max(80),
+  parentName: z.string().trim().min(2).max(120),
+  parentEmail: z.string().trim().email(),
+});
+export type DeveloperChildCreateInput = z.infer<typeof developerChildCreateSchema>;
+
 export function developerFieldErrors(error: z.ZodError): Record<string, string> {
   const result: Record<string, string> = {};
   for (const issue of error.issues) {

@@ -36,6 +36,8 @@ export const children = mysqlTable(
     dateOfBirth: date("date_of_birth", { mode: "string" }).notNull(),
     ageYears: int("age_years").notNull(),
     ageGroupCode: varchar("age_group_code", { length: 40 }).notNull(),
+    /** Optional gender captured for developer-provisioned child accounts. */
+    gender: varchar("gender", { length: 20 }),
     /** Optional link to the seeded class taxonomy, used by the teacher portal. */
     classId: varchar("class_id", { length: 36 }),
     schoolClass: varchar("school_class", { length: 80 }).notNull(),

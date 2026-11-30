@@ -55,6 +55,14 @@ export async function getChildSessionChildId(token: string): Promise<string | nu
     .where(and(eq(childSessions.tokenHash, tokenHash), gt(childSessions.expiresAt, new Date())))
     .limit(1);
 
+  // Inactivity timeout – 8 hours of no activity logs the child out
+  const INACTIVITY_LIMIT_MS = 8 * 60 * 60 * 1000;
+  if (session?.lastSeenAt && Date.now() - session.lastSeenAt.getTime() > INACTIVITY_LIMIT_MS) {
+    // Session considered stale; revoke it and reject authentication
+    await revokeChildSession(token);
+    return null;
+  }
+
   if (!session) return null;
 
   const [child] = await db

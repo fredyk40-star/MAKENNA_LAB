@@ -26,17 +26,28 @@ export function StudentShell({
   wide?: boolean;
 }) {
   const tone = personalize(identity.ageGroup);
+  // Developer-provisioned learners get the navy / grey / white theme.
+  const customized = identity.username.startsWith("kid-");
   const showKg =
     identity.ageGroup.code === "kg1" ||
     identity.ageGroup.code === "kg2" ||
     kgLevelFromLabel(identity.schoolClass) !== null;
 
   return (
-    <div className="min-h-screen bg-background pt-[var(--makenna-safe-top)] text-foreground">
+    <div className={`min-h-screen pt-[var(--makenna-safe-top)] text-foreground ${customized ? "bg-[#081426]" : "bg-background"}`}>
       <StudentTopBar identity={identity} stats={stats} />
 
-      <div aria-hidden className="pointer-events-none fixed left-1/4 top-16 h-[380px] w-[720px] rounded-full bg-violet-500/10 blur-[140px]" />
-      <div aria-hidden className="pointer-events-none fixed right-0 top-96 h-[300px] w-[300px] rounded-full bg-cyan-400/10 blur-[110px]" />
+      {customized ? (
+        <>
+          <div aria-hidden className="pointer-events-none fixed left-1/4 top-16 h-[380px] w-[720px] rounded-full bg-slate-300/10 blur-[140px]" />
+          <div aria-hidden className="pointer-events-none fixed right-0 top-96 h-[300px] w-[300px] rounded-full bg-blue-500/10 blur-[110px]" />
+        </>
+      ) : (
+        <>
+          <div aria-hidden className="pointer-events-none fixed left-1/4 top-16 h-[380px] w-[720px] rounded-full bg-violet-500/10 blur-[140px]" />
+          <div aria-hidden className="pointer-events-none fixed right-0 top-96 h-[300px] w-[300px] rounded-full bg-cyan-400/10 blur-[110px]" />
+        </>
+      )}
 
       <div className="relative mx-auto flex w-full max-w-[1600px] pt-16">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-foreground/10 bg-white/[0.02] p-4 lg:block">

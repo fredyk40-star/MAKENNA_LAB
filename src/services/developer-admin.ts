@@ -237,6 +237,7 @@ export type StudentDto = {
   dateOfBirth: string;
   ageYears: number;
   ageGroupCode: string;
+  gender: string | null;
   schoolClass: string;
   status: string;
   avatarId: string;
@@ -1212,6 +1213,7 @@ export async function listDeveloperStudents(input: AdminListInput): Promise<List
       dateOfBirth: children.dateOfBirth,
       ageYears: children.ageYears,
       ageGroupCode: children.ageGroupCode,
+      gender: children.gender,
       schoolClass: children.schoolClass,
       status: children.status,
       avatarId: children.avatarId,
@@ -1248,6 +1250,7 @@ export async function getDeveloperStudent(id: string): Promise<StudentDetailDto>
       dateOfBirth: children.dateOfBirth,
       ageYears: children.ageYears,
       ageGroupCode: children.ageGroupCode,
+      gender: children.gender,
       schoolClass: children.schoolClass,
       status: children.status,
       avatarId: children.avatarId,

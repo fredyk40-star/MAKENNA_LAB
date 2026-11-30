@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Canonical MAKENNA LAB mark. The emblem is a wide transparent image, so it is
- * rendered inside a bounded plate with padding instead of being crushed into a
- * tiny square. The wordmark is real text, which stays legible on every screen.
+ * rendered without a border or plate and sits cleanly beside the wordmark. The
+ * wordmark is real text, which stays legible on every screen.
  */
 export function BrandLogo({
   size = 44,
@@ -18,19 +18,24 @@ export function BrandLogo({
   priority?: boolean;
   className?: string;
 }) {
+  // The emblem is a 3:2 image, so size its box to that ratio instead of
+  // crushing it into a square. This keeps the artwork sharp and legible.
+  const height = size;
+  const width = Math.round(size * 1.5);
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <span
-        className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 ring-foreground/15"
-        style={{ width: size, height: size }}
+        className="relative flex shrink-0 items-center justify-center"
+        style={{ width, height }}
       >
         <Image
           src="/logo/Makenna Lab Learning Emblem-1.png"
           alt={showWordmark ? "" : "MAKENNA LAB"}
-          width={size}
-          height={size}
+          width={width}
+          height={height}
           priority={priority}
-          className="size-full object-contain p-1"
+          quality={100}
+          className="size-full object-contain"
         />
       </span>
       {showWordmark ? (

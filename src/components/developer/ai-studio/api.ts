@@ -56,9 +56,17 @@ export function listUrl(
   return `${path}?${query.toString()}`;
 }
 
-export async function loadOptions(path: string): Promise<OptionRecord[]> {
-  const data = await getJson<ListEnvelope<OptionRecord>>(listUrl(path, { page: 1, pageSize: 100 }));
-  return data.items ?? [];
+const MAX_OPTION_PAGES = 20;
+
+/** Loads every page of a lookup list so dependent selects never miss rows past the first 100. */
+export async function loadOptions(path: string, filter?: string): Promise<OptionRecord[]> {
+  const items: OptionRecord[] = [];
+  for (let page = 1; page <= MAX_OPTION_PAGES; page += 1) {
+    const data = await getJson<ListEnvelope<OptionRecord>>(listUrl(path, { page, pageSize: 100, filter }));
+    items.push(...(data.items ?? []));
+    if (page >= (data.pagination?.totalPages ?? 1)) break;
+  }
+  return items;
 }
 
 export function optionLabel(item: OptionRecord): string {

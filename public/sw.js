@@ -1,11 +1,12 @@
 /* MAKENNA LAB service worker — app shell, approved lesson cache, safe sync. */
 /* global self, caches, clients, fetch */
 
-const VERSION = "makenna-lab-pwa-v13";
+const VERSION = "makenna-lab-pwa-v14";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const LESSON_CACHE = `${VERSION}-lessons`;
-const CACHE_NAMES = [SHELL_CACHE, ASSET_CACHE, LESSON_CACHE];
+const ALPHABET_CACHE = `${VERSION}-alphabet`;
+const CACHE_NAMES = [SHELL_CACHE, ASSET_CACHE, LESSON_CACHE, ALPHABET_CACHE];
 
 const ROOT = self.registration.scope;
 const url = (path) => new URL(path, ROOT).toString();
@@ -23,10 +24,96 @@ const PRECACHE = [
   url("./icons/apple-touch-icon.png"),
   url("./icons/favicon-32.png"),
   url("./logo/Makenna%20Lab%20Learning%20Emblem-1.png"),
+  url("./child/login"),
+  url("./child/abc-learning"),
+  url("./child/abc-learning/learn-letters"),
+  url("./child/abc-learning/phonics"),
+  url("./child/abc-learning/tracing"),
+  url("./child/abc-learning/vocabulary"),
+  url("./child/abc-learning/games"),
+  url("./child/abc-learning/progress"),
+  url("./child/abc-learning/rewards"),
 ];
 
 const OFFLINE_FALLBACK = url("./offline");
 const LESSON_PREFIX = "/api/offline/lessons/";
+const ALPHABET_API_PREFIX = "/api/learning/";
+
+/** Check if URL is an alphabet learning page */
+function isAlphabetPage(pathname) {
+  return pathname.startsWith("/child/abc-learning");
+}
+
+/** Check if URL is an alphabet API call (letters, progress, rewards) */
+function isAlphabetApi(pathname) {
+  return pathname.startsWith(ALPHABET_API_PREFIX);
+}
+
+/** Network-first with alphabet cache fallback for learning API responses */
+async function alphabetNetworkFirst(request) {
+  const cache = await caches.open(ALPHABET_CACHE);
+  try {
+    const response = await fetch(request);
+    if (response && response.ok && !response.headers.has("set-cookie")) {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    return new Response(
+      JSON.stringify({ ok: false, offline: true, error: { code: "offline", message: "You are offline. Some data may not be available." } }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  }
+}
+
+/** Prefetch all alphabet content (letters API + audio/image assets) into the alphabet cache */
+async function prefetchAlphabetContent() {
+  try {
+    const lettersRequest = new Request(url("./api/learning/letters"), {
+      credentials: "include",
+      cache: "no-store",
+    });
+    const response = await fetch(lettersRequest);
+    if (!response.ok) return false;
+
+    const cache = await caches.open(ALPHABET_CACHE);
+    await cache.put(lettersRequest, response.clone());
+
+    const data = await response.json();
+    const letters = data.letters || [];
+    let assetsCached = 0;
+
+    for (const letter of letters) {
+      for (const example of (letter.examples || [])) {
+        if (example.imageUrl) {
+          try {
+            const imgReq = new Request(url(`.${example.imageUrl}`), { credentials: "same-origin" });
+            const imgResp = await fetch(imgReq);
+            if (imgResp.ok) {
+              await cache.put(imgReq, imgResp.clone());
+              assetsCached++;
+            }
+          } catch { /* Skip unavailable assets */ }
+        }
+        if (example.audioUrl) {
+          try {
+            const audioReq = new Request(url(`.${example.audioUrl}`), { credentials: "same-origin" });
+            const audioResp = await fetch(audioReq);
+            if (audioResp.ok) {
+              await cache.put(audioReq, audioResp.clone());
+              assetsCached++;
+            }
+          } catch { /* Skip unavailable assets */ }
+        }
+      }
+    }
+    return { letters: letters.length, assets: assetsCached };
+  } catch {
+    return false;
+  }
+}
 
 function isSensitive(pathname) {
   if (pathname.startsWith("/api/auth/")) return true;
@@ -193,6 +280,8 @@ self.addEventListener("message", (event) => {
     work = prefetchAssets(message.assets);
   } else if (message.type === "CLEAR_LESSON_CACHE") {
     work = clearLessonCache();
+  } else if (message.type === "PREFETCH_ALPHABET") {
+    work = prefetchAlphabetContent();
   }
 
   event.waitUntil(
@@ -217,6 +306,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  /* Alphabet learning API – network-first with cache fallback */
+  if (isAlphabetApi(requestUrl.pathname) && request.method === "GET") {
+    event.respondWith(alphabetNetworkFirst(request));
+    return;
+  }
+
   if (requestUrl.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(ASSET_CACHE, request));
     return;
@@ -230,6 +325,11 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     if (isPublicShell(requestUrl.pathname)) {
       event.respondWith(networkFirstShell(request));
+    } else if (isAlphabetPage(requestUrl.pathname)) {
+      /* ABC Learning World pages – network-first with offline shell fallback */
+      event.respondWith(
+        networkFirstShell(request)
+      );
     } else {
       event.respondWith(
         fetch(request).catch(async () => {

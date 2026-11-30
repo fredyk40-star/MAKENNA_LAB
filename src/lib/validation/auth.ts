@@ -105,6 +105,18 @@ export const childProfileSchema = z.object({
 
 export type ChildProfileInput = z.infer<typeof childProfileSchema>;
 
+export const childCodeLoginSchema = z.object({
+  username: z
+    .string({ error: "Child ID is required." })
+    .trim()
+    .toLowerCase()
+    .regex(/^kid-\d{6}$/, { error: "Use the child ID shown in the email." }),
+  pin: z
+    .string({ error: "PIN is required." })
+    .regex(/^\d{8}$/, { error: "PIN must be 8 digits." }),
+});
+export type ChildCodeLoginInput = z.infer<typeof childCodeLoginSchema>;
+
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const result: Record<string, string> = {};
   for (const issue of error.issues) {

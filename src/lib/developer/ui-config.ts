@@ -587,6 +587,7 @@ export const developerNav = [
   { href: "/developer/curriculum/taxonomy", label: "Taxonomy", icon: "Network" },
   { href: "/developer/curriculum/import", label: "Curriculum import", icon: "Upload" },
   { href: "/developer/subjects", label: "Subjects", icon: "Library" },
+  { href: "/developer/alphabet", label: "Alphabet", icon: "Library" },
   { href: "/developer/lessons", label: "Lessons", icon: "BookOpen" },
   { href: "/developer/lessons/builder", label: "Lesson builder", icon: "PenLine" },
   { href: "/developer/ai-studio", label: "AI Studio", icon: "Sparkles" },

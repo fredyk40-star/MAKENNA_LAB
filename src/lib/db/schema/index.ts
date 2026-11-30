@@ -2,6 +2,7 @@ export * from "./identity";
 export * from "./parent-child";
 export * from "./curriculum";
 export * from "./learning";
+export * from "./alphabet";
 export * from "./ai";
 export * from "./assessment";
 export * from "./gamification";
