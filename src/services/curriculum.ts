@@ -405,6 +405,16 @@ type ImportResult = {
   errors: Array<{ row: number; message: string }>;
 };
 
+/**
+ * Dry runs still insert inside the transaction so every level is validated, then
+ * throw this sentinel to roll the whole import back.
+ */
+class DryRunRollback extends Error {
+  constructor(readonly result: ImportResult) {
+    super("Dry run complete");
+  }
+}
+
 export async function importCurriculumCsv(
   rawInput: unknown,
   context: DeveloperContext,
@@ -475,13 +485,14 @@ export async function importCurriculumCsv(
     .slice(0, 40);
   if (!curriculumCode) invalid("The framework and version cannot form a curriculum code.");
 
-  const result = await db.transaction(async (tx): Promise<ImportResult> => {
+  const result = await db
+    .transaction(async (tx): Promise<ImportResult> => {
     let [curriculum] = await tx
       .select()
       .from(curricula)
       .where(eq(curricula.code, curriculumCode))
       .limit(1);
-    if (!curriculum && !dryRun) {
+    if (!curriculum) {
       const [inserted] = await tx
         .insert(curricula)
         .values({
@@ -502,13 +513,13 @@ export async function importCurriculumCsv(
     let createdCount = 0;
     let duplicateCount = 0;
 
-    for (const { data } of rows) {
+    for (const { number, data } of rows) {
       let [level] = await tx
         .select()
         .from(educationLevels)
         .where(eq(educationLevels.code, data.educationLevelCode))
         .limit(1);
-      if (!level && !dryRun) {
+      if (!level) {
         const [inserted] = await tx
           .insert(educationLevels)
           .values({
@@ -531,7 +542,7 @@ export async function importCurriculumCsv(
         .from(classes)
         .where(eq(classes.code, data.classCode))
         .limit(1);
-      if (!schoolClass && !dryRun) {
+      if (!schoolClass) {
         const [inserted] = await tx
           .insert(classes)
           .values({
@@ -550,7 +561,7 @@ export async function importCurriculumCsv(
         .from(subjects)
         .where(and(eq(subjects.curriculumId, curriculumId), eq(subjects.code, data.subjectCode)))
         .limit(1);
-      if (!subject && !dryRun) {
+      if (!subject) {
         const [inserted] = await tx
           .insert(subjects)
           .values({
@@ -577,7 +588,7 @@ export async function importCurriculumCsv(
           ),
         )
         .limit(1);
-      if (!curriculumSubject && !dryRun) {
+      if (!curriculumSubject) {
         const [inserted] = await tx
           .insert(curriculumSubjects)
           .values({ curriculumId: curriculumId, subjectId: subject.id })
@@ -603,7 +614,7 @@ export async function importCurriculumCsv(
             ),
           )
           .limit(1);
-        if (!strand && !dryRun) {
+        if (!strand) {
           const [inserted] = await tx
             .insert(strands)
             .values({
@@ -627,7 +638,7 @@ export async function importCurriculumCsv(
       let subStrandId: string | null = null;
       if (data.subStrandCode) {
         if (!strandId) {
-          errors.push({ row: 0, message: "A sub-strand needs a strand code." });
+          errors.push({ row: number, message: "A sub-strand needs a strand code." });
           continue;
         }
         let [subStrand] = await tx
@@ -635,7 +646,7 @@ export async function importCurriculumCsv(
           .from(subStrands)
           .where(and(eq(subStrands.strandId, strandId), eq(subStrands.code, data.subStrandCode)))
           .limit(1);
-        if (!subStrand && !dryRun) {
+        if (!subStrand) {
           const [inserted] = await tx
             .insert(subStrands)
             .values({
@@ -663,7 +674,7 @@ export async function importCurriculumCsv(
       let contentStandardId: string | null = null;
       if (data.contentStandardCode) {
         if (!subStrandId) {
-          errors.push({ row: 0, message: "A content standard needs a sub-strand code." });
+          errors.push({ row: number, message: "A content standard needs a sub-strand code." });
           continue;
         }
         let [standard] = await tx
@@ -676,7 +687,7 @@ export async function importCurriculumCsv(
             ),
           )
           .limit(1);
-        if (!standard && !dryRun) {
+        if (!standard) {
           const [inserted] = await tx
             .insert(contentStandards)
             .values({
@@ -704,7 +715,7 @@ export async function importCurriculumCsv(
       let indicatorId: string | null = null;
       if (data.indicatorCode) {
         if (!contentStandardId) {
-          errors.push({ row: 0, message: "An indicator needs a content standard code." });
+          errors.push({ row: number, message: "An indicator needs a content standard code." });
           continue;
         }
         let [indicator] = await tx
@@ -717,7 +728,7 @@ export async function importCurriculumCsv(
             ),
           )
           .limit(1);
-        if (!indicator && !dryRun) {
+        if (!indicator) {
           const [inserted] = await tx
             .insert(curriculumIndicators)
             .values({
@@ -744,7 +755,7 @@ export async function importCurriculumCsv(
 
       if (data.learningObjectiveCode) {
         if (!indicatorId) {
-          errors.push({ row: 0, message: "A learning objective needs an indicator code." });
+          errors.push({ row: number, message: "A learning objective needs an indicator code." });
           continue;
         }
         let [objective] = await tx
@@ -757,7 +768,7 @@ export async function importCurriculumCsv(
             ),
           )
           .limit(1);
-        if (!objective && !dryRun) {
+        if (!objective) {
           const [inserted] = await tx
             .insert(learningObjectives)
             .values({
@@ -808,16 +819,23 @@ export async function importCurriculumCsv(
       importId = imported.id;
     }
 
-    return {
+    const outcome: ImportResult = {
       importId,
-      curriculumId: curriculumId,
+      curriculumId: dryRun ? "dry-run" : curriculumId,
       rowCount: table.length - 1,
       createdCount,
       duplicateCount,
       errorCount: errors.length,
       errors,
     };
-  });
+    // Everything above ran for real so each level was validated; undo it now.
+    if (dryRun) throw new DryRunRollback(outcome);
+    return outcome;
+  })
+    .catch((error: unknown): ImportResult => {
+      if (error instanceof DryRunRollback) return error.result;
+      throw error;
+    });
 
   if (!dryRun) {
     await recordAdminAudit(context, "developer.curriculum.import", "curriculum", result.curriculumId, {

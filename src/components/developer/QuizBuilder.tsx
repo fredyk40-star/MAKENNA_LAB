@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
@@ -68,7 +68,7 @@ const EXAMPLE_QUESTIONS = JSON.stringify(
 export function QuizBuilder() {
   const { post, ready } = useAuthFetch();
   const [form, setForm] = useState({
-    curriculumSubjectId: "curriculum-subject-mathematics",
+    curriculumSubjectId: "",
     code: "",
     title: "",
     description: "",
@@ -91,6 +91,49 @@ export function QuizBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string } | null>(null);
+  const [subjectOptions, setSubjectOptions] = useState<Array<{ id: string; label: string }>>([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function loadOptions() {
+      try {
+        const list = async (resource: string) => {
+          const response = await fetch(`/api/developer/${resource}?page=1&pageSize=100`, {
+            credentials: "include",
+            cache: "no-store",
+          });
+          const body = (await response.json()) as { items?: Array<Record<string, unknown>> };
+          return response.ok ? (body.items ?? []) : [];
+        };
+        const [curriculumSubjectsList, subjectsList, curriculaList] = await Promise.all([
+          list("curriculumSubjects"),
+          list("subjects"),
+          list("curriculum"),
+        ]);
+        if (!active) return;
+        const subjectNames = new Map(subjectsList.map((row) => [String(row.id), String(row.name)]));
+        const curriculumNames = new Map(curriculaList.map((row) => [String(row.id), String(row.name)]));
+        const options = curriculumSubjectsList.map((row) => {
+          const subject = subjectNames.get(String(row.subjectId)) ?? "Subject";
+          const curriculum = curriculumNames.get(String(row.curriculumId));
+          return { id: String(row.id), label: curriculum ? `${subject} · ${curriculum}` : subject };
+        });
+        setSubjectOptions(options);
+        if (options.length) {
+          setForm((current) =>
+            current.curriculumSubjectId ? current : { ...current, curriculumSubjectId: options[0]!.id },
+          );
+        }
+      } finally {
+        if (active) setSubjectsLoading(false);
+      }
+    }
+    void loadOptions();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function set(key: keyof typeof form, value: string | boolean) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -134,8 +177,29 @@ export function QuizBuilder() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <label>
+          <span className={labelClass}>Curriculum subject</span>
+          {subjectOptions.length > 0 ? (
+            <select
+              className={`mt-1.5 ${inputClass}`}
+              value={form.curriculumSubjectId}
+              onChange={(event) => set("curriculumSubjectId", event.target.value)}
+            >
+              {subjectOptions.map((option) => (
+                <option key={option.id} value={option.id}>{option.label}</option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className={`mt-1.5 ${inputClass}`}
+              value={form.curriculumSubjectId}
+              onChange={(event) => set("curriculumSubjectId", event.target.value)}
+              placeholder={subjectsLoading ? "Loading curriculum subjects…" : "Curriculum subject ID"}
+              disabled={subjectsLoading}
+            />
+          )}
+        </label>
         {([
-          ["curriculumSubjectId", "Curriculum subject ID"],
           ["code", "Code (lowercase, hyphens)"],
           ["title", "Title"],
           ["topic", "Topic"],

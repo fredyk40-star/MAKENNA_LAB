@@ -48,6 +48,7 @@ import type { ChildCreateInput, ChildUpdateInput } from "@/lib/validation/parent
 import { quizBuilderSchema, quizQuestionBuilderSchema } from "@/lib/validation/assessment";
 import { loginParent, registerParent, verifyEmail } from "@/services/auth";
 import {
+  PARENT_CONSENT_VERSION,
   createChild,
   resetChildPin,
   setChildStatus,
@@ -251,9 +252,9 @@ async function consentFor(childId: string) {
   const [row] = await db
     .select()
     .from(parentConsents)
-    .where(and(eq(parentConsents.childId, childId), eq(parentConsents.consentVersion, "v1")))
+    .where(and(eq(parentConsents.childId, childId), eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION)))
     .limit(1);
-  assert.ok(row, "Granted v1 parent consent was not created");
+  assert.ok(row, "Granted parent consent was not created");
   return row;
 }
 
@@ -374,7 +375,7 @@ async function main() {
     // 1. Granted consent, safe DTOs, correct PIN and hashed-only sessions.
     const consent = await consentFor(little.id);
     assert.equal(consent.status, "granted");
-    assert.equal(consent.consentVersion, "v1");
+    assert.equal(consent.consentVersion, PARENT_CONSENT_VERSION);
     assert.ok(consent.grantedAt);
     const credentials = await credentialFor(little.id);
     assert.match(credentials.pinHash, /^\$argon2id\$/);
@@ -386,7 +387,7 @@ async function main() {
     assert.equal(firstLogin.identity.id, little.id);
     assert.equal(firstLogin.identity.ageYears, 6);
     assert.equal(firstLogin.identity.ageGroup.code, "little_explorers");
-    assert.equal(firstLogin.identity.consentVersion, "v1");
+    assert.equal(firstLogin.identity.consentVersion, PARENT_CONSENT_VERSION);
     assertNoSecrets(firstLogin);
     assertNoSecrets(firstLogin.identity);
     assert.deepEqual(Object.keys(firstLogin).sort(), ["expiresAt", "identity", "token"]);
@@ -603,23 +604,26 @@ async function main() {
     const quiz = await getStudentQuiz(young.id, "qz-math-young");
     const [quizRow] = await db.select().from(quizzes).where(eq(quizzes.id, quiz.id)).limit(1);
     assert.ok(quizRow);
-    assert.equal(quiz.questions.length, 3);
+    const quizQuestions = await db
+      .select({ id: questions.id })
+      .from(questions)
+      .where(eq(questions.quizId, quiz.id));
+    assert.equal(quizQuestions.length, 3);
     const correctOptions = await db
       .select()
       .from(questionOptions)
-      .where(inArray(questionOptions.questionId, quiz.questions.map((question) => question.id)));
-    const answers = quiz.questions.map((question) => {
+      .where(inArray(questionOptions.questionId, quizQuestions.map((question) => question.id)));
+    const answers = quizQuestions.map((question) => {
       const correct = correctOptions.find(
         (option) => option.questionId === question.id && option.isCorrect,
       );
       assert.ok(correct, `No correct option in the database for ${question.id}`);
-      assert.ok(question.options.some((option) => option.id === correct.id));
       return { questionId: question.id, optionId: correct.id };
     });
     const quizResult = await submitQuizAttempt(young.id, quiz.id, { answers });
     assert.equal(quizResult.score, 100);
-    assert.equal(quizResult.correctAnswers, quiz.questions.length);
-    assert.equal(quizResult.totalQuestions, quiz.questions.length);
+    assert.equal(quizResult.correctAnswers, quizQuestions.length);
+    assert.equal(quizResult.totalQuestions, quizQuestions.length);
     assert.equal(quizResult.passed, true);
     assert.equal(quizResult.xpAwarded, quizRow.xpReward);
     assert.ok(quizResult.certificate, "A 100% quiz must issue a certificate");
@@ -862,8 +866,47 @@ async function main() {
         },
       ],
     });
+    await assert.rejects(
+      createQuizWithQuestions({ ...mixedQuizInput, curriculumSubjectId: "not-a-curriculum-subject" }),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+      "A quiz must reference an existing curriculum subject",
+    );
+    await assert.rejects(
+      createQuizWithQuestions({ ...mixedQuizInput, minAge: 15, maxAge: 8 }),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+      "The quiz age range must be ordered",
+    );
+    await assert.rejects(
+      createQuizWithQuestions({
+        ...mixedQuizInput,
+        questions: [
+          { ...mixedQuizInput.questions[0]!, position: 1 },
+          { ...mixedQuizInput.questions[1]!, position: 1 },
+        ],
+      }),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+      "Duplicate question positions must be rejected before the database sees them",
+    );
+
     const mixedQuiz = await createQuizWithQuestions(mixedQuizInput);
     createdQuizIds.push(mixedQuiz.id);
+    await assert.rejects(
+      createQuizWithQuestions(mixedQuizInput),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+      "A duplicate quiz code must be rejected",
+    );
     const [storedMixedQuiz] = await db.select().from(quizzes).where(eq(quizzes.id, mixedQuiz.id)).limit(1);
     assert.ok(storedMixedQuiz);
     assert.equal(storedMixedQuiz.assessmentMode, "topic_assessment");

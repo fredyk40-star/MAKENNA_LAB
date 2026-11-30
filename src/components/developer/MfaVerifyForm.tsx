@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { MFA_CHALLENGE_KEY } from "@/components/developer/DeveloperLoginForm";
+
+const AUTO_VERIFY_DELAY_MS = 250;
 
 export function MfaVerifyForm({ next }: { next?: string }) {
   const router = useRouter();
@@ -19,19 +21,41 @@ export function MfaVerifyForm({ next }: { next?: string }) {
   );
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const verifyingRef = useRef(false);
+  const autoVerifyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function clearAutoVerify() {
+    if (autoVerifyRef.current) {
+      clearTimeout(autoVerifyRef.current);
+      autoVerifyRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (autoVerifyRef.current) clearTimeout(autoVerifyRef.current);
+    };
+  }, []);
+
+  async function verifyCode(value: string) {
+    if (verifyingRef.current) return;
+    const submittedCode = value.trim().toUpperCase();
     const challengeToken = sessionStorage.getItem(MFA_CHALLENGE_KEY);
     if (!challengeToken) {
       setError("Your authentication challenge is missing. Sign in again to continue.");
       return;
     }
+    if (!submittedCode) {
+      setError("Enter your authenticator code.");
+      return;
+    }
+
+    verifyingRef.current = true;
     setError(null);
     setNotice(null);
     setBusy(true);
     try {
-      const result = await post("/api/auth/mfa/verify", { challengeToken, code });
+      const result = await post("/api/auth/mfa/verify", { challengeToken, code: submittedCode });
       if (result.ok) {
         sessionStorage.removeItem(MFA_CHALLENGE_KEY);
         const target =
@@ -48,7 +72,29 @@ export function MfaVerifyForm({ next }: { next?: string }) {
       setError(result.error?.message ?? "That code was not accepted. Try again.");
       setCode("");
     } finally {
+      verifyingRef.current = false;
       setBusy(false);
+    }
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    clearAutoVerify();
+    await verifyCode(code);
+  }
+
+  function handleCodeChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const value = event.target.value.trim().toUpperCase();
+    clearAutoVerify();
+    setCode(value);
+
+    // A complete 6-digit authenticator code verifies automatically. The short
+    // delay lets someone paste or continue typing a 10-character recovery code.
+    if (/^\d{6}$/.test(value) && !verifyingRef.current && ready) {
+      autoVerifyRef.current = setTimeout(() => {
+        autoVerifyRef.current = null;
+        void verifyCode(value);
+      }, AUTO_VERIFY_DELAY_MS);
     }
   }
 
@@ -61,7 +107,7 @@ export function MfaVerifyForm({ next }: { next?: string }) {
       <Field
         label="Authenticator code"
         htmlFor="mfa-code"
-        hint="Enter the current 6-digit code, or an unused 10-character recovery code."
+        hint="A complete 6-digit code verifies automatically, or enter an unused 10-character recovery code."
       >
         <TextInput
           id="mfa-code"
@@ -71,7 +117,7 @@ export function MfaVerifyForm({ next }: { next?: string }) {
           placeholder="000000"
           maxLength={10}
           value={code}
-          onChange={(event) => setCode(event.target.value.trim().toUpperCase())}
+          onChange={handleCodeChange}
           required
         />
       </Field>

@@ -37,8 +37,6 @@ import {
   parentConsents,
   parentProfiles,
   quizAttempts,
-  questionMatches,
-  questionOptions,
   questions,
   quizzes,
   studentAchievements,
@@ -1009,33 +1007,6 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
     .from(quizzes)
     .where(eq(quizzes.id, quizId))
     .limit(1);
-  const questionRows = await db
-    .select({
-      id: questions.id,
-      position: questions.position,
-      prompt: questions.prompt,
-      explanation: questions.explanation,
-      questionType: questions.questionType,
-      marks: questions.marks,
-    })
-    .from(questions)
-    .where(eq(questions.quizId, quizId))
-    .orderBy(asc(questions.position));
-  const questionIds = questionRows.map((row) => row.id);
-  const optionRows = questionIds.length
-    ? await db
-        .select({ id: questionOptions.id, questionId: questionOptions.questionId, position: questionOptions.position, content: questionOptions.content })
-        .from(questionOptions)
-        .where(inArray(questionOptions.questionId, questionIds))
-        .orderBy(asc(questionOptions.position))
-    : [];
-  const matchRows = questionIds.length
-    ? await db
-        .select({ questionId: questionMatches.questionId, promptText: questionMatches.promptText, answerText: questionMatches.answerText })
-        .from(questionMatches)
-        .where(inArray(questionMatches.questionId, questionIds))
-        .orderBy(asc(questionMatches.position))
-    : [];
 
   return {
     ...found,
@@ -1043,20 +1014,6 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
     xpReward: quiz?.xpReward ?? 0,
     assessmentMode: quiz?.assessmentMode ?? "quiz",
     topic: quiz?.topic ?? null,
-    questions: questionRows.map((question) => ({
-      id: question.id,
-      position: question.position,
-      prompt: question.prompt,
-      explanation: question.explanation,
-      questionType: question.questionType,
-      marks: question.marks,
-      options: optionRows
-        .filter((option) => option.questionId === question.id)
-        .map((option) => ({ id: option.id, content: option.content })),
-      matches: matchRows
-        .filter((match) => match.questionId === question.id)
-        .map((match) => ({ promptText: match.promptText, choices: [match.answerText] })),
-    })),
   };
 }
 

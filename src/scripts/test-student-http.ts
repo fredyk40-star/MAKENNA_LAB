@@ -22,6 +22,7 @@ import {
   parentConsents,
   parentProfiles,
   questionOptions,
+  questions,
   quizAttempts,
   quizzes,
   studentAchievements,
@@ -407,16 +408,19 @@ async function main() {
     const [quizRow] = await db.select().from(quizzes).where(eq(quizzes.id, quiz.id)).limit(1);
     assert.ok(quizRow);
     assert.equal(quiz.xpReward, quizRow.xpReward);
+    const quizQuestions = await db
+      .select({ id: questions.id })
+      .from(questions)
+      .where(eq(questions.quizId, quiz.id));
     const correctOptions = await db
       .select()
       .from(questionOptions)
-      .where(inArray(questionOptions.questionId, quiz.questions.map((question) => question.id)));
-    const answers = quiz.questions.map((question) => {
+      .where(inArray(questionOptions.questionId, quizQuestions.map((question) => question.id)));
+    const answers = quizQuestions.map((question) => {
       const correct = correctOptions.find(
         (option) => option.questionId === question.id && option.isCorrect,
       );
       assert.ok(correct);
-      assert.ok(question.options.some((option) => option.id === correct.id));
       return { questionId: question.id, optionId: correct.id };
     });
     const quizResponse = await request(childSession.jar, `/api/student/quizzes/${quiz.id}/attempt`, {

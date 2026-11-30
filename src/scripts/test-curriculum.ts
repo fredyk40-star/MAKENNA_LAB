@@ -746,7 +746,7 @@ async function main(): Promise<void> {
     assert.equal(dryRun.importId, null);
     assert.equal(dryRun.curriculumId, "dry-run");
     assert.equal(dryRun.rowCount, 1);
-    assert.equal(dryRun.createdCount, 0);
+    assert.ok(dryRun.createdCount > 0, "Dry run must report the taxonomy rows it would create");
     assert.equal(dryRun.errorCount, 0);
 
     const canonicalDryRun = await importCurriculumCsv(
@@ -787,6 +787,16 @@ async function main(): Promise<void> {
     assert.equal(duplicateRun.errorCount, 1);
     assert.deepEqual(duplicateRun.errors, [
       { row: 3, message: "Duplicate record in the uploaded file." },
+    ]);
+
+    // A dry run must surface nested hierarchy errors with the real row number.
+    const missingParentRun = await importCurriculumCsv(
+      { csv: importCsv(importRow({ "Strand Code": "" })), dryRun: true },
+      context,
+    );
+    assert.equal(missingParentRun.errorCount, 1);
+    assert.deepEqual(missingParentRun.errors, [
+      { row: 2, message: "A sub-strand needs a strand code." },
     ]);
 
     const realImport = await importCurriculumCsv({ csv: importCsv(importRow()), dryRun: false }, context);

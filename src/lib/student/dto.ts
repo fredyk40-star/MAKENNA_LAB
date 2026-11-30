@@ -148,7 +148,6 @@ export type QuizDetailDto = QuizListItem & {
   xpReward: number;
   assessmentMode?: string;
   topic?: string | null;
-  questions: QuizQuestionDto[];
 };
 
 export type GameItem = {

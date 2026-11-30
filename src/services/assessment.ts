@@ -6,6 +6,7 @@ import { normaliseAnswer } from "@/lib/assessment/normalize";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import {
+  curriculumSubjects,
   questionMatches,
   questionOptions,
   questions,
@@ -190,12 +191,46 @@ export function validateQuestionConfig(question: QuizQuestionBuilderInput): void
 
 /** Developer-authored quiz with fully validated question configuration. */
 export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput): Promise<{ id: string }> {
-  for (const question of input.questions) validateQuestionConfig(question);
-  const codes = new Set<string>();
+  if (input.minAge > input.maxAge) {
+    throw new AuthError("invalid_input", "The minimum age cannot be greater than the maximum age.");
+  }
+
+  const [curriculumSubject] = await db
+    .select({ id: curriculumSubjects.id })
+    .from(curriculumSubjects)
+    .where(eq(curriculumSubjects.id, input.curriculumSubjectId))
+    .limit(1);
+  if (!curriculumSubject) {
+    throw new AuthError("invalid_input", "Select a curriculum subject that exists.");
+  }
+
+  const [existing] = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(
+      and(
+        eq(quizzes.curriculumSubjectId, input.curriculumSubjectId),
+        eq(quizzes.code, input.code),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    throw new AuthError("invalid_input", "A quiz with that code already exists for this curriculum subject.");
+  }
+
+  const positions = new Set<number>();
+  const prompts = new Set<string>();
   for (const question of input.questions) {
-    const key = `${question.position}:${question.prompt}`;
-    if (codes.has(key)) throw new AuthError("invalid_input", "Question positions and prompts must be unique.");
-    codes.add(key);
+    validateQuestionConfig(question);
+    if (positions.has(question.position)) {
+      throw new AuthError("invalid_input", "Question positions must be unique.");
+    }
+    positions.add(question.position);
+    const promptKey = normalise(question.prompt);
+    if (prompts.has(promptKey)) {
+      throw new AuthError("invalid_input", "Question prompts must be unique.");
+    }
+    prompts.add(promptKey);
   }
 
   return db.transaction(async (tx) => {
