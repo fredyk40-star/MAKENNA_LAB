@@ -431,7 +431,7 @@ export function StudentManager() {
                 </div>
 
                 <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-relaxed text-slate-400">
-                  The parent must already have a verified account. The child signs in from the parent login page using
+                  The parent must already have a verified account. The child signs in from the child login page using
                   the kid- ID digits and the 8-digit PIN.
                 </p>
 

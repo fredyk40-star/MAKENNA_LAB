@@ -38,10 +38,10 @@ export function ParentAccountBar({ user }: { user: PublicUser }) {
           </span>
         )}
         <Link
-          href="/student/login"
+          href="/child/login"
           className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20"
         >
-          Student sign in
+          Child sign in
         </Link>
         <button
           type="button"

@@ -69,13 +69,13 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
         return [{ href: "/parent/dashboard", label: "Parent Portal", primary: true }];
       }
       return [
-        { href: "/student/login", label: "Student Portal" },
+        { href: "/child/login", label: "Child Portal" },
         { href: "/parent/dashboard", label: "Parent Portal", primary: true },
       ];
     }
     if (mode === "portal") {
       return [
-        { href: "/student/login", label: "Student Portal" },
+        { href: "/child/login", label: "Child Portal" },
         { href: "/parent/dashboard", label: "Parent Portal", primary: true },
       ];
     }
