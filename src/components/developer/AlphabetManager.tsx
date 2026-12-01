@@ -125,6 +125,7 @@ export function AlphabetManager() {
   const [editingExampleId, setEditingExampleId] = useState<string | null>(null);
   const [exampleErrors, setExampleErrors] = useState<Record<string, string>>({});
   const [busyExample, setBusyExample] = useState(false);
+  const [uploading, setUploading] = useState<"image" | "audio" | null>(null);
 
   const selected = letters.find((letter) => letter.id === selectedId) ?? null;
 
@@ -310,6 +311,46 @@ export function AlphabetManager() {
     });
     resetExampleForm();
     await load();
+  }
+
+  async function handleFileUpload(
+    event: React.ChangeEvent<HTMLInputElement>,
+    type: "image" | "audio",
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading(type);
+    setToast(null);
+    try {
+      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+      const csrfData = (await csrfResponse.json()) as { csrfToken?: string };
+      const token = csrfData.csrfToken;
+      if (!token) throw new Error("Could not initialise the security token.");
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", type === "image" ? "images" : "audio");
+      const response = await fetch("/api/developer/alphabet/upload", {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRF-Token": token },
+        body: formData,
+      });
+      const data = (await response.json()) as { ok?: boolean; url?: string; error?: { message?: string } };
+      if (!response.ok || !data.url) {
+        throw new Error(data.error?.message ?? "Upload failed.");
+      }
+      if (type === "image") {
+        setExampleForm((current) => ({ ...current, imageUrl: data.url! }));
+      } else {
+        setExampleForm((current) => ({ ...current, audioUrl: data.url! }));
+      }
+      setToast({ tone: "success", text: `${type === "image" ? "Image" : "Audio"} uploaded.` });
+    } catch (caught) {
+      setToast({ tone: "error", text: caught instanceof Error ? caught.message : "Upload failed." });
+    } finally {
+      setUploading(null);
+    }
   }
 
   async function deleteExample(example: Example) {
@@ -575,20 +616,44 @@ export function AlphabetManager() {
                     />
                   </Field>
                   <Field label="Image URL" error={exampleErrors.imageUrl} hint="Optional. Relative paths are allowed.">
-                    <input
-                      value={exampleForm.imageUrl}
-                      onChange={(event) => setExampleForm({ ...exampleForm, imageUrl: event.target.value })}
-                      className={inputClass}
-                      placeholder="/images/apple.png"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={exampleForm.imageUrl}
+                        onChange={(event) => setExampleForm({ ...exampleForm, imageUrl: event.target.value })}
+                        className={inputClass}
+                        placeholder="/images/apple.png"
+                      />
+                      <label className="flex cursor-pointer items-center rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/70 hover:bg-foreground/10">
+                        {uploading === "image" ? "…" : "Upload"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploading !== null}
+                          onChange={(event) => void handleFileUpload(event, "image")}
+                        />
+                      </label>
+                    </div>
                   </Field>
                   <Field label="Audio URL" error={exampleErrors.audioUrl} hint="Optional MP3 or audio file URL.">
-                    <input
-                      value={exampleForm.audioUrl}
-                      onChange={(event) => setExampleForm({ ...exampleForm, audioUrl: event.target.value })}
-                      className={inputClass}
-                      placeholder="/audio/apple.mp3"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={exampleForm.audioUrl}
+                        onChange={(event) => setExampleForm({ ...exampleForm, audioUrl: event.target.value })}
+                        className={inputClass}
+                        placeholder="/audio/apple.mp3"
+                      />
+                      <label className="flex cursor-pointer items-center rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/70 hover:bg-foreground/10">
+                        {uploading === "audio" ? "…" : "Upload"}
+                        <input
+                          type="file"
+                          accept="audio/*"
+                          className="hidden"
+                          disabled={uploading !== null}
+                          onChange={(event) => void handleFileUpload(event, "audio")}
+                        />
+                      </label>
+                    </div>
                   </Field>
                 </div>
 

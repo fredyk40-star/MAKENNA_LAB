@@ -1,0 +1,45 @@
+{
+  "id": "kofi-shares-water",
+  "title": "Kofi Shares Water",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/water.png",
+      "text": "Kofi carried a cool jug of water to the garden.",
+      "audio": "/stories/audio/kofi-shares-water-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/sun.png",
+      "text": "He saw a tired bird resting in the hot sun.",
+      "audio": "/stories/audio/kofi-shares-water-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/owl.png",
+      "text": "Kofi filled a little bowl. The bird drank, then sang.",
+      "audio": "/stories/audio/kofi-shares-water-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Kofi carry?",
+      "options": [
+        "A jug of water",
+        "A red hat",
+        "A basket of yams"
+      ],
+      "answer": "A jug of water"
+    },
+    {
+      "question": "Who drank from the bowl?",
+      "options": [
+        "A bird",
+        "A goat",
+        "A lion"
+      ],
+      "answer": "A bird"
+    }
+  ]
+}

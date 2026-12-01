@@ -59,7 +59,7 @@ const username = z
   })
   .optional();
 
-export const languageCode = z.enum(["en", "twi", "ga", "ewe", "ha"]);
+export const languageCode = z.enum(["en", "twi", "ga", "ewe", "dag", "ha"]);
 
 const classId = z.string().trim().max(36).optional();
 

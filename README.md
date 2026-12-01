@@ -67,6 +67,20 @@ Copy `.env.example` to `.env` and fill in the values.
 - `npm run test:pwa` / `npm run test:pwa:http` — Phase 12 manifest, service-worker, offline and cache-policy checks (see `docs/PWA.md`)
 - `npm run test:pwa:lighthouse` — optional Lighthouse audit against the local production server
 
+## Story Library
+
+The child Story Library reads JSON and MP3 files from `public/stories/`. Generate its
+25 original stories and page narrations with Python and an internet connection:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\generate_stories.py
+```
+
+The generator uses gTTS for British-English narration. The Story Reader falls back to
+the browser's speech synthesis if an MP3 cannot be played.
+
 ## Project structure
 
 ```

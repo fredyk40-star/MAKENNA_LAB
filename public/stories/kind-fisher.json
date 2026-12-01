@@ -1,0 +1,45 @@
+{
+  "id": "kind-fisher",
+  "title": "The Kind Fisher",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/fish.png",
+      "text": "A fisher found a small fish caught in a shallow pool.",
+      "audio": "/stories/audio/kind-fisher-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/water.png",
+      "text": "She lifted it gently and placed it back in the cool water.",
+      "audio": "/stories/audio/kind-fisher-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/fish.png",
+      "text": "The fish flicked its tail and swam away beneath the waves.",
+      "audio": "/stories/audio/kind-fisher-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Where was the fish caught?",
+      "options": [
+        "A shallow pool",
+        "A tall tree",
+        "A basket"
+      ],
+      "answer": "A shallow pool"
+    },
+    {
+      "question": "What did the fisher do?",
+      "options": [
+        "Returned it to the water",
+        "Took it to school",
+        "Painted its tail"
+      ],
+      "answer": "Returned it to the water"
+    }
+  ]
+}

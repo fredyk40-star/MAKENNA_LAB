@@ -1,0 +1,45 @@
+{
+  "id": "parade-of-sounds",
+  "title": "The Parade of Sounds",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/xylophone.png",
+      "text": "Mansa heard a xylophone, a drum, and happy voices at the school.",
+      "audio": "/stories/audio/parade-of-sounds-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/drum.png",
+      "text": "Her class made a gentle rhythm and marched around the playground.",
+      "audio": "/stories/audio/parade-of-sounds-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/xylophone.png",
+      "text": "They finished with a bow and invited everyone to join the song.",
+      "audio": "/stories/audio/parade-of-sounds-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Which instruments did Mansa hear?",
+      "options": [
+        "A xylophone and a drum",
+        "A violin and a boat",
+        "A kite and a bell"
+      ],
+      "answer": "A xylophone and a drum"
+    },
+    {
+      "question": "Where did the class march?",
+      "options": [
+        "Around the playground",
+        "Across the ocean",
+        "Up a mountain"
+      ],
+      "answer": "Around the playground"
+    }
+  ]
+}

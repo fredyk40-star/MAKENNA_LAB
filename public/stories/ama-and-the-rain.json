@@ -1,0 +1,45 @@
+{
+  "id": "ama-and-the-rain",
+  "title": "Ama and the Rain",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/rainbow.png",
+      "text": "Rain tapped the roof while Ama watched from the window.",
+      "audio": "/stories/audio/ama-and-the-rain-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/rainbow.png",
+      "text": "She put on her boots and helped bring in the washing.",
+      "audio": "/stories/audio/ama-and-the-rain-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/rainbow.png",
+      "text": "The clouds moved away. A bright rainbow appeared over the garden.",
+      "audio": "/stories/audio/ama-and-the-rain-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What tapped on the roof?",
+      "options": [
+        "Rain",
+        "Seeds",
+        "Stars"
+      ],
+      "answer": "Rain"
+    },
+    {
+      "question": "What appeared after the clouds moved?",
+      "options": [
+        "A rainbow",
+        "A boat",
+        "A drum"
+      ],
+      "answer": "A rainbow"
+    }
+  ]
+}

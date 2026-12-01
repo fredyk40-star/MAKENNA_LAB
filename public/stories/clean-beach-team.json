@@ -1,0 +1,45 @@
+{
+  "id": "clean-beach-team",
+  "title": "The Clean Beach Team",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/whale.png",
+      "text": "Akosua and her friends saw litter near the quiet beach.",
+      "audio": "/stories/audio/clean-beach-team-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/fish.png",
+      "text": "With grown-up help, they put safe rubbish into a collection bag.",
+      "audio": "/stories/audio/clean-beach-team-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/whale.png",
+      "text": "The beach looked clean again, and the fish had a safer home.",
+      "audio": "/stories/audio/clean-beach-team-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Where did the friends see litter?",
+      "options": [
+        "Near the beach",
+        "In the classroom",
+        "On the moon"
+      ],
+      "answer": "Near the beach"
+    },
+    {
+      "question": "Who helped keep the activity safe?",
+      "options": [
+        "Grown-ups",
+        "A tiny fish",
+        "The wind"
+      ],
+      "answer": "Grown-ups"
+    }
+  ]
+}

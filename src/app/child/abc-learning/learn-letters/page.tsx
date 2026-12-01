@@ -17,14 +17,14 @@ export default async function LearnLettersPage() {
   return (
     <section className="p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-indigo-800">Learn Letters</h1>
-        <Link href="/child/abc-learning" className="text-sm font-medium text-indigo-700 hover:underline">
+        <h1 className="text-2xl font-bold text-foreground">Learn Letters</h1>
+        <Link href="/child/abc-learning" className="text-sm font-medium text-primary hover:underline">
           Back to portal
         </Link>
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+        <p className="rounded border border-card-border bg-card p-4 text-foreground/60 shadow">
           No letters have been added yet.
         </p>
       ) : (
@@ -33,10 +33,10 @@ export default async function LearnLettersPage() {
             <Link
               key={letter.id}
               href={`/child/abc-learning/letter/${letter.id}`}
-              className="flex flex-col items-center rounded bg-white bg-opacity-80 p-2 shadow hover:shadow-lg"
+              className="flex flex-col items-center rounded border border-card-border bg-card p-2 shadow hover:bg-foreground/5"
             >
-              <span className="text-3xl font-semibold text-indigo-600">{letter.uppercase}</span>
-              <span className="text-xs text-gray-600">
+              <span className="text-3xl font-semibold text-primary">{letter.uppercase}</span>
+              <span className="text-xs text-foreground/50">
                 {letter.lowercase} · {letter.name}
               </span>
             </Link>

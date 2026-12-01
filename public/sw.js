@@ -1,12 +1,24 @@
 /* MAKENNA LAB service worker — app shell, approved lesson cache, safe sync. */
 /* global self, caches, clients, fetch */
 
-const VERSION = "makenna-lab-pwa-v14";
+const VERSION = "makenna-lab-pwa-v25";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const LESSON_CACHE = `${VERSION}-lessons`;
 const ALPHABET_CACHE = `${VERSION}-alphabet`;
 const CACHE_NAMES = [SHELL_CACHE, ASSET_CACHE, LESSON_CACHE, ALPHABET_CACHE];
+const CHILD_PACK_WORDS = [
+  "ant", "apple", "ball", "banana", "car", "cat", "dog", "drum", "egg", "elephant",
+  "fish", "frog", "goat", "grapes", "hat", "house", "igloo", "insect", "jar", "juice",
+  "key", "kite", "leaf", "lion", "mango", "moon", "nest", "net", "orange", "owl",
+  "pencil", "pig", "queen", "quilt", "rabbit", "rainbow", "star", "sun", "tiger", "tree",
+  "umbrella", "uniform", "van", "violin", "water", "whale", "xray", "xylophone", "yam",
+  "yoyo", "zebra", "zipper",
+];
+const CHILD_PACK_ASSETS = CHILD_PACK_WORDS.flatMap((word) => [
+  `/images/${word}.png`,
+  `/audio/${word}.mp3`,
+]);
 
 const ROOT = self.registration.scope;
 const url = (path) => new URL(path, ROOT).toString();
@@ -28,11 +40,40 @@ const PRECACHE = [
   url("./child/abc-learning"),
   url("./child/abc-learning/learn-letters"),
   url("./child/abc-learning/phonics"),
+  url("./child/abc-learning/read-along"),
   url("./child/abc-learning/tracing"),
   url("./child/abc-learning/vocabulary"),
   url("./child/abc-learning/games"),
   url("./child/abc-learning/progress"),
   url("./child/abc-learning/rewards"),
+  url("./child/culture"),
+  url("./child/discovery"),
+  url("./child/123-numbers"),
+  url("./child/123-numbers/learn"),
+  url("./child/123-numbers/count"),
+  url("./child/123-numbers/names"),
+  url("./child/123-numbers/tracing"),
+  url("./child/123-numbers/matching"),
+  url("./child/123-numbers/compare"),
+  url("./child/123-numbers/operations"),
+  url("./child/123-numbers/patterns"),
+  url("./child/123-numbers/shapes-measurement"),
+  url("./child/123-numbers/everyday"),
+  url("./child/123-numbers/games"),
+  url("./child/123-numbers/practice"),
+  url("./child/123-numbers/practice?mission=1"),
+  url("./child/123-numbers/progress"),
+  url("./child/123-numbers/rewards"),
+  url("./images/apple.png"),
+  url("./images/mango.png"),
+  url("./images/banana.png"),
+  url("./images/orange.png"),
+  url("./images/ball.png"),
+  url("./images/pencil.png"),
+  url("./images/star.png"),
+  url("./images/tree.png"),
+  url("./images/fish.png"),
+  url("./images/car.png"),
 ];
 
 const OFFLINE_FALLBACK = url("./offline");
@@ -46,7 +87,7 @@ function isAlphabetPage(pathname) {
 
 /** Check if URL is an alphabet API call (letters, progress, rewards) */
 function isAlphabetApi(pathname) {
-  return pathname.startsWith(ALPHABET_API_PREFIX);
+  return pathname === `${ALPHABET_API_PREFIX}letters`;
 }
 
 /** Network-first with alphabet cache fallback for learning API responses */
@@ -68,48 +109,19 @@ async function alphabetNetworkFirst(request) {
   }
 }
 
-/** Prefetch all alphabet content (letters API + audio/image assets) into the alphabet cache */
-async function prefetchAlphabetContent() {
+/** Cache only shared alphabet lesson content, never child-specific learning data. */
+async function prefetchAlphabetData() {
   try {
     const lettersRequest = new Request(url("./api/learning/letters"), {
       credentials: "include",
       cache: "no-store",
     });
     const response = await fetch(lettersRequest);
-    if (!response.ok) return false;
+    if (!response.ok || response.headers.has("set-cookie")) return false;
 
     const cache = await caches.open(ALPHABET_CACHE);
     await cache.put(lettersRequest, response.clone());
-
-    const data = await response.json();
-    const letters = data.letters || [];
-    let assetsCached = 0;
-
-    for (const letter of letters) {
-      for (const example of (letter.examples || [])) {
-        if (example.imageUrl) {
-          try {
-            const imgReq = new Request(url(`.${example.imageUrl}`), { credentials: "same-origin" });
-            const imgResp = await fetch(imgReq);
-            if (imgResp.ok) {
-              await cache.put(imgReq, imgResp.clone());
-              assetsCached++;
-            }
-          } catch { /* Skip unavailable assets */ }
-        }
-        if (example.audioUrl) {
-          try {
-            const audioReq = new Request(url(`.${example.audioUrl}`), { credentials: "same-origin" });
-            const audioResp = await fetch(audioReq);
-            if (audioResp.ok) {
-              await cache.put(audioReq, audioResp.clone());
-              assetsCached++;
-            }
-          } catch { /* Skip unavailable assets */ }
-        }
-      }
-    }
-    return { letters: letters.length, assets: assetsCached };
+    return true;
   } catch {
     return false;
   }
@@ -121,6 +133,8 @@ function isSensitive(pathname) {
   if (pathname.startsWith("/api/developer/")) return true;
   if (pathname.startsWith("/api/student/")) return true;
   if (pathname.startsWith("/api/children")) return true;
+  if (pathname === "/api/learning/progress" || pathname === "/api/learning/rewards") return true;
+  if (pathname.startsWith("/child/customize")) return true;
   if (pathname.startsWith("/admin-setup") || pathname.startsWith("/mfa")) return true;
   if (pathname.startsWith("/parent/") || pathname.startsWith("/developer/")) return true;
   if (pathname.startsWith("/dashboard")) return true;
@@ -185,6 +199,59 @@ async function networkFirstShell(request) {
     if (fallback) return fallback;
     return Response.error();
   }
+}
+
+async function getChildPackStatus() {
+  const cache = await caches.open(ASSET_CACHE);
+  let cached = 0;
+  for (const asset of CHILD_PACK_ASSETS) {
+    if (await cache.match(url(`.${asset}`))) cached++;
+  }
+  const alphabetCache = await caches.open(ALPHABET_CACHE);
+  const lettersRequest = new Request(url("./api/learning/letters"), { credentials: "include" });
+  if (await alphabetCache.match(lettersRequest)) cached++;
+  return { cached, total: CHILD_PACK_ASSETS.length + 1 };
+}
+
+async function prefetchChildPack(port) {
+  let saved = 0;
+  let failed = 0;
+  let completed = 0;
+  const total = CHILD_PACK_ASSETS.length + 1;
+
+  for (let index = 0; index < CHILD_PACK_ASSETS.length; index += 6) {
+    const batch = CHILD_PACK_ASSETS.slice(index, index + 6);
+    await Promise.all(batch.map(async (asset) => {
+      try {
+        const response = await cacheFirst(
+          ASSET_CACHE,
+          new Request(url(`.${asset}`), { credentials: "same-origin" }),
+        );
+        if (response.ok) saved++;
+        else failed++;
+      } catch {
+        failed++;
+      }
+    }));
+    completed += batch.length;
+    port?.postMessage({
+      type: "CHILD_PACK_PROGRESS",
+      progress: {
+        completed,
+        total,
+        saved,
+        failed,
+      },
+    });
+  }
+
+  if (await prefetchAlphabetData()) saved++;
+  else failed++;
+  port?.postMessage({
+    type: "CHILD_PACK_PROGRESS",
+    progress: { completed: total, total, saved, failed },
+  });
+  return { saved, failed, total };
 }
 
 async function lessonNetworkFirst(request) {
@@ -280,8 +347,10 @@ self.addEventListener("message", (event) => {
     work = prefetchAssets(message.assets);
   } else if (message.type === "CLEAR_LESSON_CACHE") {
     work = clearLessonCache();
-  } else if (message.type === "PREFETCH_ALPHABET") {
-    work = prefetchAlphabetContent();
+  } else if (message.type === "PREFETCH_CHILD_PACK") {
+    work = prefetchChildPack(event.ports?.[0]);
+  } else if (message.type === "CHILD_PACK_STATUS") {
+    work = getChildPackStatus();
   }
 
   event.waitUntil(

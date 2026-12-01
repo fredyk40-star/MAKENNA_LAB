@@ -64,14 +64,12 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (PUBLIC_CHILD_PATHS.has(path)) {
-    return NextResponse.next();
-  }
-
-  // The ABC learning portal is for signed-in children only. As with the student
-  // routes, this is an optimistic cookie-presence check; the page re-validates
-  // the session against the database.
-  if (path.startsWith("/child/abc-learning")) {
+  // Child portal routes use the child session, never the parent session.
+  // Page layouts and API handlers still validate the session against the DB.
+  if (path.startsWith("/child/")) {
+    if (PUBLIC_CHILD_PATHS.has(path)) {
+      return NextResponse.next();
+    }
     if (request.cookies.has(CHILD_COOKIE)) {
       return NextResponse.next();
     }

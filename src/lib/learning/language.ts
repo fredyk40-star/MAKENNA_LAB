@@ -13,6 +13,7 @@ export const LANGUAGE_OPTIONS = [
   { code: "twi", label: "Twi (Akan)", speech: "ak-GH" },
   { code: "ga", label: "Ga", speech: "gaa-GH" },
   { code: "ewe", label: "Ewe", speech: "ee-GH" },
+  { code: "dag", label: "Dagbani (Dagbanli)", speech: "dag-GH" },
   { code: "ha", label: "Hausa", speech: "ha-NG" },
 ] as const;
 

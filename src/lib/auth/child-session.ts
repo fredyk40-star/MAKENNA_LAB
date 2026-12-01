@@ -4,7 +4,8 @@ import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { db } from "@/lib/db";
-import { childSessions, children, parentProfiles } from "@/lib/db/schema";
+import { childSessions, children, parentConsents, parentProfiles, roles, userRoles, users } from "@/lib/db/schema";
+import { hasCurrentParentConsent, PARENT_CONSENT_VERSION } from "@/lib/parent/consent";
 import { generateToken, hashToken } from "@/lib/security/password";
 import type { SessionContext } from "@/lib/auth/session";
 
@@ -65,13 +66,57 @@ export async function getChildSessionChildId(token: string): Promise<string | nu
 
   if (!session) return null;
 
-  const [child] = await db
-    .select({ id: children.id, status: children.status })
+  const [access] = await db
+    .select({
+      childId: children.id,
+      childStatus: children.status,
+      parentUserId: parentProfiles.userId,
+      parentStatus: users.status,
+      parentVerifiedAt: users.emailVerifiedAt,
+      consentStatus: parentConsents.status,
+      consentVersion: parentConsents.consentVersion,
+      consentPurposes: parentConsents.purposes,
+      consentPolicyHash: parentConsents.policyHash,
+      consentGrantedAt: parentConsents.grantedAt,
+      consentRevokedAt: parentConsents.revokedAt,
+    })
     .from(children)
+    .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+    .innerJoin(users, eq(users.id, parentProfiles.userId))
+    .leftJoin(
+      parentConsents,
+      and(
+        eq(parentConsents.childId, children.id),
+        eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION),
+      ),
+    )
     .where(eq(children.id, session.childId))
     .limit(1);
 
-  if (!child || child.status !== "active") {
+  const [parentRole] = access
+    ? await db
+        .select({ userId: userRoles.userId })
+        .from(userRoles)
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(and(eq(userRoles.userId, access.parentUserId), eq(roles.code, "parent")))
+        .limit(1)
+    : [];
+
+  if (
+    !access ||
+    access.childStatus !== "active" ||
+    access.parentStatus !== "active" ||
+    !access.parentVerifiedAt ||
+    !parentRole ||
+    !hasCurrentParentConsent({
+      status: access.consentStatus,
+      version: access.consentVersion,
+      purposes: access.consentPurposes,
+      policyHash: access.consentPolicyHash,
+      grantedAt: access.consentGrantedAt,
+      revokedAt: access.consentRevokedAt,
+    })
+  ) {
     await revokeChildSession(token);
     return null;
   }
@@ -81,7 +126,7 @@ export async function getChildSessionChildId(token: string): Promise<string | nu
     .set({ lastSeenAt: new Date() })
     .where(eq(childSessions.id, session.id));
 
-  return child.id;
+  return access.childId;
 }
 
 export async function revokeChildSession(token: string): Promise<void> {

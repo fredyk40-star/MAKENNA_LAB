@@ -1,0 +1,45 @@
+{
+  "id": "clever-hen",
+  "title": "The Clever Hen",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/egg.png",
+      "text": "Hen heard a soft peep from behind the straw basket.",
+      "audio": "/stories/audio/clever-hen-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/egg.png",
+      "text": "A chick had hatched and needed a warm, quiet place.",
+      "audio": "/stories/audio/clever-hen-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/egg.png",
+      "text": "Hen called the farmer, who made a safe little nest for them.",
+      "audio": "/stories/audio/clever-hen-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Hen hear?",
+      "options": [
+        "A soft peep",
+        "A loud drum",
+        "A school bell"
+      ],
+      "answer": "A soft peep"
+    },
+    {
+      "question": "Who made a safe nest?",
+      "options": [
+        "The farmer",
+        "A fish",
+        "The moon"
+      ],
+      "answer": "The farmer"
+    }
+  ]
+}

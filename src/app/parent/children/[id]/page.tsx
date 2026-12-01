@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { ChildControls } from "@/components/parent/ChildControls";
 import { ChildProfileForm } from "@/components/parent/ChildProfileForm";
 import { ParentCard } from "@/components/parent/ParentCard";
+import { ParentChildCertificates } from "@/components/parent/ParentChildCertificates";
 import { ParentShell } from "@/components/parent/ParentShell";
 import { AuthError } from "@/lib/auth/errors";
 import { avatarLook, formatDate } from "@/lib/parent/format";
 import { requireParentPageUser } from "@/lib/parent/page";
 import { getEligibilityPolicy } from "@/lib/parent/policy";
-import { getChild, listSchoolClasses } from "@/services/parent";
+import { getChild, getParentChildCertificates, listSchoolClasses } from "@/services/parent";
 
 export const metadata: Metadata = {
   title: "Child profile",
@@ -33,7 +34,11 @@ export default async function ChildDetailPage({ params }: Context) {
     throw error;
   }
 
-  const [policy, classes] = await Promise.all([getEligibilityPolicy(), listSchoolClasses()]);
+  const [policy, classes, certificates] = await Promise.all([
+    getEligibilityPolicy(),
+    listSchoolClasses(),
+    getParentChildCertificates(user.id, child.id),
+  ]);
   const look = avatarLook(child.avatarId);
 
   return (
@@ -63,6 +68,8 @@ export default async function ChildDetailPage({ params }: Context) {
           </a>
         </div>
       </ParentCard>
+
+      <ParentChildCertificates certificates={certificates} />
 
       {/* Stacked rather than two-column: the profile form already has its own
           side panel, so a second column squeezed every input. */}

@@ -1,16 +1,31 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import { syncProgress, getSyncStatus, saveProgressOffline } from "@/lib/offline/abc-sync";
+
+function subscribeOnline(listener: () => void) {
+  window.addEventListener("online", listener);
+  window.addEventListener("offline", listener);
+  return () => {
+    window.removeEventListener("online", listener);
+    window.removeEventListener("offline", listener);
+  };
+}
+
+function getOnlineSnapshot() {
+  return typeof navigator === "undefined" ? true : navigator.onLine;
+}
+
+function getServerOnlineSnapshot() {
+  return true;
+}
 
 /**
  * React hook that tracks online/offline status, manages the sync queue,
  * and provides helpers to save progress (online or offline).
  */
 export function useOfflineSync() {
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator !== "undefined" ? navigator.onLine : true
-  );
+  const isOnline = useSyncExternalStore(subscribeOnline, getOnlineSnapshot, getServerOnlineSnapshot);
   const [syncState, setSyncState] = useState<{
     pending: number;
     synced: number;
@@ -21,7 +36,6 @@ export function useOfflineSync() {
   // Listen for online/offline events
   useEffect(() => {
     const goOnline = async () => {
-      setIsOnline(true);
       setSyncMessage("Internet connection restored. Synchronising your progress...");
       try {
         const result = await syncProgress();
@@ -37,7 +51,6 @@ export function useOfflineSync() {
       }
     };
     const goOffline = () => {
-      setIsOnline(false);
       setSyncMessage("You are learning offline. Your progress is saved on this device.");
     };
 
@@ -107,24 +120,11 @@ export function useOfflineSync() {
     }
   }, [isOnline]);
 
-  /** Ask the service worker to prefetch all alphabet content for offline use */
-  const prefetchAlphabet = useCallback(async () => {
-    if (!("serviceWorker" in navigator)) return false;
-    const registration = await navigator.serviceWorker.ready;
-    if (!registration.active) return false;
-    return new Promise<boolean>((resolve) => {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = (e) => resolve(e.data?.ok ?? false);
-      registration.active!.postMessage({ type: "PREFETCH_ALPHABET" }, [channel.port2]);
-    });
-  }, []);
-
   return {
     isOnline,
     syncState,
     syncMessage,
     saveProgress,
     triggerSync,
-    prefetchAlphabet,
   };
 }

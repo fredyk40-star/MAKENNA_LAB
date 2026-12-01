@@ -81,31 +81,31 @@ export function ChildLoginForm({ initialError = null }: Props) {
   }
 
   return (
-    <section className="flex min-h-screen items-center justify-center bg-gradient-to-b from-indigo-100 via-purple-50 to-pink-100 p-4">
+    <section className="flex min-h-screen items-center justify-center bg-background p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-lg bg-white bg-opacity-80 p-6 shadow-md"
+        className="w-full max-w-sm rounded-2xl border border-card-border bg-card p-6 shadow"
       >
-        <h1 className="mb-1 text-center text-2xl font-bold text-indigo-800">Child Login</h1>
-        <p className="mb-4 text-center text-sm text-gray-600">ABC Learning World</p>
+        <h1 className="mb-1 text-center text-2xl font-bold text-foreground">Child Login</h1>
+        <p className="mb-4 text-center text-sm text-foreground/50">ABC Learning World</p>
 
         {error && (
-          <p role="alert" className="mb-4 rounded bg-red-100 p-2 text-center text-sm text-red-800">
+          <p role="alert" className="mb-4 rounded border border-red-400/25 bg-red-400/10 p-2 text-center text-sm text-red-300">
             {error}
           </p>
         )}
 
-        <label htmlFor="child-id-digits" className="mb-1 block text-sm font-medium text-gray-700">
+        <label htmlFor="child-id-digits" className="mb-1 block text-sm font-medium text-foreground/60">
           Child ID
         </label>
-        <div className="mb-1 flex overflow-hidden rounded border border-gray-300 bg-gray-50 focus-within:border-indigo-500">
-          <span className="flex items-center bg-indigo-50 px-3 font-semibold text-indigo-700">kid-</span>
+        <div className="mb-1 flex overflow-hidden rounded border border-card-border bg-surface focus-within:border-primary">
+          <span className="flex items-center bg-primary/10 px-3 font-semibold text-primary">kid-</span>
           <input
             id="child-id-digits"
             type="text"
             value={digits}
             onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            className="min-w-0 flex-1 bg-transparent p-2 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent p-2 text-foreground focus:outline-none"
             inputMode="numeric"
             autoComplete="username"
             placeholder="123456"
@@ -113,9 +113,9 @@ export function ChildLoginForm({ initialError = null }: Props) {
             required
           />
         </div>
-        <p className="mb-3 text-xs text-gray-500">Use the 6 digits from the child&apos;s sign-in email.</p>
+        <p className="mb-3 text-xs text-foreground/45">Use the 6 digits from the child&apos;s sign-in email.</p>
 
-        <label htmlFor="child-pin" className="mb-1 block text-sm font-medium text-gray-700">
+        <label htmlFor="child-pin" className="mb-1 block text-sm font-medium text-foreground/60">
           PIN
         </label>
         <div className="relative mb-4">
@@ -124,7 +124,7 @@ export function ChildLoginForm({ initialError = null }: Props) {
             type={showPin ? "text" : "password"}
             value={pin}
             onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
-            className="block w-full rounded border border-gray-300 bg-gray-50 p-2 pr-16 focus:border-indigo-500 focus:outline-none"
+            className="block w-full rounded border border-card-border bg-surface p-2 pr-16 text-foreground focus:border-primary focus:outline-none"
             inputMode="numeric"
             autoComplete="current-password"
             placeholder="8-digit PIN"
@@ -134,7 +134,7 @@ export function ChildLoginForm({ initialError = null }: Props) {
           <button
             type="button"
             onClick={() => setShowPin((visible) => !visible)}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-sm text-gray-600 hover:text-gray-800"
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-sm text-foreground/50 hover:text-foreground"
           >
             {showPin ? "Hide" : "Show"}
           </button>
@@ -143,14 +143,14 @@ export function ChildLoginForm({ initialError = null }: Props) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded bg-indigo-600 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="w-full rounded bg-primary py-2 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
           {loading ? "Logging in…" : "Login"}
         </button>
 
-        <p className="mt-4 text-center text-sm text-gray-600">
+        <p className="mt-4 text-center text-sm text-foreground/50">
           Parent or teacher?{" "}
-          <Link href="/login" className="font-medium text-indigo-700 hover:underline">
+          <Link href="/login" className="font-medium text-primary hover:underline">
             Sign in here
           </Link>
         </p>

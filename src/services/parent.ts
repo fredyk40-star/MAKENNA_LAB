@@ -1,11 +1,15 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { revokeAllChildSessions } from "@/lib/auth/child-session";
 import { AuthError } from "@/lib/auth/errors";
+import {
+  certificateAssetPublicUrl,
+  parseCertificateDesign,
+} from "@/lib/certificates/design";
 import { ageGroupForAge, calculateAgeYears } from "@/lib/parent/age";
 import type {
   AchievementItem,
@@ -22,12 +26,18 @@ import type {
 } from "@/lib/parent/dto";
 import { assertAgeEligible, getEligibilityPolicy } from "@/lib/parent/policy";
 import { pinSafetyError } from "@/lib/parent/pin-rules";
+import {
+  CONSENT_POLICY_HASH,
+  CONSENT_PURPOSES,
+  PARENT_CONSENT_VERSION,
+} from "@/lib/parent/consent";
 import { db } from "@/lib/db";
 import {
   achievements as achievementDefinitions,
   auditLogs,
   badges,
   certificates,
+  certificateTemplates,
   childCredentials,
   childPreferences,
   children,
@@ -49,6 +59,7 @@ import {
   users,
   xpTransactions,
 } from "@/lib/db/schema";
+import type { StudentCertificateView } from "@/lib/student/dto";
 import { hashPin } from "@/lib/security/password";
 import { DEFAULT_LANGUAGE, isLanguageCode } from "@/lib/learning/language";
 import {
@@ -66,28 +77,7 @@ import type {
 
 /** Parent-portal business logic. Every read and write is parent-scoped. */
 
-/** Students cannot sign in until this consent version is granted. */
-export const PARENT_CONSENT_VERSION = "v2";
-
-/** Every purpose a parent must accept for the current consent version. */
-export const CONSENT_PURPOSES = [
-  "learning_progress",
-  "ai_tutor_when_enabled",
-  "learning_notifications",
-] as const;
-
-/** Hash of the versioned notice text shown in the parent consent checkbox. */
-export const CONSENT_POLICY_HASH = createHash("sha256")
-  .update(
-    [
-      PARENT_CONSENT_VERSION,
-      "Store child learning progress and results.",
-      "Send child questions to the AI tutor provider only when the parent enables it.",
-      "Send learning notifications to the child account.",
-      "Parents may withdraw consent and request deletion at any time.",
-    ].join("\n"),
-  )
-  .digest("hex");
+export { CONSENT_POLICY_HASH, CONSENT_PURPOSES, PARENT_CONSENT_VERSION } from "@/lib/parent/consent";
 
 export type ConsentContext = {
   ipAddress?: string;
@@ -408,6 +398,50 @@ export async function listChildren(userId: string): Promise<ChildDto[]> {
 
 export async function getChild(userId: string, childId: string): Promise<ChildDto> {
   return toChildDto(await requireOwnedChild(userId, childId));
+}
+
+/** Returns printable certificates only after verifying parent ownership. */
+export async function getParentChildCertificates(
+  userId: string,
+  childId: string,
+): Promise<StudentCertificateView[]> {
+  const child = await requireOwnedChild(userId, childId);
+  const rows = await db
+    .select()
+    .from(certificates)
+    .where(eq(certificates.childId, child.id))
+    .orderBy(desc(certificates.issuedAt));
+
+  const templateIds = [...new Set(rows.flatMap((row) => row.templateId ? [row.templateId] : []))];
+  const templates = templateIds.length
+    ? await db
+        .select({ id: certificateTemplates.id, criteria: certificateTemplates.criteria })
+        .from(certificateTemplates)
+        .where(inArray(certificateTemplates.id, templateIds))
+    : [];
+  const designs = new Map(
+    templates.map((template) => [template.id, parseCertificateDesign(template.criteria)]),
+  );
+  const recipient = [child.firstName, child.lastName].filter(Boolean).join(" ");
+
+  return rows.map((row) => {
+    const design = designs.get(row.templateId ?? "") ?? parseCertificateDesign(null);
+    return {
+      id: row.id,
+      code: row.code,
+      title: row.title,
+      issuedAt: row.issuedAt.toISOString(),
+      recipient,
+      design: {
+        ...design,
+        logoUrl: certificateAssetPublicUrl(design.logoUrl),
+        media: design.media.map((item) => ({
+          ...item,
+          url: certificateAssetPublicUrl(item.url),
+        })),
+      },
+    };
+  });
 }
 
 /** School classes available when a parent creates or edits a child profile. */

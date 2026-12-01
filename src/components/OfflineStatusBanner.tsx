@@ -9,8 +9,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
  * Place this inside the ABC Learning World layout.
  */
 export default function OfflineStatusBanner() {
-  const { isOnline, syncState, syncMessage, triggerSync, prefetchAlphabet } =
-    useOfflineSync();
+  const { isOnline, syncState, syncMessage, triggerSync } = useOfflineSync();
 
   return (
     <div
@@ -45,15 +44,6 @@ export default function OfflineStatusBanner() {
             className="rounded bg-green-600 px-2 py-1 text-xs text-white hover:bg-green-700"
           >
             Sync Now
-          </button>
-        )}
-        {isOnline && (
-          <button
-            onClick={prefetchAlphabet}
-            className="rounded bg-indigo-600 px-2 py-1 text-xs text-white hover:bg-indigo-700"
-            title="Download alphabet content for offline use"
-          >
-            📥 Save for Offline
           </button>
         )}
       </div>

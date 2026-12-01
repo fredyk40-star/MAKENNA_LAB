@@ -6,10 +6,12 @@ import { createHmac } from "node:crypto";
 import { and, desc, eq, like } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
+import { createChildSession, getChildSessionChildId } from "@/lib/auth/child-session";
 import { recordAdminAudit } from "@/lib/developer/audit";
 import type { DeveloperContext } from "@/lib/developer/dto";
 import { crudResources } from "@/lib/developer/registry";
 import { db } from "@/lib/db";
+import { hasParentPortalAccess } from "@/lib/parent/access";
 import {
   achievements,
   aiConversations,
@@ -23,6 +25,7 @@ import {
   auditLogs,
   authMfaChallenges,
   curricula,
+  childSessions,
   curriculumSubjects,
   dataDeletionRequests,
   featureFlags,
@@ -34,6 +37,7 @@ import {
   sessions,
   systemSettings,
   users,
+  userRoles,
 } from "@/lib/db/schema";
 import { yearsAgoIso } from "@/lib/parent/age";
 import type { ChildCreateInput } from "@/lib/validation/parent";
@@ -66,6 +70,7 @@ import {
   resolveSafetyEvent,
   reviewGeneratedContent,
   setDeveloperStudentStatus,
+  setDeveloperUserRoles,
   setDeveloperUserStatus,
   setLessonWorkflow,
   updateLessonSection,
@@ -500,6 +505,14 @@ async function main(): Promise<void> {
     assert.ok(Array.isArray(userDetail.children));
     assertNoSensitive(userDetail, [], "user detail DTO");
 
+    const parentRoles = await db
+      .select({ code: roles.code })
+      .from(roles)
+      .innerJoin(userRoles, eq(userRoles.roleId, roles.id))
+      .where(eq(userRoles.userId, parentId));
+    const parentRoleCodes = parentRoles.map((role) => role.code);
+    assert.ok(parentRoleCodes.includes("parent"), "Test parent must have the parent role");
+
     const parentSession = await loginParent({ email: parentEmail, password: parentPassword });
     remember(parentSession.token);
     assert.ok(
@@ -515,6 +528,34 @@ async function main(): Promise<void> {
       ).every((row) => row.tokenHash !== parentSession.token),
     );
 
+    const childSessionBeforeRoleChange = await createChildSession(child.id);
+    assert.equal(await getChildSessionChildId(childSessionBeforeRoleChange.token), child.id);
+    await setDeveloperUserRoles(
+      parentId,
+      parentRoleCodes.filter((code) => code !== "parent"),
+      context,
+    );
+    assert.equal(await hasParentPortalAccess(parentId), false);
+    assert.equal(
+      (await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, parentId))).length,
+      0,
+      "Changing roles must revoke existing parent sessions",
+    );
+    assert.equal(
+      (await db.select({ id: childSessions.id }).from(childSessions).where(eq(childSessions.childId, child.id))).length,
+      0,
+      "Removing the parent role must revoke child sessions",
+    );
+    assert.equal(await getChildSessionChildId(childSessionBeforeRoleChange.token), null);
+
+    await setDeveloperUserRoles(parentId, parentRoleCodes, context);
+    assert.equal(await hasParentPortalAccess(parentId), true);
+
+    const sessionAfterRoleRestore = await loginParent({ email: parentEmail, password: parentPassword });
+    remember(sessionAfterRoleRestore.token);
+    const childSessionBeforeSuspension = await createChildSession(child.id);
+    assert.equal(await getChildSessionChildId(childSessionBeforeSuspension.token), child.id);
+
     const suspended = await setDeveloperUserStatus(
       parentId,
       "suspended",
@@ -527,6 +568,12 @@ async function main(): Promise<void> {
       0,
       "Suspending a user must revoke sessions",
     );
+    assert.equal(
+      (await db.select({ id: childSessions.id }).from(childSessions).where(eq(childSessions.childId, child.id))).length,
+      0,
+      "Suspending a parent must revoke child sessions",
+    );
+    assert.equal(await getChildSessionChildId(childSessionBeforeSuspension.token), null);
     const reactivated = await setDeveloperUserStatus(parentId, "active", context);
     assert.equal(reactivated.status, "active");
     assert.equal(

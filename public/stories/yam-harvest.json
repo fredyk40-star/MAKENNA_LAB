@@ -1,0 +1,45 @@
+{
+  "id": "yam-harvest",
+  "title": "The Yam Harvest",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/yam.png",
+      "text": "The family gathered ripe yams from their small farm.",
+      "audio": "/stories/audio/yam-harvest-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/yam.png",
+      "text": "They placed the yams in baskets and thanked everyone who helped.",
+      "audio": "/stories/audio/yam-harvest-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/yam.png",
+      "text": "At home, they prepared a meal and shared it with their neighbours.",
+      "audio": "/stories/audio/yam-harvest-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did the family gather?",
+      "options": [
+        "Yams",
+        "Starfish",
+        "Pencils"
+      ],
+      "answer": "Yams"
+    },
+    {
+      "question": "Who shared the meal?",
+      "options": [
+        "The family and neighbours",
+        "Only the farmer",
+        "A group of fish"
+      ],
+      "answer": "The family and neighbours"
+    }
+  ]
+}

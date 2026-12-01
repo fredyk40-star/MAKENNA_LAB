@@ -1,12 +1,10 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
 import type { PublicUser } from "@/lib/auth/dto";
 import { getCurrentUser } from "@/lib/auth/session";
-import { db } from "@/lib/db";
-import { parentProfiles } from "@/lib/db/schema";
+import { hasParentPortalAccess } from "@/lib/parent/access";
 
 /** Server-side page guard. Session validity is always checked against the DB. */
 export async function requirePortalUser(): Promise<PublicUser> {
@@ -26,12 +24,7 @@ export async function requirePortalUser(): Promise<PublicUser> {
  */
 export async function requireParentPageUser(): Promise<PublicUser> {
   const user = await requirePortalUser();
-  const [profile] = await db
-    .select({ id: parentProfiles.id })
-    .from(parentProfiles)
-    .where(eq(parentProfiles.userId, user.id))
-    .limit(1);
-  if (!profile) {
+  if (!(await hasParentPortalAccess(user.id))) {
     redirect("/login?next=/parent/dashboard");
   }
   return user;

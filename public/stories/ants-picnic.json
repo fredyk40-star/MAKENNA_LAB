@@ -1,0 +1,45 @@
+{
+  "id": "ants-picnic",
+  "title": "The Ants' Picnic",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/ant.png",
+      "text": "A line of ants found a crumb beside the garden path.",
+      "audio": "/stories/audio/ants-picnic-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/leaf.png",
+      "text": "They worked together and carried it beneath a shady leaf.",
+      "audio": "/stories/audio/ants-picnic-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/ant.png",
+      "text": "The ants shared their picnic and left the garden tidy.",
+      "audio": "/stories/audio/ants-picnic-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did the ants find?",
+      "options": [
+        "A crumb",
+        "A kite",
+        "A shoe"
+      ],
+      "answer": "A crumb"
+    },
+    {
+      "question": "How did they carry it?",
+      "options": [
+        "Together",
+        "On a bus",
+        "In a drum"
+      ],
+      "answer": "Together"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "yaa-and-the-seedling",
+  "title": "Yaa and the Seedling",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/tree.png",
+      "text": "Yaa noticed a tiny seedling beside the school path.",
+      "audio": "/stories/audio/yaa-and-the-seedling-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/water.png",
+      "text": "She made a small fence and asked her class to water it.",
+      "audio": "/stories/audio/yaa-and-the-seedling-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/tree.png",
+      "text": "Weeks later, the seedling stood tall and leafy in the sunshine.",
+      "audio": "/stories/audio/yaa-and-the-seedling-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Where was the seedling?",
+      "options": [
+        "Beside the school path",
+        "In a cooking pot",
+        "On a bus"
+      ],
+      "answer": "Beside the school path"
+    },
+    {
+      "question": "How did the class help?",
+      "options": [
+        "They watered it",
+        "They covered it with sand",
+        "They took it home"
+      ],
+      "answer": "They watered it"
+    }
+  ]
+}

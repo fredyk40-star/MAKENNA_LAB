@@ -1,0 +1,45 @@
+{
+  "id": "rabbit-learns-patience",
+  "title": "Rabbit Learns Patience",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/rabbit.png",
+      "text": "Rabbit wanted the first ripe fruit on the tallest tree.",
+      "audio": "/stories/audio/rabbit-learns-patience-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/tree.png",
+      "text": "The fruit was not ready, so Rabbit waited and watered the tree.",
+      "audio": "/stories/audio/rabbit-learns-patience-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/mango.png",
+      "text": "The fruit ripened. Rabbit shared it with friends who had helped.",
+      "audio": "/stories/audio/rabbit-learns-patience-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Rabbit do while waiting?",
+      "options": [
+        "Watered the tree",
+        "Pulled it over",
+        "Ran away"
+      ],
+      "answer": "Watered the tree"
+    },
+    {
+      "question": "Who shared the ripe fruit?",
+      "options": [
+        "Rabbit",
+        "A fish",
+        "A cloud"
+      ],
+      "answer": "Rabbit"
+    }
+  ]
+}

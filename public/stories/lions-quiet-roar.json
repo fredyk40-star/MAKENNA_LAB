@@ -1,0 +1,45 @@
+{
+  "id": "lions-quiet-roar",
+  "title": "Lion's Quiet Roar",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/lion.png",
+      "text": "Lion wanted to roar, but a little bird was resting nearby.",
+      "audio": "/stories/audio/lions-quiet-roar-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/owl.png",
+      "text": "He used a gentle voice to ask his friends to play farther away.",
+      "audio": "/stories/audio/lions-quiet-roar-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/lion.png",
+      "text": "The bird slept peacefully. Later, everyone played together.",
+      "audio": "/stories/audio/lions-quiet-roar-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Who was resting nearby?",
+      "options": [
+        "A little bird",
+        "A tall tree",
+        "A red kite"
+      ],
+      "answer": "A little bird"
+    },
+    {
+      "question": "How did Lion speak?",
+      "options": [
+        "Gently",
+        "Angrily",
+        "While shouting"
+      ],
+      "answer": "Gently"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "kojos-drum",
+  "title": "Kojo's Drum",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/drum.png",
+      "text": "Kojo found a little drum beside the music room.",
+      "audio": "/stories/audio/kojos-drum-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/xylophone.png",
+      "text": "He listened as his friends played a gentle rhythm.",
+      "audio": "/stories/audio/kojos-drum-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/drum.png",
+      "text": "Kojo tapped along. Soon the whole group played together.",
+      "audio": "/stories/audio/kojos-drum-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Kojo find?",
+      "options": [
+        "A drum",
+        "A fish",
+        "A shoe"
+      ],
+      "answer": "A drum"
+    },
+    {
+      "question": "What did the group do at the end?",
+      "options": [
+        "Played together",
+        "Went to sleep",
+        "Built a boat"
+      ],
+      "answer": "Played together"
+    }
+  ]
+}

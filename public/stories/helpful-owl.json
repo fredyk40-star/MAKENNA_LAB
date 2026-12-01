@@ -1,0 +1,45 @@
+{
+  "id": "helpful-owl",
+  "title": "The Helpful Owl",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/owl.png",
+      "text": "Owl noticed that Rabbit could not find the path home.",
+      "audio": "/stories/audio/helpful-owl-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/moon.png",
+      "text": "Owl pointed out the moonlit trail between the tall trees.",
+      "audio": "/stories/audio/helpful-owl-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/owl.png",
+      "text": "Rabbit followed the safe path and thanked Owl for helping.",
+      "audio": "/stories/audio/helpful-owl-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What could Rabbit not find?",
+      "options": [
+        "The path home",
+        "A banana",
+        "A new drum"
+      ],
+      "answer": "The path home"
+    },
+    {
+      "question": "What helped light the trail?",
+      "options": [
+        "The moon",
+        "A candlefish",
+        "A mango"
+      ],
+      "answer": "The moon"
+    }
+  ]
+}

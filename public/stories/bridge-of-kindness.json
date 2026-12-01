@@ -1,0 +1,45 @@
+{
+  "id": "bridge-of-kindness",
+  "title": "A Bridge of Kindness",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/tree.png",
+      "text": "After rain, a small stream crossed the path to the playground.",
+      "audio": "/stories/audio/bridge-of-kindness-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/elephant.png",
+      "text": "Friends placed flat stones with a grown-up watching nearby.",
+      "audio": "/stories/audio/bridge-of-kindness-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/rainbow.png",
+      "text": "Everyone crossed carefully and thanked the helpers for their teamwork.",
+      "audio": "/stories/audio/bridge-of-kindness-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What crossed the path?",
+      "options": [
+        "A small stream",
+        "A big bus",
+        "A line of stars"
+      ],
+      "answer": "A small stream"
+    },
+    {
+      "question": "Who watched the friends?",
+      "options": [
+        "A grown-up",
+        "A tiny ant",
+        "A moonbeam"
+      ],
+      "answer": "A grown-up"
+    }
+  ]
+}

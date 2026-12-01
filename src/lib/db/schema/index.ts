@@ -3,6 +3,7 @@ export * from "./parent-child";
 export * from "./curriculum";
 export * from "./learning";
 export * from "./alphabet";
+export * from "./numbers";
 export * from "./ai";
 export * from "./assessment";
 export * from "./gamification";
@@ -20,6 +21,7 @@ import { achievements, badges, certificateTemplates, certificates, dailyChalleng
 import { announcements, auditLogs, clientEvents, consentReceipts, dataDeletionRequests, deletionCompletions, featureFlags, notifications, pushSubscriptions, rateLimitBuckets, studentNotifications, systemSettings } from "./administration";
 import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAssets, rolePermissions, superAdminMfa } from "./developer";
 import { classAssignments, teacherClassLinks } from "./school";
+import { numberActivityProgress } from "./numbers";
 
 export const schema = {
   users,
@@ -110,4 +112,5 @@ export const schema = {
   clientEvents,
   teacherClassLinks,
   classAssignments,
+  numberActivityProgress,
 };

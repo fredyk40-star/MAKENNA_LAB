@@ -1,0 +1,45 @@
+{
+  "id": "rainbow-cloth",
+  "title": "The Rainbow Cloth",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/rainbow.png",
+      "text": "Auntie showed Sena a beautiful cloth with many bright colours.",
+      "audio": "/stories/audio/rainbow-cloth-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/violin.png",
+      "text": "Sena chose colours for a picture and sang as she worked.",
+      "audio": "/stories/audio/rainbow-cloth-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/rainbow.png",
+      "text": "She thanked Auntie and hung the finished picture by her bed.",
+      "audio": "/stories/audio/rainbow-cloth-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Auntie show Sena?",
+      "options": [
+        "A colourful cloth",
+        "A blue fish",
+        "A tiny drum"
+      ],
+      "answer": "A colourful cloth"
+    },
+    {
+      "question": "Where did Sena hang her picture?",
+      "options": [
+        "By her bed",
+        "In the sea",
+        "On a tree"
+      ],
+      "answer": "By her bed"
+    }
+  ]
+}

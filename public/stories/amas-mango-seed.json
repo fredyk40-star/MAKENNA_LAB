@@ -1,0 +1,45 @@
+{
+  "id": "amas-mango-seed",
+  "title": "Ama's Mango Seed",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/mango.png",
+      "text": "Ama found a small mango seed beneath the tree.",
+      "audio": "/stories/audio/amas-mango-seed-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/tree.png",
+      "text": "She planted it and watered the soil each morning.",
+      "audio": "/stories/audio/amas-mango-seed-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/mango.png",
+      "text": "Soon a green shoot grew. Ama shared its first mangoes.",
+      "audio": "/stories/audio/amas-mango-seed-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Ama plant?",
+      "options": [
+        "A mango seed",
+        "A drum",
+        "A kite"
+      ],
+      "answer": "A mango seed"
+    },
+    {
+      "question": "What did Ama do with the first mangoes?",
+      "options": [
+        "She shared them",
+        "She hid them",
+        "She painted them"
+      ],
+      "answer": "She shared them"
+    }
+  ]
+}

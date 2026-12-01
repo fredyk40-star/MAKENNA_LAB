@@ -1032,13 +1032,30 @@ export async function setDeveloperUserStatus(
     .limit(1);
   if (!current) notFound("User");
 
-  await db
-    .update(users)
-    .set({ status, updatedAt: new Date() })
-    .where(eq(users.id, id));
-  // A status change invalidates existing sessions, including restored accounts
-  // which must re-authenticate with MFA before regaining developer access.
-  await db.delete(sessions).where(eq(sessions.userId, id));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({
+        status,
+        updatedAt: new Date(),
+        tokenVersion: sql`${users.tokenVersion} + 1`,
+      })
+      .where(eq(users.id, id));
+    await tx.delete(sessions).where(eq(sessions.userId, id));
+
+    if (status !== "active") {
+      const ownedChildren = await tx
+        .select({ childId: children.id })
+        .from(children)
+        .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+        .where(eq(parentProfiles.userId, id));
+      if (ownedChildren.length > 0) {
+        await tx
+          .delete(childSessions)
+          .where(inArray(childSessions.childId, ownedChildren.map((child) => child.childId)));
+      }
+    }
+  });
 
   await recordAdminAudit(context, "developer.user.status", "user", id, {
     previousStatus: current.status,
@@ -1060,7 +1077,7 @@ export async function setDeveloperUserRoles(
     .limit(1);
   if (!target) notFound("User");
 
-  const requested = [...new Set(roleCodes)];
+  const requested = [...new Set(roleCodes)].sort();
   const currentRows = await db
     .select({ code: roles.code })
     .from(roles)
@@ -1076,8 +1093,7 @@ export async function setDeveloperUserRoles(
     invalid("One or more selected roles no longer exist.");
   }
 
-  // Role changes are additive by design, but an administrator must not be able
-  // to lock themselves out of the portal by dropping their own super admin role.
+  // An administrator must not be able to remove their own super administrator role.
   if (
     id === context.user.id &&
     current.includes("super_admin") &&
@@ -1086,16 +1102,44 @@ export async function setDeveloperUserRoles(
     invalid("You cannot remove your own super administrator role.");
   }
 
-  await db.transaction(async (tx) => {
-    await tx.delete(userRoles).where(eq(userRoles.userId, id));
-    await tx.insert(userRoles).values(
-      selectedRows.map((role) => ({ userId: id, roleId: role.id })),
-    );
-  });
+  const rolesChanged =
+    current.length !== requested.length ||
+    current.some((currentRole, index) => currentRole !== requested[index]);
+  if (rolesChanged) {
+    await db.transaction(async (tx) => {
+      await tx.delete(userRoles).where(eq(userRoles.userId, id));
+      if (selectedRows.length > 0) {
+        await tx.insert(userRoles).values(
+          selectedRows.map((role) => ({ userId: id, roleId: role.id })),
+        );
+      }
+      await tx.delete(sessions).where(eq(sessions.userId, id));
+      await tx
+        .update(users)
+        .set({
+          updatedAt: new Date(),
+          tokenVersion: sql`${users.tokenVersion} + 1`,
+        })
+        .where(eq(users.id, id));
+
+      if (current.includes("parent") && !requested.includes("parent")) {
+        const ownedChildren = await tx
+          .select({ childId: children.id })
+          .from(children)
+          .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+          .where(eq(parentProfiles.userId, id));
+        if (ownedChildren.length > 0) {
+          await tx
+            .delete(childSessions)
+            .where(inArray(childSessions.childId, ownedChildren.map((child) => child.childId)));
+        }
+      }
+    });
+  }
 
   await recordAdminAudit(context, "developer.user.roles", "user", id, {
     previousRoles: current,
-    roles: [...requested].sort(),
+    roles: requested,
   });
   return getDeveloperUser(id);
 }

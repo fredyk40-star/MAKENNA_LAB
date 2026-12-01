@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+
+import { speakText } from "@/components/child/SpeakButton";
 
 type TracingLetter = {
   id: string;
@@ -14,23 +16,16 @@ type Props = {
   letters: TracingLetter[];
 };
 
-export function TracingBoard({ letters }: Props) {
-  const [activeId, setActiveId] = useState(letters[0]?.id ?? "");
+type TracingCanvasProps = {
+  guideText: string;
+  ariaLabel: string;
+  onDrawn?: () => void;
+};
+
+export function TracingCanvas({ guideText, ariaLabel, onDrawn }: TracingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
-
-  const active = letters.find((letter) => letter.id === activeId) ?? letters[0];
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (canvas && context) {
-      context.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    drawingRef.current = false;
-    lastPointRef.current = null;
-  }, [activeId]);
 
   function getPoint(event: ReactPointerEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current;
@@ -51,7 +46,7 @@ export function TracingBoard({ letters }: Props) {
     const point = getPoint(event);
     drawingRef.current = true;
     lastPointRef.current = point;
-
+    onDrawn?.();
     context.fillStyle = "#1e3a8a";
     context.beginPath();
     context.arc(point.x, point.y, 7, 0, Math.PI * 2);
@@ -84,19 +79,63 @@ export function TracingBoard({ letters }: Props) {
     }
   }
 
+  return (
+    <div className="relative mx-auto aspect-[640/420] w-full max-w-2xl overflow-hidden rounded-xl border border-card-border bg-card shadow">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <svg aria-hidden="true" className="h-full w-full text-foreground/30" viewBox="0 0 640 420">
+          <text
+            x="320"
+            y="285"
+            textAnchor="middle"
+            fontSize={guideText.length > 8 ? 75 : guideText.length > 3 ? 125 : 310}
+            fontWeight="700"
+            fill="none"
+            stroke="currentColor"
+            strokeDasharray="3 7"
+            strokeWidth="3"
+          >
+            {guideText}
+          </text>
+        </svg>
+        <span className="absolute bottom-3 left-3 rounded bg-card/90 px-2 py-1 text-xs font-medium text-foreground/50">
+          <span className="mr-1 text-emerald-600">● 1 START</span>
+          Follow the dotted guide →
+        </span>
+      </div>
+      <canvas
+        ref={canvasRef}
+        width={640}
+        height={420}
+        aria-label={ariaLabel}
+        className="absolute inset-0 h-full w-full touch-none"
+        onPointerDown={startDrawing}
+        onPointerMove={draw}
+        onPointerUp={stopDrawing}
+        onPointerCancel={stopDrawing}
+        onPointerLeave={stopDrawing}
+      />
+    </div>
+  );
+}
+
+export function TracingBoard({ letters }: Props) {
+  const [activeId, setActiveId] = useState(letters[0]?.id ?? "");
+  const [resetKey, setResetKey] = useState(0);
+
+  const active = letters.find((letter) => letter.id === activeId) ?? letters[0];
+
+  function selectLetter(letter: TracingLetter) {
+    setActiveId(letter.id);
+    speakText(letter.uppercase);
+  }
+
   function clearCanvas() {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (canvas && context) {
-      context.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    drawingRef.current = false;
-    lastPointRef.current = null;
+    setResetKey((current) => current + 1);
   }
 
   if (!active) {
     return (
-      <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+      <p className="rounded border border-card-border bg-card p-4 text-foreground/60 shadow">
         No letters have been added yet.
       </p>
     );
@@ -109,12 +148,12 @@ export function TracingBoard({ letters }: Props) {
           <button
             key={letter.id}
             type="button"
-            onClick={() => setActiveId(letter.id)}
+            onClick={() => selectLetter(letter)}
             aria-pressed={letter.id === active.id}
             className={`rounded px-3 py-1 font-semibold shadow ${
               letter.id === active.id
-                ? "bg-indigo-600 text-white"
-                : "bg-white bg-opacity-80 text-indigo-700 hover:bg-opacity-100"
+                ? "bg-primary text-primary-foreground"
+                : "border border-card-border bg-card text-foreground/75 hover:bg-foreground/5"
             }`}
           >
             {letter.uppercase}
@@ -122,39 +161,29 @@ export function TracingBoard({ letters }: Props) {
         ))}
       </div>
 
-      <div className="relative mx-auto aspect-[640/420] w-full max-w-2xl overflow-hidden rounded-xl border border-indigo-100 bg-white shadow">
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-8xl font-bold text-indigo-100 sm:text-9xl">
-            {active.uppercase} {active.lowercase}
-          </span>
-          <span className="mt-2 text-xs font-medium uppercase tracking-wide text-indigo-300">
-            Trace the letter here
-          </span>
-        </div>
-        <canvas
-          ref={canvasRef}
-          width={640}
-          height={420}
-          aria-label={`Trace the letter ${active.uppercase}`}
-          className="absolute inset-0 h-full w-full touch-none"
-          onPointerDown={startDrawing}
-          onPointerMove={draw}
-          onPointerUp={stopDrawing}
-          onPointerCancel={stopDrawing}
-          onPointerLeave={stopDrawing}
-        />
-      </div>
+      <TracingCanvas
+        key={`${active.id}-${resetKey}`}
+        guideText={`${active.uppercase} ${active.lowercase}`}
+        ariaLabel={`Trace the letter ${active.uppercase}`}
+      />
 
-      <div className="mt-3 flex items-center justify-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => speakText(active.uppercase)}
+          className="rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow hover:opacity-90"
+        >
+          🔊 Hear {active.uppercase}
+        </button>
         <button
           type="button"
           onClick={clearCanvas}
-          className="rounded bg-white bg-opacity-80 px-4 py-2 text-sm font-semibold text-indigo-700 shadow hover:bg-opacity-100"
+          className="rounded border border-card-border bg-card px-4 py-2 text-sm font-semibold text-foreground/75 shadow hover:bg-foreground/5"
         >
           Clear
         </button>
-        <span className="text-sm text-gray-600">
-          Practising <span className="font-semibold text-indigo-700">{active.uppercase}/{active.lowercase}</span> · {active.name}
+        <span className="text-sm text-foreground/50">
+          Practising <span className="font-semibold text-primary">{active.uppercase}/{active.lowercase}</span> · {active.name}
         </span>
       </div>
     </div>

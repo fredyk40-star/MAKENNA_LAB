@@ -73,6 +73,7 @@ describe("applyLessonTranslation", () => {
 describe("language helpers", () => {
   it("accepts only supported codes", () => {
     expect(isLanguageCode("twi")).toBe(true);
+    expect(isLanguageCode("dag")).toBe(true);
     expect(isLanguageCode("fr")).toBe(false);
     expect(isLanguageCode(null)).toBe(false);
   });
@@ -80,6 +81,7 @@ describe("language helpers", () => {
   it("maps every language to a speech locale", () => {
     expect(speechLocale("en")).toBe("en-GB");
     expect(speechLocale("twi")).toBe("ak-GH");
+    expect(speechLocale("dag")).toBe("dag-GH");
     expect(speechLocale("unknown")).toBe("en-GB");
   });
 });

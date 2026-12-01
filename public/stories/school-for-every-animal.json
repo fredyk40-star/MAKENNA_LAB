@@ -1,0 +1,45 @@
+{
+  "id": "school-for-every-animal",
+  "title": "A School for Every Animal",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/lion.png",
+      "text": "Lion welcomed every animal to a new school under a shady tree.",
+      "audio": "/stories/audio/school-for-every-animal-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/owl.png",
+      "text": "Owl read a story while Frog counted smooth stones.",
+      "audio": "/stories/audio/school-for-every-animal-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/elephant.png",
+      "text": "Everyone learned in a different way, and every friend belonged.",
+      "audio": "/stories/audio/school-for-every-animal-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Who welcomed the animals?",
+      "options": [
+        "Lion",
+        "A pencil",
+        "A mango"
+      ],
+      "answer": "Lion"
+    },
+    {
+      "question": "What did Frog count?",
+      "options": [
+        "Smooth stones",
+        "Clouds",
+        "Drums"
+      ],
+      "answer": "Smooth stones"
+    }
+  ]
+}

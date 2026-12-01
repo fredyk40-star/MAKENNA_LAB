@@ -3,9 +3,23 @@ import { db } from "@/lib/db";
 import { learningProgress, childRewards } from "@/lib/db/schema/alphabet";
 import { and, eq } from "drizzle-orm";
 import { getCurrentChildId } from "@/lib/auth/child-session";
+import { touchStreak } from "@/services/rewards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const ALLOWED_REWARD_KEYS = new Set([
+  "beginning_sound_game_completed",
+  "listen_pick_game_completed",
+  "match_game_completed",
+  "picture_word_game_completed",
+  "phoneme_pop_champion",
+  "memory_match_master",
+  "word_builder_completed",
+  "letter_pop_champion",
+  "rhyme_blender_completed",
+  "brain_puzzle_star",
+]);
 
 // GET /api/learning/progress – return all progress rows for the authenticated child
 export async function GET() {
@@ -36,6 +50,9 @@ export async function POST(request: Request) {
   };
   if (!letterId) {
     return NextResponse.json({ ok: false, error: { code: "validation", message: "letterId required" } }, { status: 400 });
+  }
+  if (rewardKey !== undefined && (typeof rewardKey !== "string" || !ALLOWED_REWARD_KEYS.has(rewardKey))) {
+    return NextResponse.json({ ok: false, error: { code: "validation", message: "Unsupported rewardKey" } }, { status: 400 });
   }
   // Upsert progress – simple approach: try update, if zero rows then insert
   const existing = await db
@@ -70,6 +87,9 @@ export async function POST(request: Request) {
     if (!already.length) {
       await db.insert(childRewards).values({ childId, rewardKey, earnedAt: new Date() });
     }
+  }
+  if (Number.isInteger(completedFlags) && completedFlags > 0) {
+    await touchStreak(childId);
   }
   return NextResponse.json({ ok: true });
 }

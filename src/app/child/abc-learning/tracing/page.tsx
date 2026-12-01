@@ -20,16 +20,16 @@ export default async function TracingPage() {
   return (
     <section className="p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-indigo-800">
+        <h1 className="text-2xl font-bold text-foreground">
           Tracing &amp; Writing
         </h1>
-        <Link href="/child/abc-learning" className="text-sm font-medium text-indigo-700 hover:underline">
+        <Link href="/child/abc-learning" className="text-sm font-medium text-primary hover:underline">
           Back to portal
         </Link>
       </div>
 
       {letters.length === 0 ? (
-        <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+        <p className="rounded border border-card-border bg-card p-4 text-foreground/60 shadow">
           No letters have been added yet.
         </p>
       ) : (

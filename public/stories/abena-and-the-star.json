@@ -1,0 +1,45 @@
+{
+  "id": "abena-and-the-star",
+  "title": "Abena and the Star",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/star.png",
+      "text": "Abena looked up and saw one bright star in the night sky.",
+      "audio": "/stories/audio/abena-and-the-star-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/moon.png",
+      "text": "She drew the star beside a smiling moon in her notebook.",
+      "audio": "/stories/audio/abena-and-the-star-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/star.png",
+      "text": "In the morning, Abena showed her picture to her little brother.",
+      "audio": "/stories/audio/abena-and-the-star-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What did Abena see in the sky?",
+      "options": [
+        "A bright star",
+        "A red kite",
+        "A yellow bus"
+      ],
+      "answer": "A bright star"
+    },
+    {
+      "question": "Where did she draw it?",
+      "options": [
+        "In her notebook",
+        "On a drum",
+        "In the sand"
+      ],
+      "answer": "In her notebook"
+    }
+  ]
+}

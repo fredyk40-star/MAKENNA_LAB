@@ -1,0 +1,45 @@
+{
+  "id": "wind-and-the-umbrella",
+  "title": "The Wind and the Umbrella",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/umbrella.png",
+      "text": "A sudden shower began as Ebo walked home from school.",
+      "audio": "/stories/audio/wind-and-the-umbrella-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/umbrella.png",
+      "text": "He opened his umbrella and waited with a friend beneath a tree.",
+      "audio": "/stories/audio/wind-and-the-umbrella-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/sun.png",
+      "text": "The rain stopped. They walked home together beneath the bright sun.",
+      "audio": "/stories/audio/wind-and-the-umbrella-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What began during Ebo's walk?",
+      "options": [
+        "A shower of rain",
+        "A parade",
+        "A football match"
+      ],
+      "answer": "A shower of rain"
+    },
+    {
+      "question": "Who waited with Ebo?",
+      "options": [
+        "A friend",
+        "A whale",
+        "A lion"
+      ],
+      "answer": "A friend"
+    }
+  ]
+}

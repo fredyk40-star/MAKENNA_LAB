@@ -129,30 +129,41 @@ export async function getLevelSnapshot(childId: string): Promise<LevelSnapshot> 
 
 /** Records learning activity once per UTC day and returns the updated streak. */
 export async function touchStreak(childId: string, today = utcDay()): Promise<{ currentStreak: number; longestStreak: number }> {
-  const [existing] = await db
-    .select()
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const yesterdayKey = utcDay(yesterday);
+  const nextCurrentStreak = sql`
+    CASE
+      WHEN ${studentStreaks.lastActivityDate} = ${today} THEN ${studentStreaks.currentStreak}
+      WHEN ${studentStreaks.lastActivityDate} = ${yesterdayKey} THEN ${studentStreaks.currentStreak} + 1
+      ELSE 1
+    END
+  `;
+
+  await db
+    .insert(studentStreaks)
+    .values({ childId, currentStreak: 1, longestStreak: 1, lastActivityDate: today })
+    .onDuplicateKeyUpdate({
+      set: {
+        // MySQL evaluates duplicate-key assignments left to right.
+        longestStreak: sql`GREATEST(${studentStreaks.longestStreak}, ${nextCurrentStreak})`,
+        currentStreak: nextCurrentStreak,
+        lastActivityDate: today,
+        updatedAt: new Date(),
+      },
+    });
+
+  const [updated] = await db
+    .select({
+      currentStreak: studentStreaks.currentStreak,
+      longestStreak: studentStreaks.longestStreak,
+    })
     .from(studentStreaks)
     .where(eq(studentStreaks.childId, childId))
     .limit(1);
+  if (!updated) throw new Error("Learning streak could not be read after recording activity.");
 
-  if (!existing) {
-    await db.insert(studentStreaks).values({ childId, currentStreak: 1, longestStreak: 1, lastActivityDate: today });
-    return { currentStreak: 1, longestStreak: 1 };
-  }
-  if (existing.lastActivityDate === today) {
-    return { currentStreak: existing.currentStreak, longestStreak: existing.longestStreak };
-  }
-
-  const yesterday = new Date(`${today}T00:00:00Z`);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const continued = existing.lastActivityDate === utcDay(yesterday);
-  const currentStreak = continued ? existing.currentStreak + 1 : 1;
-  const longestStreak = Math.max(existing.longestStreak, currentStreak);
-  await db
-    .update(studentStreaks)
-    .set({ currentStreak, longestStreak, lastActivityDate: today, updatedAt: new Date() })
-    .where(eq(studentStreaks.id, existing.id));
-  return { currentStreak, longestStreak };
+  return updated;
 }
 
 async function ruleFor(actionKey: string) {

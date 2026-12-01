@@ -1,0 +1,214 @@
+# DEVELOPMENT PROMPT: BUILD AND INTEGRATE 123 NUMBERS WORLD INTO MAKENNA LAB CHILD CUSTOMIZATION
+
+Act as a senior full-stack developer, educational technology specialist, mathematics curriculum designer (aligned with Ghana's NaCCA Standards-Based Curriculum), UI/UX designer, and PWA engineer.
+
+Your task is to develop a complete, interactive, and production-ready **123 Numbers World** inside the existing MAKENNA LAB application at `/child/123-numbers`.
+
+The Numbers Learning World must be accessible through the existing Child Customization portal, alongside **ABC Learning World** (`/child/abc-learning`).
+
+This must be a fully functional educational module, not a static page, prototype, or collection of non-functional buttons.
+
+---
+
+# 1. FIRST: INSPECT THE EXISTING PROJECT
+
+Before making changes, inspect the existing MAKENNA LAB codebase:
+
+- `src/app/child/layout.tsx` and `src/app/child/abc-learning/` (existing child portal patterns and navbar padding `pt-20`).
+- `src/lib/auth/child-page-guard.ts` (`requireChildPageUser()`).
+- `src/lib/db/schema/alphabet.ts` and `src/services/alphabet.ts` (existing Drizzle schema, progress, and reward patterns).
+- `src/components/child/SpeakButton.tsx` (`speakText()` with `en-GB` fallback) and `src/components/child/TracingBoard.tsx`.
+- `src/components/OfflineStatusBanner.tsx` and existing PWA / service worker setup.
+- Existing assets in `public/images/` (`apple.png`, `mango.png`, `banana.png`, `orange.png`, `ball.png`, `pencil.png`, `star.png`, `tree.png`, `fish.png`, `car.png`).
+
+IMPORTANT RULES:
+- Reuse `requireChildPageUser()` and the existing child session/PIN authentication system.
+- Reuse `SpeakButton` / `speakText()` for British English (`en-GB`) voice guidance and audio playback.
+- Reuse existing `public/images/*.png` assets and clean inline SVGs—never reference broken or non-existent image URLs.
+- Reuse the existing child rewards (`childRewards`) and progress-tracking patterns.
+- Keep `pt-20` top padding in layouts so `OfflineStatusBanner` is never overlapped by `<Navbar mode="portal" />`.
+- Do not create a second child account system or break existing MAKENNA LAB functionality.
+
+---
+
+# 2. INTEGRATE NUMBERS WORLD INTO CHILD CUSTOMIZATION
+
+Add **123 Numbers World** (`/child/123-numbers`) to the authenticated child's portal navigation alongside **ABC Learning World** (`/child/abc-learning`).
+
+Only link modules that actually exist in the codebase—never create fake links or stub pages.
+
+### Child Authentication & Session Security
+- Enforce `await requireChildPageUser()` on every server page and validate the child session server-side on every API route.
+- Never trust a `childId` sent from the browser without verifying the authenticated session.
+- Keep the child session completely isolated from parent, teacher, and administrator sessions.
+- Reuse the existing 8-hour inactivity expiry policy without creating conflicting timers:
+  - Meaningful activity includes taps, clicks, keyboard inputs, and completed exercises (not background polling).
+  - When expired, clear the child session, redirect to child login, and display: `"Your learning session has ended. Please log in again to continue."`
+  - Provide a manual logout option.
+
+---
+
+# 3. BUILD THE MAIN 123 NUMBERS WORLD DASHBOARD (`/child/123-numbers`)
+
+Create a colourful, engaging, responsive, touch-friendly dashboard:
+
+- **Portal name:** `123 Numbers World`
+- **Welcome message:** `"Hello, [Child First Name]! Let's count, explore numbers and become a Maths Star!"` (fallback `"Hello, Little Explorer!..."`).
+- Include a spoken welcome button using `speakText()`.
+
+Organise the dashboard into **4 clean learning categories** (rather than an overwhelming flat list) linking to all 14 functional sections:
+
+1. **Numbers & Counting**
+   - Learn Numbers (`/child/123-numbers/learn`)
+   - Count Objects (`/child/123-numbers/count`)
+   - Number Names (`/child/123-numbers/names`)
+   - Number Tracing & Writing (`/child/123-numbers/tracing`)
+2. **Comparing & Operations**
+   - Number & Quantity Matching (`/child/123-numbers/matching`)
+   - Compare Numbers (`/child/123-numbers/compare`)
+   - Addition & Subtraction (`/child/123-numbers/operations`)
+   - Number Patterns (`/child/123-numbers/patterns`)
+3. **Shapes & Real-World Maths**
+   - Shapes & Measurement (`/child/123-numbers/shapes-measurement`)
+   - Everyday Mathematics (`/child/123-numbers/everyday`)
+4. **Games, Practice & My Journey**
+   - Mathematics Games (`/child/123-numbers/games`)
+   - Practice & Assessments (`/child/123-numbers/practice`)
+   - My Progress (`/child/123-numbers/progress`)
+   - My Rewards (`/child/123-numbers/rewards`)
+
+---
+
+# 4. LEARN NUMBERS (`/child/123-numbers/learn`)
+
+Build a progressive number-recognition system organised into selectable range tabs so learners are never overwhelmed:
+- `0–10`, `11–20`, `21–50`, `51–100`, and `100+` (hundreds & place value).
+
+Each individual number view contains:
+- Prominent **Number symbol** (`5`) and **Number name** (`Five`).
+- **Audio pronunciation** button (`speakText("Five")`).
+- **Visual quantity representation** (e.g., 5 apples + a **Ten-Frame** for 0–20, or tens/ones blocks for 21–100).
+- **Interactive "Count Together" stepper:** Child taps each object one by one (`1, 2, 3, 4, 5`) while the app speaks each number aloud.
+- **Quick Recognition Check:** Mini prompt (*"Tap the number Five"* among 3 choices) + **Repeat Lesson**, **Previous Number**, and **Next Number** buttons.
+
+---
+
+# 5. COUNTING OBJECTS (`/child/123-numbers/count`)
+
+Build an interactive counting environment using familiar `public/images/` icons (apples, mangoes, oranges, bananas, balls, pencils, stars, fish, cars, trees):
+- **Tap-to-Count mode:** Children tap each object on screen; tapped objects highlight with a numbered badge (`1`, `2`, `3`...) and speak the count aloud.
+- **Question modes:**
+  1. *Count the group:* `"How many mangoes can you see?"` (with 4 multiple-choice buttons).
+  2. *Missing objects:* `"We need 7 apples, but only 4 are in the basket. How many are missing?"`
+  3. *Compare two groups:* `"Which group has more bananas?"`
+- Guarantee the rendered object count always matches the mathematical answer, and provide immediate spoken and visual feedback.
+
+---
+
+# 6. NUMBER NAMES (`/child/123-numbers/names`)
+
+Teach spelling, reading, and pronunciation of written number words across progressive levels (`0–10`, `11–20`, `Tens 10–100`, `100+`):
+- **Interactive Word Cards:** Shows numeral (`8`), spelling (`Eight`), and spoken pronunciation (`speakText("Eight")`).
+- **Four interactive drills:**
+  1. *Symbol ↔ Name Match:* Match `7` to `Seven`.
+  2. *Listen & Pick:* Hear `"Fourteen"` and select `14` from 4 choices.
+  3. *Order the Names:* Tap number names (`Three`, `One`, `Two`) in ascending order.
+  4. *Fill in Missing Letters / Word:* Complete `"F _ v e"` or pick the missing word in `"Six, ____, Eight"`.
+
+---
+
+# 7. NUMBER TRACING AND WRITING (`/child/123-numbers/tracing`)
+
+Build a responsive HTML5 pointer-event tracing canvas (`touch-none`, working smoothly on Android, iOS, tablets, laptops, and desktops):
+- Digit selector for **`0–9`** plus progressive multi-digit numbers (**`10–20`**).
+- Large dotted/faint outline of the digit with **directional stroke guide indicators** (numbered start dots and directional arrows showing top-to-bottom / curve order).
+- **Hear Number** button (`speakText()`), **Clear**, and **Next Number** controls.
+- Separate **Number Word Writing Practice** tab where learners trace or type short number words (`one`, `two`, `three`...).
+- Do not claim AI handwriting accuracy grading; instead provide encouraging visual completion feedback when the learner draws on the canvas.
+
+---
+
+# 8. NUMBER AND QUANTITY MATCHING (`/child/123-numbers/matching`)
+
+Create interactive 6-pair matching rounds:
+- Match numerals (`3`, `5`, `8`, `10`) to groups of objects (`3 apples`, `5 balls`, `8 stars`, `10 mangoes`) and **Ten-Frames**.
+- Support **tap-to-pair** (tap number card, then tap matching quantity card—accessible on all touchscreens and keyboards) with spoken feedback (`"Correct! 5 matches 5 balls!"`) and a **New Round** button.
+
+---
+
+# 9. COMPARE NUMBERS (`/child/123-numbers/compare`)
+
+Teach quantity comparison and mathematical symbols (**`>` greater than**, **`<` less than**, **`=` equal to**):
+- **Visual Comparison Mode:** Side-by-side groups of objects (e.g., 6 mangoes on the left vs. 4 mangoes on the right) with a friendly visual cue (*"The alligator mouth opens toward the bigger number!"*).
+- **Symbol Challenge:** Pick `>`, `<`, or `=` between two numbers across difficulty tiers (`0–10`, `11–50`, `51–100`).
+- **Ordering Challenge:** Arrange 4 numbers from **Smallest to Largest** or **Largest to Smallest**.
+
+---
+
+# 10. ADDITION AND SUBTRACTION (`/child/123-numbers/operations`)
+
+Build concrete-to-abstract arithmetic exercises aligned with NaCCA Primary Mathematics:
+- **Interactive Ten-Frame & Object Manipulatives:** Show objects visually adding together (`3 apples + 2 apples = ?`) or crossing out when subtracting (`6 balls - 2 balls = ?`).
+- **Number Bonds (Part-Part-Whole):** Interactive circles showing how two parts make a whole (`5` split into `3` and `?`).
+- Progressive levels:
+  - Sums & differences within `5`
+  - Sums & differences within `10`
+  - Sums & differences within `20` (bridging ten)
+  - Two-digit addition/subtraction without regrouping (`20 + 15`)
+- Immediate step-by-step explanation if a child answers incorrectly.
+
+---
+
+# 11. NUMBER PATTERNS (`/child/123-numbers/patterns`)
+
+Build interactive sequence and skip-counting activities:
+- **Skip Counting:** Count by **2s**, **5s**, and **10s** with visual number-line jumps (`2, 4, 6, [?], 10`).
+- **Forward & Backward Sequences:** Fill in missing numbers (`14, 15, [?], 17` or `10, 9, [?], 7`).
+- **Visual Object Patterns:** Complete repeating shape/fruit patterns (`🍎 🍌 🍎 🍌 [?]`).
+
+---
+
+# 12. SHAPES AND MEASUREMENT (`/child/123-numbers/shapes-measurement`)
+
+Interactive geometry and measurement activities rendered with crisp SVGs:
+• 2D Shapes: Circle, Square, Triangle, Rectangle, Oval, Star — identify shapes, count sides and corners ("How many sides does a triangle have?"), and hear shape names spoken aloud.
+• 3D Shapes: Cube, Sphere, Cylinder, Cone — match everyday objects (ball → sphere, drum → cylinder) to 3D shapes.
+• Non-Standard & Standard Measurement:
+	• Compare Longer vs. Shorter, Taller vs. Shorter, Heavier vs. Lighter, and More vs. Less capacity.
+	• Interactive on-screen ruler/block measurement ("How many blocks long is this pencil?").
+
+13. EVERYDAY MATHEMATICS (/child/123-numbers/everyday)
+
+Practical real-life maths tailored for Ghanaian young learners:
+• Ghana Cedis (GH₵) & Pesewas Money Maths:
+	• Recognise Ghanaian notes and coins (GH₵ 1, GH₵ 2, GH₵ 5, GH₵ 10, 50p).
+	• Mini Market Shop: "A mango costs GH₵ 2 and a banana costs GH₵ 1. How much do both cost?" and simple change questions ("You pay GH₵ 5 for a GH₵ 3 pencil. What is your change?").
+• Telling Time: Interactive SVG analog + digital clock teaching O'clock (3:00) and Half Past (4:30).
+• Days of the Week & Daily Routines: Order the 7 days of the week and match morning/afternoon/night activities.
+
+14. MATHEMATICS GAMES (/child/123-numbers/games)
+
+Create a tabbed Games Hub (mirroring /child/abc-learning/games) with 4 playable mini-games:
+1. Balloon / Bubble Pop Counting: Tap numbers in order (1 → 10 or skip-count by 2s / 5s) before time runs out or in relaxed mode.
+2. Number Detective (Listen & Pick): Hear a number or arithmetic clue ("Find the number after 14" or "What is 4 plus 3?") and tap the right card.
+3. Speedy Ten-Frame Match: Match visual Ten-Frames to numerals.
+4. Market Change Challenge: Pick the right Ghana Cedi (GH₵) coins/notes to buy a fruit or toy.
+
+15. PRACTICE, ASSESSMENTS, PROGRESS & REWARDS
+
+• Practice & Assessments (/child/123-numbers/practice):
+	• Short, child-friendly 5-question or 10-question quizzes by topic (Counting, Number Names, Addition & Subtraction, Shapes & Money).
+	• Clear end-of-quiz summary showing score, stars earned, and gentle encouragement to retry missed topics.
+• Progress Persistence & Rewards (/child/123-numbers/progress & /child/123-numbers/rewards):
+	• Persist completed activities, quiz scores, and points to the database linked to the authenticated childId.
+	• Unlock badges in childRewards (e.g., number_explorer_0_10, counting_champion, ten_frame_master, pattern_detective, cedi_shopper, maths_star) and display them with friendly titles, icons, and descriptions on /child/123-numbers/rewards and the main child rewards view.
+	• Ensure offline resilience: cache /child/123-numbers routes and static assets cleanly in the existing service worker without breaking offline mode.
+
+16. RECOMMENDED EXECUTION ORDER
+
+Implement cleanly in modular files without leaving TODOs or stub handlers:
+1. Database schema & service layer (src/lib/db/schema/numbers.ts, src/services/numbers.ts, and API endpoint for saving child number progress/rewards).
+2. Main hub (/child/123-numbers/page.tsx) + link from /child/page.tsx (or child portal home).
+3. Core learning pages (learn, count, names, tracing).
+4. Operations, patterns, shapes & everyday Ghana Cedis maths (matching, compare, operations, patterns, shapes-measurement, everyday).
+5. Games hub, Practice assessments, Progress, and Rewards pages.

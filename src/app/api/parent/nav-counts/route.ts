@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { authErrorResponse, rateLimitGuard } from "@/lib/auth/api";
-import { requirePortalUser } from "@/lib/parent/page";
+import { requireParentUser } from "@/lib/parent/api";
 import { getParentNavCounts } from "@/services/parent";
 
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const user = await requirePortalUser();
+    const user = await requireParentUser();
     const guarded = await rateLimitGuard(request, "parent-nav-counts", 300, 60 * 1000, user.id);
     if (guarded) return guarded;
     return NextResponse.json(

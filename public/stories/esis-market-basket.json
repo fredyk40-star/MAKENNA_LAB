@@ -1,0 +1,45 @@
+{
+  "id": "esis-market-basket",
+  "title": "Esi's Market Basket",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/banana.png",
+      "text": "Esi went to the market with her aunt and a woven basket.",
+      "audio": "/stories/audio/esis-market-basket-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/mango.png",
+      "text": "They chose bananas, mangoes, and a bunch of sweet grapes.",
+      "audio": "/stories/audio/esis-market-basket-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/grapes.png",
+      "text": "Esi helped carry the fruit home and washed it for everyone.",
+      "audio": "/stories/audio/esis-market-basket-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Where did Esi go?",
+      "options": [
+        "The market",
+        "The beach",
+        "The moon"
+      ],
+      "answer": "The market"
+    },
+    {
+      "question": "What did Esi do before sharing the fruit?",
+      "options": [
+        "Washed it",
+        "Painted it",
+        "Buried it"
+      ],
+      "answer": "Washed it"
+    }
+  ]
+}

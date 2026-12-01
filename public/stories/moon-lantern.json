@@ -1,0 +1,45 @@
+{
+  "id": "moon-lantern",
+  "title": "The Moon Lantern",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/moon.png",
+      "text": "Nii made a paper lantern with his grandmother.",
+      "audio": "/stories/audio/moon-lantern-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/star.png",
+      "text": "They hung it near the window and watched the evening stars.",
+      "audio": "/stories/audio/moon-lantern-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/moon.png",
+      "text": "The lantern glowed softly while Grandmother told a bedtime story.",
+      "audio": "/stories/audio/moon-lantern-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Who made the lantern with Nii?",
+      "options": [
+        "His grandmother",
+        "A lion",
+        "His teacher"
+      ],
+      "answer": "His grandmother"
+    },
+    {
+      "question": "When did the lantern glow?",
+      "options": [
+        "In the evening",
+        "At lunchtime",
+        "Underwater"
+      ],
+      "answer": "In the evening"
+    }
+  ]
+}

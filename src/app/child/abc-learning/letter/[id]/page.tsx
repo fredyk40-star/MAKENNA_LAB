@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { getLetterWithExamples } from "@/services/alphabet";
+import { SpeakButton } from "@/components/child/SpeakButton";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,25 +28,26 @@ export default async function LetterDetailPage({ params }: Props) {
   return (
     <section className="p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <Link href="/child/abc-learning/learn-letters" className="text-sm font-medium text-indigo-700 hover:underline">
+        <Link href="/child/abc-learning/learn-letters" className="text-sm font-medium text-primary hover:underline">
           ← All letters
         </Link>
-        <Link href="/child/abc-learning" className="text-sm font-medium text-indigo-700 hover:underline">
+        <Link href="/child/abc-learning" className="text-sm font-medium text-primary hover:underline">
           Portal home
         </Link>
       </div>
 
-      <div className="rounded-xl bg-white bg-opacity-80 p-6 text-center shadow">
-        <p className="text-sm font-medium uppercase tracking-wide text-indigo-500">{letter.name}</p>
-        <p className="mt-2 text-7xl font-bold text-indigo-800">
+      <div className="rounded-xl border border-card-border bg-card p-6 text-center shadow">
+        <p className="text-sm font-medium uppercase tracking-wide text-foreground/45">{letter.name}</p>
+        <p className="mt-2 text-7xl font-bold text-foreground">
           {letter.uppercase} {letter.lowercase}
         </p>
-        <p className="mt-2 text-sm text-gray-600">Sound: {letter.ipa}</p>
+        <p className="mt-2 text-sm text-foreground/50">Sound: {letter.ipa}</p>
+        <SpeakButton text={letter.uppercase} label={`Hear ${letter.uppercase}`} />
       </div>
 
-      <h2 className="mt-6 mb-3 text-xl font-semibold text-indigo-700">Words with {letter.uppercase}</h2>
+      <h2 className="mt-6 mb-3 text-xl font-semibold text-primary">Words with {letter.uppercase}</h2>
       {letter.examples.length === 0 ? (
-        <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+        <p className="rounded border border-card-border bg-card p-4 text-foreground/60 shadow">
           No example words have been added for this letter yet.
         </p>
       ) : (
@@ -53,7 +55,7 @@ export default async function LetterDetailPage({ params }: Props) {
           {letter.examples.map((example) => (
             <div
               key={example.id}
-              className="flex flex-col items-center rounded bg-white bg-opacity-80 p-3 text-center shadow"
+              className="flex flex-col items-center rounded border border-card-border bg-card p-3 text-center shadow"
             >
               {example.imageUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -64,13 +66,9 @@ export default async function LetterDetailPage({ params }: Props) {
                   className="mb-2 h-20 w-20 rounded object-cover"
                 />
               )}
-              <p className="font-semibold text-gray-800">{example.word}</p>
-              {example.description && <p className="text-xs text-gray-600">{example.description}</p>}
-              {example.audioUrl && (
-                <audio controls preload="none" src={example.audioUrl} className="mt-2 w-full">
-                  Your browser does not support audio.
-                </audio>
-              )}
+              <p className="font-semibold text-foreground">{example.word}</p>
+              {example.description && <p className="text-xs text-foreground/50">{example.description}</p>}
+              <SpeakButton audioUrl={example.audioUrl} text={example.word} className="w-full" />
             </div>
           ))}
         </div>

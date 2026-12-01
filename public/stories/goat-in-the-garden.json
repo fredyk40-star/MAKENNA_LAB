@@ -1,0 +1,45 @@
+{
+  "id": "goat-in-the-garden",
+  "title": "Goat in the Garden",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/goat.png",
+      "text": "A curious goat wandered near the family garden.",
+      "audio": "/stories/audio/goat-in-the-garden-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/yam.png",
+      "text": "Kofi gently guided the goat away from the growing yams.",
+      "audio": "/stories/audio/goat-in-the-garden-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/goat.png",
+      "text": "He found its owner nearby, and the goat went home safely.",
+      "audio": "/stories/audio/goat-in-the-garden-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Where did the goat wander?",
+      "options": [
+        "Near the garden",
+        "Into the sea",
+        "Onto the moon"
+      ],
+      "answer": "Near the garden"
+    },
+    {
+      "question": "What did Kofi do?",
+      "options": [
+        "Guided the goat safely",
+        "Chased it into the road",
+        "Hid the yams"
+      ],
+      "answer": "Guided the goat safely"
+    }
+  ]
+}

@@ -43,6 +43,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   allowedDevOrigins,
+  images: {
+    qualities: [75, 100],
+  },
   async headers() {
     return [
       {

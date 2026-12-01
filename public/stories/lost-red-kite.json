@@ -1,0 +1,45 @@
+{
+  "id": "lost-red-kite",
+  "title": "The Lost Red Kite",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/kite.png",
+      "text": "Abena's red kite sailed high above the school field.",
+      "audio": "/stories/audio/lost-red-kite-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/tree.png",
+      "text": "A gust of wind carried it gently into a low tree.",
+      "audio": "/stories/audio/lost-red-kite-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/kite.png",
+      "text": "A teacher reached the kite safely. Abena thanked her kindly.",
+      "audio": "/stories/audio/lost-red-kite-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What colour was Abena's kite?",
+      "options": [
+        "Red",
+        "Blue",
+        "Green"
+      ],
+      "answer": "Red"
+    },
+    {
+      "question": "Who helped get it down?",
+      "options": [
+        "A teacher",
+        "A fish",
+        "A farmer"
+      ],
+      "answer": "A teacher"
+    }
+  ]
+}

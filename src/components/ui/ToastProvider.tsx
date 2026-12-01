@@ -10,11 +10,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CheckCircle2, CircleAlert, Info, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, Info, Sparkles, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-type ToastTone = "success" | "error" | "info";
+type ToastTone = "success" | "error" | "info" | "celebrate";
 
 type Toast = {
   id: number;
@@ -26,6 +26,7 @@ type ToastApi = {
   success: (message: string) => void;
   error: (message: string) => void;
   info: (message: string) => void;
+  celebrate: (message: string) => void;
 };
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -69,6 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       success: (message) => push("success", message),
       error: (message) => push("error", message),
       info: (message) => push("info", message),
+      celebrate: (message) => push("celebrate", message),
     }),
     [push],
   );
@@ -81,16 +83,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
       >
         {toasts.map((toast) => {
-          const Icon = toast.tone === "success" ? CheckCircle2 : toast.tone === "error" ? CircleAlert : Info;
+          const Icon =
+            toast.tone === "success"
+              ? CheckCircle2
+              : toast.tone === "error"
+                ? CircleAlert
+                : toast.tone === "celebrate"
+                  ? Sparkles
+                  : Info;
           return (
             <div
               key={toast.id}
               role={toast.tone === "error" ? "alert" : "status"}
               className={cn(
-                "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 text-sm text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl",
-                toast.tone === "success" && "border-emerald-400/30 bg-emerald-950/90",
-                toast.tone === "error" && "border-rose-400/30 bg-rose-950/90",
-                toast.tone === "info" && "border-sky-400/30 bg-sky-950/90",
+                "animate-slide-up pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 text-sm shadow-2xl shadow-black/40 backdrop-blur-xl",
+                toast.tone === "success" && "border-emerald-400/30 bg-emerald-950/90 text-white",
+                toast.tone === "error" && "border-rose-400/30 bg-rose-950/90 text-white",
+                toast.tone === "info" && "border-sky-400/30 bg-sky-950/90 text-white",
+                toast.tone === "celebrate" && "border-amber-300/60 bg-gradient-to-r from-amber-500/95 to-orange-500/95 font-semibold text-white",
               )}
             >
               <Icon
@@ -99,6 +109,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   toast.tone === "success" && "text-emerald-300",
                   toast.tone === "error" && "text-rose-300",
                   toast.tone === "info" && "text-sky-300",
+                  toast.tone === "celebrate" && "text-amber-100",
                 )}
                 aria-hidden
               />
@@ -107,7 +118,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className="shrink-0 rounded-full p-0.5 text-foreground/60 transition hover:bg-foreground/10 hover:text-foreground"
+                className="shrink-0 rounded-full p-0.5 text-white/75 transition hover:bg-white/15 hover:text-white"
               >
                 <X className="size-3.5" aria-hidden />
               </button>

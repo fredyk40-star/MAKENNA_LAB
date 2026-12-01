@@ -6,6 +6,7 @@ import { createChildSession, revokeChildSession } from "@/lib/auth/child-session
 import type { SessionContext } from "@/lib/auth/session";
 import { AuthError } from "@/lib/auth/errors";
 import { AGE_GROUPS, ageGroupForAge, calculateAgeYears } from "@/lib/parent/age";
+import { hasCurrentParentConsent } from "@/lib/parent/consent";
 import {
   assertAgeEligible,
   getEligibilityPolicy,
@@ -36,6 +37,7 @@ import {
   lessons,
   parentConsents,
   parentProfiles,
+  roles,
   quizAttempts,
   questions,
   quizzes,
@@ -44,6 +46,7 @@ import {
   subjects,
   curriculumSubjects,
   users,
+  userRoles,
   xpTransactions,
 } from "@/lib/db/schema";
 import { DUMMY_PIN_HASH, verifyPin } from "@/lib/security/password";
@@ -66,11 +69,7 @@ import type {
   StudentSubjectPageData,
   SubjectListItem,
 } from "@/lib/student/dto";
-import {
-  CONSENT_POLICY_HASH,
-  CONSENT_PURPOSES,
-  PARENT_CONSENT_VERSION,
-} from "@/services/parent";
+import { PARENT_CONSENT_VERSION } from "@/services/parent";
 import {
   awardReward,
   evaluateBadges,
@@ -247,6 +246,8 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
     .innerJoin(childCredentials, eq(childCredentials.childId, children.id))
     .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
     .innerJoin(users, eq(users.id, parentProfiles.userId))
+    .innerJoin(userRoles, eq(userRoles.userId, parentProfiles.userId))
+    .innerJoin(roles, eq(roles.id, userRoles.roleId))
     .leftJoin(
       parentConsents,
       and(
@@ -254,7 +255,7 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
         eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION),
       ),
     )
-    .where(eq(children.id, childId))
+    .where(and(eq(children.id, childId), eq(roles.code, "parent")))
     .orderBy(desc(parentConsents.grantedAt))
     .limit(1);
 
@@ -274,17 +275,15 @@ function validateStudentRow(
   if (row.parentStatus !== "active" || !row.parentVerifiedAt) {
     throw new AuthError("unauthorized", "The parent account for this profile is not active.");
   }
-  const consentPurposes = Array.isArray(row.consentPurposes)
-    ? row.consentPurposes.filter((item): item is string => typeof item === "string")
-    : [];
-  const allPurposesAccepted = CONSENT_PURPOSES.every((purpose) => consentPurposes.includes(purpose));
   if (
-    row.consentStatus !== "granted" ||
-    row.consentVersion !== PARENT_CONSENT_VERSION ||
-    row.consentGrantedAt === null ||
-    row.consentRevokedAt !== null ||
-    !allPurposesAccepted ||
-    row.consentPolicyHash !== CONSENT_POLICY_HASH
+    !hasCurrentParentConsent({
+      status: row.consentStatus,
+      version: row.consentVersion,
+      purposes: row.consentPurposes,
+      policyHash: row.consentPolicyHash,
+      grantedAt: row.consentGrantedAt,
+      revokedAt: row.consentRevokedAt,
+    })
   ) {
     throw new AuthError(
       "unauthorized",
@@ -321,7 +320,7 @@ function validateStudentRow(
     avatarId: row.avatarId,
     schoolClass: row.schoolClass,
     learningInterests: parseInterests(row.learningInterests),
-    consentVersion: row.consentVersion,
+    consentVersion: PARENT_CONSENT_VERSION,
     permissions: {
       lessonsEnabled: row.lessonsEnabled,
       quizzesEnabled: row.quizzesEnabled,
@@ -334,7 +333,7 @@ function validateStudentRow(
   return {
     identity,
     parentUserId: row.parentUserId,
-    consentStatus: row.consentStatus,
+    consentStatus: "granted",
     consentGrantedAt: row.consentGrantedAt,
     parentName: row.parentName,
   };

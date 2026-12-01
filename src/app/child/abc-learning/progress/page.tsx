@@ -19,14 +19,14 @@ export default async function ProgressPage() {
   return (
     <section className="p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-indigo-800">My Progress</h1>
-        <Link href="/child/abc-learning" className="text-sm font-medium text-indigo-700 hover:underline">
+        <h1 className="text-2xl font-bold text-foreground">My Progress</h1>
+        <Link href="/child/abc-learning" className="text-sm font-medium text-primary hover:underline">
           Back to portal
         </Link>
       </div>
 
       {progress.length === 0 ? (
-        <p className="rounded bg-white bg-opacity-80 p-4 text-gray-700 shadow">
+        <p className="rounded border border-card-border bg-card p-4 text-foreground/60 shadow">
           No progress recorded yet. Start by learning your letters!
         </p>
       ) : (
@@ -34,18 +34,18 @@ export default async function ProgressPage() {
           {progress.map((item) => (
             <div
               key={item.id}
-              className="rounded-lg bg-white bg-opacity-80 p-4 shadow hover:shadow-lg"
+              className="rounded-lg border border-card-border bg-card p-4 shadow hover:bg-foreground/5"
             >
               <div className="mb-2 flex items-baseline gap-2">
-                <span className="text-3xl font-semibold text-indigo-600">
+                <span className="text-3xl font-semibold text-primary">
                   {item.uppercase}/{item.lowercase}
                 </span>
-                <span className="text-sm text-gray-600">{item.name}</span>
+                <span className="text-sm text-foreground/50">{item.name}</span>
               </div>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-foreground/60">
                 Completed: {item.completedFlags} &nbsp;|&nbsp; Points: {item.pointsEarned}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-foreground/45">
                 Last activity: {item.lastActivityAt.toLocaleDateString()}
               </p>
             </div>

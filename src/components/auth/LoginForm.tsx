@@ -42,7 +42,7 @@ export function LoginForm({ next }: { next?: string }) {
     try {
       const data = await post("/api/auth/child-login", { username: `kid-${childDigits}`, pin });
       if (data.ok) {
-        router.push("/student/dashboard");
+        router.push("/child/abc-learning");
         router.refresh();
       } else {
         const fields = (data.error?.fields ?? {}) as Record<string, string>;

@@ -6,6 +6,14 @@ import sharp from "sharp";
 
 const root = process.cwd();
 const read = (relativePath: string) => readFile(path.join(root, relativePath), "utf8");
+const exists = async (relativePath: string) => {
+  try {
+    await readFile(path.join(root, relativePath));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 async function main() {
   const manifest = JSON.parse(await read("src/app/manifest.webmanifest")) as {
@@ -50,9 +58,29 @@ async function main() {
     'pathname.startsWith("/api/parent/")',
     'pathname.startsWith("/api/developer/")',
     'pathname.startsWith("/api/student/")',
+    'pathname === "/api/learning/progress" || pathname === "/api/learning/rewards"',
+    'pathname.startsWith("/child/customize")',
+    'message.type === "PREFETCH_CHILD_PACK"',
+    'message.type === "CHILD_PACK_STATUS"',
+    'type: "CHILD_PACK_PROGRESS"',
+    'const total = CHILD_PACK_ASSETS.length + 1',
     "x-makenna-offline-lesson",
     'url("./offline")',
     'url("./contact")',
+    'url("./child/abc-learning/read-along")',
+    'url("./child/culture")',
+    'url("./child/discovery")',
+    'url("./child/123-numbers/matching")',
+    'url("./child/123-numbers/compare")',
+    'url("./child/123-numbers/operations")',
+    'url("./child/123-numbers/patterns")',
+    'url("./child/123-numbers/shapes-measurement")',
+    'url("./child/123-numbers/everyday")',
+    'url("./child/123-numbers/games")',
+    'url("./child/123-numbers/practice")',
+    'url("./child/123-numbers/practice?mission=1")',
+    'url("./child/123-numbers/progress")',
+    'url("./child/123-numbers/rewards")',
     'pathname.startsWith("/student/")',
     'event.tag === "makenna-update"',
     "skipWaiting",
@@ -61,6 +89,14 @@ async function main() {
   }
   for (const forbidden of ["makenna_session", "makenna_child_session", "makenna_csrf"]) {
     assert.ok(!sw.includes(forbidden), `service worker must not reference ${forbidden}`);
+  }
+  const wordBlock = sw.match(/const CHILD_PACK_WORDS = \[([\s\S]*?)\];/)?.[1];
+  assert.ok(wordBlock, "child offline pack must define its public asset list");
+  const packWords = [...wordBlock.matchAll(/"([a-z]+)"/g)].map((match) => match[1]!);
+  assert.equal(packWords.length, 52, "offline pack must include the complete public word asset set");
+  for (const word of packWords) {
+    assert.ok(await exists(`public/images/${word}.png`), `offline pack image exists for ${word}`);
+    assert.ok(await exists(`public/audio/${word}.mp3`), `offline pack audio exists for ${word}`);
   }
 
   const queue = await read("src/lib/pwa/offline-queue.ts");

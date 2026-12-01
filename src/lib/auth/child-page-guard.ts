@@ -11,7 +11,7 @@ import { getCurrentChildId } from "@/lib/auth/child-session";
 export async function requireChildPageUser(): Promise<string> {
   const childId = await getCurrentChildId();
   if (!childId) {
-    redirect("/child/login");
+    redirect("/child/login?error=session");
   }
   return childId;
 }

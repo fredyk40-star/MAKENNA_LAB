@@ -1,0 +1,45 @@
+{
+  "id": "new-friend-at-the-well",
+  "title": "A New Friend at the Well",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/water.png",
+      "text": "Yaw met a new neighbour while helping carry water with an adult.",
+      "audio": "/stories/audio/new-friend-at-the-well-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/mango.png",
+      "text": "They talked about their favourite fruit beneath a mango tree.",
+      "audio": "/stories/audio/new-friend-at-the-well-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/water.png",
+      "text": "Yaw invited the neighbour to play. They became good friends.",
+      "audio": "/stories/audio/new-friend-at-the-well-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Who did Yaw meet?",
+      "options": [
+        "A new neighbour",
+        "A flying fish",
+        "A talking tree"
+      ],
+      "answer": "A new neighbour"
+    },
+    {
+      "question": "What did they talk about?",
+      "options": [
+        "Favourite fruit",
+        "Space ships",
+        "Old shoes"
+      ],
+      "answer": "Favourite fruit"
+    }
+  ]
+}

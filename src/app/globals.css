@@ -76,6 +76,22 @@ optgroup {
   --ring: #4b5563;
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0a0618;
+  --foreground: #f5f2ff;
+  --muted: rgba(245, 242, 255, 0.72);
+  --muted-foreground: rgba(245, 242, 255, 0.62);
+  --card: rgba(255, 255, 255, 0.06);
+  --card-border: rgba(255, 255, 255, 0.14);
+  --surface: #0b0f17;
+  --surface-border: #334155;
+  --input: #0f172a;
+  --primary: #8b5cf6;
+  --primary-foreground: #ffffff;
+  --ring: #a78bfa;
+}
+
 body {
   background-color: var(--background);
   transition: background-color 500ms ease, color 500ms ease;
@@ -248,4 +264,91 @@ canvas {
   .no-print {
     display: none !important;
   }
+}
+
+/* Child Portal Design System animations and utilities */
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in-down {
+  0% { opacity: 0; transform: translateY(-12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-up {
+  0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes stagger-in {
+  0% { opacity: 0; transform: translateY(18px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.25); opacity: 0; }
+  100% { transform: scale(1); opacity: 0.5; }
+}
+
+@keyframes bounce-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+.animate-fade-in-up { animation: fade-in-up 450ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-fade-in-down { animation: fade-in-down 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-up { animation: slide-up 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-stagger-in { animation: stagger-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-pulse-ring { animation: pulse-ring 2s ease-in-out infinite; }
+.animate-bounce-gentle { animation: bounce-gentle 2.2s ease-in-out infinite; }
+.animate-wiggle { animation: wiggle 1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-fade-in-down,
+  .animate-slide-up,
+  .animate-stagger-in,
+  .animate-pulse-ring,
+  .animate-bounce-gentle,
+  .animate-wiggle {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.portal-card {
+  border-radius: 1rem;
+  background-color: var(--card);
+  border: 1px solid var(--card-border);
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease, background-color 200ms ease;
+}
+.portal-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.portal-card:active {
+  transform: scale(0.99) translateY(0);
+}
+
+.portal-focus:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pb-safe {
+  padding-bottom: var(--makenna-safe-bottom);
 }

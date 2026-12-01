@@ -61,7 +61,14 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
   const actions: HeaderAction[] = (() => {
     if (auth?.authenticated) {
       if (auth.role === "student") {
-        return [{ href: "/student/dashboard", label: "Learning", primary: true }];
+        const isChildPortal = pathname.startsWith("/child/");
+        return [
+          {
+            href: isChildPortal ? "/child/abc-learning" : "/student/dashboard",
+            label: isChildPortal ? "ABC Learning" : "Learning",
+            primary: true,
+          },
+        ];
       }
       if (auth.role === "developer") {
         // Deliberately no Developer entry point in the public header; the
@@ -81,7 +88,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
     }
     return [
       { href: "/login", label: "Login" },
-      { href: "/register", label: "Get Started", primary: true },
+      { href: "/student/login", label: "Student Login", primary: true },
     ];
   })();
 

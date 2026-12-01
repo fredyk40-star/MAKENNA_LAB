@@ -1,0 +1,45 @@
+{
+  "id": "weaver-birds-home",
+  "title": "The Weaver Bird's Home",
+  "level": "Beginner",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/images/nest.png",
+      "text": "A little weaver bird looked for a safe place to build.",
+      "audio": "/stories/audio/weaver-birds-home-page-01.mp3"
+    },
+    {
+      "pageNumber": 2,
+      "image": "/images/leaf.png",
+      "text": "It gathered soft leaves and long grass from the ground.",
+      "audio": "/stories/audio/weaver-birds-home-page-02.mp3"
+    },
+    {
+      "pageNumber": 3,
+      "image": "/images/nest.png",
+      "text": "The round nest was ready. The bird rested in its new home.",
+      "audio": "/stories/audio/weaver-birds-home-page-03.mp3"
+    }
+  ],
+  "questions": [
+    {
+      "question": "What was the bird building?",
+      "options": [
+        "A nest",
+        "A boat",
+        "A shop"
+      ],
+      "answer": "A nest"
+    },
+    {
+      "question": "What did it gather?",
+      "options": [
+        "Leaves and grass",
+        "Coins and cups",
+        "Books and pens"
+      ],
+      "answer": "Leaves and grass"
+    }
+  ]
+}
