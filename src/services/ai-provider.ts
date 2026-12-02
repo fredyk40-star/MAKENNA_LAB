@@ -23,9 +23,16 @@ const DEFAULT_TIMEOUT_MS = 45_000;
 export type AiProviderName = "gemini" | "groq";
 
 const DEFAULT_MODELS: Record<AiProviderName, string> = {
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   groq: "openai/gpt-oss-120b",
 };
+const DEPRECATED_GEMINI_MODELS: Record<string, string> = {
+  "gemini-2.5-flash": "gemini-3.5-flash-lite",
+};
+
+function normalizeGeminiModelName(modelName: string): string {
+  return DEPRECATED_GEMINI_MODELS[modelName] ?? modelName;
+}
 
 export type AiUsage = {
   inputTokens: number;
@@ -183,18 +190,21 @@ export function assertAiConfigured(): void {
 
 /**
  * Resolves the model name to send for the active provider. Model names saved
- * for one provider (e.g. `gemini-2.5-flash` in an aiModelConfigs row) are not
- * valid on the other API, so a mismatched name falls back to the provider's
- * env override or default.
+ * for one provider are not valid on the other API, so a mismatched name falls
+ * back to the provider's env override or default. Deprecated Gemini models are
+ * redirected so saved database settings do not keep calling retired models.
  */
 export function resolveAiModelName(configuredModelName?: string | null): string {
   const provider = resolveAiProvider();
   const configured = configuredModelName?.trim() ?? "";
   const looksGemini = /^gemini/i.test(configured);
   const compatible = configured && (provider === "gemini" ? looksGemini : !looksGemini);
-  if (compatible) return configured;
+  if (compatible) {
+    return provider === "gemini" ? normalizeGeminiModelName(configured) : configured;
+  }
   const envModel = (provider === "gemini" ? process.env.GEMINI_MODEL : process.env.GROQ_MODEL)?.trim();
-  return envModel || DEFAULT_MODELS[provider];
+  if (!envModel) return DEFAULT_MODELS[provider];
+  return provider === "gemini" ? normalizeGeminiModelName(envModel) : envModel;
 }
 
 /** Redacts any configured provider key from text before it is logged or stored. */
@@ -242,7 +252,19 @@ function providerMessage(
       details,
     };
   }
+  if (status === 404) {
+    return {
+      message: `${label} could not find the configured model or API endpoint. Check that the model is available for this API key.`,
+      retryable: false,
+      details,
+    };
+  }
   return { message: `${label} could not complete the request.`, retryable: false, details };
+}
+
+function supportsGeminiTemperature(modelName: string): boolean {
+  const majorVersion = /^gemini-(\d+)(?:\.|-)/i.exec(modelName)?.[1];
+  return !majorVersion || Number(majorVersion) < 3;
 }
 
 async function postJson(
@@ -301,10 +323,11 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
   assertGeminiConfigured();
   const provider: AiProviderName = "gemini";
   const apiKey = process.env.GEMINI_API_KEY!.trim();
+  const modelName = normalizeGeminiModelName(request.modelName);
 
   const payload = (await postJson(
     provider,
-    `${GEMINI_ENDPOINT}/${encodeURIComponent(request.modelName)}:generateContent`,
+    `${GEMINI_ENDPOINT}/${encodeURIComponent(modelName)}:generateContent`,
     { "x-goog-api-key": apiKey },
     {
       systemInstruction: { parts: [{ text: request.systemInstruction }] },
@@ -312,7 +335,9 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
       generationConfig: {
         responseMimeType: "application/json",
         ...(request.responseSchema ? { responseSchema: request.responseSchema } : {}),
-        temperature: request.temperature ?? 0.5,
+        ...(supportsGeminiTemperature(modelName)
+          ? { temperature: request.temperature ?? 0.5 }
+          : {}),
         maxOutputTokens: request.maxOutputTokens ?? 4096,
       },
     },
@@ -366,7 +391,7 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
       totalTokens: Number(payload.usageMetadata?.totalTokenCount ?? inputTokens + outputTokens),
     },
     provider,
-    modelName: request.modelName,
+    modelName,
     finishReason: payload.candidates?.[0]?.finishReason ?? null,
   };
 }

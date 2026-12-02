@@ -41,6 +41,7 @@ Copy `.env.example` to `.env` and fill in the values.
 | `DATABASE_URL` | TiDB Cloud / MySQL connection string |
 | `AUTH_SECRET` | Session signing secret |
 | `GEMINI_API_KEY` | AI (Gemini) API key |
+| `GEMINI_MODEL` | Optional Gemini model override; defaults to `gemini-3.5-flash-lite` |
 | `GROQ_API_KEY` | AI (Groq) API key — free tier, OpenAI-compatible |
 | `AI_PROVIDER` | `gemini` or `groq`; unset auto-selects Groq when its key exists |
 | `GMAIL_APP_PASSWORD_API_KEY` | Gmail SMTP app password |
@@ -48,6 +49,9 @@ Copy `.env.example` to `.env` and fill in the values.
 | `APP_URL` | Public deployment URL used in emailed setup/reset links |
 | `ADMIN_BOOTSTRAP_TOKEN` | Secret required only by the administrator bootstrap CLI |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob read/write token for uploaded lesson resources |
+
+Saved `gemini-2.5-flash` settings are automatically redirected to
+`gemini-3.5-flash-lite`.
 
 ## Commands
 

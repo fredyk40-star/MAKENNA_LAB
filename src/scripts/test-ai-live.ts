@@ -17,7 +17,7 @@ async function main(): Promise<void> {
     assert.ok(isGeminiConfigured(), "Gemini configuration check disagrees with itself");
 
     const result = await generateGeminiJson<{ answer: string; valid: boolean }>({
-      modelName: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+      modelName: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
       systemInstruction:
         "You are a Ghanaian primary-school curriculum checker. Return only the requested JSON object.",
       prompt:

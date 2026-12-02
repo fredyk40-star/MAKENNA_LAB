@@ -1027,7 +1027,7 @@ export async function seedStudentCatalog(): Promise<void> {
     await tx.insert(aiModelConfigs).values({
       id: "ai-model-student-tutor",
       provider: "gemini",
-      modelName: "gemini-2.5-flash",
+      modelName: "gemini-3.5-flash-lite",
       config: { temperature: 0.7, maxOutputTokens: 400 },
       isActive: true,
     }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
