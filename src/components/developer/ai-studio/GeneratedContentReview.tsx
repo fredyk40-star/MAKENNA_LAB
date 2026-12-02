@@ -63,6 +63,7 @@ export function GeneratedContentReview({
   const [note, setNote] = useState("");
   const [section, setSection] = useState("");
   const [busy, setBusy] = useState<Action | "">("");
+  const [notifyFamilies, setNotifyFamilies] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
   const url = useMemo(
@@ -106,6 +107,7 @@ export function GeneratedContentReview({
       setDetail(content);
       setEditorText(content ? JSON.stringify(content.content, null, 2) : "");
       setSection(content ? sectionsFor(content.content)[0] ?? "" : "");
+      setNotifyFamilies(content?.audience?.scope === "classes");
       return content;
     } catch (error) {
       setMessage({ tone: "error", text: messageFrom(error, "Unable to preview this content.") });
@@ -126,6 +128,7 @@ export function GeneratedContentReview({
     setEditorText("");
     setNote("");
     setSection("");
+    setNotifyFamilies(false);
     setMessage(null);
   }
 
@@ -465,7 +468,7 @@ export function GeneratedContentReview({
                     void runAction(
                       "publish",
                       `/api/developer/ai/generated-content/${encodeURIComponent(detail.id)}/publish`,
-                      {},
+                      { notifyFamilies },
                       "post",
                     )
                   }
@@ -475,6 +478,31 @@ export function GeneratedContentReview({
                   <Send className="size-3.5" aria-hidden /> Publish
                 </button>
               </div>
+              <label className="flex items-start gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3">
+                <input
+                  type="checkbox"
+                  checked={notifyFamilies}
+                  onChange={(event) => setNotifyFamilies(event.target.checked)}
+                  disabled={busy !== ""}
+                  className="mt-0.5 size-4 accent-emerald-400"
+                  aria-label="Notify families about this publish"
+                />
+                <span className="text-xs text-foreground/60">
+                  {detail.audience?.scope === "classes" ? (
+                    <>
+                      <span className="font-medium text-foreground/80">Notify families</span>
+                      {detail.audience.classNames.length > 0
+                        ? ` in ${detail.audience.classNames.join(", ")} (${detail.audience.familyCount} families, ${detail.audience.childCount} children).`
+                        : ""}
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-medium text-foreground/80">Notify all active families</span> about this publish.
+                    </>
+                  )}
+                  Notifications are best-effort and never block publication.
+                </span>
+              </label>
               {needsRescreen && (
                 <p className="text-xs text-amber-200/80">
                   {detail.safetyStatus === "blocked"

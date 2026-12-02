@@ -26,6 +26,7 @@ export type ListEnvelope<T> = {
 
 export type OptionRecord = {
   id: string;
+  isActive?: boolean | null;
   name?: string | null;
   code?: string | null;
   description?: string | null;
@@ -34,6 +35,8 @@ export type OptionRecord = {
   educationLevelId?: string | null;
   subjectId?: string | null;
   strandId?: string | null;
+  subStrandId?: string | null;
+  curriculumIndicatorId?: string | null;
   contentStandardId?: string | null;
 };
 
@@ -91,6 +94,15 @@ export type AiGeneratedContent = {
   reviewedBy: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Populated when a developer explicitly opted in to family notifications for this publish. */
+  notification?: { scope: string; parentCount: number; childCount: number } | null;
+  /** Audience the content was generated for; class audiences notify that class's families. */
+  audience?: {
+    scope: string;
+    classNames: string[];
+    childCount: number;
+    familyCount: number;
+  } | null;
 };
 
 export type AiPromptVersion = {

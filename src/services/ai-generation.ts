@@ -8,6 +8,8 @@ import { z } from "zod";
 import { generatedContentHash, generatedContentHashMatches } from "@/lib/ai/content-hash";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
+import type { ContentAudience, ContentKind } from "@/lib/notifications/publish";
+import { publishedContentChildUrl } from "@/lib/notifications/publish";
 import {
   ageGroups,
   aiGeneratedContent,
@@ -36,9 +38,11 @@ import {
   subjects,
   users,
 } from "@/lib/db/schema";
+import { recordAdminAudit } from "@/lib/developer/audit";
 import type { DeveloperContext, ListResult } from "@/lib/developer/dto";
 import type { AdminListInput } from "@/services/developer-admin";
-import { recordAdminAudit } from "@/lib/developer/audit";
+import type { ContentNotificationSummary } from "@/services/content-notifications";
+import { notifyPublishedContent, resolveAllParentAudience, resolveClassAudience } from "@/services/content-notifications";
 import {
   generatedContentEditSchema,
   generationRequestSchema,
@@ -345,6 +349,10 @@ export type AiGeneratedContentDto = {
   reviewedBy: string | null;
   createdAt: Date;
   updatedAt: Date;
+  /** Present when the developer explicitly opted in to family notifications for this publish. */
+  notification?: ContentNotificationSummary | null;
+  /** Audience the content was generated for; class audiences notify that class's families. */
+  audience?: ContentAudience | null;
 };
 
 export type AiPromptVersionDto = {
@@ -1238,7 +1246,18 @@ export async function listAiGenerationJobs(input: AdminListInput): Promise<ListR
 export async function getAiGeneratedContent(id: string): Promise<AiGeneratedContentDto> {
   const [row] = await db.select().from(aiGeneratedContent).where(eq(aiGeneratedContent.id, id)).limit(1);
   if (!row) notFound("AI generated content");
-  return toContentDto(row);
+  const audience = await resolveAiContentAudience(row.jobId);
+  return { ...toContentDto(row), audience };
+}
+
+/** Derives the audience for AI-generated content from the originating generation job. */
+async function resolveAiContentAudience(jobId: string): Promise<ContentAudience | null> {
+  const [job] = await db.select().from(aiGenerationJobs).where(eq(aiGenerationJobs.id, jobId)).limit(1);
+  if (!job) return null;
+  const inputPayload = generationRequestSchema.parse(jsonRecord(jsonRecord(job.payload).input));
+  const classId = optionalId(inputPayload.classId);
+  const recipients = classId ? await resolveClassAudience([classId]) : await resolveAllParentAudience();
+  return recipients.audience;
 }
 
 export async function editAiGeneratedContent(
@@ -1718,6 +1737,7 @@ async function publishMaterial(input: {
 export async function publishAiGeneratedContent(
   context: DeveloperContext,
   id: string,
+  options: { notifyFamilies?: boolean } = {},
 ): Promise<AiGeneratedContentDto> {
   const [row] = await db.select().from(aiGeneratedContent).where(eq(aiGeneratedContent.id, id)).limit(1);
   if (!row) notFound("AI generated content");
@@ -1749,6 +1769,13 @@ export async function publishAiGeneratedContent(
 
   let published: { type: string; id: string };
   const content = row.content as Record<string, unknown>;
+  const contentKind: ContentKind = row.contentType === "lesson" ? "lesson" : row.contentType === "quiz" ? "quiz" : "material";
+  const contentTitle =
+    contentKind === "material"
+      ? `Study pack: ${inputPayload.topic}`
+      : row.contentType === "lesson"
+        ? (lessonOutputSchema.parse(content)).title
+        : (quizOutputSchema.parse(content)).title;
   if (row.contentType === "lesson") {
     published = await publishLesson({
       context,
@@ -1783,6 +1810,18 @@ export async function publishAiGeneratedContent(
     invalid("Unsupported generated content type.");
   }
 
+  let notification: ContentNotificationSummary | null = null;
+  if (options.notifyFamilies) {
+    const classId = optionalId(inputPayload.classId);
+    const recipients = classId ? await resolveClassAudience([classId]) : await resolveAllParentAudience();
+    notification = await notifyPublishedContent({
+      kind: contentKind,
+      contentTitle,
+      recipients,
+      childUrl: publishedContentChildUrl(contentKind, published.id),
+    });
+  }
+
   const now = new Date();
   await db
     .update(aiGeneratedContent)
@@ -1796,8 +1835,11 @@ export async function publishAiGeneratedContent(
   await recordAdminAudit(context, "developer.ai.content.published", "ai_generated_content", id, {
     publishedRefType: published.type,
     publishedRefId: published.id,
+    ...(notification ? { notification } : {}),
   });
-  return getAiGeneratedContent(id);
+  const result = await getAiGeneratedContent(id);
+  if (notification) result.notification = notification;
+  return result;
 }
 
 export async function listAiPromptVersions(generatorKey?: string): Promise<AiPromptVersionDto[]> {

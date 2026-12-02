@@ -9,6 +9,7 @@ import { ResourceManager } from "@/components/developer/ResourceManager";
 import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { resourceConfigs } from "@/lib/developer/ui-config";
+import { type ContentAudience } from "@/lib/notifications/publish";
 import { ListChecks, Plus, Trash2 } from "lucide-react";
 
 type Lesson = { id: string; title: string; status: string };
@@ -30,6 +31,9 @@ export function LessonManager() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [confirmAction, setConfirmAction] = useState<(typeof WORKFLOW)[number] | null>(null);
+  const [audience, setAudience] = useState<ContentAudience | null>(null);
+  const [audienceLoading, setAudienceLoading] = useState(false);
+  const [notifyFamilies, setNotifyFamilies] = useState(false);
 
   const loadLessons = useCallback(async () => {
     const response = await fetch("/api/developer/lessons?pageSize=100", {
@@ -65,7 +69,31 @@ export function LessonManager() {
     setBusy(true);
     setMessage(null);
     setConfirmAction(null);
-    const result = await patch(`/api/developer/lessons/${encodeURIComponent(selected)}/workflow`, { action });
+    if (action === "publish" && selected) {
+      setAudience(null);
+      setAudienceLoading(true);
+      let resolved: ContentAudience | null = null;
+      try {
+        const response = await fetch(`/api/developer/lessons/${encodeURIComponent(selected)}/audience`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = (await response.json()) as { ok?: boolean; audience?: ContentAudience | null };
+        if (data.ok) {
+          resolved = data.audience ?? null;
+          setAudience(resolved);
+        }
+      } catch {
+        // The publish must never be blocked by audience lookups.
+      } finally {
+        setAudienceLoading(false);
+      }
+      setNotifyFamilies(resolved?.scope === "classes");
+    }
+    const result = await patch(`/api/developer/lessons/${encodeURIComponent(selected)}/workflow`, {
+      action,
+      ...(action === "publish" ? { notifyFamilies } : {}),
+    });
     setBusy(false);
     if (!result.ok) {
       setMessage({ tone: "error", text: result.error?.message ?? "Unable to update lesson status." });
@@ -170,7 +198,11 @@ export function LessonManager() {
           <select
             id="lesson-select"
             value={selected}
-            onChange={(event) => setSelected(event.target.value)}
+            onChange={(event) => {
+              setSelected(event.target.value);
+              setAudience(null);
+              setNotifyFamilies(false);
+            }}
             className="min-w-[260px] rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
           >
             <option value="">Select a lesson…</option>
@@ -285,6 +317,37 @@ export function LessonManager() {
             <p className="mt-2 text-sm text-foreground/60">
               This changes the lesson state in the database and is recorded in the audit log.
             </p>
+            {confirmAction === "publish" && (
+              <div className="mt-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+                {audienceLoading ? (
+                  <p className="text-xs text-foreground/50">Checking audience…</p>
+                ) : audience ? (
+                  audience.scope === "classes" ? (
+                    <p className="text-xs text-foreground/60">
+                      <span className="font-medium text-foreground/85">Notify {audience.familyCount} families</span> in {audience.classNames.join(", ")} ({audience.childCount} children).
+                    </p>
+                  ) : (
+                    <p className="text-xs text-foreground/60">
+                      <span className="font-medium text-foreground/85">Notify all active families</span> ({audience.familyCount} parents).
+                    </p>
+                  )
+                ) : (
+                  <p className="text-xs text-foreground/50">Audience could not be loaded.</p>
+                )}
+                <label className="mt-3 flex items-start gap-2 text-xs text-foreground/60">
+                  <input
+                    type="checkbox"
+                    checked={notifyFamilies}
+                    onChange={(event) => setNotifyFamilies(event.target.checked)}
+                    className="mt-0.5 size-4 accent-emerald-400"
+                    disabled={audienceLoading}
+                  />
+                  <span>
+                    Notify families about this publish. Uncheck to skip notifications; publishing still succeeds.
+                  </span>
+                </label>
+              </div>
+            )}
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setConfirmAction(null)} className="rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/70">
                 Cancel

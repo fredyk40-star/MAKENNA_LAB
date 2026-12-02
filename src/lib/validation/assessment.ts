@@ -4,6 +4,7 @@ import { z } from "zod";
 
 export const QUESTION_TYPES = ["mcq", "true_false", "fill_blank", "matching", "short_answer"] as const;
 export const ASSESSMENT_MODES = ["quiz", "practice", "topic_assessment"] as const;
+export const QUIZ_CURRICULUM_TOPIC_TYPES = ["strand", "sub_strand", "indicator"] as const;
 export const GAME_ENGINES = [
   "maths-challenge",
   "word-matching",
@@ -59,6 +60,8 @@ export type QuizQuestionBuilderInput = z.infer<typeof quizQuestionBuilderSchema>
 
 export const quizBuilderSchema = z.object({
   curriculumSubjectId: z.string().min(1),
+  curriculumTopicId: z.string().min(1).optional(),
+  curriculumTopicType: z.enum(QUIZ_CURRICULUM_TOPIC_TYPES).optional(),
   code: z.string().trim().min(3).max(60).regex(/^[a-z0-9-]+$/),
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(2000).optional(),
@@ -79,6 +82,11 @@ export const quizBuilderSchema = z.object({
   questions: z.array(quizQuestionBuilderSchema).min(1).max(100),
 });
 export type QuizBuilderInput = z.infer<typeof quizBuilderSchema>;
+
+export const quizBuilderRequestSchema = quizBuilderSchema.extend({
+  curriculumTopicId: z.string().min(1),
+  curriculumTopicType: z.enum(QUIZ_CURRICULUM_TOPIC_TYPES),
+});
 
 /** Replacement question set for the developer question editor. */
 export const quizQuestionsUpdateSchema = z.object({

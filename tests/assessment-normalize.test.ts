@@ -5,6 +5,11 @@ import { normaliseAnswer } from "@/lib/assessment/normalize";
 describe("normaliseAnswer", () => {
   it("ignores case and surrounding whitespace", () => {
     expect(normaliseAnswer("  Accra ")).toBe("accra");
+    expect(normaliseAnswer("PHOTO SYNTHESIS")).toBe(normaliseAnswer("photo synthesis"));
+  });
+
+  it("normalizes compatible Unicode characters before comparing answers", () => {
+    expect(normaliseAnswer("ＡＣＣＲＡ")).toBe(normaliseAnswer("accra"));
   });
 
   it("collapses repeated internal spaces", () => {

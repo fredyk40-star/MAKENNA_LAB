@@ -57,6 +57,8 @@ export const deletionDecisionSchema = z.object({
 export const lessonWorkflowSchema = z.object({
   action: z.enum(["draft", "submit", "approve", "publish", "archive"]),
   note: z.string().trim().max(1000).optional(),
+  /** Opt-in to family notifications for a publish action; defaults to false server-side. */
+  notifyFamilies: z.boolean().optional(),
 });
 
 export const aiReviewSchema = z.object({

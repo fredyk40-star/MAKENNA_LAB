@@ -153,8 +153,11 @@ the signed-in parent or child.
       network tab shows no `403 invalid_csrf`, and `push_subscriptions` has the
       expected rows (check counts/ownership only, never print keys).
 - [ ] **Requires production access — verify manually:** trigger a notification
-      (e.g. award a badge) and confirm it appears, and clicking it opens the
-      intended page.
+      (e.g. award a badge, publish a class lesson) and confirm it appears, and
+      clicking it opens the intended page. Publish notifications deep-link to
+      `/parent/notifications` for parents and `/student/lessons/[id]` or
+      `/student/quizzes/[id]` for the targeted children; milestone pushes
+      deep-link to the parent inbox.
 - [ ] **Requires production access — verify manually:** confirm
       `VAPID_PRIVATE_KEY` never appears in client bundles or logs, and that
       rotating the VAPID pair is accompanied by re-subscribing clients (old

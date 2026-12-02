@@ -105,6 +105,8 @@ async function main() {
     "freshCsrfToken",
     "/api/student/quizzes/",
     "/api/student/games/",
+    "/api/child/daily-learning/",
+    "MAX_DAILY_ACTIVITY_AGE_MS",
     "clearPendingSubmissions",
   ]) {
     assert.ok(queue.includes(required), `offline queue must contain ${required}`);

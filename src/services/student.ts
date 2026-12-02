@@ -71,6 +71,7 @@ import type {
   SubjectListItem,
 } from "@/lib/student/dto";
 import { PARENT_CONSENT_VERSION } from "@/services/parent";
+import { notifyParentOfChildActivity } from "@/services/parent-notifications";
 import {
   awardReward,
   evaluateBadges,
@@ -984,6 +985,13 @@ export async function completeLesson(
     await awardCompletedDailyChallenges(identity, "lesson");
     await touchStreak(childId);
     await evaluateBadges(childId, identity.ageYears);
+    void notifyParentOfChildActivity({
+      childId,
+      type: "lesson",
+      title: (childName) => `${childName} completed a lesson`,
+      body: `“${lesson.title}” · +${xpAwarded} XP`,
+      tag: "lesson-milestone",
+    });
   }
 
   return { lessonId, status, progressPercent: input.progressPercent, xpAwarded, achievementUnlocked: completedNow };

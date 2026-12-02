@@ -1,17 +1,85 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, FileUp, Plus, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
+import { loadOptions as loadDeveloperOptions, optionLabel } from "@/components/developer/ai-studio/api";
+import type { OptionRecord } from "@/components/developer/ai-studio/types";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
-import { QUIZ_CSV_TEMPLATE, parseQuizCsv, type QuizCsvIssue } from "@/lib/developer/quiz-csv";
+import {
+  QUIZ_AI_PROMPT,
+  QUIZ_CSV_TEMPLATE,
+  parseQuizCsv,
+  quizAiPromptForContext,
+  type QuizCsvIssue,
+} from "@/lib/developer/quiz-csv";
 
 const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
 const labelClass = "block text-xs font-semibold uppercase tracking-widest text-foreground/45";
+const strandResource = "/api/developer/strands";
+const subStrandResource = "/api/developer/subStrands";
+const contentStandardResource = "/api/developer/contentStandards";
+const indicatorResource = "/api/developer/curriculumIndicators";
+
+type TaxonomyOption = OptionRecord & {
+  curriculumSubjectId?: string | null;
+  strandId?: string | null;
+  subStrandId?: string | null;
+  contentStandardId?: string | null;
+};
+
+type SelectedTopic = {
+  id: string;
+  type: "strand" | "sub_strand" | "indicator";
+  value: string;
+  label: string;
+  code?: string | null;
+};
+type TaxonomyOptionState = { key: string; items: TaxonomyOption[]; error: boolean };
+
+async function loadIndicators(subStrandId: string): Promise<TaxonomyOption[]> {
+  const standards = await loadDeveloperOptions(contentStandardResource, subStrandId);
+  const results = await Promise.all(
+    standards.map((standard) => loadDeveloperOptions(indicatorResource, standard.id)),
+  );
+  return results.flat();
+}
+
+function topicValue(option: TaxonomyOption, type: SelectedTopic["type"]): string {
+  if (type === "indicator") {
+    return (option.description?.trim() || option.code?.trim() || "Curriculum indicator").slice(0, 120);
+  }
+  return (option.name?.trim() || option.code?.trim() || option.id).slice(0, 120);
+}
+
+function topicOptionLabel(option: TaxonomyOption): string {
+  const label = optionLabel(option);
+  return option.code ? `${option.code} · ${label}` : label;
+}
+
+function codePattern(subjectCode: string, topic: SelectedTopic): string {
+  return `${subjectCode}-${topic.code || topic.value}-quiz`
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 55);
+}
+
+function formatFieldPath(path: string): string {
+  return path
+    .split(".")
+    .map((part) =>
+      /^\d+$/.test(part)
+        ? `Question ${Number(part) + 1}`
+        : part.replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase()),
+    )
+    .join(" · ");
+}
 
 const EXAMPLE_QUESTIONS = JSON.stringify(
   [
@@ -93,8 +161,20 @@ export function QuizBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string } | null>(null);
-  const [subjectOptions, setSubjectOptions] = useState<Array<{ id: string; label: string }>>([]);
+  const [subjectOptions, setSubjectOptions] = useState<
+    Array<{ id: string; label: string; name: string; code: string }>
+  >([]);
   const [subjectsLoading, setSubjectsLoading] = useState(true);
+  const [subjectsError, setSubjectsError] = useState<string | null>(null);
+  const [strandList, setStrandList] = useState<TaxonomyOptionState | null>(null);
+  const [subStrandList, setSubStrandList] = useState<TaxonomyOptionState | null>(null);
+  const [indicatorList, setIndicatorList] = useState<TaxonomyOptionState | null>(null);
+  const [strandId, setStrandId] = useState("");
+  const [subStrandId, setSubStrandId] = useState("");
+  const [indicatorId, setIndicatorId] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [reviewedQuestionsMatch, setReviewedQuestionsMatch] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [csvIssues, setCsvIssues] = useState<{ errors: QuizCsvIssue[]; warnings: QuizCsvIssue[] } | null>(null);
   const [csvNotice, setCsvNotice] = useState<string | null>(null);
@@ -103,33 +183,31 @@ export function QuizBuilder() {
     let active = true;
     async function loadOptions() {
       try {
-        const list = async (resource: string) => {
-          const response = await fetch(`/api/developer/${resource}?page=1&pageSize=100`, {
-            credentials: "include",
-            cache: "no-store",
-          });
-          const body = (await response.json()) as { items?: Array<Record<string, unknown>> };
-          return response.ok ? (body.items ?? []) : [];
-        };
         const [curriculumSubjectsList, subjectsList, curriculaList] = await Promise.all([
-          list("curriculumSubjects"),
-          list("subjects"),
-          list("curriculum"),
+          loadDeveloperOptions("/api/developer/curriculumSubjects"),
+          loadDeveloperOptions("/api/developer/subjects"),
+          loadDeveloperOptions("/api/developer/curriculum"),
         ]);
         if (!active) return;
-        const subjectNames = new Map(subjectsList.map((row) => [String(row.id), String(row.name)]));
-        const curriculumNames = new Map(curriculaList.map((row) => [String(row.id), String(row.name)]));
-        const options = curriculumSubjectsList.map((row) => {
-          const subject = subjectNames.get(String(row.subjectId)) ?? "Subject";
-          const curriculum = curriculumNames.get(String(row.curriculumId));
-          return { id: String(row.id), label: curriculum ? `${subject} · ${curriculum}` : subject };
+        const subjectRows = new Map(subjectsList.map((row) => [row.id, row]));
+        const curriculumNames = new Map(curriculaList.map((row) => [row.id, optionLabel(row)]));
+        const options = curriculumSubjectsList.flatMap((row) => {
+          const subject = subjectRows.get(row.subjectId ?? "");
+          if (!subject || subject.isActive === false) return [];
+          const curriculum = curriculumNames.get(row.curriculumId ?? "");
+          const name = optionLabel(subject);
+          const code = subject.code?.trim() || name;
+          return [{
+            id: row.id,
+            name,
+            code,
+            label: curriculum ? `${name} · ${curriculum}` : name,
+          }];
         });
         setSubjectOptions(options);
-        if (options.length) {
-          setForm((current) =>
-            current.curriculumSubjectId ? current : { ...current, curriculumSubjectId: options[0]!.id },
-          );
-        }
+        setSubjectsError(options.length ? null : "No active curriculum subjects are available. Add one in Curriculum taxonomy first.");
+      } catch {
+        if (active) setSubjectsError("Curriculum subjects could not be loaded. Refresh and try again.");
       } finally {
         if (active) setSubjectsLoading(false);
       }
@@ -140,8 +218,187 @@ export function QuizBuilder() {
     };
   }, []);
 
+  const selectedSubject = useMemo(
+    () => subjectOptions.find((option) => option.id === form.curriculumSubjectId) ?? null,
+    [form.curriculumSubjectId, subjectOptions],
+  );
+  const strandState = strandList?.key === form.curriculumSubjectId ? strandList : null;
+  const subStrandState = subStrandList?.key === strandId ? subStrandList : null;
+  const indicatorState = indicatorList?.key === subStrandId ? indicatorList : null;
+  const strands = strandState?.items ?? [];
+  const subStrands = subStrandState?.items ?? [];
+  const indicators = indicatorState?.items ?? [];
+  const strandsLoading = Boolean(form.curriculumSubjectId) && !strandState;
+  const subStrandsLoading = Boolean(strandId) && !subStrandState;
+  const indicatorsLoading = Boolean(subStrandId) && !indicatorState;
+  const taxonomyLoading = strandsLoading || subStrandsLoading || indicatorsLoading;
+  const taxonomyError = strandState?.error
+    ? "Curriculum strands could not be loaded. Refresh and try again."
+    : subStrandState?.error
+      ? "Curriculum topics could not be loaded. Refresh and try again."
+      : indicatorState?.error
+        ? "Curriculum indicators could not be loaded. Refresh and try again."
+        : null;
+  const selectedIndicator = indicators.find((option) => option.id === indicatorId);
+  const selectedSubStrand = subStrands.find((option) => option.id === subStrandId);
+  const selectedStrand = strands.find((option) => option.id === strandId);
+  const selectedTopic = useMemo<SelectedTopic | null>(() => {
+    if (selectedIndicator) {
+      return {
+        id: selectedIndicator.id,
+        type: "indicator",
+        value: topicValue(selectedIndicator, "indicator"),
+        label: topicOptionLabel(selectedIndicator),
+        code: selectedIndicator.code,
+      };
+    }
+    if (selectedSubStrand) {
+      return {
+        id: selectedSubStrand.id,
+        type: "sub_strand",
+        value: topicValue(selectedSubStrand, "sub_strand"),
+        label: topicOptionLabel(selectedSubStrand),
+        code: selectedSubStrand.code,
+      };
+    }
+    if (selectedStrand) {
+      return {
+        id: selectedStrand.id,
+        type: "strand",
+        value: topicValue(selectedStrand, "strand"),
+        label: topicOptionLabel(selectedStrand),
+        code: selectedStrand.code,
+      };
+    }
+    return null;
+  }, [selectedIndicator, selectedStrand, selectedSubStrand]);
+  const topicReady =
+    Boolean(selectedTopic) &&
+    !taxonomyLoading &&
+    !taxonomyError &&
+    (indicators.length === 0 || Boolean(selectedIndicator)) &&
+    (subStrands.length === 0 || Boolean(selectedSubStrand));
+
+  useEffect(() => {
+    const key = form.curriculumSubjectId;
+    if (!key) return;
+    let active = true;
+    loadDeveloperOptions(strandResource, key)
+      .then((items) => {
+        if (active) setStrandList({ key, items, error: false });
+      })
+      .catch(() => {
+        if (active) setStrandList({ key, items: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [form.curriculumSubjectId]);
+
+  useEffect(() => {
+    if (!strandId) return;
+    let active = true;
+    loadDeveloperOptions(subStrandResource, strandId)
+      .then((items) => {
+        if (active) setSubStrandList({ key: strandId, items, error: false });
+      })
+      .catch(() => {
+        if (active) setSubStrandList({ key: strandId, items: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [strandId]);
+
+  useEffect(() => {
+    if (!subStrandId) return;
+    let active = true;
+    loadIndicators(subStrandId)
+      .then((items) => {
+        if (active) setIndicatorList({ key: subStrandId, items, error: false });
+      })
+      .catch(() => {
+        if (active) setIndicatorList({ key: subStrandId, items: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [subStrandId]);
+
+  useEffect(() => {
+    if (!selectedSubject || !selectedTopic || !topicReady) return;
+    let active = true;
+    const params = new URLSearchParams({
+      curriculumSubjectId: selectedSubject.id,
+      pattern: codePattern(selectedSubject.code, selectedTopic),
+    });
+    fetch(`/api/developer/quizzes/suggest-code?${params}`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const data = (await response.json()) as { code?: string; error?: { message?: string } };
+        if (!response.ok || !data.code) {
+          throw new Error(data.error?.message ?? "A unique quiz code could not be generated.");
+        }
+        if (active) setForm((current) => ({ ...current, code: data.code ?? "" }));
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setCodeError(error instanceof Error ? error.message : "A unique quiz code could not be generated.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedSubject, selectedTopic, topicReady]);
+
   function set(key: keyof typeof form, value: string | boolean) {
     setForm((current) => ({ ...current, [key]: value }));
+    if (key === "minAge" || key === "maxAge") setReviewedQuestionsMatch(false);
+    if (typeof value === "string") {
+      setFieldErrors((current) => {
+        const next = { ...current };
+        delete next[String(key)];
+        return next;
+      });
+    }
+  }
+
+  function chooseCurriculumSubject(value: string) {
+    setForm((current) => ({ ...current, curriculumSubjectId: value, code: "", title: "", topic: "" }));
+    setStrandId("");
+    setSubStrandId("");
+    setIndicatorId("");
+    setCodeError(null);
+    setReviewedQuestionsMatch(false);
+    setFieldErrors({});
+  }
+
+  function updateSuggestedTopic(option: TaxonomyOption | undefined, type: SelectedTopic["type"]) {
+    const value = option ? topicValue(option, type) : "";
+    setForm((current) => ({
+      ...current,
+      code: "",
+      title: value && selectedSubject ? `${value} — ${selectedSubject.name}`.slice(0, 200) : "",
+      topic: value,
+    }));
+    setCodeError(null);
+  }
+
+  function chooseStrand(value: string) {
+    setStrandId(value);
+    setSubStrandId("");
+    setIndicatorId("");
+    updateSuggestedTopic(strands.find((option) => option.id === value), "strand");
+    setReviewedQuestionsMatch(false);
+  }
+
+  function chooseSubStrand(value: string) {
+    setSubStrandId(value);
+    setIndicatorId("");
+    updateSuggestedTopic(subStrands.find((option) => option.id === value), "sub_strand");
+    setReviewedQuestionsMatch(false);
   }
 
   function downloadTemplate() {
@@ -158,11 +415,16 @@ export function QuizBuilder() {
     if (!file) return;
     setCsvText(await file.text());
     setCsvIssues(null);
+    setReviewedQuestionsMatch(false);
     setCsvNotice(`${file.name} loaded. Select Convert to JSON to check it.`);
   }
 
   function convertCsv() {
     setCsvNotice(null);
+    if (!selectedSubject || !topicReady || !selectedTopic) {
+      setCsvNotice("Choose a curriculum subject and its topic/indicator before converting questions.");
+      return;
+    }
     const result = parseQuizCsv(csvText);
     setCsvIssues({ errors: result.errors, warnings: result.warnings });
     if (result.errors.length > 0) return;
@@ -177,14 +439,24 @@ export function QuizBuilder() {
       return;
     }
     setQuestions(JSON.stringify(result.questions, null, 2));
+    setReviewedQuestionsMatch(false);
     setCsvNotice(
       `Converted ${result.questions.length} question${result.questions.length === 1 ? "" : "s"} into JSON. Review it below, then create the assessment.`,
     );
   }
 
   async function submit() {
+    if (!selectedSubject || !topicReady || !selectedTopic) {
+      setError("Select a curriculum subject and the most specific available topic or indicator.");
+      return;
+    }
+    if (!reviewedQuestionsMatch) {
+      setError("Review the questions against the selected curriculum subject and topic before creating the assessment.");
+      return;
+    }
     setBusy(true);
     setError(null);
+    setFieldErrors({});
     setCreated(null);
     try {
       let parsedQuestions: unknown;
@@ -205,10 +477,14 @@ export function QuizBuilder() {
         sortOrder: Number(form.sortOrder),
         maxAttempts: Number(form.maxAttempts),
         cooldownMinutes: Number(form.cooldownMinutes),
+        curriculumTopicId: selectedTopic.id,
+        curriculumTopicType: selectedTopic.type,
+        topic: selectedTopic.value,
         questions: parsedQuestions,
       });
       if (!data.ok) {
         setError(data.error?.message ?? "The assessment could not be created.");
+        setFieldErrors(data.error?.fields ?? {});
         return;
       }
       setCreated(data.quiz as { id: string });
@@ -217,35 +493,128 @@ export function QuizBuilder() {
     }
   }
 
+  const prompt = selectedSubject && selectedTopic
+    ? quizAiPromptForContext({
+        subject: selectedSubject.label,
+        topic: selectedTopic.value,
+        minAge: form.minAge,
+        maxAge: form.maxAge,
+      })
+    : QUIZ_AI_PROMPT;
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label>
-          <span className={labelClass}>Curriculum subject</span>
-          {subjectOptions.length > 0 ? (
-            <select
-              className={`mt-1.5 ${inputClass}`}
-              value={form.curriculumSubjectId}
-              onChange={(event) => set("curriculumSubjectId", event.target.value)}
-            >
-              {subjectOptions.map((option) => (
-                <option key={option.id} value={option.id}>{option.label}</option>
-              ))}
-            </select>
-          ) : (
-            <input
-              className={`mt-1.5 ${inputClass}`}
-              value={form.curriculumSubjectId}
-              onChange={(event) => set("curriculumSubjectId", event.target.value)}
-              placeholder={subjectsLoading ? "Loading curriculum subjects…" : "Curriculum subject ID"}
-              disabled={subjectsLoading}
-            />
+          <span className={labelClass}>Curriculum subject *</span>
+          <select
+            className={`mt-1.5 ${inputClass}`}
+            value={form.curriculumSubjectId}
+            onChange={(event) => chooseCurriculumSubject(event.target.value)}
+            disabled={subjectsLoading || subjectOptions.length === 0}
+            required
+          >
+            <option value="">{subjectsLoading ? "Loading curriculum subjects…" : "Select a curriculum subject"}</option>
+            {subjectOptions.map((option) => (
+              <option key={option.id} value={option.id}>{option.label}</option>
+            ))}
+          </select>
+          {subjectsError && (
+            <span className="mt-1 block text-xs text-amber-300">
+              {subjectsError}{" "}
+              <Link href="/developer/curriculum/taxonomy" className="font-semibold underline">
+                Open Curriculum taxonomy
+              </Link>
+            </span>
           )}
         </label>
+        <label>
+          <span className={labelClass}>Curriculum strand / topic *</span>
+          <select
+            className={`mt-1.5 ${inputClass}`}
+            value={strandId}
+            onChange={(event) => chooseStrand(event.target.value)}
+            disabled={!form.curriculumSubjectId || strandsLoading || strands.length === 0}
+            required
+          >
+            <option value="">
+              {strandsLoading ? "Loading curriculum topics…" : strands.length ? "Select a strand" : "No topics available"}
+            </option>
+            {strands.map((option) => (
+              <option key={option.id} value={option.id}>{topicOptionLabel(option)}</option>
+            ))}
+          </select>
+          {form.curriculumSubjectId && !strandsLoading && strands.length === 0 && !taxonomyError && (
+            <span className="mt-1 block text-xs text-amber-300">
+              Add a strand for this curriculum subject before creating its quiz.
+            </span>
+          )}
+        </label>
+        <label>
+          <span className={labelClass}>Sub-strand / topic</span>
+          <select
+            className={`mt-1.5 ${inputClass}`}
+            value={subStrandId}
+            onChange={(event) => chooseSubStrand(event.target.value)}
+            disabled={!strandId || subStrandsLoading || subStrands.length === 0}
+          >
+            <option value="">
+              {subStrandsLoading ? "Loading sub-strands…" : subStrands.length ? "Select a more specific topic" : "No sub-strands available"}
+            </option>
+            {subStrands.map((option) => (
+              <option key={option.id} value={option.id}>{topicOptionLabel(option)}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className={labelClass}>Curriculum indicator</span>
+          <select
+            className={`mt-1.5 ${inputClass}`}
+            value={indicatorId}
+            onChange={(event) => {
+              const value = event.target.value;
+              setIndicatorId(value);
+              updateSuggestedTopic(indicators.find((option) => option.id === value), "indicator");
+              setReviewedQuestionsMatch(false);
+            }}
+            disabled={!subStrandId || indicatorsLoading || indicators.length === 0}
+          >
+            <option value="">
+              {indicatorsLoading ? "Loading indicators…" : indicators.length ? "Select an indicator" : "No indicators available"}
+            </option>
+            {indicators.map((option) => (
+              <option key={option.id} value={option.id}>{topicOptionLabel(option)}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className={labelClass}>Generated code</span>
+          <input
+            className={`mt-1.5 ${inputClass}`}
+            value={
+              !form.code && selectedTopic && topicReady && !codeError
+                ? "Generating a unique code…"
+                : form.code
+            }
+            readOnly
+            aria-describedby="quiz-code-help"
+          />
+          <span id="quiz-code-help" className="mt-1 block text-xs text-foreground/40">
+            Generated from the selected subject and topic.
+          </span>
+          {codeError && <span className="mt-1 block text-xs text-rose-300">{codeError}</span>}
+        </label>
+        <label>
+          <span className={labelClass}>Suggested title *</span>
+          <input
+            className={`mt-1.5 ${inputClass}`}
+            value={form.title}
+            onChange={(event) => set("title", event.target.value)}
+            maxLength={200}
+            required
+          />
+        </label>
         {([
-          ["code", "Code (lowercase, hyphens)"],
-          ["title", "Title"],
-          ["topic", "Topic"],
           ["timeLimitSeconds", "Time limit (seconds)"],
           ["passingScore", "Passing score (%)"],
           ["xpReward", "XP reward"],
@@ -256,7 +625,7 @@ export function QuizBuilder() {
           ["maxAttempts", "Maximum attempts (0 = unlimited)"],
           ["cooldownMinutes", "Cooldown (minutes)"],
         ] as Array<[keyof typeof form, string]>).map(([key, label]) => (
-          <label key={key} className={key === "code" || key === "title" || key === "topic" ? "sm:col-span-2 xl:col-span-1" : ""}>
+          <label key={key}>
             <span className={labelClass}>{label}</span>
             <input
               className={`mt-1.5 ${inputClass}`}
@@ -298,6 +667,18 @@ export function QuizBuilder() {
         ))}
       </div>
 
+      {taxonomyError && <Alert tone="error">{taxonomyError}</Alert>}
+      {selectedSubject && selectedTopic && (
+        <Alert tone="info">
+          This assessment will be saved for <strong>{selectedSubject.label}</strong> ·{" "}
+          <strong>{selectedTopic.value}</strong>. The selected curriculum topic is validated against that subject.
+          Review the wording of every question too; the builder cannot reliably infer a question’s subject from its text.
+        </Alert>
+      )}
+      {form.curriculumSubjectId && !strandsLoading && strands.length > 0 && !strandId && (
+        <p className="text-sm text-amber-200">Choose a curriculum strand to load the topics and indicators for this subject.</p>
+      )}
+
       <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -305,6 +686,14 @@ export function QuizBuilder() {
             <p className="mt-1 text-xs leading-relaxed text-foreground/45">
               Convert a spreadsheet into the JSON array below. Parsing happens in your browser and the server still validates every question.
             </p>
+            <details className="mt-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-foreground/70">
+                Prompt to give your AI
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-foreground/60">
+                {prompt}
+              </pre>
+            </details>
           </div>
           <div className="flex flex-wrap gap-2">
             <ProgressMorphButton
@@ -341,6 +730,7 @@ export function QuizBuilder() {
               setCsvText(event.target.value);
               setCsvIssues(null);
               setCsvNotice(null);
+              setReviewedQuestionsMatch(false);
             }}
             placeholder={QUIZ_CSV_TEMPLATE}
           />
@@ -350,7 +740,7 @@ export function QuizBuilder() {
           <button
             type="button"
             onClick={convertCsv}
-            disabled={!csvText.trim()}
+            disabled={!csvText.trim() || !selectedSubject || !topicReady}
             className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-foreground disabled:opacity-40"
           >
             <Wand2 className="size-3.5" aria-hidden /> Convert to JSON
@@ -408,11 +798,41 @@ export function QuizBuilder() {
           className={`mt-2 min-h-96 font-mono text-xs ${inputClass}`}
           spellCheck={false}
           value={questions}
-          onChange={(event) => setQuestions(event.target.value)}
+          onChange={(event) => {
+            setQuestions(event.target.value);
+            setReviewedQuestionsMatch(false);
+          }}
         />
       </label>
 
+      <label className="flex items-start gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 text-sm text-foreground/75">
+        <input
+          type="checkbox"
+          checked={reviewedQuestionsMatch}
+          disabled={!selectedSubject || !topicReady}
+          onChange={(event) => setReviewedQuestionsMatch(event.target.checked)}
+          className="mt-0.5 size-4 shrink-0 accent-emerald-400"
+        />
+        <span>
+          I reviewed these questions and confirmed they match{" "}
+          <strong>{selectedSubject?.label ?? "the selected subject"}</strong>
+          {selectedTopic ? <> · <strong>{selectedTopic.value}</strong></> : " and its selected curriculum topic"}.
+          <span className="mt-1 block text-xs text-foreground/45">
+            This confirmation resets when the questions or curriculum selection change.
+          </span>
+        </span>
+      </label>
+
       {error && <Alert tone="error">{error}</Alert>}
+      {Object.keys(fieldErrors).length > 0 && (
+        <Alert tone="error">
+          <ul className="list-disc space-y-1 pl-5">
+            {Object.entries(fieldErrors).map(([field, message]) => (
+              <li key={field}><strong>{formatFieldPath(field)}:</strong> {message}</li>
+            ))}
+          </ul>
+        </Alert>
+      )}
       {created && (
         <Alert tone="success">
           Assessment created with ID {created.id}.{" "}
@@ -430,7 +850,7 @@ export function QuizBuilder() {
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={busy || !ready}
+        disabled={busy || !ready || !selectedSubject || !topicReady || !form.code || !reviewedQuestionsMatch}
         className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
       >
         <Plus className="size-4" aria-hidden /> {busy ? "Creating…" : "Create assessment"}

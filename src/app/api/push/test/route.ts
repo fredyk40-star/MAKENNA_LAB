@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     const payload = {
       title: "MAKENNA LAB",
       body: "Push notifications are working.",
-      url: childId ? "/student/notifications" : "/parent/dashboard",
+      url: childId ? "/student/notifications" : "/parent/notifications",
       tag: "push-test",
     };
     const sent = childId

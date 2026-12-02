@@ -13,12 +13,16 @@ import { normaliseAnswer } from "@/lib/assessment/normalize";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import {
+  contentStandards,
   curriculumSubjects,
+  curriculumIndicators,
   questionMatches,
   questionOptions,
   questions,
   quizAttempts,
   quizzes,
+  strands,
+  subStrands,
   studentAnswers,
 } from "@/lib/db/schema";
 import { assertPermission, assertVisible } from "@/lib/student/access";
@@ -48,6 +52,7 @@ import {
   unlockLegacyAchievement,
 } from "@/services/rewards";
 import { notifyChild } from "@/services/student-notifications";
+import { notifyParentOfChildActivity } from "@/services/parent-notifications";
 
 /**
  * Phase 11 assessment engine.
@@ -231,6 +236,83 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
     throw new AuthError("invalid_input", "Select a curriculum subject that exists.");
   }
 
+  let curriculumTopic: string | null = null;
+  if (input.curriculumTopicId || input.curriculumTopicType) {
+    if (!input.curriculumTopicId || !input.curriculumTopicType) {
+      throw new AuthError("invalid_input", "Select a curriculum topic that belongs to the chosen subject.");
+    }
+
+    if (input.curriculumTopicType === "strand") {
+      const [topic] = await db
+        .select({ name: strands.name })
+        .from(strands)
+        .where(
+          and(
+            eq(strands.id, input.curriculumTopicId),
+            eq(strands.curriculumSubjectId, input.curriculumSubjectId),
+          ),
+        )
+        .limit(1);
+      curriculumTopic = topic?.name?.slice(0, 120) ?? null;
+      if (topic) {
+        const [childTopic] = await db
+          .select({ id: subStrands.id })
+          .from(subStrands)
+          .where(eq(subStrands.strandId, input.curriculumTopicId))
+          .limit(1);
+        if (childTopic) {
+          throw new AuthError("invalid_input", "Select the most specific available curriculum topic.");
+        }
+      }
+    } else if (input.curriculumTopicType === "sub_strand") {
+      const [topic] = await db
+        .select({ name: subStrands.name })
+        .from(subStrands)
+        .innerJoin(strands, eq(subStrands.strandId, strands.id))
+        .where(
+          and(
+            eq(subStrands.id, input.curriculumTopicId),
+            eq(strands.curriculumSubjectId, input.curriculumSubjectId),
+          ),
+        )
+        .limit(1);
+      curriculumTopic = topic?.name?.slice(0, 120) ?? null;
+      if (topic) {
+        const [childTopic] = await db
+          .select({ id: curriculumIndicators.id })
+          .from(curriculumIndicators)
+          .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
+          .where(eq(contentStandards.subStrandId, input.curriculumTopicId))
+          .limit(1);
+        if (childTopic) {
+          throw new AuthError("invalid_input", "Select the most specific available curriculum indicator.");
+        }
+      }
+    } else {
+      const [topic] = await db
+        .select({
+          description: curriculumIndicators.description,
+          code: curriculumIndicators.code,
+        })
+        .from(curriculumIndicators)
+        .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
+        .innerJoin(subStrands, eq(contentStandards.subStrandId, subStrands.id))
+        .innerJoin(strands, eq(subStrands.strandId, strands.id))
+        .where(
+          and(
+            eq(curriculumIndicators.id, input.curriculumTopicId),
+            eq(strands.curriculumSubjectId, input.curriculumSubjectId),
+          ),
+        )
+        .limit(1);
+      curriculumTopic = (topic?.description?.trim() || topic?.code || "").slice(0, 120) || null;
+    }
+
+    if (!curriculumTopic) {
+      throw new AuthError("invalid_input", "The selected curriculum topic does not belong to the chosen subject.");
+    }
+  }
+
   const [existing] = await db
     .select({ id: quizzes.id })
     .from(quizzes)
@@ -264,7 +346,7 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
         maxAge: input.maxAge,
         xpReward: input.xpReward,
         assessmentMode: input.assessmentMode,
-        topic: input.topic ?? null,
+        topic: curriculumTopic ?? input.topic ?? null,
         shuffleQuestions: input.shuffleQuestions,
         shuffleOptions: input.shuffleOptions,
         maxAttempts: input.maxAttempts,
@@ -483,10 +565,13 @@ async function buildAttemptDto(attemptId: string): Promise<QuizAttemptDto> {
   const questionDtos: QuizAttemptQuestionDto[] = layout.flatMap((item) => {
     const question = questionMap.get(item.questionId);
     if (!question) return [];
-    const options = item.optionIds.flatMap((id) => {
-      const option = optionMap.get(id);
-      return option ? [{ id: option.id, content: option.content }] : [];
-    });
+    const options =
+      question.questionType === "mcq" || question.questionType === "true_false"
+        ? item.optionIds.flatMap((id) => {
+            const option = optionMap.get(id);
+            return option ? [{ id: option.id, content: option.content }] : [];
+          })
+        : [];
     const matches = item.matches.map((entry) => ({
       promptText: entry.promptText,
       choices: entry.choices,
@@ -950,6 +1035,16 @@ export async function submitQuizAttemptByIdentity(
     url: "/child/notifications",
     tag: "quiz",
   });
+
+  if (passed) {
+    void notifyParentOfChildActivity({
+      childId: identity.id,
+      type: "quiz",
+      title: (childName) => `${childName} scored ${result.score}%`,
+      body: `They finished the quiz${xpAwarded > 0 ? ` · +${xpAwarded} XP` : ""}`,
+      tag: "quiz-milestone",
+    });
+  }
 
   return result;
 }

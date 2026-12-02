@@ -1,0 +1,1 @@
+ALTER TABLE `child_daily_learning_assignments` ADD `notification_sent_at` timestamp;

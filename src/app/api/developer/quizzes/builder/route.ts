@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
 import { developerValidationResponse, readDeveloperJson } from "@/lib/developer/api";
 import { requireDeveloperApi } from "@/lib/developer/context";
-import { quizBuilderSchema } from "@/lib/validation/assessment";
+import { quizBuilderRequestSchema } from "@/lib/validation/assessment";
 import { createQuizWithQuestions } from "@/services/assessment";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       csrfGuard(request) ?? (await rateLimitGuard(request, "developer-quiz-builder", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
-    const parsed = quizBuilderSchema.safeParse(await readDeveloperJson(request));
+    const parsed = quizBuilderRequestSchema.safeParse(await readDeveloperJson(request));
     if (!parsed.success) return developerValidationResponse(parsed.error);
 
     const quiz = await createQuizWithQuestions(parsed.data);

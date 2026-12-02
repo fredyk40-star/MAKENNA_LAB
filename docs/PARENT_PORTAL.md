@@ -15,6 +15,7 @@ authentication or client-side ownership check.
 | `/parent/progress` | Lesson progress for the parent's own children |
 | `/parent/reports` | Quiz attempts, achievements and XP totals |
 | `/parent/ai-settings` | Per-child AI Tutor access |
+| `/parent/notifications` | Family inbox for publishes, milestone alerts and announcements |
 | `/parent/settings` | Parent account information and deletion request |
 
 `/dashboard` redirects to `/parent/dashboard`.
@@ -80,6 +81,8 @@ policy.
 | `POST` | `/api/parent/children/[id]/pin` | Reset the child PIN |
 | `POST` | `/api/parent/children/[id]/deletion-request` | Queue a deletion request |
 | `POST` | `/api/parent/notifications/[id]/read` | Mark a notification read |
+| `POST` | `/api/parent/notifications/read-all` | Mark every notification read |
+| `GET` | `/api/parent/notifications` | List the signed-in parent's notifications (optional `?limit=`) |
 
 ## Tests
 
@@ -94,6 +97,22 @@ cross-parent access prevention, profile updates, pause/resume, PIN resets,
 birth-date PIN rejection, permissions, eligibility policy, scoped dashboards
 and queued deletion requests. `test:parent:http` repeats the critical flows
 over HTTP and asserts that no credential hashes are returned or rendered.
+
+## Family notifications
+
+Every learner-facing event that deserves a family glance lands in the parent's
+in-app inbox and fires a best-effort push:
+
+- Published content (`lesson`, `quiz`, `material`) — class-targeted publishes
+  notify the class families automatically; the developer opt-in defaults to off for
+  catalogue-wide publishes.
+- Milestones — quiz passes, first lesson completions, badge unlocks and claimed
+  daily challenges push a parent-facing alert naming the child and the reward.
+
+The parent inbox lives at `/parent/notifications`; the developer broadcast and
+publish pushes deep-link there (never to the developer portal). Parents enable
+phone alerts with the shared push toggle and can send themselves a test push from
+the inbox page.
 
 ## Migration note
 

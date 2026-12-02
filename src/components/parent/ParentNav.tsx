@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Bell,
   Bot,
   FileBarChart,
   LayoutDashboard,
@@ -25,6 +26,7 @@ type ParentNavLink = {
 
 const LINKS: ParentNavLink[] = [
   { href: "/parent/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/parent/notifications", label: "Notifications", icon: Bell },
   { href: "/parent/children", label: "Children", icon: Users },
   { href: "/parent/child-portal", label: "Child portal", mobileLabel: "Child app", icon: MonitorSmartphone },
   { href: "/parent/progress", label: "Progress", icon: BarChart3 },
@@ -71,7 +73,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
             >
               <span className="relative">
                 <Icon className="size-5" aria-hidden />
-                {href === "/parent/dashboard" && unread > 0 ? (
+                {href === "/parent/notifications" && unread > 0 ? (
                   <span className="absolute -right-2 -top-1">
                     <CountBadge count={unread} label="unread notifications" tone="rose" />
                   </span>
@@ -105,7 +107,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
           >
             <Icon className="size-4" aria-hidden />
             {label}
-            {href === "/parent/dashboard" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
+            {href === "/parent/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
           </Link>
         );
       })}

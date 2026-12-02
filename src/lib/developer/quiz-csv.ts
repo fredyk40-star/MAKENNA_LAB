@@ -58,6 +58,29 @@ export const QUIZ_CSV_COLUMNS = [
   "matches",
 ] as const;
 
+export const QUIZ_AI_PROMPT = `Create 10 questions for learners aged 8–9, based only on the outline below. Use a mix of multiple choice, true/false, fill-in-the-blank, and short answer. Keep the language age-appropriate. Include the correct answer and a brief explanation. Return valid CSV only, using exactly this header: \`type,position,prompt,explanation,marks,options,correct,matches\`.
+Outline: [paste your outline]`;
+
+export function quizAiPromptForContext({
+  subject,
+  topic,
+  minAge,
+  maxAge,
+}: {
+  subject: string;
+  topic: string;
+  minAge: string;
+  maxAge: string;
+}): string {
+  return QUIZ_AI_PROMPT
+    .replace("learners aged 8–9", `learners aged ${minAge}–${maxAge}`)
+    .replace(
+      "based only on the outline below.",
+      `for ${subject}, based only on the selected curriculum topic and outline below.`,
+    )
+    .replace("Outline: [paste your outline]", `Selected curriculum topic: ${topic}\nOutline: [paste your outline]`);
+}
+
 export const QUIZ_CSV_TEMPLATE = [
   QUIZ_CSV_COLUMNS.join(","),
   "mcq,1,What is 6 + 3?,6 plus 3 equals 9.,1,9|8,1,",

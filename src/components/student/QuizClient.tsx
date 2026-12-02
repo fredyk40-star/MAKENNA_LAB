@@ -23,6 +23,7 @@ import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
 import { playSound } from "@/lib/pwa/sound";
+import { quizQuestionReadAloudText } from "@/lib/assessment/read-aloud";
 import type {
   QuizAttemptDto,
   QuizAttemptQuestionDto,
@@ -449,11 +450,7 @@ export function QuizClient({
           <p className="text-xs uppercase tracking-wide text-foreground/40">{question.questionType.replaceAll("_", " ")}</p>
           <ReadAloudButton
             id={`question-${question.id}`}
-            text={[
-              question.prompt,
-              ...question.options.map((option) => option.content),
-              ...(question.matches ?? []).map((match) => match.promptText),
-            ].join(". ")}
+            text={quizQuestionReadAloudText(question)}
             language={language}
             label="Read question"
           />

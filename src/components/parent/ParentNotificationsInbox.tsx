@@ -1,0 +1,102 @@
+"use client";
+
+import { useState } from "react";
+import { Bell, BellOff, Check, CheckCheck } from "lucide-react";
+
+import { ParentCard } from "@/components/parent/ParentCard";
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import type { NotificationItem } from "@/lib/parent/dto";
+import { formatDate } from "@/lib/parent/format";
+
+export function ParentNotificationsInbox({ initialItems }: { initialItems: NotificationItem[] }) {
+  const { post } = useAuthFetch();
+  const [items, setItems] = useState(initialItems);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  async function markRead(id: string) {
+    const result = await post(`/api/parent/notifications/${encodeURIComponent(id)}/read`, {});
+    if (!result.ok) {
+      setNotice({ tone: "error", text: result.error?.message ?? "Unable to mark this notification read." });
+      return;
+    }
+    setItems((current) => current.map((item) => (item.id === id ? { ...item, read: true } : item)));
+  }
+
+  async function markAllRead() {
+    setBusy(true);
+    const result = await post("/api/parent/notifications/read-all", {});
+    setBusy(false);
+    if (!result.ok) {
+      setNotice({ tone: "error", text: result.error?.message ?? "Unable to mark notifications read." });
+      return;
+    }
+    setItems((current) => current.map((item) => ({ ...item, read: true })));
+    setNotice({ tone: "success", text: "All notifications marked as read." });
+  }
+
+  const unreadCount = items.filter((item) => !item.read).length;
+
+  return (
+    <ParentCard
+      title="Notifications"
+      description="Updates about your children's learning activity."
+      icon={Bell}
+      tone="rose"
+      action={
+        items.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            disabled={busy || unreadCount === 0}
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10 disabled:opacity-40"
+          >
+            <CheckCheck className="size-3.5" aria-hidden /> Mark all read
+          </button>
+        ) : undefined
+      }
+    >
+      {items.length === 0 ? (
+        <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-foreground/15 p-6">
+          <span className="flex size-12 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 text-foreground/40">
+            <BellOff className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-foreground">No notifications yet</p>
+            <p className="mt-1 text-sm text-foreground/55">
+              Lesson publishes, quiz results, badges and rewards will land here for your family.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className={`flex items-start gap-3 rounded-xl border p-3 ${item.read ? "border-foreground/10 bg-foreground/3" : "border-sky-400/20 bg-sky-400/5"}`}
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
+                <Bell className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">{item.title}</p>
+                {item.body ? <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p> : null}
+                <p className="mt-1 text-xs text-foreground/35">{formatDate(item.createdAt)}</p>
+              </div>
+              {!item.read ? (
+                <button
+                  type="button"
+                  onClick={() => void markRead(item.id)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+                >
+                  <Check className="size-3.5" aria-hidden /> Mark read
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {notice ? <p className="mt-4 text-xs text-foreground/55">{notice.text}</p> : null}
+    </ParentCard>
+  );
+}

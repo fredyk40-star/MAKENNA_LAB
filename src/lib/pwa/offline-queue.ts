@@ -3,20 +3,24 @@
 /**
  * Offline submission queue.
  *
- * Only server-authoritative quiz/game attempts are queued. Cookies, PINs,
- * passwords and CSRF tokens are never persisted; a fresh CSRF token is issued
- * for each replay. Idempotency keys already issued by the server prevent
- * duplicate grading or reward grants.
+ * Only learner submissions and daily activity completions are queued. Cookies,
+ * PINs, passwords and CSRF tokens are never persisted; a fresh CSRF token is
+ * issued for each replay. Server-side records make retries idempotent.
  */
 
 const DATABASE_NAME = "makenna-pwa";
 const STORE_NAME = "pending-submissions";
 const DATABASE_VERSION = 1;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_DAILY_ACTIVITY_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 32_000;
 const SYNC_FLAG = "makenna:pwa-syncing";
 
-const ALLOWED_PREFIXES = ["/api/student/quizzes/", "/api/student/games/"];
+const ALLOWED_PREFIXES = [
+  "/api/student/quizzes/",
+  "/api/student/games/",
+  "/api/child/daily-learning/",
+];
 const FORBIDDEN_KEYS = new Set([
   "password",
   "pin",
@@ -204,7 +208,10 @@ export async function syncPendingQueue(): Promise<SyncResult> {
         result.blocked += 1;
         continue;
       }
-      if (now - record.createdAt > MAX_AGE_MS) {
+      const maxAge = record.url.startsWith("/api/child/daily-learning/")
+        ? MAX_DAILY_ACTIVITY_AGE_MS
+        : MAX_AGE_MS;
+      if (now - record.createdAt > maxAge) {
         await removeSubmission(database, record.id);
         continue;
       }

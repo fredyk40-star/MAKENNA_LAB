@@ -120,6 +120,20 @@
       "when": 1796385600007,
       "tag": "0016_steady_kingpin",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "5",
+      "when": 1796236026853,
+      "tag": "0017_child_daily_learning",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1796236624546,
+      "tag": "0018_child_daily_learning_notifications",
+      "breakpoints": true
     }
   ]
 }

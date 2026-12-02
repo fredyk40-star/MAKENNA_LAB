@@ -156,21 +156,21 @@ export function PwaRuntime() {
         <>
           <WifiOff className="size-4 shrink-0 text-amber-300" aria-hidden />
           <span className="flex-1 leading-snug">
-            You&apos;re offline. Saved lessons still work and answers will sync later.
+            You&apos;re offline. Saved activities still work and your learning progress will sync later.
           </span>
         </>
       ) : showSynced ? (
         <>
           <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-hidden />
           <span className="flex-1 leading-snug">
-            {synced > 0 ? `${synced} answer${synced === 1 ? "" : "s"} synced.` : "You're back online."}
+            {synced > 0 ? `${synced} learning update${synced === 1 ? "" : "s"} synced.` : "You're back online."}
           </span>
         </>
       ) : (
         <>
           <CloudUpload className="size-4 shrink-0 text-sky-300" aria-hidden />
           <span className="flex-1 leading-snug">
-            {pending} answer{pending === 1 ? "" : "s"} waiting to sync.
+            {pending} learning update{pending === 1 ? "" : "s"} waiting to sync.
           </span>
           <button
             type="button"

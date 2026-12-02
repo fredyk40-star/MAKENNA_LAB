@@ -16,8 +16,8 @@ export default function OfflinePage() {
         </span>
         <h1 className="mt-6 text-2xl font-bold">You&apos;re offline</h1>
         <p className="mt-3 text-sm leading-relaxed text-foreground/65">
-          Lessons you saved on this device are still available. Answers you finish while offline will
-          sync automatically when you reconnect.
+          Learning activities you saved on this device are still available. Progress recorded while
+          offline will sync automatically when you reconnect.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link

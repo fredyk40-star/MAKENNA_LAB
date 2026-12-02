@@ -1,3 +1,5 @@
+import { QUIZ_AI_PROMPT } from "@/lib/developer/quiz-csv";
+
 export type DeveloperNoteExample = {
   title: string;
   body: string;
@@ -21,6 +23,7 @@ export const developerWorkflow = [
   "Lessons and quizzes",
   "Builders",
   "Games and rewards",
+  "Child learning streaks",
   "AI setup",
   "AI review and tutor",
 ];
@@ -456,24 +459,31 @@ Published: checked`,
     label: "Quiz builder",
     href: "/developer/quizzes/builder",
     summary:
-      "Create a full assessment from validated question JSON, or convert a CSV into that JSON in the browser.",
+      "Create an assessment tied to a database curriculum subject and topic, with an automatically generated code and validated question import.",
     steps: [
-      "Open Quiz builder and choose a Curriculum subject; the dropdown uses curriculum subject IDs, not plain subject IDs.",
-      "Fill in code, title, topic and scoring fields, then choose the assessment mode and attempt options.",
+      "Open Quiz builder and choose a Curriculum subject, then select its strand and the most specific available sub-strand or indicator.",
+      "Review the suggested title and database-generated unique code, set scoring and age fields, then choose the assessment mode and attempt options.",
+      "Use the subject- and topic-specific AI prompt if generating questions from an outline.",
       "Optionally use Import questions from CSV: choose a CSV file or paste rows, then select Convert to JSON.",
-      "Review the generated JSON in the Questions box and adjust it if needed.",
+      "Review the generated JSON against the selected subject and topic, then tick the confirmation before creating the assessment.",
       "Select Create assessment, then follow the created ID link to view the quiz in the catalogue.",
     ],
     notes: [
       "Supported question types: mcq, true_false, fill_blank, matching and short_answer.",
       "Choice questions need at least two options with exactly one marked correct; text questions need an accepted answer and matching questions need at least two unique pairs.",
       "The CSV importer is client-side only: it fills the JSON box and never bypasses the existing server validation.",
+      "The subject, strand, sub-strand and indicator are database-backed. The server verifies that the selected topic belongs to the selected subject before saving; the review confirmation is still needed because question wording cannot be reliably classified automatically.",
+      "The quiz code is generated from the subject and selected topic, and duplicate codes are avoided within that curriculum subject. The title is suggested from the same selection and can be edited.",
       "CSV columns are type, position, prompt, explanation, marks, options, correct and matches; use | between options, commas between correct option numbers, and prompt=answer pairs separated by ;.",
       "Limits: 1–100 questions, unique positions and prompts, marks 1–10, at most 10 options and 10 matches.",
       "After creation, use the Questions icon on the Quizzes page to edit a quiz until its first recorded attempt; after that, create a corrected quiz or use Duplicate as a new quiz.",
       "Duplicating a quiz copies metadata, questions, options and matches into a new unpublished quiz with a fresh code.",
     ],
     examples: [
+      {
+        title: "Prompt for AI-generated CSV questions",
+        body: QUIZ_AI_PROMPT,
+      },
       {
         title: "Questions JSON — all five types",
         body: `[
@@ -632,6 +642,36 @@ Active: checked`,
         title: "Criteria examples",
         body: `{"type":"quiz_count","threshold":3}
 {"type":"lesson_count","threshold":10}`,
+      },
+    ],
+  },
+  {
+    id: "child-daily-learning",
+    label: "Child learning streaks",
+    href: "/developer/notes",
+    summary:
+      "Assign one age-appropriate activity per day across the child learning worlds and import reviewed activities into the 100,000-activity journey.",
+    steps: [
+      "Existing child-world activities are added as starter suggestions automatically.",
+      "Create a UTF-8 CSV with exactly this header: code,world,title,description,href,min_age,max_age.",
+      "Use world values abc_world, number_world, read_along, story_library, ghana_language, phonics or our_world_science. Use a unique lowercase code and an in-app /child/ route.",
+      "From the repository root, run: npm run db:import:daily-learning -- .\\daily-learning.csv",
+      "Check the importer output; invalid rows stop the import and duplicate codes update the existing catalog entry.",
+      "Before importing on a new deployment, set DATABASE_URL and run npm run db:migrate to apply pending schema migrations.",
+    ],
+    notes: [
+      "Only reviewed CSV activities are imported; the starter suggestions are a small working set, not the 100,000-item catalog.",
+      "Learners get one assigned activity per UTC day. Completing it records the assignment and contributes to the learning streak.",
+      "The next seven assignments are cached for offline use. A child must load the dashboard while online before disconnecting; offline completions are queued and synchronised after reconnecting.",
+      "A browser push reminder is attempted on the first dashboard visit each day. Push requires a child subscription and VAPID configuration; the dashboard card remains available without push.",
+      "The 100,000 target is the size of the activity catalog, not a per-child completion quota. Daily assignments continue after the target is reached; completing each assigned activity contributes to the child's streak.",
+    ],
+    examples: [
+      {
+        title: "CSV example",
+        body: `code,world,title,description,href,min_age,max_age
+abc-letter-sound-001,phonics,Find a letter sound,Choose a letter and say its sound.,/child/abc-learning/phonics,5,8
+science-weather-001,our_world_science,Observe the weather,Look outside and describe the weather.,/child/discovery,6,10`,
       },
     ],
   },

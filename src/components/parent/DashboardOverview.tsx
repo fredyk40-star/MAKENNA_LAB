@@ -196,7 +196,17 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
         </ParentCard>
       </div>
 
-      <ParentCard title="Notifications" description="Updates about your children's learning activity." icon={BellRing} tone="rose">
+      <ParentCard
+        title="Notifications"
+        description="Updates about your children's learning activity."
+        icon={BellRing}
+        tone="rose"
+        action={
+          <Link href="/parent/notifications" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">
+            View all
+          </Link>
+        }
+      >
         {notifications.length === 0 ? (
           <p className="text-sm text-foreground/50">You&apos;re all caught up.</p>
         ) : (

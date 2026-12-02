@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { quizQuestionsUpdateSchema } from "@/lib/validation/assessment";
+import { quizBuilderRequestSchema, quizQuestionsUpdateSchema } from "@/lib/validation/assessment";
 import {
   changeQuestionType,
   draftFingerprint,
@@ -44,6 +44,28 @@ const storedQuestions = [
 ];
 
 describe("quiz editor helpers", () => {
+  it("requires a database curriculum topic for quiz-builder requests", () => {
+    const baseRequest = {
+      curriculumSubjectId: "curriculum-subject-id",
+      code: "science-living-things-quiz",
+      title: "Living Things — Science",
+      questions: [{
+        position: 1,
+        prompt: "Name a living thing.",
+        questionType: "short_answer",
+        options: [{ content: "plant", isCorrect: true }],
+        matches: [],
+      }],
+    };
+
+    expect(quizBuilderRequestSchema.safeParse(baseRequest).success).toBe(false);
+    expect(quizBuilderRequestSchema.safeParse({
+      ...baseRequest,
+      curriculumTopicId: "strand-id",
+      curriculumTopicType: "strand",
+    }).success).toBe(true);
+  });
+
   it("maps stored questions into editable drafts and back into valid input", () => {
     const drafts = fromDeveloperQuestions(storedQuestions);
 

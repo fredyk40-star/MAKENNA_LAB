@@ -28,6 +28,7 @@ export async function PATCH(request: Request, { params }: Context) {
       parsed.data.action,
       context,
       parsed.data.note,
+      parsed.data.notifyFamilies ?? false,
     );
     return NextResponse.json({ ok: true, lesson });
   } catch (error) {

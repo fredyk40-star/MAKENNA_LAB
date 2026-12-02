@@ -6,5 +6,5 @@
  * Nothing else is changed: spelling still has to be correct.
  */
 export function normaliseAnswer(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.,!?;:'"]/g, "");
+  return value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.,!?;:'"]/g, "");
 }

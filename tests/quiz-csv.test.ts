@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { QUIZ_CSV_TEMPLATE, parseCsvRows, parseQuizCsv } from "@/lib/developer/quiz-csv";
+import {
+  QUIZ_CSV_TEMPLATE,
+  parseCsvRows,
+  parseQuizCsv,
+  quizAiPromptForContext,
+} from "@/lib/developer/quiz-csv";
 
 describe("parseCsvRows", () => {
   it("handles a BOM, CRLF, quoted commas and escaped quotes", () => {
@@ -21,6 +26,20 @@ describe("parseCsvRows", () => {
 });
 
 describe("parseQuizCsv", () => {
+  it("builds the AI prompt from the selected assessment context", () => {
+    const prompt = quizAiPromptForContext({
+      subject: "Science · Primary Curriculum",
+      topic: "Living things",
+      minAge: "8",
+      maxAge: "9",
+    });
+
+    expect(prompt).toContain("learners aged 8–9");
+    expect(prompt).toContain("for Science · Primary Curriculum");
+    expect(prompt).toContain("Selected curriculum topic: Living things");
+    expect(prompt).toContain("type,position,prompt,explanation,marks,options,correct,matches");
+  });
+
   it("converts the built-in template into all five question types", () => {
     const result = parseQuizCsv(QUIZ_CSV_TEMPLATE);
 

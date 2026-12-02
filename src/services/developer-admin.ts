@@ -7,11 +7,14 @@ import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/prom
 import { generatedContentHashMatches } from "@/lib/ai/content-hash";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
+import { invalidateMaintenanceCache, MAINTENANCE_MESSAGE_KEY, MAINTENANCE_MODE_KEY } from "@/lib/maintenance";
+import { publishedContentChildUrl } from "@/lib/notifications/publish";
 import {
-  invalidateMaintenanceCache,
-  MAINTENANCE_MESSAGE_KEY,
-  MAINTENANCE_MODE_KEY,
-} from "@/lib/maintenance";
+  getActiveParentUserIds,
+  getLessonAudienceRecipients,
+  notifyPublishedContent,
+  type ContentNotificationSummary,
+} from "@/services/content-notifications";
 import { sendPushToUsers } from "@/services/push";
 import {
   achievements,
@@ -281,6 +284,8 @@ export type LessonWorkflowDto = {
   reviewedAt: Date | null;
   reviewedBy: string | null;
   archivedAt: Date | null;
+  /** Present when a publish explicitly requested family notifications. */
+  notification?: ContentNotificationSummary | null;
 };
 
 export type LessonSectionInput = {
@@ -1403,10 +1408,12 @@ export async function setLessonWorkflow(
   action: "draft" | "submit" | "approve" | "publish" | "archive",
   context: DeveloperContext,
   note?: string,
+  notifyFamilies = false,
 ): Promise<LessonWorkflowDto> {
   const [lesson] = await db
     .select({
       id: lessons.id,
+      title: lessons.title,
       status: lessons.status,
       isPublished: lessons.isPublished,
       submittedAt: lessons.submittedAt,
@@ -1481,12 +1488,25 @@ export async function setLessonWorkflow(
   }
 
   await db.update(lessons).set(values).where(eq(lessons.id, id));
+
+  let notification: ContentNotificationSummary | null = null;
+  if (action === "publish" && notifyFamilies) {
+    const recipients = await getLessonAudienceRecipients(id);
+    notification = await notifyPublishedContent({
+      kind: "lesson",
+      contentTitle: lesson.title,
+      recipients,
+      childUrl: publishedContentChildUrl("lesson", id),
+    });
+  }
+
   await recordAdminAudit(context, "developer.lesson.workflow", "lesson", id, {
     action,
     previousStatus: lesson.status,
     status: values.status,
     isPublished: values.isPublished,
     ...(note ? { note } : {}),
+    ...(notification ? { notification } : {}),
   });
 
   return {
@@ -1497,6 +1517,7 @@ export async function setLessonWorkflow(
     reviewedAt: values.reviewedAt ?? null,
     reviewedBy: values.reviewedBy ?? null,
     archivedAt: values.archivedAt ?? null,
+    ...(notification ? { notification } : {}),
   };
 }
 
@@ -2486,13 +2507,7 @@ export async function broadcastNotification(
     recipients = [input.userId];
     audience = "single_user";
   } else {
-    const rows = await db
-      .select({ id: users.id })
-      .from(users)
-      .innerJoin(userRoles, eq(userRoles.userId, users.id))
-      .innerJoin(roles, eq(roles.id, userRoles.roleId))
-      .where(and(eq(users.status, "active"), eq(roles.code, "parent")));
-    recipients = [...new Set(rows.map((row) => row.id))];
+    recipients = await getActiveParentUserIds();
     audience = "all_active_parents";
   }
 
@@ -2514,7 +2529,7 @@ export async function broadcastNotification(
   void sendPushToUsers(recipients, {
     title: input.title,
     body: body ?? undefined,
-    url: "/developer/notifications",
+    url: "/parent/notifications",
     tag: "makenna-broadcast",
   }).catch(() => undefined);
 

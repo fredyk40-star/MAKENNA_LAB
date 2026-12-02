@@ -3,7 +3,7 @@ import "server-only";
 import { createECDH, createHash } from "node:crypto";
 import * as webpush from "web-push";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { pushSubscriptions } from "@/lib/db/schema";
@@ -183,6 +183,16 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
 
 export async function sendPushToChild(childId: string, payload: PushPayload): Promise<number> {
   const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.childId, childId));
+  let sent = 0;
+  for (const sub of subs) {
+    if (await sendToSubscription(sub, payload)) sent += 1;
+  }
+  return sent;
+}
+
+export async function sendPushToChildren(childIds: string[], payload: PushPayload): Promise<number> {
+  if (childIds.length === 0) return 0;
+  const subs = await db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.childId, childIds));
   let sent = 0;
   for (const sub of subs) {
     if (await sendToSubscription(sub, payload)) sent += 1;

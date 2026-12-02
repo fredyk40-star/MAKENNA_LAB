@@ -296,6 +296,46 @@ export const dailyChallengeClaims = mysqlTable(
   ],
 );
 
+export const dailyLearningActivities = mysqlTable(
+  "daily_learning_activities",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    code: varchar("code", { length: 80 }).notNull(),
+    world: varchar("world", { length: 40 }).notNull(),
+    title: varchar("title", { length: 150 }).notNull(),
+    description: text("description").notNull(),
+    href: varchar("href", { length: 500 }).notNull(),
+    minAge: int("min_age").notNull().default(5),
+    maxAge: int("max_age").notNull().default(15),
+    source: varchar("source", { length: 20 }).notNull().default("curated"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("daily_learning_activities_code_unique").on(table.code),
+    index("daily_learning_activities_world_active_idx").on(table.world, table.isActive),
+  ],
+);
+
+export const childDailyLearningAssignments = mysqlTable(
+  "child_daily_learning_assignments",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    childId: varchar("child_id", { length: 36 }).notNull(),
+    activityId: varchar("activity_id", { length: 36 }).notNull(),
+    assignedDate: varchar("assigned_date", { length: 10 }).notNull(),
+    completedAt: timestamp("completed_at", { mode: "date" }),
+    notificationSentAt: timestamp("notification_sent_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("child_daily_learning_date_unique").on(table.childId, table.assignedDate),
+    foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ columns: [table.activityId], foreignColumns: [dailyLearningActivities.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("child_daily_learning_activity_idx").on(table.childId, table.activityId),
+  ],
+);
+
 /** Developer-authored certificate templates with server-evaluated criteria. */
 export const certificateTemplates = mysqlTable(
   "certificate_templates",

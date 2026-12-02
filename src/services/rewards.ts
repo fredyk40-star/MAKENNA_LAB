@@ -6,6 +6,7 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { notifyChild } from "@/services/student-notifications";
+import { notifyParentOfChildActivity } from "@/services/parent-notifications";
 import {
   achievements,
   badges,
@@ -134,7 +135,7 @@ export async function touchStreak(childId: string, today = utcDay()): Promise<{ 
   const yesterdayKey = utcDay(yesterday);
   const nextCurrentStreak = sql`
     CASE
-      WHEN ${studentStreaks.lastActivityDate} = ${today} THEN ${studentStreaks.currentStreak}
+      WHEN ${studentStreaks.lastActivityDate} >= ${today} THEN ${studentStreaks.currentStreak}
       WHEN ${studentStreaks.lastActivityDate} = ${yesterdayKey} THEN ${studentStreaks.currentStreak} + 1
       ELSE 1
     END
@@ -148,7 +149,12 @@ export async function touchStreak(childId: string, today = utcDay()): Promise<{ 
         // MySQL evaluates duplicate-key assignments left to right.
         longestStreak: sql`GREATEST(${studentStreaks.longestStreak}, ${nextCurrentStreak})`,
         currentStreak: nextCurrentStreak,
-        lastActivityDate: today,
+        lastActivityDate: sql`
+          CASE
+            WHEN ${studentStreaks.lastActivityDate} > ${today} THEN ${studentStreaks.lastActivityDate}
+            ELSE ${today}
+          END
+        `,
         updatedAt: new Date(),
       },
     });
@@ -580,6 +586,13 @@ export async function evaluateBadges(childId: string, ageYears: number): Promise
       url: "/child/abc-learning/rewards",
       tag: "badge",
     });
+    void notifyParentOfChildActivity({
+      childId,
+      type: "badge",
+      title: (childName) => `${childName} unlocked ${badge.title}`,
+      body: `+${badge.rewardXp} XP · +${badge.rewardStars} ★`,
+      tag: "badge-milestone",
+    });
   }
   return unlocked;
 }
@@ -686,6 +699,13 @@ export async function evaluateDailyChallenges(
     });
     if (result.claimed) {
       claimed.push({ code: challenge.code, title: challenge.title, xpAwarded: result.xpAwarded, starsAwarded: result.starsAwarded });
+      void notifyParentOfChildActivity({
+        childId: identity.id,
+        type: "daily-challenge",
+        title: (childName) => `${childName} completed today’s daily challenge`,
+        body: `${challenge.title} · +${result.xpAwarded} XP`,
+        tag: "daily-challenge",
+      });
     }
   }
   return claimed;

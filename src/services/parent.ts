@@ -903,6 +903,39 @@ export async function markNotificationRead(userId: string, notificationId: strin
     .where(eq(notifications.id, notificationId));
 }
 
+export async function listParentNotifications(userId: string, limit = 50): Promise<NotificationItem[]> {
+  const rows = await db
+    .select({
+      id: notifications.id,
+      type: notifications.type,
+      title: notifications.title,
+      body: notifications.body,
+      read: notifications.read,
+      createdAt: notifications.createdAt,
+    })
+    .from(notifications)
+    .where(eq(notifications.userId, userId))
+    .orderBy(desc(notifications.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 100));
+  return rows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    body: row.body,
+    read: row.read,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function markAllParentNotificationsRead(userId: string): Promise<number> {
+  const result = await db
+    .update(notifications)
+    .set({ read: true, readAt: new Date() })
+    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)));
+  const affectedRows = (result as { affectedRows?: number | bigint }).affectedRows;
+  return Number(affectedRows ?? 0);
+}
+
 async function childSummaries(userId: string): Promise<ChildSummary[]> {
   const childrenRows = await listChildren(userId);
   if (childrenRows.length === 0) return [];
