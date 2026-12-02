@@ -22,7 +22,7 @@ const AREA_STYLES: Record<string, { glyph: string; border: string; text: string 
   mathematics: { glyph: "🔢", border: "border-sky-400/30 bg-sky-400/10", text: "text-sky-200" },
   "our-world": { glyph: "🌍", border: "border-amber-400/30 bg-amber-400/10", text: "text-amber-200" },
   "environmental-social": { glyph: "🌍", border: "border-amber-400/30 bg-amber-400/10", text: "text-amber-200" },
-  "creative-arts": { glyph: "🎨", border: "border-violet-400/30 bg-violet-400/10", text: "text-violet-200" },
+  "creative-arts": { glyph: "🎨", border: "border-emerald-400/30 bg-emerald-400/10", text: "text-emerald-200" },
 };
 
 function StatTile({
@@ -65,7 +65,7 @@ export function KgDashboard({
       <KgLevelHero level={level} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile icon={Sparkles} label="Level" value={stats.level} tone="border-violet-400/25 bg-violet-400/10 text-violet-300" />
+        <StatTile icon={Sparkles} label="Level" value={stats.level} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
         <StatTile icon={Coins} label="XP earned" value={stats.xpTotal} tone="border-sky-400/25 bg-sky-400/10 text-sky-300" />
         <StatTile icon={Star} label="Stars" value={stats.stars} tone="border-amber-400/25 bg-amber-400/10 text-amber-300" />
         <StatTile icon={Flame} label="Day streak" value={stats.currentStreak} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
@@ -130,7 +130,7 @@ export function KgDashboard({
                       aria-valuemin={0}
                       aria-valuemax={100}
                     >
-                      <div className="h-full rounded-full bg-linear-to-r from-violet-400 to-cyan-300" style={{ width: `${percent}%` }} />
+                      <div className="h-full rounded-full bg-linear-to-r from-emerald-400 to-cyan-300" style={{ width: `${percent}%` }} />
                     </div>
                   </li>
                 );

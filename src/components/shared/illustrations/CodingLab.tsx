@@ -5,10 +5,10 @@ type CodingLabProps = {
 };
 
 const CODE_LINES = [
-  { x: 56, y: 92, w: 122, h: 12, fill: "#8b5cf6" },
+  { x: 56, y: 92, w: 122, h: 12, fill: "#34d399" },
   { x: 56, y: 114, w: 88, h: 12, fill: "#22d3ee" },
   { x: 56, y: 136, w: 140, h: 12, fill: "#6366f1" },
-  { x: 56, y: 158, w: 72, h: 12, fill: "#a78bfa" },
+  { x: 56, y: 158, w: 72, h: 12, fill: "#6ee7b7" },
   { x: 56, y: 180, w: 108, h: 12, fill: "#22d3ee" },
 ];
 

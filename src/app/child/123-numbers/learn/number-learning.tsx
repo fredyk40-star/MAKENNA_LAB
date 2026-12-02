@@ -2,9 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ActivitySessionPrompt, ActivitySessionStatus } from "@/components/child/ActivitySessionPrompt";
 import { speakText } from "@/components/child/SpeakButton";
+import { useAutoSpeak } from "@/hooks/use-auto-speak";
+import { useChildActivitySession } from "@/hooks/use-child-activity-session";
+import { useGestures } from "@/hooks/use-gestures";
+import { childActivitySessionSchemas } from "@/lib/child-activity-sessions";
 import { numberToWords, saveNumberProgress } from "@/lib/child-numbers";
 
 const ranges = [
@@ -16,10 +21,17 @@ const ranges = [
 ];
 
 export default function NumberLearning() {
+  const numberCardRef = useRef<HTMLDivElement>(null);
+  const session = useChildActivitySession(
+    "number-learning",
+    childActivitySessionSchemas["number-learning"],
+  );
+  const { canSave, save } = session;
   const [rangeIndex, setRangeIndex] = useState(0);
   const [numberIndex, setNumberIndex] = useState(5);
   const [count, setCount] = useState(0);
   const [answer, setAnswer] = useState<number | null>(null);
+  const [hasStarted, setHasStarted] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const currentRange = ranges[rangeIndex]!;
   const number = currentRange.numbers[numberIndex]!;
@@ -29,7 +41,30 @@ export default function NumberLearning() {
     [number],
   );
 
+  useAutoSpeak(`Number ${name}`, { delay: 300, once: false });
+  useGestures(numberCardRef, {
+    onSwipeLeft: () => moveNumber(1),
+    onSwipeRight: () => moveNumber(-1),
+    onDoubleTap: () => speakText(`Number ${name}`),
+    onLongPress: () => speakText(`Number ${name}. Counted ${count} out of ${number}.`),
+  });
+
+  useEffect(() => {
+    if (!hasStarted || !canSave) return;
+    const timer = window.setTimeout(() => {
+      void save({
+        rangeIndex,
+        numberIndex,
+        count: Math.min(count, number),
+        answer,
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [answer, canSave, count, hasStarted, number, numberIndex, rangeIndex, save]);
+
   function selectRange(index: number) {
+    session.allowSaving();
+    setHasStarted(true);
     setRangeIndex(index);
     setNumberIndex(0);
     setCount(0);
@@ -38,6 +73,8 @@ export default function NumberLearning() {
   }
 
   function selectNumber(index: number) {
+    session.allowSaving();
+    setHasStarted(true);
     setNumberIndex(index);
     setCount(0);
     setAnswer(null);
@@ -46,12 +83,14 @@ export default function NumberLearning() {
 
   function countNext() {
     if (count >= number) return;
+    setHasStarted(true);
     const next = count + 1;
     setCount(next);
     speakText(String(next));
   }
 
   async function checkAnswer(selected: number) {
+    setHasStarted(true);
     setAnswer(selected);
     if (selected !== number) {
       speakText("Try again. You can do it!");
@@ -60,6 +99,7 @@ export default function NumberLearning() {
     }
 
     speakText(`Correct! ${name}`);
+    void session.complete();
     try {
       await saveNumberProgress(`learn-number-${number}`, 100);
       setSaveMessage("Great work! Your learning progress has been saved.");
@@ -74,7 +114,30 @@ export default function NumberLearning() {
   }
 
   return (
+    <>
+    <ActivitySessionPrompt
+      title="Learn Numbers"
+      loading={session.loading}
+      hasSavedSession={session.hasSavedSession}
+      busy={session.busy}
+      message={session.message}
+      onContinue={() => session.continueSession((saved) => {
+        const selectedRange = ranges[saved.rangeIndex]!;
+        const restoredIndex = Math.min(saved.numberIndex, selectedRange.numbers.length - 1);
+        const restoredNumber = selectedRange.numbers[restoredIndex]!;
+        setRangeIndex(saved.rangeIndex);
+        setNumberIndex(restoredIndex);
+        setCount(Math.min(saved.count, restoredNumber));
+        setAnswer(saved.answer);
+        setHasStarted(true);
+      })}
+      onStartFresh={() => {
+        setHasStarted(false);
+        void session.startFresh();
+      }}
+    />
     <main className="mx-auto flex max-w-5xl flex-col gap-5 py-4">
+      <ActivitySessionStatus message={session.message} />
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-bold uppercase tracking-wide text-primary">Numbers & Counting</p>
@@ -120,7 +183,7 @@ export default function NumberLearning() {
             ))}
           </div>
 
-          <div className="rounded-2xl bg-sky-50 p-5 text-center dark:bg-sky-950/30">
+          <div ref={numberCardRef} className="rounded-2xl bg-sky-50 p-5 text-center dark:bg-sky-950/30">
             <p className="text-7xl font-black leading-none text-primary sm:text-8xl">{number}</p>
             <p className="mt-2 text-2xl font-bold capitalize text-foreground">{name}</p>
             <button
@@ -238,5 +301,6 @@ export default function NumberLearning() {
         </button>
       </div>
     </main>
+    </>
   );
 }

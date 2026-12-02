@@ -69,8 +69,9 @@ Copy `.env.example` to `.env` and fill in the values.
 
 ## Story Library
 
-The child Story Library reads JSON and MP3 files from `public/stories/`. Generate its
-25 original stories and page narrations with Python and an internet connection:
+The child Story Library reads JSON, illustration images, and optional MP3 files
+from `public/stories/`. Generate its 25 original stories and page narrations with
+Python and an internet connection:
 
 ```powershell
 python -m venv .venv
@@ -80,6 +81,35 @@ python -m venv .venv
 
 The generator uses gTTS for British-English narration. The Story Reader falls back to
 the browser's speech synthesis if an MP3 cannot be played.
+
+To extract Global Digital Library EPUB/ZIP books and import reader-ready stories
+from EPUB, ZIP, or PDF files:
+
+```powershell
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\import_gdl_stories.py
+```
+
+The importer preserves the original EPUB and its attribution pages under
+`public/stories/<story-id>/source/`, renders PDF pages to local images, and uses
+RapidOCR to read image-only pages and license notices. On first use, RapidOCR
+downloads its recognition models; story images are processed on this machine.
+A book is added to the reader only when it has at least three readable pages,
+a recognized CC BY 4.0 license, and verified quiz questions. Wordless
+illustrations are not passed off as original text. The three supplied PDFs use
+clearly labeled, reviewed picture-story adaptations; their attribution notes
+identify the added narration and quiz. Other image-only books remain out of the
+reader until readable text or a reviewed adaptation is available.
+
+## Child activity continuity
+
+Unfinished Learn Numbers, Count Objects, Practice, daily-mission, Story Reader,
+and Discovery World sessions are saved to the signed-in child's preferences
+and can be resumed from the child portal on another device. Story progress
+includes the current page and quiz answers; Discovery World restores the active
+topic, expedition, filters, and answers. Gesture-enabled activities display
+touch tips beside the portal's page-help control, and saved session state is
+validated before it is restored.
 
 ## Project structure
 

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { speakText } from "@/components/child/SpeakButton";
-import { TracingCanvas } from "@/components/child/TracingBoard";
+import { TracingCanvas, type TracingCanvasHandle } from "@/components/child/TracingBoard";
 import { numberToWords, saveNumberProgress } from "@/lib/child-numbers";
 
 const digitValues = Array.from({ length: 21 }, (_, index) => index);
@@ -23,10 +23,19 @@ export default function NumberTracing() {
   const [hasDrawn, setHasDrawn] = useState(false);
   const [feedback, setFeedback] = useState("");
   const savedKey = useRef("");
+  const canvasRef = useRef<TracingCanvasHandle | null>(null);
   const wordNumber = wordValues[wordIndex]!;
   const word = numberToWords(wordNumber);
   const activeKey = tab === "digits" ? `digit-${digit}` : `word-${wordNumber}-${wordMode}`;
 
+  /** Clears ink but keeps the child's chosen tool, colour and paper. */
+  function clearDrawing() {
+    setHasDrawn(false);
+    setFeedback("");
+    canvasRef.current?.clear();
+  }
+
+  /** Switches to a new guide and restarts the board from a clean state. */
   function resetPractice() {
     setHasDrawn(false);
     setFeedback("");
@@ -165,9 +174,11 @@ export default function NumberTracing() {
         ) : (
           <TracingCanvas
             key={`${activeKey}-${resetKey}`}
+            ref={canvasRef}
             guideText={guideText}
             ariaLabel={`Trace ${tab === "digits" ? `the number ${digit}` : `the word ${word}`}`}
             onDrawn={markDrawn}
+            showToolbar
           />
         )}
 
@@ -179,7 +190,7 @@ export default function NumberTracing() {
         {feedback ? <p role="status" className="mt-3 text-center font-bold text-foreground">{feedback}</p> : null}
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           {tab === "words" && wordMode === "type" ? null : (
-            <button type="button" onClick={resetPractice} className="min-h-11 rounded-lg border border-card-border bg-background px-5 font-bold text-foreground">Clear</button>
+            <button type="button" onClick={clearDrawing} className="min-h-11 rounded-lg border border-card-border bg-background px-5 font-bold text-foreground">Clear</button>
           )}
           <button type="button" onClick={nextPractice} className="min-h-11 rounded-lg bg-primary px-5 font-bold text-white">
             Next {tab === "digits" ? "number" : "word"} →

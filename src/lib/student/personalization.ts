@@ -51,7 +51,7 @@ const PERSONALIZATION: Record<string, Personalization> = {
     tagline: "Tackle bigger problems and build real skills.",
     instructions: "Use the explanations, attempt the quiz, and track your mastery.",
     buttonSize: "min-h-11 text-sm",
-    cardAccent: "border-violet-300/30 bg-violet-300/10 text-violet-100",
+    cardAccent: "border-emerald-300/30 bg-emerald-300/10 text-emerald-100",
     focus: ["Advanced maths", "Science", "Programming", "Financial literacy", "Critical thinking"],
   },
   custom_learner: {

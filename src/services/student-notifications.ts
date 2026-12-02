@@ -1,9 +1,60 @@
-import { AuthError } from "@/lib/auth/errors";
+import "server-only";
+
 import { and, desc, eq, sql } from "drizzle-orm";
 
+import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import { studentNotifications } from "@/lib/db/schema";
 import type { StudentNotificationItem } from "@/lib/student/dto";
+import { sendPushToChild } from "@/services/push";
+
+export type ChildNotificationInput = {
+  childId: string;
+  type: string;
+  title: string;
+  body?: string | null;
+  url?: string;
+  tag?: string;
+};
+
+/**
+ * Stores a notification in the child's in-app inbox.
+ *
+ * Notifications are supplementary: a failed insert must never break the action
+ * (badge, quiz result, tutor reply) that triggered it.
+ */
+export async function createStudentNotification(input: {
+  childId: string;
+  type: string;
+  title: string;
+  body?: string | null;
+}): Promise<void> {
+  try {
+    await db.insert(studentNotifications).values({
+      childId: input.childId,
+      type: input.type.slice(0, 40),
+      title: input.title.slice(0, 150),
+      body: input.body ?? null,
+    });
+  } catch (error) {
+    console.error("[student-notifications] insert failed", error);
+  }
+}
+
+/** Records an in-app notification and best-effort pushes it to the child's devices. */
+export async function notifyChild(input: ChildNotificationInput): Promise<void> {
+  await createStudentNotification(input);
+  try {
+    await sendPushToChild(input.childId, {
+      title: input.title,
+      body: input.body ?? undefined,
+      url: input.url,
+      tag: input.tag,
+    });
+  } catch (error) {
+    console.error("[student-notifications] push failed", error);
+  }
+}
 
 export async function listStudentNotifications(childId: string, limit = 50): Promise<StudentNotificationItem[]> {
   try {

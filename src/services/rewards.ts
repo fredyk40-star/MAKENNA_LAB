@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
-import { sendPushToChild } from "@/services/push";
+import { notifyChild } from "@/services/student-notifications";
 import {
   achievements,
   badges,
@@ -572,12 +572,14 @@ export async function evaluateBadges(childId: string, ageYears: number): Promise
       rewardXp: badge.rewardXp,
       rewardStars: badge.rewardStars,
     });
-    void sendPushToChild(childId, {
+    void notifyChild({
+      childId,
+      type: "badge",
       title: `Badge unlocked: ${badge.title}`,
       body: `+${badge.rewardXp} XP · +${badge.rewardStars} ★`,
-      url: "/student/achievements",
+      url: "/child/abc-learning/rewards",
       tag: "badge",
-    }).catch(() => undefined);
+    });
   }
   return unlocked;
 }
@@ -807,12 +809,14 @@ export async function claimDailyChallenge(input: {
     reason: "daily_challenge",
     enforceDailyCap: false,
   });
-  void sendPushToChild(input.childId, {
+  void notifyChild({
+    childId: input.childId,
+    type: "daily-challenge",
     title: "Daily challenge complete!",
     body: `+${reward.xpAwarded} XP · +${reward.starsAwarded} ★`,
-    url: "/student/dashboard",
+    url: "/child/abc-learning/rewards",
     tag: "daily-challenge",
-  }).catch(() => undefined);
+  });
   return { claimed: true, xpAwarded: reward.xpAwarded, starsAwarded: reward.starsAwarded };
 }
 

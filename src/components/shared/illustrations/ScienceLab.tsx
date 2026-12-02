@@ -19,7 +19,7 @@ export function ScienceLab({ className }: ScienceLabProps) {
     >
       <defs>
         <linearGradient id={planetId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#8b5cf6" />
+          <stop offset="0%" stopColor="#34d399" />
           <stop offset="100%" stopColor="#06b6d4" />
         </linearGradient>
         <linearGradient id={rocketId} x1="0" y1="0" x2="1" y2="0">
@@ -28,7 +28,7 @@ export function ScienceLab({ className }: ScienceLabProps) {
         </linearGradient>
       </defs>
 
-      <circle cx="120" cy="120" r="100" fill="#8b5cf6" fillOpacity="0.08" />
+      <circle cx="120" cy="120" r="100" fill="#34d399" fillOpacity="0.08" />
       <circle cx="120" cy="120" r="74" fill={`url(#${planetId})`} />
       <ellipse
         cx="120"
@@ -42,9 +42,9 @@ export function ScienceLab({ className }: ScienceLabProps) {
       />
 
       <circle cx="40" cy="42" r="3" fill="#22d3ee" fillOpacity="0.7" />
-      <circle cx="202" cy="58" r="2.5" fill="#a78bfa" fillOpacity="0.8" />
+      <circle cx="202" cy="58" r="2.5" fill="#34d399" fillOpacity="0.8" />
       <circle cx="50" cy="176" r="2" fill="#22d3ee" fillOpacity="0.5" />
-      <circle cx="196" cy="182" r="2.5" fill="#a78bfa" fillOpacity="0.7" />
+      <circle cx="196" cy="182" r="2.5" fill="#34d399" fillOpacity="0.7" />
 
       <g>
         <path

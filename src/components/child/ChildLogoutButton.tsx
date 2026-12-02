@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 
 export function ChildLogoutButton() {
-  const router = useRouter();
   const { post, ready } = useAuthFetch();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,8 +35,11 @@ export function ChildLogoutButton() {
         return;
       }
 
-      router.replace("/child/login");
-      router.refresh();
+      // Full navigation instead of a soft route change: the child shell is
+      // shared across /child/* routes, so cached layout and header state would
+      // otherwise survive sign-out and echo the signed-in chrome on login.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/child/login");
     } catch {
       setError("Could not sign out. Check your connection and try again.");
       setConfirming(false);

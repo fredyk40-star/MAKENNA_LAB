@@ -2,9 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { ActivitySessionPrompt, ActivitySessionStatus } from "@/components/child/ActivitySessionPrompt";
 import { speakText } from "@/components/child/SpeakButton";
+import { useChildActivitySession } from "@/hooks/use-child-activity-session";
+import { useAutoSpeak } from "@/hooks/use-auto-speak";
+import { useGestures } from "@/hooks/use-gestures";
+import { childActivitySessionSchemas, type ChildActivitySessionState } from "@/lib/child-activity-sessions";
 import { saveNumberProgress } from "@/lib/child-numbers";
 
 const objects = [
@@ -25,6 +30,21 @@ type Question =
   | { kind: "group"; item: (typeof objects)[number]; amount: number }
   | { kind: "missing"; item: (typeof objects)[number]; target: number; amount: number }
   | { kind: "compare"; item: (typeof objects)[number]; left: number; right: number };
+
+function restoreQuestion(
+  saved: ChildActivitySessionState<"count-objects">["question"],
+): Question | null {
+  const item = objects.find(
+    (candidate) => candidate.name === saved.item.name && candidate.image === saved.item.image,
+  );
+  if (!item) return null;
+
+  if (saved.kind === "group") return { kind: saved.kind, item, amount: saved.amount };
+  if (saved.kind === "missing") {
+    return { kind: saved.kind, item, target: saved.target, amount: saved.amount };
+  }
+  return { kind: saved.kind, item, left: saved.left, right: saved.right };
+}
 
 function randomInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -86,6 +106,12 @@ function Picture({ item, index, badge, onClick }: {
 }
 
 export default function CountObjects() {
+  const activityRef = useRef<HTMLElement>(null);
+  const session = useChildActivitySession(
+    "count-objects",
+    childActivitySessionSchemas["count-objects"],
+  );
+  const { canSave, save } = session;
   const [mode, setMode] = useState<Mode>("group");
   const [question, setQuestion] = useState<Question>(() => ({
     kind: "group",
@@ -95,8 +121,19 @@ export default function CountObjects() {
   const [tapped, setTapped] = useState<number[]>([]);
   const [choice, setChoice] = useState<number | "left" | "right" | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [hasStarted, setHasStarted] = useState(false);
+
+  useEffect(() => {
+    if (!hasStarted || !canSave) return;
+    const timer = window.setTimeout(() => {
+      void save({ mode, question, tapped, choice, feedback });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [canSave, choice, feedback, hasStarted, mode, question, save, tapped]);
 
   function startRound(nextMode = mode) {
+    session.allowSaving();
+    setHasStarted(true);
     setMode(nextMode);
     setQuestion(createQuestion(nextMode));
     setTapped([]);
@@ -111,12 +148,14 @@ export default function CountObjects() {
   }
 
   async function answerQuestion(selected: number | "left" | "right") {
+    setHasStarted(true);
     setChoice(selected);
     const correct = selected === questionAnswer();
     const message = correct ? "Correct! Great counting!" : "Not quite. Have another look and try again.";
     setFeedback(message);
     speakText(message);
     if (correct) {
+      void session.complete();
       try {
         await saveNumberProgress("count-objects", 100);
       } catch {
@@ -127,6 +166,7 @@ export default function CountObjects() {
 
   function tapObject(index: number) {
     if (tapped.includes(index)) return;
+    setHasStarted(true);
     const nextCount = tapped.length + 1;
     setTapped((current) => [...current, index]);
     speakText(String(nextCount));
@@ -138,8 +178,40 @@ export default function CountObjects() {
       ? `We need ${question.target} ${question.item.name}, but only ${question.amount} are in the basket. How many are missing?`
       : `Which group has more ${question.item.name}?`;
 
+  useAutoSpeak(prompt, { delay: 500, once: false });
+  useGestures(activityRef, {
+    onSwipeLeft: () => startRound(),
+    onLongPress: () => speakText(prompt),
+  });
+
   return (
+    <>
+    <ActivitySessionPrompt
+      title="Count Objects"
+      loading={session.loading}
+      hasSavedSession={session.hasSavedSession}
+      busy={session.busy}
+      message={session.message}
+      onContinue={() => session.continueSession((saved) => {
+        const restoredQuestion = restoreQuestion(saved.question);
+        if (!restoredQuestion) {
+          setFeedback("This saved question is no longer available. Start a new question.");
+          return;
+        }
+        setMode(saved.mode);
+        setQuestion(restoredQuestion);
+        setTapped(saved.tapped);
+        setChoice(saved.choice);
+        setFeedback(saved.feedback);
+        setHasStarted(true);
+      })}
+      onStartFresh={() => {
+        setHasStarted(false);
+        void session.startFresh();
+      }}
+    />
     <main className="mx-auto flex max-w-5xl flex-col gap-5 py-4">
+      <ActivitySessionStatus message={session.message} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-bold uppercase tracking-wide text-primary">Numbers & Counting</p>
@@ -168,7 +240,7 @@ export default function CountObjects() {
         ))}
       </nav>
 
-      <section className="rounded-3xl border border-card-border bg-card p-5 shadow-sm sm:p-7">
+      <section ref={activityRef} className="rounded-3xl border border-card-border bg-card p-5 shadow-sm sm:p-7">
         <p className="text-center text-xl font-bold text-foreground sm:text-2xl">{prompt}</p>
         <div className="mt-6 flex min-h-36 flex-wrap items-center justify-center gap-3 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/20">
           {question.kind === "compare" ? (
@@ -239,5 +311,6 @@ export default function CountObjects() {
         </div>
       </section>
     </main>
+    </>
   );
 }

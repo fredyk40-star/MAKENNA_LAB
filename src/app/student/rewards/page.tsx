@@ -58,7 +58,7 @@ export default async function StudentRewardsPage() {
         >
           <p className="text-3xl font-bold text-foreground">{rewards.xpTotal} XP</p>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-foreground/10">
-            <div className="h-full rounded-full bg-linear-to-r from-violet-500 to-cyan-300" style={{ width: `${progressPercent}%` }} />
+            <div className="h-full rounded-full bg-linear-to-r from-emerald-500 to-cyan-300" style={{ width: `${progressPercent}%` }} />
           </div>
           <p className="mt-2 text-xs text-foreground/50">{rewards.xpToNext} XP until your next level</p>
         </StudentCard>

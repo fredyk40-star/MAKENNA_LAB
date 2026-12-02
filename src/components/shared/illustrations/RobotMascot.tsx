@@ -19,7 +19,7 @@ export function RobotMascot({ className }: RobotMascotProps) {
     >
       <defs>
         <linearGradient id={bodyId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#8b5cf6" />
+          <stop offset="0%" stopColor="#34d399" />
           <stop offset="100%" stopColor="#6366f1" />
         </linearGradient>
         <linearGradient id={visorId} x1="0" y1="0" x2="1" y2="1">
@@ -28,8 +28,8 @@ export function RobotMascot({ className }: RobotMascotProps) {
         </linearGradient>
       </defs>
 
-      <circle cx="120" cy="120" r="104" fill="#8b5cf6" fillOpacity="0.12" />
-      <circle cx="120" cy="120" r="88" fill="#8b5cf6" fillOpacity="0.06" />
+      <circle cx="120" cy="120" r="104" fill="#34d399" fillOpacity="0.12" />
+      <circle cx="120" cy="120" r="88" fill="#34d399" fillOpacity="0.06" />
 
       {/* arms */}
       <rect x="62" y="112" width="18" height="62" rx="9" fill={`url(#${bodyId})`} />
@@ -59,7 +59,7 @@ export function RobotMascot({ className }: RobotMascotProps) {
       />
 
       {/* antenna */}
-      <line x1="120" y1="36" x2="120" y2="20" stroke="#a78bfa" strokeWidth="4" strokeLinecap="round" />
+      <line x1="120" y1="36" x2="120" y2="20" stroke="#34d399" strokeWidth="4" strokeLinecap="round" />
       <circle cx="120" cy="16" r="11" fill="#fbbf24" fillOpacity="0.25" />
       <circle cx="120" cy="16" r="7" fill="#fbbf24" />
 

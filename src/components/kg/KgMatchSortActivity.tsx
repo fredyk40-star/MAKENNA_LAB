@@ -226,7 +226,7 @@ export function KgMatchSortActivity({
         <Link href={backHref} className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to topics
         </Link>
-        <div className="mt-5 rounded-2xl border border-violet-400/25 bg-violet-400/10 p-6 text-center">
+        <div className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
           <p className="text-4xl" aria-hidden>
             🧩
           </p>
@@ -243,7 +243,7 @@ export function KgMatchSortActivity({
             type="button"
             onClick={() => void start()}
             disabled={busy}
-            className={`inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/15 px-6 font-semibold text-violet-100 disabled:opacity-50 ${tone.buttonSize}`}
+            className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-6 font-semibold text-emerald-100 disabled:opacity-50 ${tone.buttonSize}`}
           >
             <Puzzle className="size-5" aria-hidden /> {busy ? "Starting…" : "Start matching"}
           </button>
@@ -272,7 +272,7 @@ export function KgMatchSortActivity({
         aria-valuemax={attempt.questions.length}
       >
         <div
-          className="h-full rounded-full bg-linear-to-r from-emerald-400 to-violet-300"
+          className="h-full rounded-full bg-linear-to-r from-emerald-400 to-emerald-300"
           style={{ width: `${((index + 1) / attempt.questions.length) * 100}%` }}
         />
       </div>
@@ -351,7 +351,7 @@ export function KgMatchSortActivity({
           type="button"
           onClick={advance}
           disabled={answeredCount !== pairs.length || busy}
-          className={`inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/15 px-6 font-semibold text-violet-100 transition hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
+          className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-6 font-semibold text-emerald-100 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
         >
           {index + 1 >= attempt.questions.length
             ? busy

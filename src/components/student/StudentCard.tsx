@@ -20,7 +20,7 @@ export function StudentCard({
   const tones = {
     default: "border-foreground/12 bg-foreground/5",
     emerald: "border-emerald-400/20 bg-emerald-400/5",
-    violet: "border-violet-400/20 bg-violet-400/5",
+    violet: "border-emerald-400/20 bg-emerald-400/5",
     amber: "border-amber-400/20 bg-amber-400/5",
     rose: "border-rose-400/20 bg-rose-400/5",
     sky: "border-sky-400/20 bg-sky-400/5",

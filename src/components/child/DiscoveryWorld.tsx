@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ActivitySessionPrompt, ActivitySessionStatus } from "@/components/child/ActivitySessionPrompt";
 import { SpeakButton } from "@/components/child/SpeakButton";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useChildActivitySession } from "@/hooks/use-child-activity-session";
 import {
   DISCOVERY_DOMAINS,
   getDiscoveryExpeditionByIndex,
@@ -13,16 +15,27 @@ import {
   type DiscoveryDomain,
   type DiscoveryExpedition,
 } from "@/constants/discovery-catalog";
-import { DISCOVERY_WORLD_TOPICS } from "@/constants/discovery-world";
+import {
+  DISCOVERY_WORLD_TOPICS,
+  type DiscoveryWorldTopicId,
+} from "@/constants/discovery-world";
 import { playChildFeedback } from "@/lib/child-feedback";
+import {
+  childActivitySessionSchemas,
+  type ChildActivitySessionState,
+} from "@/lib/child-activity-sessions";
 
 const EXPEDITIONS_PER_PAGE = 9;
+type DiscoverySessionState = ChildActivitySessionState<"discovery-world">;
 
 export function DiscoveryWorld() {
   const toast = useToast();
+  const session = useChildActivitySession("discovery-world", childActivitySessionSchemas["discovery-world"]);
+  const { canSave, save } = session;
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   // Core 4 featured Discovery World topics
-  const [selectedTopicId, setSelectedTopicId] = useState(DISCOVERY_WORLD_TOPICS[0]!.id);
+  const [selectedTopicId, setSelectedTopicId] = useState<DiscoveryWorldTopicId>("animals-plants");
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [activitySaved, setActivitySaved] = useState(false);
   const [savingActivity, setSavingActivity] = useState(false);
@@ -47,7 +60,66 @@ export function DiscoveryWorld() {
     [domain, search, page],
   );
 
-  function chooseTopic(topicId: string) {
+  const restoreSession = useCallback((saved: DiscoverySessionState) => {
+    const savedTopic = DISCOVERY_WORLD_TOPICS.find((item) => item.id === saved.featuredTopicId);
+    const expedition = getDiscoveryExpeditionByIndex(saved.expeditionNumber - 1);
+    setSelectedTopicId(saved.featuredTopicId);
+    setSelectedAnswer(
+      savedTopic?.question.choices.includes(saved.featuredAnswer ?? "")
+        ? saved.featuredAnswer
+        : null,
+    );
+    setActivitySaved(Boolean(saved.featuredSaved && saved.featuredAnswer === savedTopic?.question.answer));
+    setDomain(saved.domain);
+    setSearch(saved.search);
+    setPage(saved.page);
+    setActiveExpedition(expedition);
+    setExpAnswer(
+      expedition.question.choices.includes(saved.expeditionAnswer ?? "")
+        ? saved.expeditionAnswer
+        : null,
+    );
+    setExpSavedIds(saved.expeditionSaved && saved.expeditionAnswer === expedition.question.answer
+      ? new Set([expedition.id])
+      : new Set());
+    setExpMessage("");
+    setActivityMessage("");
+    setHasInteracted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hasInteracted || !canSave) return;
+    const timeout = window.setTimeout(() => {
+      void save({
+        featuredTopicId: selectedTopicId,
+        featuredAnswer: selectedAnswer,
+        featuredSaved: activitySaved,
+        domain,
+        search,
+        page: safePage,
+        expeditionNumber: activeExpedition.number,
+        expeditionAnswer: expAnswer,
+        expeditionSaved: expSavedIds.has(activeExpedition.id),
+      });
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [
+    activeExpedition,
+    activitySaved,
+    domain,
+    expAnswer,
+    expSavedIds,
+    hasInteracted,
+    safePage,
+    search,
+    selectedAnswer,
+    selectedTopicId,
+    canSave,
+    save,
+  ]);
+
+  function chooseTopic(topicId: DiscoveryWorldTopicId) {
+    setHasInteracted(true);
     setSelectedTopicId(topicId);
     setSelectedAnswer(null);
     setActivitySaved(false);
@@ -55,6 +127,7 @@ export function DiscoveryWorld() {
   }
 
   async function chooseAnswer(answer: string) {
+    setHasInteracted(true);
     setSelectedAnswer(answer);
     setActivityMessage("");
     if (answer !== topic.question.answer || activitySaved || savingActivity) return;
@@ -80,6 +153,7 @@ export function DiscoveryWorld() {
   }
 
   function selectExpedition(item: DiscoveryExpedition) {
+    setHasInteracted(true);
     setActiveExpedition(item);
     setExpAnswer(null);
     setExpMessage("");
@@ -96,6 +170,7 @@ export function DiscoveryWorld() {
   }
 
   async function answerExpedition(choice: string) {
+    setHasInteracted(true);
     setExpAnswer(choice);
     if (choice !== activeExpedition.question.answer) {
       setExpMessage("Good try! Read the science clue above and pick again.");
@@ -120,12 +195,22 @@ export function DiscoveryWorld() {
       setExpMessage("Correct! Your science streak has been updated.");
       toast.celebrate(`Discovery #${activeExpedition.number} complete!`);
     } catch {
-      setExpMessage("Correct! Your answer is saved locally while offline.");
+      setExpMessage("Correct! We could not update your learning streak. Reconnect and try again.");
     }
   }
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 py-4">
+      <ActivitySessionPrompt
+        title="Discovery World"
+        loading={session.loading}
+        hasSavedSession={session.hasSavedSession}
+        busy={session.busy}
+        message={session.message}
+        onContinue={() => session.continueSession(restoreSession)}
+        onStartFresh={() => void session.startFresh()}
+      />
+      <ActivitySessionStatus message={session.message} />
       <header className="rounded-3xl bg-gradient-to-br from-sky-500 via-teal-600 to-emerald-700 p-6 text-white shadow-lg sm:p-8">
         <p className="text-sm font-bold uppercase tracking-wider text-white/85">
           Our World &amp; Science · {TOTAL_DISCOVERY_ITEMS.toLocaleString()} Explorations
@@ -293,6 +378,7 @@ export function DiscoveryWorld() {
             type="search"
             value={search}
             onChange={(e) => {
+              setHasInteracted(true);
               setSearch(e.target.value);
               setPage(1);
             }}
@@ -307,6 +393,7 @@ export function DiscoveryWorld() {
                 key={d}
                 type="button"
                 onClick={() => {
+                  setHasInteracted(true);
                   setDomain(d);
                   setPage(1);
                 }}
@@ -361,7 +448,10 @@ export function DiscoveryWorld() {
             <button
               type="button"
               disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setHasInteracted(true);
+                setPage((p) => Math.max(1, p - 1));
+              }}
               className="min-h-9 rounded-lg border border-card-border bg-background px-3 py-1 font-bold text-foreground disabled:opacity-40"
             >
               ◀ Prev
@@ -372,7 +462,10 @@ export function DiscoveryWorld() {
             <button
               type="button"
               disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                setHasInteracted(true);
+                setPage((p) => Math.min(totalPages, p + 1));
+              }}
               className="min-h-9 rounded-lg border border-card-border bg-background px-3 py-1 font-bold text-foreground disabled:opacity-40"
             >
               Next ▶

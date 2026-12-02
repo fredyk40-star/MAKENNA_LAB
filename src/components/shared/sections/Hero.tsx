@@ -26,7 +26,7 @@ export function Hero() {
             AI-Powered Learning Lab
           </span>
 
-          <h1 className="mt-6 bg-linear-to-r from-emerald-300 via-fuchsia-300 to-cyan-300 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">
+          <h1 className="mt-6 bg-linear-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">
             Discover. Learn. Experiment. Create.
           </h1>
 

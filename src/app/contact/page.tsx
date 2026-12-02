@@ -64,8 +64,8 @@ export default function ContactPage() {
                 </div>
               </section>
 
-              <section className="rounded-3xl border border-violet-400/20 bg-violet-400/5 p-5 sm:p-7">
-                <h2 className="text-lg font-semibold text-violet-100">Developer support</h2>
+              <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5 sm:p-7">
+                <h2 className="text-lg font-semibold text-emerald-100">Developer support</h2>
                 <p className="mt-3 text-sm leading-6 text-foreground/60">
                   Choose “Platform / developer support” in the form for technical issues, security
                   reports or curriculum tooling questions. Please never include passwords or PINs.

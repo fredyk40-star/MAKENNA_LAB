@@ -30,7 +30,7 @@ export function Features() {
               transition={{ duration: 0.5, delay: index * 0.1, ease: "easeOut" }}
               className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl"
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-fuchsia-500 to-emerald-600">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-teal-600">
                 <feature.icon className="h-7 w-7 text-foreground" aria-hidden />
               </span>
               <h3 className="mt-5 text-xl font-bold text-foreground">{feature.title}</h3>

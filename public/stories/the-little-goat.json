@@ -1,0 +1,89 @@
+{
+  "id": "the-little-goat",
+  "title": "The Little Goat",
+  "level": "Early Reader",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/stories/the-little-goat/images/page-03.png",
+      "text": "A little white goat runs along a path near the houses. It has wandered away from home."
+    },
+    {
+      "pageNumber": 2,
+      "image": "/stories/the-little-goat/images/page-04.png",
+      "text": "The goat reaches a quiet woodland place and rests on the grass."
+    },
+    {
+      "pageNumber": 3,
+      "image": "/stories/the-little-goat/images/page-05.png",
+      "text": "By a fence, the little goat meets a large cow."
+    },
+    {
+      "pageNumber": 4,
+      "image": "/stories/the-little-goat/images/page-06.png",
+      "text": "Under a leafy tree, the goat looks up at a bright bird."
+    },
+    {
+      "pageNumber": 5,
+      "image": "/stories/the-little-goat/images/page-07.png",
+      "text": "The goat reaches a pond with lily pads and bends near the water."
+    },
+    {
+      "pageNumber": 6,
+      "image": "/stories/the-little-goat/images/page-08.png",
+      "text": "Near a thatched home, the goat sees a rooster and hens."
+    },
+    {
+      "pageNumber": 7,
+      "image": "/stories/the-little-goat/images/page-09.png",
+      "text": "At last, the little goat finds its mother. \"Baa, baa, baa! I am so happy to see my mom.\""
+    }
+  ],
+  "questions": [
+    {
+      "question": "Which animal is the main character?",
+      "options": [
+        "A little goat",
+        "A little cow",
+        "A white hen",
+        "A brown horse"
+      ],
+      "answer": "A little goat"
+    },
+    {
+      "question": "Which animal does the goat meet by a fence?",
+      "options": [
+        "A cow",
+        "A lion",
+        "A horse",
+        "An elephant"
+      ],
+      "answer": "A cow"
+    },
+    {
+      "question": "Where does the goat bend near the water?",
+      "options": [
+        "At a pond",
+        "In a kitchen",
+        "On a bridge",
+        "Beside a school"
+      ],
+      "answer": "At a pond"
+    },
+    {
+      "question": "Who does the little goat find at the end?",
+      "options": [
+        "Its mother",
+        "A farmer",
+        "A rooster",
+        "A bird"
+      ],
+      "answer": "Its mother"
+    }
+  ],
+  "attribution": {
+    "credit": "The Little Goat, written by Kaithong Mavongsa. Published by Room to Read / Let's Read; The Asia Foundation, 2021. The supplied PDF does not identify the illustrator. CC BY 4.0 IGO. The supplied PDF contains one printed narration line. Other page narration and quiz added by Makenna Lab from the illustrations; this is an adaptation, not an official translation.",
+    "license": "CC BY 4.0 IGO",
+    "url": "https://creativecommons.org/licenses/by/4.0/igo/"
+  }
+}

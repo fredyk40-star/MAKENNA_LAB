@@ -47,8 +47,23 @@ export async function createChildSession(
   return { token, expiresAt };
 }
 
-/** Validates the opaque token and returns only the child id. */
+/**
+ * Validates the opaque token and returns only the child id.
+ *
+ * This runs in the root child layout, so a transient database error must not
+ * take down the whole child portal. Fail closed (treat the request as signed
+ * out) and log the failure for monitoring instead.
+ */
 export async function getChildSessionChildId(token: string): Promise<string | null> {
+  try {
+    return await lookupChildSession(token);
+  } catch (error) {
+    console.error("[child-session] session lookup failed", error);
+    return null;
+  }
+}
+
+async function lookupChildSession(token: string): Promise<string | null> {
   const tokenHash = hashToken(token);
   const [session] = await db
     .select()

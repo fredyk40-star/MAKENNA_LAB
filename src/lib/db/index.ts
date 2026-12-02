@@ -12,12 +12,37 @@ if (!connectionString) {
   );
 }
 
-// TiDB Cloud requires TLS. Enforce it here so the connection is secured even
-// if the connection string omits an explicit `ssl` parameter.
-const pool = mysql.createPool({
-  uri: connectionString,
-  ssl: { rejectUnauthorized: true },
-});
+/**
+ * Keep a single connection pool per process.
+ *
+ * Next.js re-evaluates server modules during development (hot reload) and can
+ * instantiate them from more than one route bundle. Without this cache every
+ * evaluation creates a new pool and the old pools are never closed, so TiDB
+ * eventually refuses new connections and every query fails with "Failed query"
+ * until the dev server is restarted.
+ */
+const globalForDb = globalThis as typeof globalThis & {
+  __makennaMysqlPool?: ReturnType<typeof mysql.createPool>;
+};
+
+const pool =
+  globalForDb.__makennaMysqlPool ??
+  mysql.createPool({
+    uri: connectionString,
+    // TiDB Cloud requires TLS. Enforce it here so the connection is secured
+    // even if the connection string omits an explicit `ssl` parameter.
+    ssl: { rejectUnauthorized: true },
+    connectionLimit: 5,
+    maxIdle: 5,
+    // Release idle sockets before the server does, so a connection the server
+    // has already dropped is never handed to the next query.
+    idleTimeout: 60_000,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10_000,
+    connectTimeout: 10_000,
+  });
+
+globalForDb.__makennaMysqlPool = pool;
 
 export const db = drizzle(pool, { schema, mode: "default" });
 

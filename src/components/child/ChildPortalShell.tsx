@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 import OfflineStatusBanner from "@/components/OfflineStatusBanner";
 import { ChildNavigationHint } from "@/components/child/ChildNavigationHint";
@@ -25,6 +26,12 @@ export function ChildPortalShell({
   avatarId,
   firstName,
 }: Props) {
+  const pathname = usePathname();
+  // The login page shares this layout, so a soft navigation after logout can
+  // keep the previous `authenticated` value mounted. Never render signed-in
+  // chrome on the sign-in screen, even with a stale layout cache.
+  const showSignedInChrome = authenticated && pathname !== "/child/login";
+
   return (
     <div
       className="min-h-screen bg-background pb-20 md:pb-6"
@@ -33,7 +40,7 @@ export function ChildPortalShell({
     >
       <Navbar mode="portal" />
       <main className="animate-fade-in-up flex-1 px-4 pb-6 pt-20">
-        {authenticated && (
+        {showSignedInChrome && (
           <>
             <ChildWorldSwitcher avatarId={avatarId} firstName={firstName} />
             <OfflineStatusBanner />
@@ -43,7 +50,7 @@ export function ChildPortalShell({
         )}
         {children}
       </main>
-      {authenticated && <ChildTabBar />}
+      {showSignedInChrome && <ChildTabBar />}
     </div>
   );
 }

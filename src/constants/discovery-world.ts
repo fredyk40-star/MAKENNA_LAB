@@ -1,5 +1,11 @@
+export type DiscoveryWorldTopicId =
+  | "animals-plants"
+  | "weather-watch"
+  | "healthy-habits"
+  | "transport-community";
+
 export type DiscoveryWorldTopic = {
-  id: string;
+  id: DiscoveryWorldTopicId;
   title: string;
   icon: string;
   description: string;

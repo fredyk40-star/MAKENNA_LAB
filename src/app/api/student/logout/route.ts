@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { authErrorResponse, csrfGuard } from "@/lib/auth/api";
+import { csrfGuard } from "@/lib/auth/api";
 import {
   CHILD_SESSION_COOKIE,
   childSessionCookieOptions,
@@ -15,15 +15,18 @@ export async function POST(request: Request) {
   const guarded = csrfGuard(request);
   if (guarded) return guarded;
 
-  try {
-    const token = await getChildSessionTokenFromCookies();
-    if (token) {
+  const token = await getChildSessionTokenFromCookies().catch(() => null);
+  if (token) {
+    try {
       await logoutStudent(token);
+    } catch (error) {
+      // Revoking the database row is best-effort. The cookie must still be
+      // cleared so a transient database failure cannot keep a child signed in.
+      console.error("[student-logout] session revoke failed", error);
     }
-    const response = NextResponse.json({ ok: true, message: "Signed out." });
-    response.cookies.set(CHILD_SESSION_COOKIE, "", { ...childSessionCookieOptions, maxAge: 0 });
-    return response;
-  } catch (error) {
-    return authErrorResponse(error);
   }
+
+  const response = NextResponse.json({ ok: true, message: "Signed out." });
+  response.cookies.set(CHILD_SESSION_COOKIE, "", { ...childSessionCookieOptions, maxAge: 0 });
+  return response;
 }

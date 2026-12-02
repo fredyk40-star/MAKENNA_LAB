@@ -14,6 +14,7 @@ export interface PortalCardProps {
   padding?: "none" | "sm" | "md" | "lg";
   onClick?: () => void;
   ariaLabel?: string;
+  ariaPressed?: boolean;
   soundOnTap?: boolean;
 }
 
@@ -42,6 +43,7 @@ export function PortalCard({
   padding = "md",
   onClick,
   ariaLabel,
+  ariaPressed,
   soundOnTap = true,
 }: PortalCardProps) {
   const classes = cn(baseClasses, variantClasses[variant], paddingClasses[padding], className);
@@ -61,7 +63,13 @@ export function PortalCard({
 
   if (onClick) {
     return (
-      <button type="button" onClick={handleInteraction} aria-label={ariaLabel} className={cn("text-left", classes)}>
+      <button
+        type="button"
+        onClick={handleInteraction}
+        aria-label={ariaLabel}
+        aria-pressed={ariaPressed}
+        className={cn("text-left", classes)}
+      >
         {children}
       </button>
     );

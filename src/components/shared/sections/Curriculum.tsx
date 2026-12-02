@@ -63,7 +63,7 @@ export function Curriculum() {
               transition={{ duration: 0.5, delay: index * 0.06, ease: "easeOut" }}
               className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl transition-colors hover:border-emerald-400/40"
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-fuchsia-500 shadow-lg shadow-emerald-500/30 transition-transform hover:scale-105">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-teal-500 shadow-lg shadow-emerald-500/30 transition-transform hover:scale-105">
                 <subject.icon className="h-7 w-7 text-foreground" aria-hidden />
               </span>
               <h3 className="mt-5 text-xl font-bold text-foreground">{subject.title}</h3>

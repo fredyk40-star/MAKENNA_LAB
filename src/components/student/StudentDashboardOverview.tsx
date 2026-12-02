@@ -66,7 +66,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
             </h2>
             <p className="mt-2 text-sm text-foreground/60">{tone.instructions}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-xs font-semibold text-violet-100">
+              <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-100">
                 Level {stats.level}
               </span>
               <span className="rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-xs font-semibold text-sky-100">
@@ -87,14 +87,14 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
             <span>{stats.xpToNext} XP to go</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-valuenow={levelProgress} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-linear-to-r from-emerald-400 via-cyan-300 to-violet-400" style={{ width: `${levelProgress}%` }} />
+            <div className="h-full rounded-full bg-linear-to-r from-emerald-400 via-cyan-300 to-emerald-400" style={{ width: `${levelProgress}%` }} />
           </div>
         </div>
       </StudentCard>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile icon={BookOpen} label="Lessons done" value={stats.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-300" />
-        <StatTile icon={Target} label="Quiz average" value={stats.averageQuizScore === null ? "—" : `${stats.averageQuizScore}%`} tone="border-violet-400/25 bg-violet-400/10 text-violet-300" />
+        <StatTile icon={Target} label="Quiz average" value={stats.averageQuizScore === null ? "—" : `${stats.averageQuizScore}%`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
         <StatTile icon={Award} label="Badges" value={stats.achievements} tone="border-amber-400/25 bg-amber-400/10 text-amber-300" />
         <StatTile icon={Rocket} label="Certificates" value={stats.certificates} tone="border-rose-400/25 bg-rose-400/10 text-rose-300" />
         <StatTile icon={Star} label="Stars" value={stats.stars} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
@@ -213,7 +213,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                 return (
                   <li key={`${item.type}-${item.id}`}>
                     <Link href={href} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-400/15 text-violet-300"><Icon className="size-4" aria-hidden /></span>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300"><Icon className="size-4" aria-hidden /></span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
                         <p className="text-xs text-foreground/45">{item.reason}</p>

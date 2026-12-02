@@ -96,7 +96,7 @@ export function LessonClient({
             <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-foreground/65">
               <Clock3 className="size-3.5" aria-hidden /> {lesson.estimatedMinutes} min
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100">
               <Sparkles className="size-3.5" aria-hidden /> {lesson.xpReward} XP
             </span>
           </div>

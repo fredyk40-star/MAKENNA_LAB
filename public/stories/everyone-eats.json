@@ -1,0 +1,129 @@
+{
+  "id": "everyone-eats",
+  "title": "Everyone Eats",
+  "level": "Early Reader",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/stories/everyone-eats/images/page-03.png",
+      "text": "A cow stands in a sunny field. It is time for a meal."
+    },
+    {
+      "pageNumber": 2,
+      "image": "/stories/everyone-eats/images/page-04.png",
+      "text": "The cow chews hay. Hay is food for this cow."
+    },
+    {
+      "pageNumber": 3,
+      "image": "/stories/everyone-eats/images/page-05.png",
+      "text": "A rooster walks through the field, looking for food."
+    },
+    {
+      "pageNumber": 4,
+      "image": "/stories/everyone-eats/images/page-06.png",
+      "text": "The rooster pecks at corn scattered on the ground."
+    },
+    {
+      "pageNumber": 5,
+      "image": "/stories/everyone-eats/images/page-07.png",
+      "text": "A horse waits beside a fence in the grassy field."
+    },
+    {
+      "pageNumber": 6,
+      "image": "/stories/everyone-eats/images/page-08.png",
+      "text": "The horse eats a banana stem."
+    },
+    {
+      "pageNumber": 7,
+      "image": "/stories/everyone-eats/images/page-09.png",
+      "text": "An elephant stands among the fields and trees."
+    },
+    {
+      "pageNumber": 8,
+      "image": "/stories/everyone-eats/images/page-10.png",
+      "text": "The elephant munches on sugarcane."
+    },
+    {
+      "pageNumber": 9,
+      "image": "/stories/everyone-eats/images/page-11.png",
+      "text": "A lion rests in the grass."
+    },
+    {
+      "pageNumber": 10,
+      "image": "/stories/everyone-eats/images/page-12.png",
+      "text": "The lion eats meat. Lions are carnivores."
+    },
+    {
+      "pageNumber": 11,
+      "image": "/stories/everyone-eats/images/page-13.png",
+      "text": "The animals eat different kinds of food."
+    },
+    {
+      "pageNumber": 12,
+      "image": "/stories/everyone-eats/images/page-14.png",
+      "text": "The lion is shown with its meal. It is a meat-eating animal."
+    },
+    {
+      "pageNumber": 13,
+      "image": "/stories/everyone-eats/images/page-15.png",
+      "text": "Animals stand together in the field, with their shadows beside them."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What does the cow chew?",
+      "options": [
+        "Hay",
+        "Corn",
+        "Meat",
+        "Sugarcane"
+      ],
+      "answer": "Hay"
+    },
+    {
+      "question": "What does the rooster peck at?",
+      "options": [
+        "Corn",
+        "Banana stem",
+        "Hay",
+        "Meat"
+      ],
+      "answer": "Corn"
+    },
+    {
+      "question": "Which animal eats a banana stem?",
+      "options": [
+        "The horse",
+        "The lion",
+        "The cow",
+        "The rooster"
+      ],
+      "answer": "The horse"
+    },
+    {
+      "question": "What does the elephant munch on?",
+      "options": [
+        "Sugarcane",
+        "Corn",
+        "Hay",
+        "Meat"
+      ],
+      "answer": "Sugarcane"
+    },
+    {
+      "question": "Which animal is a carnivore?",
+      "options": [
+        "The lion",
+        "The cow",
+        "The horse",
+        "The rooster"
+      ],
+      "answer": "The lion"
+    }
+  ],
+  "attribution": {
+    "credit": "Everyone Eats, written by All Children Reading Cambodia. Illustrations by Chhuon Sambte; The Asia Foundation, 2018. Published on StoryWeaver by Asia Foundation. CC BY 4.0. The supplied PDF contains illustrations and credits but no readable page narration. Page narration and quiz added by Makenna Lab, based on the illustrations and printed image captions; this is an adaptation.",
+    "license": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

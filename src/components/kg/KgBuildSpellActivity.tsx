@@ -259,11 +259,11 @@ export function KgBuildSpellActivity({
 
   if (!attempt || !question) {
     return (
-      <StudentCard title="Spelling practice" description={title} icon={Puzzle} tone="violet">
+      <StudentCard title="Spelling practice" description={title} icon={Puzzle} tone="emerald">
         <Link href={backHref} className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to topics
         </Link>
-        <div className="mt-5 rounded-2xl border border-violet-400/25 bg-violet-400/10 p-6 text-center">
+        <div className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
           <p className="text-4xl" aria-hidden>
             🔤
           </p>
@@ -282,7 +282,7 @@ export function KgBuildSpellActivity({
             type="button"
             onClick={() => void start()}
             disabled={busy}
-            className={`inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/15 px-6 font-semibold text-violet-100 disabled:opacity-50 ${tone.buttonSize}`}
+            className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-6 font-semibold text-emerald-100 disabled:opacity-50 ${tone.buttonSize}`}
           >
             <Puzzle className="size-5" aria-hidden /> {busy ? "Starting…" : "Start building"}
           </button>
@@ -292,7 +292,7 @@ export function KgBuildSpellActivity({
   }
 
   return (
-    <StudentCard title="Spelling practice" description={title} icon={Puzzle} tone="violet">
+    <StudentCard title="Spelling practice" description={title} icon={Puzzle} tone="emerald">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={backHref} className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to topics
@@ -311,7 +311,7 @@ export function KgBuildSpellActivity({
         aria-valuemax={attempt.questions.length}
       >
         <div
-          className="h-full rounded-full bg-linear-to-r from-emerald-400 to-violet-300"
+          className="h-full rounded-full bg-linear-to-r from-emerald-400 to-emerald-300"
           style={{ width: `${((index + 1) / attempt.questions.length) * 100}%` }}
         />
       </div>
@@ -358,7 +358,7 @@ export function KgBuildSpellActivity({
               aria-label={`${pair.promptText}: ${value ? value : "empty"}. Tap to select this slot.`}
               className={`min-h-20 rounded-2xl border px-2 py-3 text-center transition active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 ${
                 selected
-                  ? "border-violet-400/60 bg-violet-400/15 text-violet-100"
+                  ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-100"
                   : "border-foreground/12 bg-foreground/5 text-foreground/80 hover:bg-foreground/10"
               }`}
             >
@@ -396,7 +396,7 @@ export function KgBuildSpellActivity({
               aria-pressed={inActiveSlot}
               className={`min-h-14 rounded-xl border px-3 text-center text-sm font-semibold transition active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 ${
                 inActiveSlot
-                  ? "border-violet-400/60 bg-violet-400/15 text-violet-100"
+                  ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-100"
                   : used
                     ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-100"
                     : "border-foreground/12 bg-background/60 text-foreground/80 hover:bg-foreground/10"
@@ -419,7 +419,7 @@ export function KgBuildSpellActivity({
           type="button"
           onClick={advance}
           disabled={placedCount !== pairs.length || busy}
-          className={`inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/15 px-6 font-semibold text-violet-100 transition hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
+          className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-6 font-semibold text-emerald-100 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
         >
           {index + 1 >= attempt.questions.length
             ? busy

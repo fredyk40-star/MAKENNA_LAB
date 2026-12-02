@@ -36,7 +36,7 @@ export default async function ReportsPage() {
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-          <Target className="size-5 text-violet-300" aria-hidden />
+          <Target className="size-5 text-emerald-300" aria-hidden />
           <p className="mt-4 text-2xl font-bold text-foreground">{average === null ? "—" : `${average}%`}</p>
           <p className="mt-1 text-xs text-foreground/55">Average quiz score</p>
         </div>
@@ -52,7 +52,7 @@ export default async function ReportsPage() {
         </div>
       </div>
 
-      <ParentCard title="Assessment history" description="The latest quiz attempts from your children." icon={FileBarChart} tone="violet">
+      <ParentCard title="Assessment history" description="The latest quiz attempts from your children." icon={FileBarChart} tone="emerald">
         {rows.length === 0 ? (
           <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
             <p className="font-semibold text-foreground">No reports available yet</p>

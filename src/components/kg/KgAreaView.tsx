@@ -102,7 +102,7 @@ export function KgAreaView({
                         {traceReady && (
                           <Link
                             href={`/student/kg/${area.id}/trace-write/${index}`}
-                            className={`${ACTIVITY_PILL} border-violet-400/35 bg-violet-400/10 text-violet-100 hover:bg-violet-400/15`}
+                            className={`${ACTIVITY_PILL} border-emerald-400/35 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/15`}
                           >
                             ✏️ Trace &amp; Write
                           </Link>
@@ -149,11 +149,11 @@ export function KgAreaView({
           </p>
         </StudentCard>
 
-        <StudentCard title="How we will practise" description="The fun ways you will learn here." icon={Sparkles} tone="violet">
+        <StudentCard title="How we will practise" description="The fun ways you will learn here." icon={Sparkles} tone="emerald">
           <ul className="space-y-3">
             {modes.map((mode) => (
               <li key={mode.id} className="flex items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-400/10 text-xl" aria-hidden>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-xl" aria-hidden>
                   {mode.glyph}
                 </span>
                 <div className="min-w-0">

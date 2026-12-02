@@ -11,9 +11,9 @@
   --surface: #0b0f17;
   --surface-border: #334155;
   --input: #0f172a;
-  --primary: #8b5cf6;
-  --primary-foreground: #ffffff;
-  --ring: #a78bfa;
+  --primary: #34d399;
+  --primary-foreground: #064e3b;
+  --ring: #6ee7b7;
   /* iOS safe insets. viewport-fit=cover lets content reach the screen edge,
      so fixed headers and their page shells consume these exactly once. */
   --makenna-safe-top: env(safe-area-inset-top, 0px);
@@ -87,16 +87,16 @@ optgroup {
   --surface: #0b0f17;
   --surface-border: #334155;
   --input: #0f172a;
-  --primary: #8b5cf6;
-  --primary-foreground: #ffffff;
-  --ring: #a78bfa;
+  --primary: #34d399;
+  --primary-foreground: #064e3b;
+  --ring: #6ee7b7;
 }
 
 body {
   background-color: var(--background);
   transition: background-color 500ms ease, color 500ms ease;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(139, 92, 246, 0.35), transparent),
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(52, 211, 153, 0.35), transparent),
     radial-gradient(ellipse 60% 40% at 85% 0%, rgba(56, 189, 248, 0.22), transparent),
     radial-gradient(ellipse 70% 50% at 50% 110%, rgba(34, 211, 238, 0.16), transparent);
   background-attachment: fixed;

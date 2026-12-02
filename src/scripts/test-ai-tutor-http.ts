@@ -262,7 +262,7 @@ async function cleanup(): Promise<void> {
 function redact(message: string): string {
   const key = process.env.GEMINI_API_KEY?.trim();
   let cleaned = key ? message.replaceAll(key, "[redacted]") : message;
-  cleaned = cleaned.replace(/AIza[0-9A-Za-z_-]{10,}/g, "[redacted]");
+  cleaned = cleaned.replace(/AIza[0-9A-Za-z_-]{10,}|AQ\.[0-9A-Za-z_-]{10,}/g, "[redacted]");
   return cleaned;
 }
 

@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Download, FileUp, Plus, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { QUIZ_CSV_TEMPLATE, parseQuizCsv, type QuizCsvIssue } from "@/lib/developer/quiz-csv";
 
 const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
@@ -93,6 +94,9 @@ export function QuizBuilder() {
   const [created, setCreated] = useState<{ id: string } | null>(null);
   const [subjectOptions, setSubjectOptions] = useState<Array<{ id: string; label: string }>>([]);
   const [subjectsLoading, setSubjectsLoading] = useState(true);
+  const [csvText, setCsvText] = useState("");
+  const [csvIssues, setCsvIssues] = useState<{ errors: QuizCsvIssue[]; warnings: QuizCsvIssue[] } | null>(null);
+  const [csvNotice, setCsvNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -137,6 +141,44 @@ export function QuizBuilder() {
 
   function set(key: keyof typeof form, value: string | boolean) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function downloadTemplate() {
+    const blob = new Blob([QUIZ_CSV_TEMPLATE], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "quiz-questions-template.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function loadCsvFile(file: File | undefined) {
+    if (!file) return;
+    setCsvText(await file.text());
+    setCsvIssues(null);
+    setCsvNotice(`${file.name} loaded. Select Convert to JSON to check it.`);
+  }
+
+  function convertCsv() {
+    setCsvNotice(null);
+    const result = parseQuizCsv(csvText);
+    setCsvIssues({ errors: result.errors, warnings: result.warnings });
+    if (result.errors.length > 0) return;
+    if (result.questions.length === 0) {
+      setCsvNotice("The CSV did not contain any question rows.");
+      return;
+    }
+    if (
+      questions.trim() !== EXAMPLE_QUESTIONS.trim() &&
+      !window.confirm("Replace the current question JSON with the converted CSV?")
+    ) {
+      return;
+    }
+    setQuestions(JSON.stringify(result.questions, null, 2));
+    setCsvNotice(
+      `Converted ${result.questions.length} question${result.questions.length === 1 ? "" : "s"} into JSON. Review it below, then create the assessment.`,
+    );
   }
 
   async function submit() {
@@ -255,6 +297,106 @@ export function QuizBuilder() {
         ))}
       </div>
 
+      <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground/85">Import questions from CSV</h3>
+            <p className="mt-1 text-xs leading-relaxed text-foreground/45">
+              Convert a spreadsheet into the JSON array below. Parsing happens in your browser and the server still validates every question.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={downloadTemplate}
+              className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/70 transition hover:bg-foreground/10"
+            >
+              <Download className="size-3.5" aria-hidden /> Template
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/70 transition hover:bg-foreground/10">
+              <FileUp className="size-3.5" aria-hidden /> Choose CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  void loadCsvFile(file);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        <label className="mt-3 block">
+          <span className="sr-only">CSV questions</span>
+          <textarea
+            className={`min-h-28 font-mono text-xs ${inputClass}`}
+            spellCheck={false}
+            value={csvText}
+            onChange={(event) => {
+              setCsvText(event.target.value);
+              setCsvIssues(null);
+              setCsvNotice(null);
+            }}
+            placeholder={QUIZ_CSV_TEMPLATE}
+          />
+        </label>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={convertCsv}
+            disabled={!csvText.trim()}
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-foreground disabled:opacity-40"
+          >
+            <Wand2 className="size-3.5" aria-hidden /> Convert to JSON
+          </button>
+          <span className="text-xs text-foreground/40">
+            Columns: type, position, prompt, explanation, marks, options, correct, matches
+          </span>
+        </div>
+
+        {csvNotice && (
+          <div className="mt-3">
+            <Alert tone="success">{csvNotice}</Alert>
+          </div>
+        )}
+
+        {csvIssues && csvIssues.errors.length > 0 && (
+          <div className="mt-3">
+            <Alert tone="error">
+              <p className="font-medium">Fix these CSV rows before converting:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {csvIssues.errors.slice(0, 8).map((issue, index) => (
+                  <li key={`error-${issue.row}-${index}`}>
+                    Row {issue.row}: {issue.message}
+                  </li>
+                ))}
+              </ul>
+              {csvIssues.errors.length > 8 && (
+                <p className="mt-1">…and {csvIssues.errors.length - 8} more.</p>
+              )}
+            </Alert>
+          </div>
+        )}
+
+        {csvIssues && csvIssues.warnings.length > 0 && (
+          <div className="mt-3">
+            <Alert tone="info">
+              <ul className="list-disc space-y-1 pl-5">
+                {csvIssues.warnings.slice(0, 5).map((issue, index) => (
+                  <li key={`warning-${issue.row}-${index}`}>
+                    Row {issue.row}: {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </Alert>
+          </div>
+        )}
+      </section>
+
       <label className="block">
         <span className={labelClass}>Questions (JSON array)</span>
         <p className="mt-1 text-xs text-foreground/40">
@@ -272,9 +414,14 @@ export function QuizBuilder() {
       {created && (
         <Alert tone="success">
           Assessment created with ID {created.id}.{" "}
+          <Link href={`/developer/quizzes/${encodeURIComponent(created.id)}/questions`} className="font-semibold underline">
+            Edit its questions
+          </Link>{" "}
+          or{" "}
           <Link href="/developer/quizzes" className="font-semibold underline">
-            View quizzes
+            view quizzes
           </Link>
+          .
         </Alert>
       )}
 

@@ -9,7 +9,9 @@ import type { StoryData } from "./types";
 const storyIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const pageSchema = z.object({
   pageNumber: z.number().int().positive(),
-  image: z.string().regex(/^\/images\/[a-z0-9-]+\.png$/),
+  image: z.string().regex(
+    /^\/(?:images\/[a-z0-9-]+\.png|stories\/[a-z0-9-]+\/(?:source\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g)|images\/page-\d{2}\.png))$/,
+  ),
   text: z.string().trim().min(1).max(1000),
   audio: z.string().regex(/^\/stories\/audio\/[a-z0-9-]+-page-\d{2}\.mp3$/).optional(),
 });
@@ -32,6 +34,11 @@ const storySchema = z.object({
   level: z.string().trim().min(1).max(80),
   pages: z.array(pageSchema).min(1).max(30),
   questions: z.array(questionSchema).min(1).max(20),
+  attribution: z.object({
+    credit: z.string().trim().min(1).max(2_000),
+    license: z.enum(["CC BY 4.0", "CC BY 4.0 IGO"]),
+    url: z.string().url(),
+  }).optional(),
 });
 
 const storiesDirectory = path.join(process.cwd(), "public", "stories");

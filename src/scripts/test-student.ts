@@ -73,8 +73,10 @@ import {
 import { getStudentAiTutorData, sendStudentAiMessage } from "@/services/ai-tutor";
 import {
   createQuizWithQuestions,
+  duplicateQuizForDeveloper,
   getQuizAttemptResult,
   listQuizAttempts,
+  replaceQuizQuestions,
   startQuizAttempt,
   submitQuizAttemptByIdentity,
   validateQuestionConfig,
@@ -1048,6 +1050,200 @@ async function main() {
     assert.equal(timeoutResult.passed, false);
     assert.equal(timeoutResult.xpAwarded, 0);
     console.log("✓ expired timers are enforced by the server even when every answer is correct");
+
+    const resubmittedMixed = await submitQuizAttemptByIdentity(futureIdentity, mixedAttempt.attemptId, {
+      attemptId: mixedAttempt.attemptId,
+      answers: answersForAttempt(mixedAttempt, true),
+      durationSeconds: 43,
+    });
+    assert.equal(resubmittedMixed.duplicate, true);
+    assert.equal(resubmittedMixed.xpAwarded, 0);
+    assert.equal((await xpFor(future.id, "quiz", mixedQuiz.id)).length, 1);
+    console.log("✓ duplicate submission responses reuse the stored result without re-awarding XP");
+
+    const resumeQuizInput = quizBuilderSchema.parse({
+      curriculumSubjectId: "curriculum-subject-mathematics",
+      code: `phase11-resume-${suffix}`,
+      title: "Phase 11 Resume Check",
+      difficulty: 1,
+      passingScore: 60,
+      minAge: 8,
+      maxAge: 15,
+      xpReward: 25,
+      assessmentMode: "quiz",
+      maxAttempts: 2,
+      cooldownMinutes: 0,
+      isPublished: true,
+      sortOrder: 98,
+      questions: [
+        {
+          position: 1,
+          prompt: "What is 2 + 2?",
+          questionType: "mcq",
+          marks: 1,
+          options: [{ content: "4", isCorrect: true }, { content: "3", isCorrect: false }],
+          matches: [],
+        },
+      ],
+    });
+    const resumeQuiz = await createQuizWithQuestions(resumeQuizInput);
+    createdQuizIds.push(resumeQuiz.id);
+    const firstResumeAttempt = await startQuizAttempt(futureIdentity, resumeQuiz.id, {
+      mode: "quiz",
+      idempotencyKey: `phase11-resume-a-${suffix}`,
+    });
+    const resumedAttempt = await startQuizAttempt(futureIdentity, resumeQuiz.id, {
+      mode: "quiz",
+      idempotencyKey: `phase11-resume-b-${suffix}`,
+    });
+    assert.equal(resumedAttempt.attemptId, firstResumeAttempt.attemptId);
+    const resumedAnswers = firstResumeAttempt.questions.map((question) => ({
+      questionId: question.id,
+      optionId: question.options.find((option) => option.content === "4")!.id,
+    }));
+    const resumedResult = await submitQuizAttemptByIdentity(futureIdentity, firstResumeAttempt.attemptId, {
+      attemptId: firstResumeAttempt.attemptId,
+      answers: resumedAnswers,
+      durationSeconds: 5,
+    });
+    assert.equal(resumedResult.passed, true);
+    console.log("✓ an unexpired in-progress attempt resumes with the same timer and answers stay graded");
+
+    const expiredQuizInput = quizBuilderSchema.parse({
+      curriculumSubjectId: "curriculum-subject-mathematics",
+      code: `phase11-expired-${suffix}`,
+      title: "Phase 11 Expired Check",
+      difficulty: 1,
+      timeLimitSeconds: 30,
+      passingScore: 60,
+      minAge: 8,
+      maxAge: 15,
+      xpReward: 25,
+      assessmentMode: "quiz",
+      maxAttempts: 1,
+      cooldownMinutes: 0,
+      isPublished: true,
+      sortOrder: 97,
+      questions: [
+        {
+          position: 1,
+          prompt: "What is 6 + 3?",
+          questionType: "mcq",
+          marks: 1,
+          options: [{ content: "9", isCorrect: true }, { content: "8", isCorrect: false }],
+          matches: [],
+        },
+      ],
+    });
+    const expiredQuiz = await createQuizWithQuestions(expiredQuizInput);
+    createdQuizIds.push(expiredQuiz.id);
+    const firstExpiredAttempt = await startQuizAttempt(futureIdentity, expiredQuiz.id, { mode: "quiz" });
+    await db
+      .update(quizAttempts)
+      .set({ startedAt: new Date(Date.now() - 90_000) })
+      .where(eq(quizAttempts.id, firstExpiredAttempt.attemptId));
+    const secondExpiredAttempt = await startQuizAttempt(futureIdentity, expiredQuiz.id, {
+      mode: "quiz",
+      idempotencyKey: `phase11-expired-start-${suffix}`,
+    });
+    assert.notEqual(secondExpiredAttempt.attemptId, firstExpiredAttempt.attemptId);
+    const expiredAnswers = [
+      {
+        questionId: secondExpiredAttempt.questions[0]!.id,
+        optionId: secondExpiredAttempt.questions[0]!.options.find((option) => option.content === "9")!.id,
+      },
+    ];
+    const expiredResult = await submitQuizAttemptByIdentity(futureIdentity, secondExpiredAttempt.attemptId, {
+      attemptId: secondExpiredAttempt.attemptId,
+      answers: expiredAnswers,
+      durationSeconds: 5,
+    });
+    assert.equal(expiredResult.passed, true);
+    await assert.rejects(
+      startQuizAttempt(futureIdentity, expiredQuiz.id, { mode: "quiz" }),
+      (error: unknown) => {
+        expectAuthError(error, "too_many_attempts");
+        return true;
+      },
+      "Only completed attempts should consume the maximum-attempt allowance",
+    );
+    console.log("✓ abandoned and expired attempts no longer consume the attempt allowance");
+
+    const replaceQuizInput = quizBuilderSchema.parse({
+      curriculumSubjectId: "curriculum-subject-mathematics",
+      code: `phase11-replace-${suffix}`,
+      title: "Phase 11 Replace Check",
+      difficulty: 1,
+      passingScore: 60,
+      minAge: 8,
+      maxAge: 15,
+      xpReward: 25,
+      assessmentMode: "quiz",
+      maxAttempts: 2,
+      cooldownMinutes: 0,
+      isPublished: true,
+      sortOrder: 96,
+      questions: [
+        {
+          position: 1,
+          prompt: "What is 2 + 2?",
+          questionType: "mcq",
+          marks: 1,
+          options: [{ content: "4", isCorrect: true }, { content: "3", isCorrect: false }],
+          matches: [],
+        },
+      ],
+    });
+    const replaceQuiz = await createQuizWithQuestions(replaceQuizInput);
+    createdQuizIds.push(replaceQuiz.id);
+    await replaceQuizQuestions(replaceQuiz.id, [
+      {
+        position: 1,
+        prompt: "What is 5 + 5?",
+        questionType: "mcq",
+        marks: 1,
+        options: [{ content: "10", isCorrect: true }, { content: "9", isCorrect: false }],
+        matches: [],
+      },
+    ]);
+    const replacedAttempt = await startQuizAttempt(futureIdentity, replaceQuiz.id, { mode: "quiz" });
+    assert.equal(replacedAttempt.questions[0]!.prompt, "What is 5 + 5?");
+    await assert.rejects(
+      () => replaceQuizQuestions(replaceQuiz.id, []),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+      "An empty replacement set must be rejected before the database sees it",
+    );
+    await assert.rejects(
+      () => replaceQuizQuestions(replaceQuiz.id, replaceQuizInput.questions),
+      (error: unknown) => {
+        expectAuthError(error, "invalid_input");
+        return true;
+      },
+      "The question replacement guard must reject further edits once an attempt exists",
+    );
+    const storedReplacedResult = await getQuizAttemptResult(future.id, replacedAttempt.attemptId);
+    assert.equal(storedReplacedResult?.details?.length, 1);
+    assert.equal(storedReplacedResult?.details?.[0]?.prompt, "What is 5 + 5?");
+
+    const duplicatedQuiz = await duplicateQuizForDeveloper(mixedQuiz.id);
+    createdQuizIds.push(duplicatedQuiz.id);
+    const [storedDuplicatedQuiz] = await db.select().from(quizzes).where(eq(quizzes.id, duplicatedQuiz.id)).limit(1);
+    assert.ok(storedDuplicatedQuiz);
+    assert.equal(storedDuplicatedQuiz.isPublished, false);
+    assert.notEqual(storedDuplicatedQuiz.code, mixedQuizInput.code);
+    const duplicatedAttempts = await db.select().from(quizAttempts).where(eq(quizAttempts.quizId, duplicatedQuiz.id));
+    assert.equal(duplicatedAttempts.length, 0);
+    const duplicatedQuestions = await db.select().from(questions).where(eq(questions.quizId, duplicatedQuiz.id));
+    assert.equal(duplicatedQuestions.length, 5);
+    const duplicatedOptions = await db
+      .select()
+      .from(questionOptions)
+      .where(inArray(questionOptions.questionId, duplicatedQuestions.map((question) => question.id)));
+    assert.ok(duplicatedOptions.length > 0);
+    console.log("✓ locked quizzes can be duplicated into a fresh unpublished question set");
 
     const manualReference = `phase11-manual-${suffix}`;
     const firstManualReward = await awardReward({

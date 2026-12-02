@@ -48,7 +48,7 @@ export function AiSettingsClient({ initialChildren }: { initialChildren: ChildDt
     <div className="space-y-6">
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
-      <ParentCard title="AI Tutor access" description="You decide which children can use AI-assisted learning." icon={Bot} tone="violet">
+      <ParentCard title="AI Tutor access" description="You decide which children can use AI-assisted learning." icon={Bot} tone="emerald">
         {items.length === 0 ? (
           <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
             <p className="font-semibold text-foreground">No children to configure yet</p>

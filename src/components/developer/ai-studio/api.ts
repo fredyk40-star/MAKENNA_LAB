@@ -90,7 +90,7 @@ export function statusClass(status: string): string {
       return "border-sky-400/30 bg-sky-400/10 text-sky-200";
     case "queued":
     case "draft":
-      return "border-violet-400/30 bg-violet-400/10 text-violet-200";
+      return "border-emerald-400/30 bg-emerald-400/10 text-emerald-200";
     case "failed":
     case "rejected":
     case "blocked":

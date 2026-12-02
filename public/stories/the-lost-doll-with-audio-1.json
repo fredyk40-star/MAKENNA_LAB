@@ -1,0 +1,119 @@
+{
+  "id": "the-lost-doll-with-audio-1",
+  "title": "The Lost Doll - with audio",
+  "level": "Early Reader",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_3.jpeg",
+      "text": "This is Abi."
+    },
+    {
+      "pageNumber": 2,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_4.jpeg",
+      "text": "Abi has a doll."
+    },
+    {
+      "pageNumber": 3,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_5.jpeg",
+      "text": "Abi loves her doll."
+    },
+    {
+      "pageNumber": 4,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_6.jpeg",
+      "text": "But today, her doll is missing."
+    },
+    {
+      "pageNumber": 5,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_7.jpeg",
+      "text": "She goes to look inside the house."
+    },
+    {
+      "pageNumber": 6,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_8.jpeg",
+      "text": "She looks inside the kitchen."
+    },
+    {
+      "pageNumber": 7,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_9.jpeg",
+      "text": "She looks in the dining room."
+    },
+    {
+      "pageNumber": 8,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_10.jpeg",
+      "text": "She looks in the bedroom."
+    },
+    {
+      "pageNumber": 9,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_11.jpeg",
+      "text": "She looks outside."
+    },
+    {
+      "pageNumber": 10,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_12.jpeg",
+      "text": "“Where is my doll?” she asks the cat."
+    },
+    {
+      "pageNumber": 11,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_13.jpeg",
+      "text": "“Meow,” says the cat."
+    },
+    {
+      "pageNumber": 12,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_14.jpeg",
+      "text": "“Where is my doll?” she asks the chicken."
+    },
+    {
+      "pageNumber": 13,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_15.jpeg",
+      "text": "“Ku-ku-ku,” says the chicken."
+    },
+    {
+      "pageNumber": 14,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_16.jpeg",
+      "text": "“Where is my doll?” she asks the dog."
+    },
+    {
+      "pageNumber": 15,
+      "image": "/stories/the-lost-doll-with-audio-1/source/OEBPS/item_image_17.jpeg",
+      "text": "“Bow wow wow,” says the dog."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What is Abi looking for?",
+      "options": [
+        "Her doll",
+        "A book",
+        "Her shoes",
+        "A ball"
+      ],
+      "answer": "Her doll"
+    },
+    {
+      "question": "Where does Abi look inside the house?",
+      "options": [
+        "The kitchen",
+        "The garden",
+        "The school",
+        "The bus"
+      ],
+      "answer": "The kitchen"
+    },
+    {
+      "question": "Which animal says “Meow”?",
+      "options": [
+        "The cat",
+        "The dog",
+        "The chicken",
+        "The goat"
+      ],
+      "answer": "The cat"
+    }
+  ],
+  "attribution": {
+    "credit": "The Lost Doll - with audio. Author: Moleboge Shibboleth Poho; Illustrator: Melvyn Naidoo; Translator: Alisha Berger; Room to Read; CC BY 4.0. Attribution: Story Attribution: This story: 'The Lost Doll' is translated by Alisha Berger. The © for this translation lies with Room to Read, 2015. Some rights reserved. Released under CC BY 4.0 license. Based on the original story: 'Umdoli Lolahlekile', by Moleboge Shibboleth Poho. © Room to Read, 2015. Some rights reserved. Released under CC BY 4.0 license.",
+    "license": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

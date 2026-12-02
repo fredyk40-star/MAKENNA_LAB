@@ -18,12 +18,12 @@ export function ReadingBook({ className }: ReadingBookProps) {
     >
       <defs>
         <linearGradient id={bookId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#a78bfa" />
-          <stop offset="100%" stopColor="#8b5cf6" />
+          <stop offset="0%" stopColor="#6ee7b7" />
+          <stop offset="100%" stopColor="#34d399" />
         </linearGradient>
       </defs>
 
-      <ellipse cx="120" cy="192" rx="86" ry="12" fill="#8b5cf6" fillOpacity="0.15" />
+      <ellipse cx="120" cy="192" rx="86" ry="12" fill="#34d399" fillOpacity="0.15" />
 
       <path d="M45 92 C75 62 115 62 145 92 C115 122 75 122 45 92 Z" fill={`url(#${bookId})`} />
       <path d="M195 92 C165 62 125 62 95 92 C125 122 165 122 195 92 Z" fill={`url(#${bookId})`} fillOpacity="0.9" />
@@ -40,7 +40,7 @@ export function ReadingBook({ className }: ReadingBookProps) {
       <rect x="138" y="116" width="52" height="8" rx="4" fill="#ffffff" fillOpacity="0.55" />
 
       <circle cx="34" cy="60" r="10" fill="#22d3ee" fillOpacity="0.55" />
-      <circle cx="204" cy="150" r="8" fill="#a78bfa" fillOpacity="0.6" />
+      <circle cx="204" cy="150" r="8" fill="#6ee7b7" fillOpacity="0.6" />
       <circle cx="52" cy="150" r="6" fill="#f472b6" fillOpacity="0.55" />
     </svg>
   );

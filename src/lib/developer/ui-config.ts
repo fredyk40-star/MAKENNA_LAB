@@ -35,6 +35,8 @@ export type ResourceUiConfig = {
   allowCreate: boolean;
   allowEdit: boolean;
   allowDelete: boolean;
+  /** Optional per-row link, with `{id}` replaced by the row ID. */
+  rowLink?: { label: string; hrefTemplate: string };
 };
 
 const tf = (name: string, label: string, required = false): UiField => ({ name, label, type: "text", required });
@@ -320,6 +322,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
+    rowLink: { label: "Edit questions", hrefTemplate: "/developer/quizzes/{id}/questions" },
   },
   games: {
     key: "games",

@@ -39,6 +39,33 @@ type Answer = {
 };
 type AnswerMap = Record<string, Answer>;
 
+const DRAFT_PREFIX = "makenna.quiz-draft:";
+
+function readDraft(attemptId: string): AnswerMap {
+  try {
+    const raw = window.localStorage.getItem(`${DRAFT_PREFIX}${attemptId}`);
+    return raw ? (JSON.parse(raw) as AnswerMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDraft(attemptId: string, answers: AnswerMap): void {
+  try {
+    window.localStorage.setItem(`${DRAFT_PREFIX}${attemptId}`, JSON.stringify(answers));
+  } catch {
+    // Storage can be full or blocked; the answer still lives in memory.
+  }
+}
+
+function clearDraft(attemptId: string): void {
+  try {
+    window.localStorage.removeItem(`${DRAFT_PREFIX}${attemptId}`);
+  } catch {
+    // Nothing to clean up if storage is unavailable.
+  }
+}
+
 function elapsedSeconds(startedAt: string): number {
   return Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
 }
@@ -113,7 +140,7 @@ export function QuizClient({
       }
       const started = data.attempt as QuizAttemptDto;
       setAttempt(started);
-      setAnswers({});
+      setAnswers(readDraft(started.attemptId));
       setIndex(0);
       setResult(null);
       setQueued(false);
@@ -158,6 +185,7 @@ export function QuizClient({
           idempotencyKey: submitKey,
         });
         setQueued(true);
+        clearDraft(attempt.attemptId);
         setSecondsLeft(null);
         return;
       }
@@ -168,6 +196,7 @@ export function QuizClient({
         return;
       }
       setResult(data.result as QuizResult);
+      clearDraft(attempt.attemptId);
       setSecondsLeft(null);
       router.refresh();
     } catch {
@@ -181,6 +210,11 @@ export function QuizClient({
   useEffect(() => {
     finishRef.current = finish;
   }, [finish]);
+
+  useEffect(() => {
+    if (!attempt || result || queued) return;
+    writeDraft(attempt.attemptId, answers);
+  }, [attempt, answers, result, queued]);
 
   useEffect(() => {
     if (!attempt?.expiresAt) return;
@@ -218,7 +252,7 @@ export function QuizClient({
             {result.correctAnswers} of {result.totalQuestions} correct
           </span>
           {result.xpAwarded > 0 && (
-            <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-xs font-semibold text-violet-100">
+            <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-100">
               +{result.xpAwarded} XP
             </span>
           )}
@@ -241,7 +275,7 @@ export function QuizClient({
         {Boolean(result.badges?.length) && (
           <div className="mt-4 flex flex-wrap gap-2">
             {result.badges?.map((badge) => (
-              <span key={badge.code} className="rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-xs text-violet-100">
+              <span key={badge.code} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-100">
                 <Sparkles className="mr-1 inline size-3" aria-hidden /> {badge.title}
               </span>
             ))}
@@ -342,6 +376,11 @@ export function QuizClient({
               <Clock3 className="size-3.5" aria-hidden /> You will have {Math.round(quiz.timeLimitSeconds / 60)} minutes.
             </p>
           )}
+          {quiz.hasActiveAttempt && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-sky-200/80">
+              <Clock3 className="size-3.5" aria-hidden /> Your earlier attempt is still running — resume where you left off.
+            </p>
+          )}
         </StudentCard>
         {error && <Alert tone="error">{error}</Alert>}
         <button
@@ -350,7 +389,8 @@ export function QuizClient({
           disabled={busy || !ready}
           className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
         >
-          <Trophy className="size-4" aria-hidden /> {busy ? "Preparing…" : "Start assessment"}
+          <Trophy className="size-4" aria-hidden />{" "}
+          {busy ? "Preparing…" : quiz.hasActiveAttempt ? "Resume assessment" : "Start assessment"}
         </button>
       </div>
     );
@@ -390,7 +430,7 @@ export function QuizClient({
               aria-label={`Go to question ${position + 1}`}
               className={`size-7 rounded-full border text-xs font-semibold transition ${
                 position === index
-                  ? "border-violet-300 bg-violet-400/25 text-foreground"
+                  ? "border-emerald-300 bg-emerald-400/25 text-foreground"
                   : isAnswered(item, answers[item.id])
                     ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
                     : "border-foreground/15 bg-foreground/5 text-foreground/45"
@@ -452,7 +492,7 @@ export function QuizClient({
             onChange={(event) => setForQuestion({ responseText: event.target.value })}
             placeholder="Type your answer"
             maxLength={2000}
-            className="mt-5 w-full rounded-xl border border-foreground/15 bg-black/25 px-4 py-3 text-sm text-foreground outline-none transition focus:border-violet-400/50"
+            className="mt-5 w-full rounded-xl border border-foreground/15 bg-black/25 px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-400/50"
           />
         )}
 
@@ -468,7 +508,7 @@ export function QuizClient({
                       responseData: { ...answer?.responseData, [match.promptText]: event.target.value },
                     })
                   }
-                  className="mt-1.5 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-violet-400/50"
+                  className="mt-1.5 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                 >
                   <option value="">Choose an answer…</option>
                   {match.choices.map((choice) => (

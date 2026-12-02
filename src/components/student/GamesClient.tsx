@@ -161,7 +161,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
               {games.map((game) => (
                 <li key={game.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-violet-400/15 text-violet-300">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
                       <Gamepad2 className="size-5" aria-hidden />
                     </span>
                     <div className="min-w-0">
@@ -170,7 +170,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                     </div>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/25 bg-violet-400/10 px-2.5 py-1 text-violet-100">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-100">
                       <Sparkles className="size-3" aria-hidden /> {game.rewardXp} XP
                     </span>
                     <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
@@ -304,7 +304,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                         onChange={(event) =>
                           setAnswers((current) => ({ ...current, [item.itemId]: event.target.value }))
                         }
-                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-violet-400/50"
+                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                       >
                         <option value="">Choose an answer…</option>
                         {item.choices.map((choice) => (
@@ -320,7 +320,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                         }
                         placeholder="Type your answer"
                         maxLength={1000}
-                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/25 px-3 py-2.5 text-sm text-foreground outline-none focus:border-violet-400/50"
+                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/25 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                       />
                     )}
                   </div>

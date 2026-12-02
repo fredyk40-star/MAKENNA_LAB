@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 
+import { isAttemptExpired } from "@/lib/assessment/attempt";
 import { createChildSession, revokeChildSession } from "@/lib/auth/child-session";
 import type { SessionContext } from "@/lib/auth/session";
 import { AuthError } from "@/lib/auth/errors";
@@ -640,7 +641,7 @@ async function quizList(identity: StudentIdentity, subjectId?: string): Promise<
       passingScore: quizzes.passingScore,
       questionCount: sql<number>`(select count(*) from ${questions} where ${questions.quizId} = ${quizzes.id})`,
       bestScore: sql<number | null>`(select max(${quizAttempts.score}) from ${quizAttempts} where ${quizAttempts.quizId} = ${quizzes.id} and ${quizAttempts.childId} = ${identity.id} and ${quizAttempts.status} = 'completed')`,
-      attempts: sql<number>`(select count(*) from ${quizAttempts} where ${quizAttempts.quizId} = ${quizzes.id} and ${quizAttempts.childId} = ${identity.id})`,
+      attempts: sql<number>`(select count(*) from ${quizAttempts} where ${quizAttempts.quizId} = ${quizzes.id} and ${quizAttempts.childId} = ${identity.id} and ${quizAttempts.status} = 'completed')`,
     })
     .from(quizzes)
     .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
@@ -1007,12 +1008,28 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
     .where(eq(quizzes.id, quizId))
     .limit(1);
 
+  const [active] = await db
+    .select({ startedAt: quizAttempts.startedAt, timeLimitSeconds: quizAttempts.timeLimitSeconds })
+    .from(quizAttempts)
+    .where(
+      and(
+        eq(quizAttempts.childId, identity.id),
+        eq(quizAttempts.quizId, quizId),
+        eq(quizAttempts.status, "in_progress"),
+      ),
+    )
+    .orderBy(desc(quizAttempts.startedAt))
+    .limit(1);
+
   return {
     ...found,
     timeLimitSeconds: quiz?.timeLimitSeconds ?? null,
     xpReward: quiz?.xpReward ?? 0,
     assessmentMode: quiz?.assessmentMode ?? "quiz",
     topic: quiz?.topic ?? null,
+    hasActiveAttempt: Boolean(
+      active && !isAttemptExpired(active.startedAt, active.timeLimitSeconds),
+    ),
   };
 }
 

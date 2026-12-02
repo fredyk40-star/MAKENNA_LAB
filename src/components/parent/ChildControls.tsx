@@ -236,7 +236,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
           type="button"
           onClick={resetPin}
           disabled={busy === "pin" || !ready}
-          className="mt-4 rounded-full border border-violet-400/40 px-5 py-2.5 text-sm font-semibold text-violet-100 transition hover:bg-violet-400/10 disabled:opacity-50"
+          className="mt-4 rounded-full border border-emerald-400/40 px-5 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-400/10 disabled:opacity-50"
         >
           {busy === "pin" ? "Resetting…" : "Reset PIN"}
         </button>

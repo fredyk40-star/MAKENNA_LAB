@@ -43,7 +43,7 @@ const tutorResponseSchema: GeminiResponseSchema = {
 
 function redact(message: string): string {
   let cleaned = redactAiSecrets(message);
-  cleaned = cleaned.replace(/AIza[0-9A-Za-z_-]{10,}|gsk_[0-9A-Za-z]{10,}/g, "[redacted]");
+  cleaned = cleaned.replace(/AIza[0-9A-Za-z_-]{10,}|AQ\.[0-9A-Za-z_-]{10,}|gsk_[0-9A-Za-z]{10,}/g, "[redacted]");
   return cleaned;
 }
 

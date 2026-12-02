@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const toneClasses: Record<string, string> = {
   default: "border-foreground/10 bg-foreground/5",
   emerald: "border-emerald-400/25 bg-emerald-400/8",
-  violet: "border-violet-400/25 bg-violet-400/8",
+  violet: "border-emerald-400/25 bg-emerald-400/8",
   amber: "border-amber-400/25 bg-amber-400/8",
   rose: "border-rose-400/25 bg-rose-400/8",
 };

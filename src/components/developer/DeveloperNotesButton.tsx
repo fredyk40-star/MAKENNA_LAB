@@ -13,7 +13,9 @@ export function DeveloperNotesButton() {
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<{ pathname: string; id: string } | null>(null);
 
-  const current: DeveloperNote | undefined = developerNotes.find((note) => note.href === pathname);
+  const current: DeveloperNote | undefined = developerNotes
+    .filter((note) => pathname === note.href || pathname.startsWith(`${note.href}/`))
+    .sort((left, right) => right.href.length - left.href.length)[0];
   const active: DeveloperNote | undefined =
     (selection?.pathname === pathname
       ? developerNotes.find((note) => note.id === selection.id)
@@ -129,6 +131,22 @@ export function DeveloperNotesButton() {
                       ))}
                     </ul>
                   </section>
+
+                  {active.examples && active.examples.length > 0 && (
+                    <section className="mt-5">
+                      <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground/45">Examples</h4>
+                      <div className="mt-2 space-y-3">
+                        {active.examples.map((example) => (
+                          <div key={example.title}>
+                            <p className="text-xs font-medium text-foreground/70">{example.title}</p>
+                            <pre className="mt-1.5 overflow-x-auto rounded-xl border border-foreground/10 bg-black/30 p-3 text-[11px] leading-relaxed text-foreground/70">
+                              <code>{example.body}</code>
+                            </pre>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </article>
               </div>
             </div>

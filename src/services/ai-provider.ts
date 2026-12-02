@@ -52,6 +52,8 @@ export type GeminiResponseSchema = {
   properties?: Record<string, GeminiResponseSchema>;
   required?: string[];
   items?: GeminiResponseSchema;
+  minItems?: number;
+  maxItems?: number;
   enum?: string[];
   description?: string;
 };
@@ -117,14 +119,9 @@ const KEY_PREFIXES: Array<{ pattern: RegExp; vendor: string; hint: string }> = [
   },
   { pattern: /^xai-/, vendor: "xAI (Grok)", hint: "xAI keys start with \"xai-\"." },
   {
-    pattern: /^AIza/,
+    pattern: /^(AIza|AQ\.)/,
     vendor: "Google AI Studio (Gemini)",
-    hint: "Gemini API keys start with \"AIza\" (https://aistudio.google.com/apikey).",
-  },
-  {
-    pattern: /^AQ\./,
-    vendor: "Google OAuth",
-    hint: "This is an OAuth-style value, not a Gemini API key. Create one at https://aistudio.google.com/apikey.",
+    hint: "Gemini API keys start with \"AIza\" or \"AQ.\" (https://aistudio.google.com/apikey).",
   },
   { pattern: /^sk-ant-/, vendor: "Anthropic", hint: "Anthropic keys start with \"sk-ant-\"." },
   { pattern: /^sk-/, vendor: "OpenAI", hint: "OpenAI keys start with \"sk-\"." },

@@ -87,7 +87,7 @@ export default async function StudentSubjectPage({ params }: Context) {
                     href={`/student/quizzes/${quiz.id}`}
                     className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10"
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-400/15 text-violet-300">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
                       <Target className="size-4" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">

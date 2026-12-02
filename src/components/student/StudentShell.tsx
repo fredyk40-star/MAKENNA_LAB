@@ -44,7 +44,7 @@ export function StudentShell({
         </>
       ) : (
         <>
-          <div aria-hidden className="pointer-events-none fixed left-1/4 top-16 h-[380px] w-[720px] rounded-full bg-violet-500/10 blur-[140px]" />
+          <div aria-hidden className="pointer-events-none fixed left-1/4 top-16 h-[380px] w-[720px] rounded-full bg-emerald-500/10 blur-[140px]" />
           <div aria-hidden className="pointer-events-none fixed right-0 top-96 h-[300px] w-[300px] rounded-full bg-cyan-400/10 blur-[110px]" />
         </>
       )}

@@ -148,6 +148,8 @@ export type QuizDetailDto = QuizListItem & {
   xpReward: number;
   assessmentMode?: string;
   topic?: string | null;
+  /** True when an unexpired attempt is still running and will be resumed. */
+  hasActiveAttempt?: boolean;
 };
 
 export type GameItem = {

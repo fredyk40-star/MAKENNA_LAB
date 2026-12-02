@@ -2,6 +2,13 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
+import {
+  ATTEMPT_GRACE_SECONDS,
+  COOLDOWN_STATUSES,
+  LIMIT_STATUSES,
+  isAttemptExpired,
+  isStaleClaim,
+} from "@/lib/assessment/attempt";
 import { normaliseAnswer } from "@/lib/assessment/normalize";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
@@ -23,6 +30,8 @@ import type {
   QuizResult,
   StudentIdentity,
 } from "@/lib/student/dto";
+import type { DeveloperQuizQuestions } from "@/lib/developer/dto";
+import { nextCopyCode } from "@/lib/developer/quiz-copy";
 import type {
   QuizAnswerInput as ValidatedAnswer,
   QuizBuilderInput as ValidatedQuizBuilderInput,
@@ -38,7 +47,7 @@ import {
   touchStreak,
   unlockLegacyAchievement,
 } from "@/services/rewards";
-import { sendPushToChild } from "@/services/push";
+import { notifyChild } from "@/services/student-notifications";
 
 /**
  * Phase 11 assessment engine.
@@ -189,6 +198,24 @@ export function validateQuestionConfig(question: QuizQuestionBuilderInput): void
   }
 }
 
+/** Validates every question plus the quiz-wide position and prompt uniqueness. */
+function validateQuestionCollection(items: QuizQuestionBuilderInput[]): void {
+  const positions = new Set<number>();
+  const prompts = new Set<string>();
+  for (const question of items) {
+    validateQuestionConfig(question);
+    if (positions.has(question.position)) {
+      throw new AuthError("invalid_input", "Question positions must be unique.");
+    }
+    positions.add(question.position);
+    const promptKey = normalise(question.prompt);
+    if (prompts.has(promptKey)) {
+      throw new AuthError("invalid_input", "Question prompts must be unique.");
+    }
+    prompts.add(promptKey);
+  }
+}
+
 /** Developer-authored quiz with fully validated question configuration. */
 export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput): Promise<{ id: string }> {
   if (input.minAge > input.maxAge) {
@@ -218,20 +245,7 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
     throw new AuthError("invalid_input", "A quiz with that code already exists for this curriculum subject.");
   }
 
-  const positions = new Set<number>();
-  const prompts = new Set<string>();
-  for (const question of input.questions) {
-    validateQuestionConfig(question);
-    if (positions.has(question.position)) {
-      throw new AuthError("invalid_input", "Question positions must be unique.");
-    }
-    positions.add(question.position);
-    const promptKey = normalise(question.prompt);
-    if (prompts.has(promptKey)) {
-      throw new AuthError("invalid_input", "Question prompts must be unique.");
-    }
-    prompts.add(promptKey);
-  }
+  validateQuestionCollection(input.questions);
 
   return db.transaction(async (tx) => {
     const [quiz] = await tx
@@ -258,41 +272,199 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
       })
       .$returningId();
 
-    for (const question of input.questions) {
-      const [row] = await tx
-        .insert(questions)
-        .values({
-          quizId: quiz.id,
-          position: question.position,
-          prompt: question.prompt,
-          explanation: question.explanation ?? null,
-          questionType: question.questionType,
-          marks: question.marks,
-        })
-        .$returningId();
-
-      if (question.options.length) {
-        await tx.insert(questionOptions).values(
-          question.options.map((option, index) => ({
-            questionId: row.id,
-            position: index + 1,
-            content: option.content,
-            isCorrect: option.isCorrect,
-          })),
-        );
-      }
-      if (question.matches.length) {
-        await tx.insert(questionMatches).values(
-          question.matches.map((match, index) => ({
-            questionId: row.id,
-            position: index + 1,
-            promptText: match.promptText,
-            answerText: match.answerText,
-          })),
-        );
-      }
-    }
+    await insertQuestionRows(tx, quiz.id, input.questions);
     return { id: quiz.id };
+  });
+}
+
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Inserts the validated question, option and match rows inside a transaction. */
+async function insertQuestionRows(
+  tx: DbTransaction,
+  quizId: string,
+  items: QuizQuestionBuilderInput[],
+): Promise<void> {
+  for (const question of items) {
+    const [row] = await tx
+      .insert(questions)
+      .values({
+        quizId,
+        position: question.position,
+        prompt: question.prompt,
+        explanation: question.explanation ?? null,
+        questionType: question.questionType,
+        marks: question.marks,
+      })
+      .$returningId();
+
+    if (question.options.length) {
+      await tx.insert(questionOptions).values(
+        question.options.map((option, index) => ({
+          questionId: row.id,
+          position: index + 1,
+          content: option.content,
+          isCorrect: option.isCorrect,
+        })),
+      );
+    }
+    if (question.matches.length) {
+      await tx.insert(questionMatches).values(
+        question.matches.map((match, index) => ({
+          questionId: row.id,
+          position: index + 1,
+          promptText: match.promptText,
+          answerText: match.answerText,
+        })),
+      );
+    }
+  }
+}
+
+/** Returns quiz metadata and stored questions for the developer question editor. */
+export async function getQuizQuestionsForDeveloper(quizId: string): Promise<DeveloperQuizQuestions> {
+  const [quiz] = await db
+    .select({
+      id: quizzes.id,
+      curriculumSubjectId: quizzes.curriculumSubjectId,
+      code: quizzes.code,
+      title: quizzes.title,
+      isPublished: quizzes.isPublished,
+      assessmentMode: quizzes.assessmentMode,
+    })
+    .from(quizzes)
+    .where(eq(quizzes.id, quizId))
+    .limit(1);
+  if (!quiz) throw new AuthError("not_found", "Assessment not found.");
+
+  const [attemptCount] = await db
+    .select({ value: sqlCount() })
+    .from(quizAttempts)
+    .where(eq(quizAttempts.quizId, quizId));
+  const attempts = Number(attemptCount?.value ?? 0);
+  const rows = await questionsForQuiz(quizId);
+  const questionIds = rows.map((row) => row.id);
+  const [optionRows, matchRows] = await Promise.all([
+    optionsForQuestions(questionIds),
+    matchesForQuestions(questionIds),
+  ]);
+
+  return {
+    quiz: { ...quiz, attempts, canEdit: attempts === 0 },
+    questions: rows.map((question) => ({
+      ...question,
+      options: optionRows
+        .filter((option) => option.questionId === question.id)
+        .map((option) => ({ id: option.id, content: option.content, isCorrect: option.isCorrect })),
+      matches: matchRows
+        .filter((match) => match.questionId === question.id)
+        .map((match) => ({ id: match.id, promptText: match.promptText, answerText: match.answerText })),
+    })),
+  };
+}
+
+/**
+ * Replaces every question on a quiz. Attempt history references question and
+ * option IDs, so replacement is only allowed before the first attempt.
+ */
+export async function replaceQuizQuestions(
+  quizId: string,
+  items: QuizQuestionBuilderInput[],
+): Promise<DeveloperQuizQuestions> {
+  validateQuestionCollection(items);
+
+  await db.transaction(async (tx) => {
+    const [quiz] = await tx
+      .select({ id: quizzes.id })
+      .from(quizzes)
+      .where(eq(quizzes.id, quizId))
+      .limit(1);
+    if (!quiz) throw new AuthError("not_found", "Assessment not found.");
+
+    const [attemptCount] = await tx
+      .select({ value: sqlCount() })
+      .from(quizAttempts)
+      .where(eq(quizAttempts.quizId, quizId));
+    if (Number(attemptCount?.value ?? 0) > 0) {
+      throw new AuthError(
+        "invalid_input",
+        "This quiz already has recorded attempts, so its questions cannot be replaced. Create a corrected quiz instead.",
+      );
+    }
+
+    await tx.delete(questions).where(eq(questions.quizId, quizId));
+    await insertQuestionRows(tx, quizId, items);
+    await tx.update(quizzes).set({ updatedAt: new Date() }).where(eq(quizzes.id, quizId));
+  });
+
+  return getQuizQuestionsForDeveloper(quizId);
+}
+
+/**
+ * Copies a quiz and its questions into a fresh, unpublished draft. This is the
+ * escape hatch when a quiz can no longer be edited because it has attempts.
+ */
+export async function duplicateQuizForDeveloper(quizId: string): Promise<{
+  id: string;
+  code: string;
+  questionCount: number;
+}> {
+  const [source] = await db.select().from(quizzes).where(eq(quizzes.id, quizId)).limit(1);
+  if (!source) throw new AuthError("not_found", "Assessment not found.");
+
+  const questionRows = await questionsForQuiz(quizId);
+  const questionIds = questionRows.map((question) => question.id);
+  const [optionRows, matchRows, codeRows] = await Promise.all([
+    optionsForQuestions(questionIds),
+    matchesForQuestions(questionIds),
+    db
+      .select({ code: quizzes.code })
+      .from(quizzes)
+      .where(eq(quizzes.curriculumSubjectId, source.curriculumSubjectId)),
+  ]);
+
+  const code = nextCopyCode(source.code, codeRows.map((row) => row.code));
+  const items: QuizQuestionBuilderInput[] = questionRows.map((question) => ({
+    position: question.position,
+    prompt: question.prompt,
+    explanation: question.explanation ?? undefined,
+    questionType: question.questionType as QuizQuestionBuilderInput["questionType"],
+    marks: question.marks,
+    options: optionRows
+      .filter((option) => option.questionId === question.id)
+      .map((option) => ({ content: option.content, isCorrect: option.isCorrect })),
+    matches: matchRows
+      .filter((match) => match.questionId === question.id)
+      .map((match) => ({ promptText: match.promptText, answerText: match.answerText })),
+  }));
+
+  return db.transaction(async (tx) => {
+    const [copy] = await tx
+      .insert(quizzes)
+      .values({
+        curriculumSubjectId: source.curriculumSubjectId,
+        code,
+        title: `${source.title} (copy)`.slice(0, 200),
+        description: source.description,
+        difficulty: source.difficulty,
+        timeLimitSeconds: source.timeLimitSeconds,
+        passingScore: source.passingScore,
+        isPublished: false,
+        sortOrder: source.sortOrder + 1,
+        minAge: source.minAge,
+        maxAge: source.maxAge,
+        xpReward: source.xpReward,
+        assessmentMode: source.assessmentMode,
+        topic: source.topic,
+        shuffleQuestions: source.shuffleQuestions,
+        shuffleOptions: source.shuffleOptions,
+        maxAttempts: source.maxAttempts,
+        cooldownMinutes: source.cooldownMinutes,
+      })
+      .$returningId();
+
+    await insertQuestionRows(tx, copy.id, items);
+    return { id: copy.id, code, questionCount: items.length };
   });
 }
 
@@ -368,10 +540,45 @@ export async function startQuizAttempt(
     if (existing) return buildAttemptDto(existing.id);
   }
 
+  // Reopening the quiz should not create a second attempt while an earlier one
+  // is still running: that would reset the timer and burn an allowance.
+  const [active] = await db
+    .select({
+      id: quizAttempts.id,
+      startedAt: quizAttempts.startedAt,
+      timeLimitSeconds: quizAttempts.timeLimitSeconds,
+    })
+    .from(quizAttempts)
+    .where(
+      and(
+        eq(quizAttempts.childId, identity.id),
+        eq(quizAttempts.quizId, quizId),
+        eq(quizAttempts.status, "in_progress"),
+      ),
+    )
+    .orderBy(desc(quizAttempts.startedAt))
+    .limit(1);
+  if (active) {
+    if (!isAttemptExpired(active.startedAt, active.timeLimitSeconds)) {
+      return buildAttemptDto(active.id);
+    }
+    const expiredAt = new Date();
+    await db
+      .update(quizAttempts)
+      .set({ status: "expired", completedAt: expiredAt, updatedAt: expiredAt })
+      .where(and(eq(quizAttempts.id, active.id), eq(quizAttempts.status, "in_progress")));
+  }
+
   const [attemptCount] = await db
     .select({ value: sqlCount() })
     .from(quizAttempts)
-    .where(and(eq(quizAttempts.childId, identity.id), eq(quizAttempts.quizId, quizId)));
+    .where(
+      and(
+        eq(quizAttempts.childId, identity.id),
+        eq(quizAttempts.quizId, quizId),
+        inArray(quizAttempts.status, [...LIMIT_STATUSES]),
+      ),
+    );
   if (quiz.maxAttempts > 0 && Number(attemptCount?.value ?? 0) >= quiz.maxAttempts) {
     throw new AuthError("too_many_attempts", "You have used all attempts for this assessment. Ask your parent or teacher to try another one.");
   }
@@ -379,7 +586,13 @@ export async function startQuizAttempt(
     const [last] = await db
       .select({ startedAt: quizAttempts.startedAt })
       .from(quizAttempts)
-      .where(and(eq(quizAttempts.childId, identity.id), eq(quizAttempts.quizId, quizId)))
+      .where(
+        and(
+          eq(quizAttempts.childId, identity.id),
+          eq(quizAttempts.quizId, quizId),
+          inArray(quizAttempts.status, [...COOLDOWN_STATUSES]),
+        ),
+      )
       .orderBy(desc(quizAttempts.startedAt))
       .limit(1);
     if (last && Date.now() - last.startedAt.getTime() < quiz.cooldownMinutes * 60_000) {
@@ -497,6 +710,29 @@ function recommendationsFor(details: QuestionResultDto[], topic: string | null):
   return recommendations;
 }
 
+/**
+ * Atomically moves an attempt into "grading" so only one submission can grade
+ * and reward it. Stale claims from a crashed request may be retaken.
+ */
+async function claimAttemptForGrading(attempt: {
+  id: string;
+  status: string;
+  updatedAt: Date;
+}): Promise<boolean> {
+  if (attempt.status === "grading" && !isStaleClaim(attempt.updatedAt)) return false;
+  const claimable =
+    attempt.status === "completed"
+      ? ["completed"]
+      : attempt.status === "grading"
+        ? ["grading"]
+        : ["in_progress"];
+  const [result] = await db
+    .update(quizAttempts)
+    .set({ status: "grading", updatedAt: new Date() })
+    .where(and(eq(quizAttempts.id, attempt.id), inArray(quizAttempts.status, claimable)));
+  return Boolean(result?.affectedRows);
+}
+
 /** Grades a submitted attempt entirely on the server and issues rewards once. */
 export async function submitQuizAttemptByIdentity(
   identity: StudentIdentity,
@@ -512,6 +748,12 @@ export async function submitQuizAttemptByIdentity(
   const storedResult = parseResult(attempt.resultData);
   if (attempt.status === "completed" && storedResult) {
     return { ...storedResult, xpAwarded: 0, starsAwarded: 0, duplicate: true };
+  }
+  if (attempt.status === "expired") {
+    throw new AuthError("invalid_input", "This attempt expired. Start the assessment again.");
+  }
+  if (attempt.status === "grading" && !isStaleClaim(attempt.updatedAt)) {
+    throw new AuthError("invalid_input", "Your answers are already being saved. Please wait a moment.");
   }
 
   const layout = parseLayout(attempt.questionOrder);
@@ -562,7 +804,9 @@ export async function submitQuizAttemptByIdentity(
   }
 
   const elapsed = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
-  const timedOut = Boolean(attempt.timeLimitSeconds && elapsed > attempt.timeLimitSeconds + 10);
+  const timedOut = Boolean(
+    attempt.timeLimitSeconds && elapsed > attempt.timeLimitSeconds + ATTEMPT_GRACE_SECONDS,
+  );
   const totalMarks = details.reduce((sum, detail) => sum + detail.marksAvailable, 0);
   const earnedMarks = timedOut ? 0 : details.reduce((sum, detail) => sum + detail.marksAwarded, 0);
   const score = totalMarks > 0 ? Math.round((earnedMarks / totalMarks) * 100) : 0;
@@ -570,34 +814,14 @@ export async function submitQuizAttemptByIdentity(
   const correctAnswers = timedOut ? 0 : details.filter((detail) => detail.isCorrect).length;
   const durationSeconds = input.durationSeconds ?? elapsed;
 
-  await db
-    .update(quizAttempts)
-    .set({
-      status: "completed",
-      score,
-      timedOut,
-      durationSeconds,
-      submittedAt: new Date(),
-      completedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(quizAttempts.id, attempt.id));
-
-  if (details.length) {
-    await db.insert(studentAnswers).values(
-      details.map((detail) => {
-        const answer = answerMap.get(detail.questionId);
-        return {
-          quizAttemptId: attempt.id,
-          questionId: detail.questionId,
-          selectedOptionId: answer?.optionId ?? null,
-          responseText: answer?.responseText?.slice(0, 2000) ?? null,
-          responseData: answer?.responseData ?? null,
-          isCorrect: detail.isCorrect,
-          marksAwarded: detail.marksAwarded,
-        };
-      }),
-    );
+  const claimed = await claimAttemptForGrading(attempt);
+  if (!claimed) {
+    const [current] = await db.select().from(quizAttempts).where(eq(quizAttempts.id, attempt.id)).limit(1);
+    const finished = current ? parseResult(current.resultData) : null;
+    if (current?.status === "completed" && finished) {
+      return { ...finished, xpAwarded: 0, starsAwarded: 0, duplicate: true };
+    }
+    throw new AuthError("invalid_input", "Your answers are already being saved. Please wait a moment.");
   }
 
   let xpAwarded = 0;
@@ -673,17 +897,59 @@ export async function submitQuizAttemptByIdentity(
     badges: unlocked,
     mode: attempt.mode,
   };
-  await db
-    .update(quizAttempts)
-    .set({ resultData: result })
-    .where(eq(quizAttempts.id, attempt.id));
 
-  void sendPushToChild(identity.id, {
+  const answerRows = details.map((detail) => {
+    const answer = answerMap.get(detail.questionId);
+    return {
+      quizAttemptId: attempt.id,
+      questionId: detail.questionId,
+      selectedOptionId: answer?.optionId ?? null,
+      responseText: answer?.responseText?.slice(0, 2000) ?? null,
+      responseData: answer?.responseData ?? null,
+      isCorrect: detail.isCorrect,
+      marksAwarded: detail.marksAwarded,
+    };
+  });
+
+  const completedAt = new Date();
+  await db.transaction(async (tx) => {
+    if (answerRows.length) {
+      await tx
+        .insert(studentAnswers)
+        .values(answerRows)
+        .onDuplicateKeyUpdate({
+          set: {
+            selectedOptionId: sql`values(selected_option_id)`,
+            responseText: sql`values(response_text)`,
+            responseData: sql`values(response_data)`,
+            isCorrect: sql`values(is_correct)`,
+            marksAwarded: sql`values(marks_awarded)`,
+          },
+        });
+    }
+    await tx
+      .update(quizAttempts)
+      .set({
+        status: "completed",
+        score,
+        timedOut,
+        durationSeconds,
+        submittedAt: completedAt,
+        completedAt,
+        updatedAt: completedAt,
+        resultData: result,
+      })
+      .where(eq(quizAttempts.id, attempt.id));
+  });
+
+  void notifyChild({
+    childId: identity.id,
+    type: "quiz",
     title: passed ? "Quiz complete!" : "Quiz finished",
     body: `You scored ${result.score}%${xpAwarded > 0 ? ` · +${xpAwarded} XP` : ""}`,
-    url: `/student/quizzes/${quiz.id}`,
+    url: "/child/notifications",
     tag: "quiz",
-  }).catch(() => undefined);
+  });
 
   return result;
 }

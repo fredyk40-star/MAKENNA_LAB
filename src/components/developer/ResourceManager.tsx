@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
@@ -8,7 +9,7 @@ import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
 import type { ResourceUiConfig, UiField } from "@/lib/developer/ui-config";
-import { Download, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { Download, ListChecks, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 
 type Row = Record<string, unknown> & { id: string };
 type Message = { tone: "success" | "error" | "info"; text: string } | null;
@@ -248,6 +249,12 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
             <Plus className="size-4" aria-hidden /> Add {config.title.replace(/s$/, "")}
           </button>
         )}
+        {config.rowLink && (
+          <span className="inline-flex basis-full items-center gap-1.5 text-xs text-foreground/40">
+            <ListChecks className="size-3.5" aria-hidden />
+            Use the questions icon on a row to {config.rowLink.label.toLowerCase()}.
+          </span>
+        )}
       </div>
 
       {loadError && <Alert tone="error">{loadError}</Alert>}
@@ -274,7 +281,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                   {config.columns.map((column) => (
                     <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
                   ))}
-                  {(config.allowEdit || config.allowDelete) && <th className="px-4 py-3 text-right font-medium">Actions</th>}
+                  {(config.allowEdit || config.allowDelete || config.rowLink) && <th className="px-4 py-3 text-right font-medium">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -283,7 +290,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                     {config.columns.map((column) => (
                       <td key={column.key} data-label={column.label} className="px-4 py-3 align-top text-foreground/75">
                         {column.kind === "status" ? (
-                          <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-2.5 py-1 text-xs capitalize text-violet-200">
+                          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs capitalize text-emerald-200">
                             {cell(row[column.key], column.kind).replaceAll("_", " ")}
                           </span>
                         ) : column.kind === "boolean" ? (
@@ -295,9 +302,19 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                         )}
                       </td>
                     ))}
-                    {(config.allowEdit || config.allowDelete) && (
+                    {(config.allowEdit || config.allowDelete || config.rowLink) && (
                       <td data-label="Actions" className="px-4 py-3 text-right">
                         <div className="inline-flex gap-2">
+                          {config.rowLink && (
+                            <Link
+                              href={config.rowLink.hrefTemplate.replace("{id}", encodeURIComponent(row.id))}
+                              aria-label={`${config.rowLink.label}: ${String(row.title ?? row.id)}`}
+                              title={config.rowLink.label}
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-200"
+                            >
+                              <ListChecks className="size-3.5" aria-hidden />
+                            </Link>
+                          )}
                           {config.allowEdit && (
                             <button
                               type="button"

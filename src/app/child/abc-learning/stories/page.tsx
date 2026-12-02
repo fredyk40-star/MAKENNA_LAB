@@ -6,7 +6,7 @@ import { listStories } from "@/lib/stories/data";
 
 export const metadata: Metadata = {
   title: "Story Library – ABC Learning World",
-  description: "Read original illustrated stories and answer a short quiz",
+  description: "Read illustrated stories aloud and answer a short quiz",
 };
 
 export const runtime = "nodejs";

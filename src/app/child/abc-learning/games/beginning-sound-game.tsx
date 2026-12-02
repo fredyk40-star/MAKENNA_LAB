@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { speakText } from "@/components/child/SpeakButton";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -102,12 +102,19 @@ async function submitBeginningSoundProgress(
 
 export function BeginningSoundGame({ letters, words }: Props) {
   const toast = useToast();
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const unifiedBank = useMemo(() => buildUnifiedWordBank(letters, words), [letters, words]);
+  const initialQuestions = useMemo(
+    () => (mounted ? buildRound(letters, unifiedBank, 10) : []),
+    [letters, mounted, unifiedBank],
+  );
 
   const [roundSize, setRoundSize] = useState<number>(10);
-  const [questions, setQuestions] = useState<BeginningQuestion[]>(() =>
-    buildRound(letters, unifiedBank, 10),
-  );
+  const [questionsOverride, setQuestions] = useState<BeginningQuestion[] | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [wrongIds, setWrongIds] = useState<Set<string>>(new Set());
   const [answeredCorrectly, setAnsweredCorrectly] = useState(false);
@@ -116,6 +123,7 @@ export function BeginningSoundGame({ letters, words }: Props) {
   const [streak, setStreak] = useState(0);
   const [feedback, setFeedback] = useState("");
 
+  const questions = questionsOverride ?? initialQuestions;
   const currentQuestion = questions[currentIndex];
 
   useEffect(() => {
@@ -197,6 +205,14 @@ export function BeginningSoundGame({ letters, words }: Props) {
         setFeedback("");
       }
     }, 1150);
+  }
+
+  if (!mounted) {
+    return (
+      <div role="status" className="rounded border border-card-border bg-card p-4 text-foreground/70 shadow">
+        Preparing Beginning Sound Quiz…
+      </div>
+    );
   }
 
   if (questions.length === 0 || (questions[0]?.choices.length ?? 0) < 4) {

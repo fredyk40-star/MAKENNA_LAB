@@ -16,11 +16,12 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ resume?: string | string[] }>;
 };
 
-export default async function StoryPage({ params }: Props) {
+export default async function StoryPage({ params, searchParams }: Props) {
   await requireChildPageUser();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const story = await getStory(id);
   if (!story) notFound();
 
@@ -29,7 +30,11 @@ export default async function StoryPage({ params }: Props) {
       <Link href="/child/abc-learning/stories" className="text-sm font-medium text-primary hover:underline">
         ← Story Library
       </Link>
-      <StoryReader story={story} />
+      <StoryReader
+        key={story.id}
+        story={story}
+        resumeRequested={query.resume === "1"}
+      />
     </section>
   );
 }

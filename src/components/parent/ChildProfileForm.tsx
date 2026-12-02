@@ -296,9 +296,9 @@ export function ChildProfileForm({
         </form>
       </ParentCard>
 
-      <aside className="rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5">
+      <aside className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
         <RobotMascot className="mx-auto w-full max-w-52" />
-        <div className="mt-4 flex items-center gap-2 text-violet-200">
+        <div className="mt-4 flex items-center gap-2 text-emerald-200">
           <Sparkles className="size-4" aria-hidden />
           <p className="text-sm font-semibold">A safe space to grow</p>
         </div>

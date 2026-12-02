@@ -106,9 +106,9 @@ export function RolePermissionsPanel() {
   }
 
   return (
-    <section className="rounded-3xl border border-violet-400/20 bg-violet-400/5 p-5 backdrop-blur-xl">
+    <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5 backdrop-blur-xl">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="flex size-9 items-center justify-center rounded-xl border border-violet-400/25 bg-violet-400/10 text-violet-200">
+        <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-200">
           <ShieldCheck className="size-4" aria-hidden />
         </span>
         <div>

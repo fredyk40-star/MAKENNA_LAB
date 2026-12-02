@@ -316,7 +316,7 @@ export function KgListenTapActivity({
           type="button"
           onClick={advance}
           disabled={!selected || busy}
-          className={`inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/15 px-6 font-semibold text-violet-100 transition hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
+          className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-6 font-semibold text-emerald-100 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
         >
           {index + 1 >= attempt.questions.length ? (busy ? "Saving…" : "Finish") : "Next round"}
         </button>

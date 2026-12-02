@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { ActivitySessionPrompt, ActivitySessionStatus } from "@/components/child/ActivitySessionPrompt";
+import { speakText } from "@/components/child/SpeakButton";
+import { useAutoSpeak } from "@/hooks/use-auto-speak";
+import { useChildActivitySession } from "@/hooks/use-child-activity-session";
+import { useGestures } from "@/hooks/use-gestures";
+import { childActivitySessionSchemas } from "@/lib/child-activity-sessions";
 import { calculateMoneyChange, calculateMoneyTotal, numberToWords, saveNumberProgress } from "@/lib/child-numbers";
 
 const topics = [
@@ -136,6 +142,13 @@ function badgeName(key: string) {
 }
 
 export default function NumberPractice({ dailyMission = false }: { dailyMission?: boolean }) {
+  const activityId = dailyMission ? "daily-mission" : "number-practice";
+  const sessionSchema = dailyMission
+    ? childActivitySessionSchemas["daily-mission"]
+    : childActivitySessionSchemas["number-practice"];
+  const session = useChildActivitySession(activityId, sessionSchema);
+  const { canSave, save } = session;
+  const questionCardRef = useRef<HTMLElement>(null);
   const [topic, setTopic] = useState<Topic>("counting");
   const [length, setLength] = useState<5 | 10>(5);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -152,8 +165,54 @@ export default function NumberPractice({ dailyMission = false }: { dailyMission?
   const correctCount = answers.filter(Boolean).length;
   const score = answers.length ? Math.round((correctCount / answers.length) * 100) : 0;
   const stars = score === 100 ? 3 : score >= 80 ? 2 : score >= 60 ? 1 : 0;
+  const topicLabel = topics.find((item) => item.key === topic)?.label ?? "Practice";
+
+  useEffect(() => {
+    if (questions.length === 0 || !canSave) return;
+    const timer = window.setTimeout(() => {
+      void save({
+        topic,
+        length,
+        questions,
+        index,
+        answers,
+        selected,
+        answered,
+        finished,
+        feedback,
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [
+    answered,
+    answers,
+    feedback,
+    finished,
+    index,
+    length,
+    questions,
+    selected,
+    canSave,
+    save,
+    topic,
+  ]);
+
+  useAutoSpeak(currentQuestion?.prompt ?? "", {
+    enabled: questions.length > 0 && !answered,
+    delay: 500,
+    once: false,
+  });
+  useGestures(questionCardRef, {
+    onSwipeLeft: () => {
+      if (answered) nextQuestion();
+    },
+    onLongPress: () => {
+      if (currentQuestion) speakText(currentQuestion.prompt);
+    },
+  });
 
   function startQuiz(nextTopic: Topic = topic, nextLength: 5 | 10 = length) {
+    session.allowSaving();
     const quizTopic = dailyMission ? "counting" : nextTopic;
     const quizLength = dailyMission ? 5 : nextLength;
     setTopic(quizTopic);
@@ -182,6 +241,7 @@ export default function NumberPractice({ dailyMission = false }: { dailyMission?
     const activityKey = `number-practice-${topic}` as const;
     setFinished(true);
     setSaving(true);
+    void session.complete();
     try {
       const result = await saveNumberProgress(activityKey, score);
       const earned = result.newlyUnlockedBadges.map(badgeName);
@@ -205,10 +265,37 @@ export default function NumberPractice({ dailyMission = false }: { dailyMission?
     setFeedback("");
   }
 
-  const topicLabel = topics.find((item) => item.key === topic)?.label ?? "Practice";
-
   return (
+    <>
+    <ActivitySessionPrompt
+      title={dailyMission ? "Today's 5-Minute Mission" : "Practice & Assessments"}
+      loading={session.loading}
+      hasSavedSession={session.hasSavedSession}
+      busy={session.busy}
+      message={session.message}
+      onContinue={() => session.continueSession((saved) => {
+        setTopic(saved.topic);
+        setLength(saved.length);
+        setQuestions(saved.questions);
+        setIndex(Math.min(saved.index, Math.max(0, saved.questions.length - 1)));
+        setAnswers(saved.answers);
+        setSelected(saved.selected);
+        setAnswered(saved.answered);
+        setFinished(saved.finished);
+        setFeedback(saved.feedback);
+      })}
+      onStartFresh={() => {
+        setQuestions([]);
+        setAnswers([]);
+        setIndex(0);
+        setSelected(null);
+        setAnswered(false);
+        setFinished(false);
+        void session.startFresh();
+      }}
+    />
     <main className="mx-auto flex max-w-4xl flex-col gap-5 py-4">
+      <ActivitySessionStatus message={session.message} />
       <header className="rounded-3xl bg-gradient-to-br from-blue-500 to-indigo-700 p-6 text-white shadow-lg">
         <p className="text-sm font-bold uppercase tracking-wider text-white/80">123 Numbers World</p>
         <h1 className="mt-1 text-3xl font-extrabold">
@@ -237,7 +324,7 @@ export default function NumberPractice({ dailyMission = false }: { dailyMission?
               {dailyMission ? "Try the mission again" : `Retry ${topicLabel}`}
             </button>
             {!dailyMission ? (
-              <button type="button" disabled={saving} onClick={() => { setFinished(false); setQuestions([]); }} className="min-h-12 rounded-xl border border-card-border px-5 font-bold text-foreground hover:bg-foreground/5 disabled:opacity-50">Choose another topic</button>
+              <button type="button" disabled={saving} onClick={() => { setFinished(false); setQuestions([]); void session.complete(); }} className="min-h-12 rounded-xl border border-card-border px-5 font-bold text-foreground hover:bg-foreground/5 disabled:opacity-50">Choose another topic</button>
             ) : null}
           </div>
         </section>
@@ -255,7 +342,7 @@ export default function NumberPractice({ dailyMission = false }: { dailyMission?
             </button>
           </section>
         ) : (
-          <section className="rounded-3xl border border-card-border bg-card p-5 shadow-sm sm:p-7">
+          <section ref={questionCardRef} className="rounded-3xl border border-card-border bg-card p-5 shadow-sm sm:p-7">
             <h2 className="text-xl font-bold text-foreground">Choose your quiz</h2>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {topics.map((item) => (
@@ -324,5 +411,6 @@ export default function NumberPractice({ dailyMission = false }: { dailyMission?
         Back to 123 Numbers World
       </Link>
     </main>
+    </>
   );
 }

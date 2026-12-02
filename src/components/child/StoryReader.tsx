@@ -1,10 +1,46 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ActivitySessionPrompt, ActivitySessionStatus } from "@/components/child/ActivitySessionPrompt";
+import { useChildActivitySession } from "@/hooks/use-child-activity-session";
+import { childActivitySessionSchemas } from "@/lib/child-activity-sessions";
 import type { StoryData } from "@/lib/stories/types";
 
-export function StoryReader({ story }: { story: StoryData }) {
+function StoryAttribution({ story }: { story: StoryData }) {
+  if (!story.attribution) return null;
+
+  return (
+    <aside className="space-y-1 rounded-xl border border-card-border bg-background p-4 text-sm text-foreground/70">
+      <h2 className="font-bold text-foreground">Book credits</h2>
+      <p>{story.attribution.credit}</p>
+      <p>
+        License:{" "}
+        <a className="font-semibold text-primary underline" href={story.attribution.url}>
+          {story.attribution.license}
+        </a>
+      </p>
+    </aside>
+  );
+}
+
+export function StoryReader({
+  story,
+  resumeRequested = false,
+}: {
+  story: StoryData;
+  resumeRequested?: boolean;
+}) {
+  const router = useRouter();
+  const session = useChildActivitySession("story-reader", childActivitySessionSchemas["story-reader"]);
+  const {
+    canSave,
+    continueSession,
+    hasSavedSession,
+    save,
+    savedState,
+  } = session;
   const [pageIndex, setPageIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [quizMode, setQuizMode] = useState(false);
@@ -12,9 +48,59 @@ export function StoryReader({ story }: { story: StoryData }) {
   const [score, setScore] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playbackIdRef = useRef(0);
   const currentPage = story.pages[pageIndex]!;
+
+  const restoreSession = useCallback((saved: {
+    storyId: string;
+    pageIndex: number;
+    quizMode: boolean;
+    answers: (string | null)[];
+  }) => {
+    if (saved.storyId !== story.id) return;
+    const restoredAnswers: Record<number, string> = {};
+    saved.answers.forEach((answer, index) => {
+      if (answer && story.questions[index]?.options.includes(answer)) {
+        restoredAnswers[index] = answer;
+      }
+    });
+    setPageIndex(Math.min(saved.pageIndex, Math.max(0, story.pages.length - 1)));
+    setQuizMode(saved.quizMode && story.questions.length > 0);
+    setSelectedAnswers(restoredAnswers);
+    setScore(null);
+    setMessage("");
+    setImageFailed(false);
+    setHasInteracted(true);
+  }, [story]);
+
+  useEffect(() => {
+    if (!resumeRequested || !hasSavedSession || !savedState || savedState.storyId !== story.id) return;
+    continueSession(restoreSession);
+  }, [continueSession, hasSavedSession, resumeRequested, restoreSession, savedState, story.id]);
+
+  useEffect(() => {
+    if (!hasInteracted || !canSave || score !== null) return;
+    const timeout = window.setTimeout(() => {
+      void save({
+        storyId: story.id,
+        pageIndex,
+        quizMode,
+        answers: story.questions.map((_, index) => selectedAnswers[index] ?? null),
+      });
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [canSave, hasInteracted, pageIndex, quizMode, save, score, selectedAnswers, story]);
+
+  function continueSavedSession() {
+    const saved = savedState;
+    if (saved && saved.storyId !== story.id) {
+      router.replace(`/child/abc-learning/stories/${encodeURIComponent(saved.storyId)}?resume=1`);
+      return;
+    }
+    continueSession(restoreSession);
+  }
 
   function stopAudio() {
     playbackIdRef.current += 1;
@@ -69,6 +155,7 @@ export function StoryReader({ story }: { story: StoryData }) {
       return;
     }
 
+    setHasInteracted(true);
     const playbackId = ++playbackIdRef.current;
     setMessage("");
     setIsPlaying(true);
@@ -97,11 +184,13 @@ export function StoryReader({ story }: { story: StoryData }) {
     stopAudio();
     setImageFailed(false);
     setMessage("");
+    setHasInteracted(true);
     setPageIndex(nextIndex);
   }
 
   function enterQuiz() {
     stopAudio();
+    setHasInteracted(true);
     setQuizMode(true);
     setMessage("");
   }
@@ -117,21 +206,33 @@ export function StoryReader({ story }: { story: StoryData }) {
     );
     setScore(correct);
     setMessage("");
+    void session.complete();
   }
 
   function resetStory() {
     stopAudio();
+    session.allowSaving();
     setPageIndex(0);
     setQuizMode(false);
     setSelectedAnswers({});
     setScore(null);
     setMessage("");
     setImageFailed(false);
+    setHasInteracted(false);
   }
 
   if (quizMode) {
     return (
       <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-card-border bg-card p-5 shadow sm:p-6">
+        <ActivitySessionPrompt
+          title={savedState?.storyId === story.id ? story.title : "story"}
+          loading={session.loading}
+          hasSavedSession={hasSavedSession}
+          busy={session.busy}
+          message={session.message}
+          onContinue={continueSavedSession}
+          onStartFresh={() => void session.startFresh()}
+        />
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-primary">{story.level}</p>
           <h2 className="mt-1 text-2xl font-extrabold text-foreground">Quiz: {story.title}</h2>
@@ -153,7 +254,10 @@ export function StoryReader({ story }: { story: StoryData }) {
                     type="button"
                     disabled={score !== null}
                     aria-pressed={isSelected}
-                    onClick={() => setSelectedAnswers((previous) => ({ ...previous, [questionIndex]: option }))}
+                    onClick={() => {
+                      setHasInteracted(true);
+                      setSelectedAnswers((previous) => ({ ...previous, [questionIndex]: option }));
+                    }}
                     className={`min-h-11 w-full rounded-lg border px-4 py-2 text-left transition ${
                       isCorrect
                         ? "border-emerald-500 bg-emerald-500/10 font-semibold text-foreground"
@@ -192,12 +296,23 @@ export function StoryReader({ story }: { story: StoryData }) {
             </button>
           </div>
         )}
+        <ActivitySessionStatus message={session.message} />
+        <StoryAttribution story={story} />
       </section>
     );
   }
 
   return (
     <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-card-border bg-card p-5 shadow-md sm:p-6">
+      <ActivitySessionPrompt
+        title={savedState?.storyId === story.id ? story.title : "story"}
+        loading={session.loading}
+        hasSavedSession={hasSavedSession}
+        busy={session.busy}
+        message={session.message}
+        onContinue={continueSavedSession}
+        onStartFresh={() => void session.startFresh()}
+      />
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="text-xs font-bold uppercase tracking-wide text-primary">{story.level}</span>
@@ -212,7 +327,7 @@ export function StoryReader({ story }: { story: StoryData }) {
         {imageFailed ? (
           <p role="status" className="px-4 text-center text-sm text-foreground/65">This story picture could not be loaded.</p>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- story images are local files in public/images.
+          // eslint-disable-next-line @next/next/no-img-element -- story assets are local files in public.
           <img
             src={currentPage.image}
             alt={`Illustration for page ${currentPage.pageNumber} of ${story.title}`}
@@ -253,6 +368,8 @@ export function StoryReader({ story }: { story: StoryData }) {
           </button>
         )}
       </div>
+      <ActivitySessionStatus message={session.message} />
+      <StoryAttribution story={story} />
     </section>
   );
 }

@@ -29,7 +29,7 @@ export function ParentShell({
     <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <Navbar mode="portal" />
       <main className="relative flex flex-1 flex-col items-center px-5 pb-28 pt-28 sm:px-8 sm:pt-32 md:pb-20">
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-violet-500/10 blur-[130px]" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[130px]" />
         <div aria-hidden className="pointer-events-none absolute right-0 top-64 h-[300px] w-[300px] rounded-full bg-cyan-400/10 blur-[100px]" />
 
         <section className={`relative w-full ${wide ? "max-w-6xl" : "max-w-5xl"}`}>

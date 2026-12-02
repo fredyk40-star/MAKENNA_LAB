@@ -39,8 +39,8 @@ export const AVATAR_LOOKS: Record<string, { emoji: string; gradient: string; rin
   },
   violet: {
     emoji: "⭐",
-    gradient: "from-violet-400 to-fuchsia-500",
-    ring: "ring-violet-300/40",
+    gradient: "from-emerald-400 to-teal-500",
+    ring: "ring-emerald-300/40",
   },
 };
 

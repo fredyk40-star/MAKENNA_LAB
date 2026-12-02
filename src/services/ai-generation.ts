@@ -67,6 +67,20 @@ import {
 
 /** Phase 9: drafts, jobs, prompt versions, moderation and safe publishing. */
 
+/**
+ * Thrown when the provider returned JSON that failed the output schema. Carries
+ * the provider usage so token accounting is not lost on a validation failure.
+ */
+class AiOutputValidationError extends AuthError {
+  readonly usage?: GeminiUsage;
+
+  constructor(message: string, usage?: GeminiUsage) {
+    super("provider_error", message);
+    this.name = "AiOutputValidationError";
+    this.usage = usage;
+  }
+}
+
 const GUARDRAILS = [
   "You create draft educational material for Ghanaian learners.",
   "Use age-appropriate language, clear objectives and Ghana-relevant examples such as local markets, farms, transport, festivals, community life and classroom activities.",
@@ -136,14 +150,20 @@ const lessonJsonSchema: GeminiResponseSchema = {
     objectives: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { text: str, indicatorText: str }, required: ["text"] },
+      minItems: 2,
+      maxItems: 10,
     },
     explanations: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { heading: str, content: str }, required: ["heading", "content"] },
+      minItems: 1,
+      maxItems: 10,
     },
     examples: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { scenario: str, working: str }, required: ["scenario", "working"] },
+      minItems: 1,
+      maxItems: 10,
     },
     activities: {
       type: "ARRAY",
@@ -152,13 +172,17 @@ const lessonJsonSchema: GeminiResponseSchema = {
         properties: { title: str, instructions: str, durationMinutes: int },
         required: ["title", "instructions", "durationMinutes"],
       },
+      minItems: 1,
+      maxItems: 8,
     },
     summary: str,
     revisionQuestions: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { prompt: str, answer: str }, required: ["prompt", "answer"] },
+      minItems: 2,
+      maxItems: 15,
     },
-    quizQuestions: { type: "ARRAY", items: questionJsonSchema },
+    quizQuestions: { type: "ARRAY", items: questionJsonSchema, minItems: 2, maxItems: 15 },
   },
   required: [
     "title",
@@ -178,7 +202,7 @@ const quizJsonSchema: GeminiResponseSchema = {
   properties: {
     title: str,
     introduction: str,
-    questions: { type: "ARRAY", items: questionJsonSchema },
+    questions: { type: "ARRAY", items: questionJsonSchema, minItems: 5, maxItems: 20 },
     summary: str,
   },
   required: ["title", "questions"],
@@ -198,18 +222,26 @@ const materialJsonSchema: GeminiResponseSchema = {
           items: {
             type: "ARRAY",
             items: { type: "OBJECT", properties: { prompt: str, answer: str }, required: ["prompt"] },
+            minItems: 1,
+            maxItems: 20,
           },
         },
         required: ["title", "instructions", "items"],
       },
+      minItems: 1,
+      maxItems: 8,
     },
     revisionNotes: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { title: str, content: str }, required: ["title", "content"] },
+      minItems: 1,
+      maxItems: 10,
     },
     flashcards: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { front: str, back: str }, required: ["front", "back"] },
+      minItems: 2,
+      maxItems: 30,
     },
     vocabulary: {
       type: "ARRAY",
@@ -218,10 +250,14 @@ const materialJsonSchema: GeminiResponseSchema = {
         properties: { term: str, definition: str, example: str },
         required: ["term", "definition"],
       },
+      minItems: 1,
+      maxItems: 20,
     },
     additionalExamples: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { prompt: str, explanation: str }, required: ["prompt", "explanation"] },
+      minItems: 1,
+      maxItems: 15,
     },
   },
   required: ["summary", "worksheets", "revisionNotes", "flashcards", "vocabulary", "additionalExamples"],
@@ -896,7 +932,11 @@ async function generateContentForJob(job: JobRow, modelName: string) {
         JSON.stringify(result.data).slice(0, 4000),
       );
     }
-    throw new AuthError("provider_error", "The AI output did not match the required structured format.");
+    const issues = parsed.error.issues.slice(0, 10).map((issue) => `${issue.path.join(".") || "root"}:${issue.code}`);
+    throw new AiOutputValidationError(
+      issues.length > 0 ? `The AI output did not match the required structured format: ${issues.join("; ")}.` : "The AI output did not match the required structured format.",
+      result.usage,
+    );
   }
   const parsedValue = parsed.data as { value?: unknown };
   return {
@@ -1111,6 +1151,7 @@ export async function processAiGenerationJob(jobId: string): Promise<AiJobDto | 
     const [done] = await db.select().from(aiGenerationJobs).where(eq(aiGenerationJobs.id, job.id)).limit(1);
     return toJobDto(done!);
   } catch (error) {
+    if (error instanceof AiOutputValidationError) usage = error.usage ?? usage;
     return failJob(job, error, usage);
   }
 }

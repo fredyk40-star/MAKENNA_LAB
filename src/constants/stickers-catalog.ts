@@ -168,7 +168,7 @@ const BADGE_TINTS: readonly string[] = [
   "bg-amber-500/15",
   "bg-emerald-500/15",
   "bg-sky-500/15",
-  "bg-violet-500/15",
+  "bg-emerald-200/15",
   "bg-rose-500/15",
   "bg-teal-500/15",
 ];

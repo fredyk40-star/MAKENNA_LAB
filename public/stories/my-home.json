@@ -1,0 +1,139 @@
+{
+  "id": "my-home",
+  "title": "My Home",
+  "level": "Early Reader",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/stories/my-home/images/page-04.png",
+      "text": "A girl smiles at the entrance to her home. Trees and plants grow around the yard."
+    },
+    {
+      "pageNumber": 2,
+      "image": "/stories/my-home/images/page-05.png",
+      "text": "Inside, a man reads while a woman watches the baby play."
+    },
+    {
+      "pageNumber": 3,
+      "image": "/stories/my-home/images/page-06.png",
+      "text": "Shoes and sandals are lined up neatly near the door."
+    },
+    {
+      "pageNumber": 4,
+      "image": "/stories/my-home/images/page-07.png",
+      "text": "Buckets and pots sit near a water tap."
+    },
+    {
+      "pageNumber": 5,
+      "image": "/stories/my-home/images/page-08.png",
+      "text": "Clothes hang beside a cupboard, ready to wear."
+    },
+    {
+      "pageNumber": 6,
+      "image": "/stories/my-home/images/page-09.png",
+      "text": "A sofa makes a place for people to sit and rest."
+    },
+    {
+      "pageNumber": 7,
+      "image": "/stories/my-home/images/page-10.png",
+      "text": "Mats are kept beside a cupboard."
+    },
+    {
+      "pageNumber": 8,
+      "image": "/stories/my-home/images/page-11.png",
+      "text": "A motorcycle is parked outside the house."
+    },
+    {
+      "pageNumber": 9,
+      "image": "/stories/my-home/images/page-12.png",
+      "text": "A helmet rests on top of a cupboard."
+    },
+    {
+      "pageNumber": 10,
+      "image": "/stories/my-home/images/page-13.png",
+      "text": "An older woman opens a trunk."
+    },
+    {
+      "pageNumber": 11,
+      "image": "/stories/my-home/images/page-14.png",
+      "text": "Pots and food are ready in the kitchen."
+    },
+    {
+      "pageNumber": 12,
+      "image": "/stories/my-home/images/page-15.png",
+      "text": "Blankets cover the bed."
+    },
+    {
+      "pageNumber": 13,
+      "image": "/stories/my-home/images/page-16.png",
+      "text": "An older woman rests on the floor."
+    },
+    {
+      "pageNumber": 14,
+      "image": "/stories/my-home/images/page-17.png",
+      "text": "People sit together and share a meal at the table."
+    },
+    {
+      "pageNumber": 15,
+      "image": "/stories/my-home/images/page-18.png",
+      "text": "The family enjoys flying a kite together."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What is lined up near the door?",
+      "options": [
+        "Shoes and sandals",
+        "Pots and pans",
+        "Books and paper",
+        "Blankets and pillows"
+      ],
+      "answer": "Shoes and sandals"
+    },
+    {
+      "question": "What is beside the water tap?",
+      "options": [
+        "Buckets and pots",
+        "A sofa",
+        "A motorcycle",
+        "A kite"
+      ],
+      "answer": "Buckets and pots"
+    },
+    {
+      "question": "What does the older woman open?",
+      "options": [
+        "A trunk",
+        "A window",
+        "A cupboard door",
+        "A gate"
+      ],
+      "answer": "A trunk"
+    },
+    {
+      "question": "Where do people share a meal?",
+      "options": [
+        "At the table",
+        "On the roof",
+        "Beside the tap",
+        "On the road"
+      ],
+      "answer": "At the table"
+    },
+    {
+      "question": "What does the family fly together?",
+      "options": [
+        "A kite",
+        "A balloon",
+        "A paper plane",
+        "A flag"
+      ],
+      "answer": "A kite"
+    }
+  ],
+  "attribution": {
+    "credit": "My Home, original story by Rukmini Banerji; English translation by Manisha Chaudhry; illustrations by Rajeev Verma 'Banjara'. Pratham Books, 2007. CC BY 4.0. The supplied PDF contains illustrations and credits but no readable page narration. Page narration and quiz added by Makenna Lab, based on the illustrations and printed image captions; this is an adaptation.",
+    "license": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

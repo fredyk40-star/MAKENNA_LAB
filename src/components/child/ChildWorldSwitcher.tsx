@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
+import { ChildNotificationsBell } from "@/components/child/ChildNotificationsBell";
 import {
   isChildSfxMuted,
   playChildFeedback,
@@ -65,6 +66,8 @@ export function ChildWorldSwitcher({ avatarId, firstName }: Props) {
       </div>
 
       <div className="flex items-center gap-2">
+        <ChildNotificationsBell />
+
         <button
           type="button"
           onClick={toggleSound}

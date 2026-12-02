@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { SpeakButton, speakText } from "@/components/child/SpeakButton";
+import { useAutoSpeak } from "@/hooks/use-auto-speak";
+import { useGestures } from "@/hooks/use-gestures";
 import { calculateMoneyChange, numberToWords, saveNumberProgress } from "@/lib/child-numbers";
 
 const marketItems = [
@@ -26,6 +28,23 @@ type ChoiceQuestion = {
   change?: number;
 };
 type BubbleStep = 1 | 2 | 5;
+
+const GAME_TABS: ReadonlyArray<readonly [GameTab, string]> = [
+  ["bubbles", "Bubble Pop"],
+  ["detective", "Number Detective"],
+  ["ten-frame", "Ten-Frame Match"],
+  ["market", "Market Change"],
+];
+const SERVER_QUESTION: ChoiceQuestion = {
+  kind: "detective",
+  prompt: "Find the number after 5.",
+  answer: "6",
+  choices: ["6", "5", "7", "8"],
+};
+const SERVER_BUBBLE_ROUND = {
+  targets: Array.from({ length: 10 }, (_, index) => index + 1),
+  bubbles: Array.from({ length: 10 }, (_, index) => index + 1),
+};
 
 function randomInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -132,10 +151,26 @@ function badgeName(key: string) {
 }
 
 export default function NumberGamesHub() {
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const initialQuestion = useMemo(
+    () => (mounted ? makeQuestion("detective") : SERVER_QUESTION),
+    [mounted],
+  );
+  const initialBubbleRound = useMemo(
+    () => (mounted ? makeBubbleRound(1) : SERVER_BUBBLE_ROUND),
+    [mounted],
+  );
+  const gameTabsRef = useRef<HTMLElement>(null);
+  const gamePanelRef = useRef<HTMLElement>(null);
+  const bubbleGridRef = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<GameTab>("bubbles");
-  const [question, setQuestion] = useState<ChoiceQuestion>(() => makeQuestion("detective"));
+  const [questionOverride, setQuestion] = useState<ChoiceQuestion | null>(null);
   const [bubbleStep, setBubbleStep] = useState<BubbleStep>(1);
-  const [bubbleRound, setBubbleRound] = useState(() => makeBubbleRound(1));
+  const [bubbleRoundOverride, setBubbleRound] = useState<ReturnType<typeof makeBubbleRound> | null>(null);
   const [nextBubble, setNextBubble] = useState(0);
   const [popped, setPopped] = useState<Set<number>>(() => new Set());
   const [bubbleStarted, setBubbleStarted] = useState(false);
@@ -148,6 +183,29 @@ export default function NumberGamesHub() {
   const [feedback, setFeedback] = useState("Pop the numbers in order!");
   const [saveMessage, setSaveMessage] = useState("");
   const saveStarted = useRef(false);
+  const question = questionOverride ?? initialQuestion;
+  const bubbleRound = bubbleRoundOverride ?? initialBubbleRound;
+  const instruction = game === "bubbles"
+    ? `Pop the numbers in order. Count by ${bubbleStep}s.`
+    : question.prompt;
+
+  useAutoSpeak(instruction, { enabled: mounted, delay: 500, once: false });
+  useGestures(gameTabsRef, {
+    onSwipeLeft: () => moveGameTab(1),
+    onSwipeRight: () => moveGameTab(-1),
+  });
+  useGestures(gamePanelRef, {
+    onSwipeLeft: () => {
+      if (game === "ten-frame") startGame("ten-frame");
+    },
+  });
+  useGestures(bubbleGridRef, {
+    onLongPress: ({ target }) => {
+      if (!(target instanceof Element)) return;
+      const bubble = target.closest<HTMLElement>("[data-bubble-value]");
+      if (bubble?.dataset.bubbleValue) speakText(`Number ${bubble.dataset.bubbleValue}`);
+    },
+  });
 
   useEffect(() => {
     const countdownActive = game === "ten-frame" || (game === "bubbles" && timed);
@@ -181,6 +239,12 @@ export default function NumberGamesHub() {
     setFeedback(nextGame === "bubbles" ? "Pop the numbers in order!" : "");
     setSaveMessage("");
     saveStarted.current = false;
+  }
+
+  function moveGameTab(direction: -1 | 1) {
+    const currentIndex = GAME_TABS.findIndex(([key]) => key === game);
+    const nextTab = GAME_TABS[currentIndex + direction];
+    if (nextTab) startGame(nextTab[0]);
   }
 
   async function saveGame(key: "number-game-bubbles" | "number-game-detective" | "number-game-ten-frame" | "number-game-market") {
@@ -243,24 +307,17 @@ export default function NumberGamesHub() {
     void saveGame(keys[question.kind]);
   }
 
-  const tabs: Array<[GameTab, string]> = [
-    ["bubbles", "Bubble Pop"],
-    ["detective", "Number Detective"],
-    ["ten-frame", "Ten-Frame Match"],
-    ["market", "Market Change"],
-  ];
-
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-5 py-4">
-      <header className="rounded-3xl bg-gradient-to-br from-violet-500 to-fuchsia-700 p-6 text-white shadow-lg">
+      <header className="rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-700 p-6 text-white shadow-lg">
         <p className="text-sm font-bold uppercase tracking-wider text-white/80">123 Numbers World</p>
         <h1 className="mt-1 text-3xl font-extrabold">Mathematics Games</h1>
         <p className="mt-2 text-white/90">Play, think, and earn Maths World badges.</p>
         <SpeakButton text="Choose a mathematics game. Count bubbles, solve clues, match ten-frames, or shop at the market." label="Hear instructions" className="border border-white/30 bg-white/15 text-white" />
       </header>
 
-      <nav className="flex flex-wrap gap-2" aria-label="Choose a mathematics game">
-        {tabs.map(([key, label]) => (
+      <nav ref={gameTabsRef} className="flex flex-wrap gap-2" aria-label="Choose a mathematics game">
+        {GAME_TABS.map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -273,7 +330,7 @@ export default function NumberGamesHub() {
         ))}
       </nav>
 
-      <section className="rounded-3xl border border-card-border bg-card p-5 shadow-sm sm:p-7">
+      <section ref={gamePanelRef} className="rounded-3xl border border-card-border bg-card p-5 shadow-sm sm:p-7">
         {game === "bubbles" ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -312,13 +369,14 @@ export default function NumberGamesHub() {
             <p className="mt-3 text-center font-semibold text-foreground" aria-live="polite">
               {nextBubble < bubbleRound.targets.length ? `Next: ${bubbleRound.targets[nextBubble]}` : "All bubbles popped!"}
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+            <div ref={bubbleGridRef} className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
               {bubbleRound.bubbles.map((value, index) => (
                 <button
                   key={`${value}-${index}`}
                   type="button"
                   aria-label={`Pop number ${value}${popped.has(value) ? ", popped" : ""}`}
                   aria-pressed={popped.has(value)}
+                  data-bubble-value={value}
                   disabled={complete || timedOut || popped.has(value)}
                   onClick={() => popBubble(value)}
                   className={`min-h-16 rounded-full border-4 font-black text-white shadow-lg transition active:scale-95 disabled:opacity-40 ${
@@ -350,7 +408,16 @@ export default function NumberGamesHub() {
               {question.kind === "market" && question.item ? (
                 <div className="rounded-2xl border border-card-border bg-background p-5 text-center">
                   <p className="text-5xl" aria-hidden="true">{question.item.emoji}</p>
-                  <p className="mt-2 font-bold capitalize text-foreground">{question.item.name}: {formatMoney(question.item.price)}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const item = question.item;
+                      if (item) speakText(`${item.name} costs ${formatMoney(item.price)}.`);
+                    }}
+                    className="mt-2 rounded-lg px-2 py-1 font-bold capitalize text-foreground hover:bg-foreground/5"
+                  >
+                    {question.item.name}: {formatMoney(question.item.price)}
+                  </button>
                   <p className="text-sm font-semibold text-foreground/70">You paid {formatMoney(question.paid ?? 0)}</p>
                 </div>
               ) : null}

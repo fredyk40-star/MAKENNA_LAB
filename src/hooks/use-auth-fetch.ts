@@ -44,7 +44,7 @@ export function useAuthFetch() {
     async (
       url: string,
       body: Record<string, unknown>,
-      method: "POST" | "PATCH" | "DELETE" = "POST",
+      method: "POST" | "PUT" | "PATCH" | "DELETE" = "POST",
     ): Promise<AuthResponse> => {
       // The double-submit token rotates on every issue and the cookie is shared
       // across hook instances and tabs, so a cached token can go stale between
@@ -75,6 +75,11 @@ export function useAuthFetch() {
     [send],
   );
 
+  const put = useCallback(
+    (url: string, body: Record<string, unknown>) => send(url, body, "PUT"),
+    [send],
+  );
+
   const patch = useCallback(
     (url: string, body: Record<string, unknown>) => send(url, body, "PATCH"),
     [send],
@@ -85,5 +90,5 @@ export function useAuthFetch() {
     [send],
   );
 
-  return { post, patch, del, csrfToken, ready: csrfToken !== null, csrfError };
+  return { post, put, patch, del, csrfToken, ready: csrfToken !== null, csrfError };
 }

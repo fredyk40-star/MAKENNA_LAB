@@ -60,7 +60,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard icon={Users} label="Registered children" value={data.summary.childCount} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
         <StatCard icon={BookOpenCheck} label="Lessons completed" value={data.summary.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-300" />
-        <StatCard icon={Target} label="Average quiz score" value={data.summary.averageQuizScore === null ? "—" : `${data.summary.averageQuizScore}%`} tone="border-violet-400/25 bg-violet-400/10 text-violet-300" />
+        <StatCard icon={Target} label="Average quiz score" value={data.summary.averageQuizScore === null ? "—" : `${data.summary.averageQuizScore}%`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
         <StatCard icon={Award} label="Achievements unlocked" value={data.summary.achievements} tone="border-amber-400/25 bg-amber-400/10 text-amber-300" />
         <StatCard icon={Sparkles} label="Active learners" value={data.summary.activeChildren} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-300" />
         <StatCard icon={BellRing} label="Unread notifications" value={data.summary.unreadNotifications} tone="border-rose-400/25 bg-rose-400/10 text-rose-300" />
@@ -169,7 +169,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
                 <ul className="space-y-3">
                   {data.quizPerformance.map((quiz) => (
                     <li key={`${quiz.childName}-${quiz.quizTitle}-${quiz.completedAt}`} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3">
-                      <span className="flex size-9 items-center justify-center rounded-lg bg-violet-400/15 text-violet-300"><Target className="size-4" aria-hidden /></span>
+                      <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300"><Target className="size-4" aria-hidden /></span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">{quiz.quizTitle}</p>
                         <p className="text-xs text-foreground/45">{quiz.childName} · {formatDate(quiz.completedAt)}</p>

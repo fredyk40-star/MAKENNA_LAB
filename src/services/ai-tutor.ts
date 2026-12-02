@@ -53,7 +53,7 @@ import {
 } from "@/services/ai-provider";
 import { retrieveApprovedLessons, retrieveKgTutorSources, screenTutorSafety, TUTOR_SAFETY_CATEGORIES } from "@/services/ai-tutor-rag";
 import { loadStudent } from "@/services/student";
-import { sendPushToChild } from "@/services/push";
+import { notifyChild } from "@/services/student-notifications";
 
 /**
  * Phase 10: Makenna AI student tutor.
@@ -712,12 +712,14 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
     success: true,
   });
 
-  void sendPushToChild(childId, {
+  void notifyChild({
+    childId,
+    type: "ai-tutor",
     title: "Makenna AI replied",
     body: "Your tutor has a new answer for you.",
     url: "/student/ai-tutor",
     tag: "ai-tutor",
-  }).catch(() => undefined);
+  });
 
   return conversationDto(conversation.id);
 }

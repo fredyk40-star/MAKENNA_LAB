@@ -23,7 +23,7 @@ const REFERENCE_SHEETS = [
 
 export function KgLevelHero({ level }: { level: KgLevel }) {
   return (
-    <section className="overflow-hidden rounded-3xl border border-emerald-400/25 bg-linear-to-br from-emerald-400/15 via-sky-400/10 to-violet-400/10 p-6 sm:p-8">
+    <section className="overflow-hidden rounded-3xl border border-emerald-400/25 bg-linear-to-br from-emerald-400/15 via-sky-400/10 to-emerald-400/10 p-6 sm:p-8">
       <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200">
         <Sparkles className="size-3.5" aria-hidden /> {level.ages}
       </span>

@@ -26,7 +26,7 @@ const SCENES = [
   { id: "savannah", name: "Savannah", emoji: "🦁", bg: "from-amber-200 via-yellow-100 to-emerald-300" },
   { id: "ocean", name: "Ocean", emoji: "🌊", bg: "from-sky-200 via-cyan-200 to-blue-500" },
   { id: "sky", name: "Rainbow Sky", emoji: "🌈", bg: "from-indigo-200 via-sky-200 to-emerald-200" },
-  { id: "space", name: "Starry Space", emoji: "🚀", bg: "from-indigo-950 via-purple-900 to-slate-900" },
+  { id: "space", name: "Starry Space", emoji: "🚀", bg: "from-indigo-950 via-emerald-900 to-slate-900" },
   { id: "village", name: "Ghana Garden", emoji: "🌺", bg: "from-emerald-200 via-lime-100 to-amber-200" },
 ];
 

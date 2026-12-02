@@ -17,7 +17,15 @@ type InboxState = {
   error: string | null;
 };
 
-export function StudentNotificationsInbox() {
+type Props = {
+  homeHref?: string;
+  homeLabel?: string;
+};
+
+export function StudentNotificationsInbox({
+  homeHref = "/student/dashboard",
+  homeLabel = "Back to dashboard",
+}: Props = {}) {
   const { post, ready, csrfError } = useAuthFetch();
   const previousUnread = useRef(0);
   const [state, setState] = useState<InboxState>({
@@ -75,6 +83,7 @@ export function StudentNotificationsInbox() {
         item.id === id ? { ...item, read: true } : item,
       ),
     }));
+    window.dispatchEvent(new Event("makenna:notifications-read"));
   }
 
   return (
@@ -135,8 +144,8 @@ export function StudentNotificationsInbox() {
       )}
 
       <div className="pt-2">
-        <Link href="/student/dashboard" className="text-sm font-semibold text-emerald-300 hover:underline">
-          Back to dashboard
+        <Link href={homeHref} className="text-sm font-semibold text-emerald-300 hover:underline">
+          {homeLabel}
         </Link>
       </div>
     </div>

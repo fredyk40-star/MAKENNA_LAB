@@ -80,6 +80,12 @@ export const quizBuilderSchema = z.object({
 });
 export type QuizBuilderInput = z.infer<typeof quizBuilderSchema>;
 
+/** Replacement question set for the developer question editor. */
+export const quizQuestionsUpdateSchema = z.object({
+  questions: z.array(quizQuestionBuilderSchema).min(1).max(100),
+});
+export type QuizQuestionsUpdateInput = z.infer<typeof quizQuestionsUpdateSchema>;
+
 export const gameSessionStartSchema = z.object({
   clientSessionId: z.string().trim().min(6).max(100),
 });

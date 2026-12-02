@@ -326,7 +326,7 @@ export function KgTraceWriteActivity({
         <button
           type="button"
           onClick={skipStroke}
-          className={`inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/10 px-5 font-semibold text-violet-100 ${tone.buttonSize}`}
+          className={`inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-5 font-semibold text-emerald-100 ${tone.buttonSize}`}
         >
           <Check className="size-4" aria-hidden /> Skip stroke
         </button>

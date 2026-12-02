@@ -1,0 +1,79 @@
+{
+  "id": "rain",
+  "title": "Rain",
+  "level": "Early Reader",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "image": "/stories/rain/source/OEBPS/item_image_5.jpeg",
+      "text": "I enjoy playing with water."
+    },
+    {
+      "pageNumber": 2,
+      "image": "/stories/rain/source/OEBPS/item_image_6.jpeg",
+      "text": "It is raining."
+    },
+    {
+      "pageNumber": 3,
+      "image": "/stories/rain/source/OEBPS/item_image_7.jpeg",
+      "text": "Rain gives us water."
+    },
+    {
+      "pageNumber": 4,
+      "image": "/stories/rain/source/OEBPS/item_image_8.jpeg",
+      "text": "I enjoy playing outside."
+    },
+    {
+      "pageNumber": 5,
+      "image": "/stories/rain/source/OEBPS/item_image_9.jpeg",
+      "text": "But it is raining."
+    },
+    {
+      "pageNumber": 6,
+      "image": "/stories/rain/source/OEBPS/item_image_10.jpeg",
+      "text": "I enjoy playing out in the rain."
+    },
+    {
+      "pageNumber": 7,
+      "image": "/stories/rain/source/OEBPS/item_image_11.jpeg",
+      "text": "My hair is wet from playing in the rain. My father is fixing my hair."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What gives us water?",
+      "options": [
+        "Rain",
+        "The sun",
+        "The wind",
+        "A fire"
+      ],
+      "answer": "Rain"
+    },
+    {
+      "question": "What does the narrator enjoy doing with water?",
+      "options": [
+        "Playing with water",
+        "Sleeping indoors",
+        "Eating lunch",
+        "Reading a book"
+      ],
+      "answer": "Playing with water"
+    },
+    {
+      "question": "What is the father doing?",
+      "options": [
+        "Fixing the narrator’s hair",
+        "Cooking dinner",
+        "Washing the car",
+        "Planting a tree"
+      ],
+      "answer": "Fixing the narrator’s hair"
+    }
+  ],
+  "attribution": {
+    "credit": "Rain. Author: Letta Machoga; Illustrator: Marleen Visser; African Storybook Initiative; CC BY 4.0.",
+    "license": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

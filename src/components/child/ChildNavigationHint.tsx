@@ -16,9 +16,14 @@ export function ChildNavigationHint() {
     }
 
     const title = document.querySelector("main h1")?.textContent?.trim() || pageName(pathname);
-    speakText(`You are on ${title}. Use the activity cards and buttons to explore. Choose a listen button to hear instructions read aloud.`);
+    const gestureHint = pageGestureHint(pathname);
+    speakText(
+      `You are on ${title}. Use the activity cards and buttons to explore. Choose a listen button to hear instructions read aloud. ${gestureHint}`,
+    );
     setMessage(`Reading help for ${title}.`);
   }
+
+  const gestureHint = pageGestureHint(pathname);
 
   return (
     <div className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-3">
@@ -30,9 +35,26 @@ export function ChildNavigationHint() {
         <span aria-hidden="true">🔊</span>
         Hear page help
       </button>
+      {gestureHint ? <p className="text-xs text-foreground/65">{gestureHint}</p> : null}
       <p role="status" aria-live="polite" className="text-xs text-foreground/65">{message}</p>
     </div>
   );
+}
+
+function pageGestureHint(pathname: string): string {
+  if (pathname === "/child/123-numbers/learn") {
+    return "Touch tip: swipe left or right to change numbers; double-tap to hear a number; press and hold for counting progress.";
+  }
+  if (pathname === "/child/123-numbers/count") {
+    return "Touch tip: swipe left inside the activity for a new question; press and hold to hear the question.";
+  }
+  if (pathname === "/child/123-numbers/games") {
+    return "Touch tip: swipe the game tabs left or right to switch games; press and hold a bubble to hear its number.";
+  }
+  if (pathname === "/child/123-numbers/practice") {
+    return "Touch tip: press and hold a question to hear it; after answering, swipe left to continue.";
+  }
+  return "";
 }
 
 function pageName(pathname: string): string {
