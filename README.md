@@ -86,6 +86,13 @@ python -m venv .venv
 The generator uses gTTS for British-English narration. The Story Reader falls back to
 the browser's speech synthesis if an MP3 cannot be played.
 
+Story Time adds a hands-free narrated carousel: **Play Story** slides each page in,
+narrates it (MP3, then speech synthesis, then a timed fallback), highlights words as
+they are spoken, and turns the page after a short quiet beat. A generated page-turn
+chime follows the mute toggle, the illustration drifts slowly while narration plays,
+and an end card offers the quiz or a replay. Word taps read a single word aloud.
+Reduced-motion preferences disable the slide, zoom, and chime animations.
+
 To extract Global Digital Library EPUB/ZIP books and import reader-ready stories
 from EPUB, ZIP, or PDF files:
 

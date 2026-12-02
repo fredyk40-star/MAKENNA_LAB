@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
+import { generatedContentHash, generatedContentHashMatches } from "@/lib/ai/content-hash";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import {
@@ -332,6 +333,10 @@ export type AiGeneratedContentDto = {
   metadata: Record<string, unknown>;
   reviewStatus: string;
   safetyStatus: string;
+  /** Hash of the exact content that moderation screened (null for legacy rows). */
+  contentHash: string | null;
+  /** True when the stored hash still matches the content read back from storage. */
+  hashMatches: boolean;
   version: number;
   publishedRefType: string | null;
   publishedRefId: string | null;
@@ -459,14 +464,17 @@ function toJobDto(row: JobRow, email: string | null = null): AiJobDto {
 }
 
 function toContentDto(row: ContentRow): AiGeneratedContentDto {
+  const content = jsonRecord(row.content);
   return {
     id: row.id,
     jobId: row.jobId,
     contentType: row.contentType,
-    content: jsonRecord(row.content),
+    content,
     metadata: jsonRecord(row.metadata),
     reviewStatus: row.reviewStatus,
     safetyStatus: row.safetyStatus,
+    contentHash: row.contentHash,
+    hashMatches: generatedContentHashMatches(row.contentType, content, row.contentHash),
     version: row.version,
     publishedRefType: row.publishedRefType,
     publishedRefId: row.publishedRefId,
@@ -671,11 +679,6 @@ function requestKeyFor(userId: string, input: GenerationRequest, options: { targ
         note: options.note ?? null,
       });
   return createHash("sha256").update(source).digest("hex").slice(0, 64);
-}
-
-/** Fingerprint of the exact content that was moderated and approved. */
-export function generatedContentHash(content: unknown): string {
-  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }
 
 /** Keeps only fixed category codes; free-text model output may echo source text. */
@@ -1287,8 +1290,9 @@ export async function rescreenAiGeneratedContent(
   if (!row) notFound("AI generated content");
   if (row.publishedAt) invalid("Published content cannot be re-screened.");
 
+  const content = jsonRecord(row.content);
   const moderation = await moderateContent({
-    content: row.content as Record<string, unknown>,
+    content,
     modelName: await getActiveModelName(),
     userId: context.user.id,
     jobId: row.jobId,
@@ -1297,7 +1301,7 @@ export async function rescreenAiGeneratedContent(
   await db
     .update(aiGeneratedContent)
     .set({
-      contentHash: generatedContentHash(row.content),
+      contentHash: generatedContentHash(content),
       safetyStatus: !safe ? "blocked" : moderation.severity === "medium" ? "review" : "safe",
       reviewStatus: "draft",
       reviewedAt: null,

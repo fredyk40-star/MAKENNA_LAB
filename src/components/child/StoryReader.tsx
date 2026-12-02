@@ -4,9 +4,35 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ActivitySessionPrompt, ActivitySessionStatus } from "@/components/child/ActivitySessionPrompt";
+import { speakText } from "@/components/child/SpeakButton";
+import { StoryCover, StoryEnd, StoryStage, type StoryDirection } from "@/components/child/story/StoryStage";
 import { useChildActivitySession } from "@/hooks/use-child-activity-session";
+import { useStoryNarration } from "@/hooks/use-story-narration";
 import { childActivitySessionSchemas } from "@/lib/child-activity-sessions";
 import type { StoryData } from "@/lib/stories/types";
+
+type StoryMode = "cover" | "reading" | "end";
+
+type StorySessionState = {
+  storyId: string;
+  pageIndex: number;
+  quizMode: boolean;
+  answers: (string | null)[];
+};
+
+type StorySession = {
+  loading: boolean;
+  hasSavedSession: boolean;
+  busy: boolean;
+  message: string;
+  savedState: StorySessionState | null;
+  canSave: boolean;
+  continueSession: (restore: (state: StorySessionState) => void) => void;
+  startFresh: () => Promise<void>;
+  save: (state: StorySessionState) => Promise<void>;
+  complete: () => Promise<void>;
+  allowSaving: () => void;
+};
 
 function StoryAttribution({ story }: { story: StoryData }) {
   if (!story.attribution) return null;
@@ -22,6 +48,30 @@ function StoryAttribution({ story }: { story: StoryData }) {
         </a>
       </p>
     </aside>
+  );
+}
+
+function StorySessionPrompt({
+  story,
+  session,
+  savedState,
+  onContinue,
+}: {
+  story: StoryData;
+  session: StorySession;
+  savedState: { storyId: string } | null;
+  onContinue: () => void;
+}) {
+  return (
+    <ActivitySessionPrompt
+      title={savedState?.storyId === story.id ? story.title : "story"}
+      loading={session.loading}
+      hasSavedSession={session.hasSavedSession}
+      busy={session.busy}
+      message={session.message}
+      onContinue={onContinue}
+      onStartFresh={() => void session.startFresh()}
+    />
   );
 }
 
@@ -41,24 +91,75 @@ export function StoryReader({
     save,
     savedState,
   } = session;
+
   const [pageIndex, setPageIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [mode, setMode] = useState<StoryMode>("cover");
+  const [autoPlay, setAutoPlay] = useState(false);
+  const [direction, setDirection] = useState<StoryDirection>("next");
+  const [muted, setMuted] = useState(false);
   const [quizMode, setQuizMode] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [score, setScore] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const playbackIdRef = useRef(0);
+
+  const autoPlayRef = useRef(false);
+  const mutedRef = useRef(false);
+  const advanceRef = useRef<() => void>(() => {});
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  const updateAutoPlay = useCallback((next: boolean) => {
+    autoPlayRef.current = next;
+    setAutoPlay(next);
+  }, []);
+
+  /** Create or resume the WebAudio context inside a tap so later chimes are allowed. */
+  const wakeChime = useCallback(() => {
+    if (typeof window === "undefined" || typeof AudioContext === "undefined") return;
+    try {
+      const context = audioContextRef.current ?? new AudioContext();
+      audioContextRef.current = context;
+      if (context.state === "suspended") void context.resume();
+    } catch {
+      audioContextRef.current = null;
+    }
+  }, []);
+
+  /** A soft two-note page-turn chime, generated instead of shipping an asset. */
+  const playChime = useCallback(() => {
+    if (mutedRef.current) return;
+    const context = audioContextRef.current;
+    if (!context || context.state !== "running") return;
+
+    const now = context.currentTime;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(660, now);
+    oscillator.frequency.exponentialRampToValueAtTime(990, now + 0.14);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.46);
+  }, []);
+
+  const advanceBridge = useCallback(() => advanceRef.current(), []);
+  const {
+    progress,
+    wordIndex,
+    source: narrationSource,
+    start: startNarration,
+    stop: stopNarration,
+    setMuted: setNarrationMuted,
+  } = useStoryNarration({ onFinished: advanceBridge });
+
   const currentPage = story.pages[pageIndex]!;
 
-  const restoreSession = useCallback((saved: {
-    storyId: string;
-    pageIndex: number;
-    quizMode: boolean;
-    answers: (string | null)[];
-  }) => {
+  const restoreSession = useCallback((saved: StorySessionState) => {
     if (saved.storyId !== story.id) return;
     const restoredAnswers: Record<number, string> = {};
     saved.answers.forEach((answer, index) => {
@@ -66,14 +167,18 @@ export function StoryReader({
         restoredAnswers[index] = answer;
       }
     });
+    stopNarration();
+    updateAutoPlay(false);
     setPageIndex(Math.min(saved.pageIndex, Math.max(0, story.pages.length - 1)));
+    setDirection("next");
     setQuizMode(saved.quizMode && story.questions.length > 0);
     setSelectedAnswers(restoredAnswers);
     setScore(null);
     setMessage("");
     setImageFailed(false);
+    setMode("reading");
     setHasInteracted(true);
-  }, [story]);
+  }, [stopNarration, story, updateAutoPlay]);
 
   useEffect(() => {
     if (!resumeRequested || !hasSavedSession || !savedState || savedState.storyId !== story.id) return;
@@ -93,6 +198,193 @@ export function StoryReader({
     return () => window.clearTimeout(timeout);
   }, [canSave, hasInteracted, pageIndex, quizMode, save, score, selectedAnswers, story]);
 
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden" && autoPlayRef.current) {
+        stopNarration();
+        updateAutoPlay(false);
+        setMessage("Story paused while you were away. Press Play to continue.");
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [stopNarration, updateAutoPlay]);
+
+  useEffect(() => {
+    const nextPage = story.pages[pageIndex + 1];
+    if (!nextPage) return;
+    const image = new window.Image();
+    image.src = nextPage.image;
+  }, [pageIndex, story.pages]);
+
+  useEffect(() => {
+    return () => {
+      const context = audioContextRef.current;
+      audioContextRef.current = null;
+      if (context) void context.close();
+    };
+  }, []);
+
+  const handleNarrationFinished = useCallback(() => {
+    if (!autoPlayRef.current) return;
+
+    const nextIndex = pageIndex + 1;
+    if (nextIndex >= story.pages.length) {
+      updateAutoPlay(false);
+      playChime();
+      setMode("end");
+      setMessage("");
+      return;
+    }
+
+    const nextPage = story.pages[nextIndex]!;
+    setDirection("next");
+    setPageIndex(nextIndex);
+    setImageFailed(false);
+    playChime();
+    startNarration(nextPage.text, nextPage.audio);
+  }, [pageIndex, playChime, startNarration, story.pages, updateAutoPlay]);
+
+  useEffect(() => {
+    advanceRef.current = handleNarrationFinished;
+  }, [handleNarrationFinished]);
+
+  const goToPage = useCallback((nextIndex: number, nextDirection: StoryDirection) => {
+    const nextPage = story.pages[nextIndex];
+    if (!nextPage) return;
+
+    stopNarration();
+    setDirection(nextDirection);
+    setPageIndex(nextIndex);
+    setImageFailed(false);
+    setMessage("");
+    setHasInteracted(true);
+
+    if (autoPlayRef.current) {
+      playChime();
+      startNarration(nextPage.text, nextPage.audio);
+    }
+  }, [playChime, startNarration, stopNarration, story.pages]);
+
+  const handlePrevious = useCallback(() => {
+    if (pageIndex === 0) return;
+    goToPage(pageIndex - 1, "prev");
+  }, [goToPage, pageIndex]);
+
+  const finishStory = useCallback(() => {
+    stopNarration();
+    updateAutoPlay(false);
+    playChime();
+    setMessage("");
+    setMode("end");
+  }, [playChime, stopNarration, updateAutoPlay]);
+
+  const handleNext = useCallback(() => {
+    if (pageIndex >= story.pages.length - 1) {
+      finishStory();
+      return;
+    }
+    goToPage(pageIndex + 1, "next");
+  }, [finishStory, goToPage, pageIndex, story.pages.length]);
+
+  const handlePause = useCallback(() => {
+    stopNarration();
+    updateAutoPlay(false);
+    setMessage("Story paused. Press Play to keep listening.");
+  }, [stopNarration, updateAutoPlay]);
+
+  const handleResume = useCallback(() => {
+    const page = story.pages[pageIndex];
+    if (!page) return;
+    updateAutoPlay(true);
+    setMessage("");
+    setHasInteracted(true);
+    wakeChime();
+    startNarration(page.text, page.audio, { immediate: true });
+  }, [pageIndex, startNarration, story.pages, updateAutoPlay, wakeChime]);
+
+  const startReading = useCallback((withNarration: boolean) => {
+    const page = story.pages[pageIndex];
+    if (!page) return;
+
+    setMode("reading");
+    setQuizMode(false);
+    setDirection("next");
+    setMessage("");
+    setImageFailed(false);
+    setHasInteracted(true);
+    updateAutoPlay(withNarration);
+
+    if (!withNarration) {
+      stopNarration();
+      return;
+    }
+    wakeChime();
+    startNarration(page.text, page.audio, { immediate: true });
+  }, [pageIndex, startNarration, stopNarration, story.pages, updateAutoPlay, wakeChime]);
+
+  const handleReadAgain = useCallback(() => {
+    const firstPage = story.pages[0];
+    if (!firstPage) return;
+
+    session.allowSaving();
+    setPageIndex(0);
+    setDirection("next");
+    setSelectedAnswers({});
+    setScore(null);
+    setImageFailed(false);
+    setHasInteracted(true);
+    setQuizMode(false);
+    setMode("reading");
+    setMessage("");
+    updateAutoPlay(true);
+    wakeChime();
+    startNarration(firstPage.text, firstPage.audio, { immediate: true });
+  }, [session, startNarration, story.pages, updateAutoPlay, wakeChime]);
+
+  const handleBackToCover = useCallback(() => {
+    stopNarration();
+    updateAutoPlay(false);
+    setMode("cover");
+    setMessage("");
+  }, [stopNarration, updateAutoPlay]);
+
+  const enterQuiz = useCallback(() => {
+    stopNarration();
+    updateAutoPlay(false);
+    setHasInteracted(true);
+    setQuizMode(true);
+    setMessage("");
+  }, [stopNarration, updateAutoPlay]);
+
+  const handleMuteToggle = useCallback(() => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    setNarrationMuted(next);
+
+    const page = story.pages[pageIndex];
+    if (mode === "reading" && page && autoPlayRef.current) {
+      startNarration(page.text, page.audio, { immediate: true });
+    }
+  }, [mode, pageIndex, setNarrationMuted, startNarration, story.pages]);
+
+  const handleWordTap = useCallback((word: string) => {
+    stopNarration();
+    updateAutoPlay(false);
+    setMessage("");
+    speakText(word);
+  }, [stopNarration, updateAutoPlay]);
+
+  const handleReplay = useCallback(() => {
+    const page = story.pages[pageIndex];
+    if (!page) return;
+    setMessage("");
+    setHasInteracted(true);
+    wakeChime();
+    startNarration(page.text, page.audio, { immediate: true });
+  }, [pageIndex, startNarration, story.pages, wakeChime]);
+
   function continueSavedSession() {
     const saved = savedState;
     if (saved && saved.storyId !== story.id) {
@@ -100,99 +392,6 @@ export function StoryReader({
       return;
     }
     continueSession(restoreSession);
-  }
-
-  function stopAudio() {
-    playbackIdRef.current += 1;
-    audioRef.current?.pause();
-    if (audioRef.current) audioRef.current.currentTime = 0;
-    audioRef.current = null;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsPlaying(false);
-  }
-
-  useEffect(() => () => {
-    playbackIdRef.current += 1;
-    audioRef.current?.pause();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, []);
-
-  function speakWithBrowser(text: string, playbackId: number) {
-    if (
-      typeof window === "undefined" ||
-      !("speechSynthesis" in window) ||
-      typeof SpeechSynthesisUtterance === "undefined"
-    ) {
-      if (playbackIdRef.current === playbackId) {
-        setIsPlaying(false);
-        setMessage("Read-aloud audio is not available in this browser.");
-      }
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-GB";
-    utterance.rate = 0.85;
-    utterance.onend = () => {
-      if (playbackIdRef.current === playbackId) setIsPlaying(false);
-    };
-    utterance.onerror = () => {
-      if (playbackIdRef.current !== playbackId) return;
-      setIsPlaying(false);
-      setMessage("The story narration could not be played. Please try again.");
-    };
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  }
-
-  function handleNarrate() {
-    if (isPlaying) {
-      stopAudio();
-      return;
-    }
-
-    setHasInteracted(true);
-    const playbackId = ++playbackIdRef.current;
-    setMessage("");
-    setIsPlaying(true);
-
-    if (!currentPage.audio) {
-      speakWithBrowser(currentPage.text, playbackId);
-      return;
-    }
-
-    const audio = new Audio(currentPage.audio);
-    let fallbackStarted = false;
-    audioRef.current = audio;
-    audio.onended = () => {
-      if (playbackIdRef.current === playbackId) setIsPlaying(false);
-    };
-    const fallback = () => {
-      if (fallbackStarted || playbackIdRef.current !== playbackId) return;
-      fallbackStarted = true;
-      speakWithBrowser(currentPage.text, playbackId);
-    };
-    audio.onerror = fallback;
-    void audio.play().catch(fallback);
-  }
-
-  function showPage(nextIndex: number) {
-    stopAudio();
-    setImageFailed(false);
-    setMessage("");
-    setHasInteracted(true);
-    setPageIndex(nextIndex);
-  }
-
-  function enterQuiz() {
-    stopAudio();
-    setHasInteracted(true);
-    setQuizMode(true);
-    setMessage("");
   }
 
   function handleQuizSubmit() {
@@ -210,9 +409,12 @@ export function StoryReader({
   }
 
   function resetStory() {
-    stopAudio();
+    stopNarration();
     session.allowSaving();
+    updateAutoPlay(false);
+    setMode("cover");
     setPageIndex(0);
+    setDirection("next");
     setQuizMode(false);
     setSelectedAnswers({});
     setScore(null);
@@ -224,14 +426,11 @@ export function StoryReader({
   if (quizMode) {
     return (
       <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-card-border bg-card p-5 shadow sm:p-6">
-        <ActivitySessionPrompt
-          title={savedState?.storyId === story.id ? story.title : "story"}
-          loading={session.loading}
-          hasSavedSession={hasSavedSession}
-          busy={session.busy}
-          message={session.message}
+        <StorySessionPrompt
+          story={story}
+          session={session}
+          savedState={savedState}
           onContinue={continueSavedSession}
-          onStartFresh={() => void session.startFresh()}
         />
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-primary">{story.level}</p>
@@ -302,42 +501,100 @@ export function StoryReader({
     );
   }
 
+  if (mode === "cover") {
+    return (
+      <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-card-border bg-card p-5 shadow-md sm:p-6">
+        <StorySessionPrompt
+          story={story}
+          session={session}
+          savedState={savedState}
+          onContinue={continueSavedSession}
+        />
+        <StoryCover
+          story={story}
+          imageFailed={imageFailed}
+          onImageError={() => setImageFailed(true)}
+          onPlay={() => startReading(true)}
+          onReadMyself={() => startReading(false)}
+        />
+        <ActivitySessionStatus message={session.message} />
+        <StoryAttribution story={story} />
+      </section>
+    );
+  }
+
+  if (mode === "end") {
+    return (
+      <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-card-border bg-card p-5 shadow-md sm:p-6">
+        <StorySessionPrompt
+          story={story}
+          session={session}
+          savedState={savedState}
+          onContinue={continueSavedSession}
+        />
+        <StoryEnd
+          story={story}
+          onTakeQuiz={enterQuiz}
+          onReadAgain={handleReadAgain}
+          onBackToCover={handleBackToCover}
+        />
+        <ActivitySessionStatus message={session.message} />
+        <StoryAttribution story={story} />
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-card-border bg-card p-5 shadow-md sm:p-6">
-      <ActivitySessionPrompt
-        title={savedState?.storyId === story.id ? story.title : "story"}
-        loading={session.loading}
-        hasSavedSession={hasSavedSession}
-        busy={session.busy}
-        message={session.message}
+      <StorySessionPrompt
+        story={story}
+        session={session}
+        savedState={savedState}
         onContinue={continueSavedSession}
-        onStartFresh={() => void session.startFresh()}
       />
-      <header className="flex flex-wrap items-center justify-between gap-2">
+
+      <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <span className="text-xs font-bold uppercase tracking-wide text-primary">{story.level}</span>
           <h1 className="text-2xl font-extrabold text-foreground">{story.title}</h1>
         </div>
-        <span className="text-sm font-medium text-foreground/60">
-          Page {pageIndex + 1} of {story.pages.length}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-foreground/60">
+            Page {pageIndex + 1} of {story.pages.length}
+          </span>
+          <button
+            type="button"
+            onClick={handleMuteToggle}
+            aria-pressed={muted}
+            aria-label={muted ? "Turn story sound on" : "Turn story sound off"}
+            className="min-h-9 rounded-full border border-card-border bg-background px-3 text-lg hover:bg-foreground/5"
+          >
+            <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleBackToCover}
+            className="min-h-9 rounded-full border border-card-border bg-background px-3 text-xs font-bold text-foreground hover:bg-foreground/5"
+          >
+            Cover
+          </button>
+        </div>
       </header>
 
-      <div className="flex h-64 items-center justify-center overflow-hidden rounded-xl border border-card-border bg-background">
-        {imageFailed ? (
-          <p role="status" className="px-4 text-center text-sm text-foreground/65">This story picture could not be loaded.</p>
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- story assets are local files in public.
-          <img
-            src={currentPage.image}
-            alt={`Illustration for page ${currentPage.pageNumber} of ${story.title}`}
-            className="h-full w-full object-contain"
-            onError={() => setImageFailed(true)}
-          />
-        )}
-      </div>
-
-      <p className="text-xl font-medium leading-relaxed text-foreground">{currentPage.text}</p>
+      <StoryStage
+        page={currentPage}
+        pageIndex={pageIndex}
+        pageCount={story.pages.length}
+        direction={direction}
+        progress={progress}
+        activeWordIndex={wordIndex}
+        narrating={narrationSource !== null}
+        imageFailed={imageFailed}
+        title={story.title}
+        onImageError={() => setImageFailed(true)}
+        onReplay={handleReplay}
+        onWordTap={handleWordTap}
+      />
 
       {message && <p role="status" aria-live="polite" className="text-sm font-semibold text-primary">{message}</p>}
 
@@ -345,29 +602,38 @@ export function StoryReader({
         <button
           type="button"
           disabled={pageIndex === 0}
-          onClick={() => showPage(pageIndex - 1)}
+          onClick={handlePrevious}
           className="min-h-11 rounded-lg border border-card-border px-4 font-semibold text-foreground hover:bg-foreground/5 disabled:opacity-40"
         >
-          Previous
+          ← Previous
         </button>
         <button
           type="button"
-          onClick={handleNarrate}
-          aria-pressed={isPlaying}
-          className="min-h-11 rounded-full bg-amber-600 px-5 font-bold text-white hover:bg-amber-500"
+          onClick={autoPlay ? handlePause : handleResume}
+          aria-pressed={autoPlay}
+          className={`min-h-12 min-w-32 rounded-full px-6 font-bold shadow-sm transition ${
+            autoPlay
+              ? "bg-amber-600 text-white hover:bg-amber-500"
+              : "bg-primary text-primary-foreground hover:opacity-90"
+          }`}
         >
-          {isPlaying ? "Stop Voice" : "Read Aloud"}
+          {autoPlay ? "⏸ Pause" : "▶ Play"}
         </button>
-        {pageIndex < story.pages.length - 1 ? (
-          <button type="button" onClick={() => showPage(pageIndex + 1)} className="min-h-11 rounded-lg bg-primary px-5 font-bold text-primary-foreground hover:opacity-90">
-            Next Page
-          </button>
-        ) : (
-          <button type="button" onClick={enterQuiz} className="min-h-11 rounded-lg bg-emerald-700 px-5 font-bold text-white hover:bg-emerald-600">
-            Take Quiz
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleNext}
+          className="min-h-11 rounded-lg bg-primary px-5 font-bold text-primary-foreground hover:opacity-90"
+        >
+          {pageIndex < story.pages.length - 1 ? "Next →" : "The End"}
+        </button>
       </div>
+
+      <p className="text-center text-xs text-foreground/50">
+        {autoPlay
+          ? "Story Time is reading to you. The pages turn on their own."
+          : "Press Play to have the story read to you, or turn the pages yourself."}
+      </p>
+
       <ActivitySessionStatus message={session.message} />
       <StoryAttribution story={story} />
     </section>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Download, FileUp, Plus, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { QUIZ_CSV_TEMPLATE, parseQuizCsv, type QuizCsvIssue } from "@/lib/developer/quiz-csv";
 
@@ -150,7 +151,7 @@ export function QuizBuilder() {
     link.href = url;
     link.download = "quiz-questions-template.csv";
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function loadCsvFile(file: File | undefined) {
@@ -306,13 +307,14 @@ export function QuizBuilder() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
+            <ProgressMorphButton
               onClick={downloadTemplate}
+              autoComplete
+              label="Template"
+              completeLabel="Template ready"
+              icon={<Download className="size-3.5" aria-hidden />}
               className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/70 transition hover:bg-foreground/10"
-            >
-              <Download className="size-3.5" aria-hidden /> Template
-            </button>
+            />
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/70 transition hover:bg-foreground/10">
               <FileUp className="size-3.5" aria-hidden /> Choose CSV
               <input

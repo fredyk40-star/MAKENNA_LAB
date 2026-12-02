@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ClipboardCheck, RefreshCw, RotateCcw, Save, Search, Send, XCircle } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, RefreshCw, RotateCcw, Save, Search, Send, ShieldCheck, XCircle } from "lucide-react";
 
 import { Alert, Field, inputClass } from "@/components/auth/AuthFields";
 import { DeveloperCard, DeveloperEmptyState } from "@/components/developer/DeveloperCard";
@@ -16,7 +16,7 @@ import {
 } from "./api";
 import type { AiGeneratedContent, ApiError, AuthFetch, ListEnvelope, Pagination } from "./types";
 
-type Action = "edit" | "approve" | "reject" | "publish" | "regenerate";
+type Action = "edit" | "approve" | "reject" | "publish" | "regenerate" | "rescreen";
 type Message = { tone: "success" | "error"; text: string } | null;
 
 const defaultPagination: Pagination = { page: 1, pageSize: 20, total: 0, totalPages: 1 };
@@ -132,7 +132,18 @@ export function GeneratedContentReview({
   const sections = useMemo(() => (detail ? sectionsFor(detail.content) : []), [detail]);
   const published = Boolean(detail?.publishedAt);
   const editable = Boolean(detail && ["draft", "rejected"].includes(detail.reviewStatus) && !published && detail.safetyStatus !== "blocked");
-  const approvable = Boolean(detail && ["draft", "rejected"].includes(detail.reviewStatus) && !published);
+  // Approval reuses the stored moderation verdict, so it is only allowed while
+  // that verdict still describes the stored content.
+  const needsRescreen = Boolean(
+    detail &&
+      (detail.safetyStatus === "blocked" ||
+        (detail.contentHash &&
+          (detail.safetyStatus === "pending" || detail.hashMatches === false))),
+  );
+  const approvable = Boolean(
+    detail && ["draft", "rejected"].includes(detail.reviewStatus) && !published && !needsRescreen,
+  );
+  const rejectable = Boolean(detail && ["draft", "rejected"].includes(detail.reviewStatus) && !published);
   const publishable = Boolean(detail && detail.reviewStatus === "approved" && !published);
 
   function parsedEditor(): Record<string, unknown> | null {
@@ -155,7 +166,9 @@ export function GeneratedContentReview({
     if (!value || typeof value !== "object" || !("content" in value)) return;
     const updated = (value as { content?: AiGeneratedContent }).content;
     if (!updated) return;
-    setDetail(updated);
+    // Review responses omit moderation/hash fields; merge so the current
+    // detail is not replaced with a partial object while the refetch runs.
+    setDetail((current) => (current ? { ...current, ...updated } : updated));
     setEditorText(JSON.stringify(updated.content, null, 2));
   }
 
@@ -180,6 +193,7 @@ export function GeneratedContentReview({
         approve: "Content approved. You can publish it now.",
         reject: "Content rejected and returned to draft status.",
         publish: "Content published to the learning catalogue.",
+        rescreen: "Content re-screened. Check the updated moderation verdict before approving.",
       };
       setMessage({ tone: "success", text: labels[action] });
       if (action === "publish") setNote("");
@@ -425,10 +439,25 @@ export function GeneratedContentReview({
                       "patch",
                     )
                   }
-                  disabled={!auth.ready || !approvable || busy !== ""}
+                  disabled={!auth.ready || !rejectable || busy !== ""}
                   className="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200 transition hover:bg-rose-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <XCircle className="size-3.5" aria-hidden /> Reject
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void runAction(
+                      "rescreen",
+                      `/api/developer/ai/generated-content/${encodeURIComponent(detail.id)}/rescreen`,
+                      {},
+                      "post",
+                    )
+                  }
+                  disabled={!auth.ready || !configured || published || busy !== ""}
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200 transition hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ShieldCheck className="size-3.5" aria-hidden /> {busy === "rescreen" ? "Re-screening…" : "Re-screen"}
                 </button>
                 <button
                   type="button"
@@ -446,6 +475,16 @@ export function GeneratedContentReview({
                   <Send className="size-3.5" aria-hidden /> Publish
                 </button>
               </div>
+              {needsRescreen && (
+                <p className="text-xs text-amber-200/80">
+                  {detail.safetyStatus === "blocked"
+                    ? "Moderation blocked this content. Edit it and re-screen before approving."
+                    : "Content changed after moderation. Re-screen it before approving."}
+                </p>
+              )}
+              {!configured && (
+                <p className="text-xs text-rose-300">Re-screening is disabled until the AI provider is configured.</p>
+              )}
               {!publishable && !published && (
                 <p className="text-xs text-foreground/40">Publishing is available only after approval.</p>
               )}

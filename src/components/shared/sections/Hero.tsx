@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, ArrowDown, FlaskConical, Sigma, Sparkles } from "lucide-react";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
+import { MagneticLink } from "@/components/shared/MagneticLink";
 
 export function Hero() {
   return (
@@ -37,19 +38,21 @@ export function Hero() {
           </p>
 
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
-            <a
+            <MagneticLink
               href="#learning"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl transition-transform hover:-translate-y-0.5"
+              className="h-14 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl"
             >
               Explore Learning
               <ArrowDown className="h-5 w-5" aria-hidden />
-            </a>
+            </MagneticLink>
             <Link
               href="/register"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30 transition-transform hover:-translate-y-0.5"
+              className="ripple-button liquid-fill inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
             >
-              Get Started
-              <ArrowRight className="h-5 w-5" aria-hidden />
+              <span className="relative z-10 inline-flex items-center gap-2">
+                Get Started
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </span>
             </Link>
           </div>
 

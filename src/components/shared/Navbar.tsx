@@ -87,7 +87,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
       ];
     }
     return [
-      { href: "/login", label: "Login" },
+      { href: "/login", label: "Parent Login" },
       { href: "/student/login", label: "Student Login", primary: true },
     ];
   })();
@@ -121,7 +121,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
               href={action.href}
               className={
                 action.primary
-                  ? "inline-flex h-10 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/30 transition-colors hover:from-emerald-600 hover:to-indigo-700"
+                  ? "ripple-button inline-flex h-10 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/30 transition-colors hover:from-emerald-600 hover:to-indigo-700"
                   : "inline-flex h-10 items-center justify-center rounded-full border border-foreground/20 bg-foreground/5 px-5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/10"
               }
             >
@@ -174,7 +174,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
                 onClick={close}
                 className={
                   action.primary
-                    ? "inline-flex h-12 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
+                    ? "ripple-button inline-flex h-12 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
                     : "inline-flex h-12 items-center justify-center rounded-full border border-foreground/20 bg-foreground/5 px-5 text-base font-semibold text-foreground"
                 }
               >

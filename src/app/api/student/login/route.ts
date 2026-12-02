@@ -5,20 +5,14 @@ import {
   CHILD_SESSION_COOKIE,
   childSessionCookieOptions,
 } from "@/lib/auth/child-session";
-import { getVerifiedParentUser } from "@/lib/parent/context";
 import { fieldErrors, studentLoginSchema } from "@/lib/validation/student";
 import { loginStudent } from "@/services/student";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Student login. Requires a verified parent session and issues a separate child cookie. */
+/** Student login uses the child credentials and issues a separate child cookie. */
 export async function POST(request: Request) {
-  const parent = await getVerifiedParentUser();
-  if (!parent) {
-    return apiError("unauthorized", "Sign in as a parent before opening the student portal.", 401);
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -54,7 +48,6 @@ export async function POST(request: Request) {
         ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined,
         userAgent: request.headers.get("user-agent") ?? undefined,
       },
-      parent.id,
     );
 
     const response = NextResponse.json({ ok: true, identity: result.identity });

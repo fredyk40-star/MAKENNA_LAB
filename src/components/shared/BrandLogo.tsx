@@ -34,7 +34,7 @@ export function BrandLogo({
           width={width}
           height={height}
           priority={priority}
-          quality={100}
+          unoptimized
           className="size-full object-contain"
         />
       </span>

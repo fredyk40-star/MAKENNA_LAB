@@ -1241,7 +1241,30 @@ async function main() {
     );
     expectStatus(editResponse, 200, "AI generated content edit");
     const editBody = await safeJson(editResponse, "AI generated content edit");
-    expect(asRecord(editBody.content, "edited AI content").version === 2, "AI content edit did not increment version");
+    const editedContent = asRecord(editBody.content, "edited AI content");
+    expect(editedContent.version === 2, "AI content edit did not increment version");
+    expect(editedContent.safetyStatus === "pending", "AI content edit did not reset the moderation verdict");
+    expect(
+      editedContent.hashMatches === true,
+      "Edited AI content hash did not survive the database round-trip",
+    );
+
+    const staleReview = await request(
+      adminJar,
+      `/api/developer/ai/generated-content/${phase9Content.id}/review`,
+      { decision: "approved" },
+      csrfToken,
+      "PATCH",
+    );
+    expectStatus(staleReview, 400, "AI studio review before re-screen");
+    await safeJson(staleReview, "AI studio review before re-screen");
+
+    // The HTTP smoke test has no live AI provider, so simulate the verdict a
+    // successful re-screen stores before checking approval and publishing.
+    await db
+      .update(aiGeneratedContent)
+      .set({ safetyStatus: "safe" })
+      .where(eq(aiGeneratedContent.id, phase9Content.id));
 
     const studioReview = await request(
       adminJar,

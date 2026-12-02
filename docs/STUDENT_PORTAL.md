@@ -6,7 +6,7 @@ The student portal is a separate, database-backed learning space for parent-crea
 
 | Route | Purpose |
 | --- | --- |
-| `/student/login` | Username + PIN sign-in |
+| `/student/login` | Public username + PIN sign-in; children do not need a parent session to sign in |
 | `/student/dashboard` | Welcome, avatar, level/XP/stars, progress, subjects, continue learning, daily challenges, recommendations, badges, AI Tutor shortcut |
 | `/student/subjects` | DB-published subjects for the student's age |
 | `/student/subjects/[id]` | Lessons and quizzes for one subject |
@@ -23,6 +23,7 @@ Every route has server-side loading and error UI. Navigation is a desktop sideba
 ## Security model
 
 - Child credentials live in `child_credentials` with globally unique usernames. PINs are hashed with Argon2id and never returned to a client.
+- The public sign-in endpoint verifies the child credentials, rate-limits attempts and issues only a child session; the parent account must still be active and verified, and consent and eligibility checks run before access is granted.
 - Student sessions live in `child_sessions` and use the `makenna_child_session` HttpOnly cookie. Only the SHA-256 token hash is stored. Parent sessions use a separate cookie and table.
 - `loadStudent()` re-checks the following on **every** page and API request:
   1. child status is `active`;

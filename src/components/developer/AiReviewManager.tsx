@@ -6,13 +6,16 @@ import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperCard, DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
-import { Check, RefreshCw, ShieldAlert, X } from "lucide-react";
+import { Check, RefreshCw, ShieldAlert, ShieldCheck, X } from "lucide-react";
 
 type Generated = {
   id: string;
   jobId: string;
   contentType: string;
   reviewStatus: string;
+  safetyStatus: string;
+  contentHash: string | null;
+  hashMatches: boolean;
   createdAt: string;
   content?: unknown;
 };
@@ -26,8 +29,15 @@ type SafetyEvent = {
 };
 type Message = { tone: "success" | "error"; text: string } | null;
 
+/** Approval reuses the stored moderation verdict, so stale content must be re-screened first. */
+function needsRescreen(item: Generated): boolean {
+  if (item.safetyStatus === "blocked") return true;
+  if (!item.contentHash) return false;
+  return item.safetyStatus === "pending" || item.hashMatches === false;
+}
+
 export function AiReviewManager() {
-  const { patch, ready, csrfError } = useAuthFetch();
+  const { patch, post, ready, csrfError } = useAuthFetch();
   const [generated, setGenerated] = useState<Generated[]>([]);
   const [events, setEvents] = useState<SafetyEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,6 +76,10 @@ export function AiReviewManager() {
 
   async function review(item: Generated, decision: "approved" | "rejected") {
     if (!ready || busyId) return;
+    if (decision === "approved" && needsRescreen(item)) {
+      setMessage({ tone: "error", text: "Content changed after moderation. Re-screen it before approving." });
+      return;
+    }
     setBusyId(item.id);
     setMessage(null);
     const result = await patch(`/api/developer/ai/generated-content/${encodeURIComponent(item.id)}/review`, { decision });
@@ -75,6 +89,20 @@ export function AiReviewManager() {
       return;
     }
     setMessage({ tone: "success", text: `Content ${decision}.` });
+    await load();
+  }
+
+  async function rescreen(item: Generated) {
+    if (!ready || busyId) return;
+    setBusyId(item.id);
+    setMessage(null);
+    const result = await post(`/api/developer/ai/generated-content/${encodeURIComponent(item.id)}/rescreen`, {});
+    setBusyId("");
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to re-screen content." });
+      return;
+    }
+    setMessage({ tone: "success", text: "Content re-screened. Check the updated verdict before approving." });
     await load();
   }
 
@@ -114,13 +142,19 @@ export function AiReviewManager() {
               <div key={item.id} className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-foreground/85">{item.contentType} · {item.reviewStatus}</p>
+                    <p className="text-sm font-medium text-foreground/85">{item.contentType} · {item.reviewStatus} · {item.safetyStatus}</p>
                     <p className="text-xs text-foreground/40">{new Date(item.createdAt).toLocaleString()}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={!ready || busyId === item.id}
+                      onClick={() => void rescreen(item)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200 disabled:opacity-40"
+                    ><ShieldCheck className="size-3.5" aria-hidden /> Re-screen</button>
+                    <button
+                      type="button"
+                      disabled={!ready || busyId === item.id || needsRescreen(item)}
                       onClick={() => void review(item, "approved")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200 disabled:opacity-40"
                     ><Check className="size-3.5" aria-hidden /> Approve</button>
@@ -132,6 +166,13 @@ export function AiReviewManager() {
                     ><X className="size-3.5" aria-hidden /> Reject</button>
                   </div>
                 </div>
+                {needsRescreen(item) && (
+                  <p className="mt-2 text-xs text-amber-200/80">
+                    {item.safetyStatus === "blocked"
+                      ? "Moderation blocked this content. Re-screen it before approving."
+                      : "Content changed after moderation. Re-screen it before approving."}
+                  </p>
+                )}
                 {item.content !== undefined && (
                   <pre className="mt-3 max-h-40 overflow-auto rounded-xl bg-card p-3 text-xs text-foreground/55">
                     {JSON.stringify(item.content, null, 2)}

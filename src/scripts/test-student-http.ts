@@ -205,15 +205,12 @@ async function loginParentHttp(email: string): Promise<{ jar: Jar; csrfToken: st
 async function loginChildHttp(
   username: string,
   pin: string,
-  parentSession: Jar,
 ): Promise<{ jar: Jar; csrfToken: string }> {
   const { jar, csrfToken } = await csrfJar();
-  jar.addParentSessionFrom(parentSession);
   const response = await request(jar, "/api/student/login", { username, pin }, csrfToken);
   assert.equal(response.status, 200);
   jar.absorb(response);
-  // The parent cookie is needed only to authorise the login request. Keep the
-  // returned jar child-only so cross-portal checks stay meaningful.
+  // Keep the returned jar child-only so cross-portal checks stay meaningful.
   jar.remove("makenna_session");
   const body = await json(response);
   assertNoSecrets(body);
@@ -283,7 +280,7 @@ async function main() {
   await db.delete(users).where(like(users.email, `${emailPrefix}%`));
 
   try {
-    // 1. Anonymous redirects, stale cookies and cross-session isolation.
+    // 1. Anonymous student sign-in, stale cookies and cross-session isolation.
     const anonymousApi = await request(null, "/api/student/me");
     assert.equal(anonymousApi.status, 307);
     assert.match(anonymousApi.headers.get("location") ?? "", /\/student\/login\?next=%2Fapi%2Fstudent%2Fme/);
@@ -292,18 +289,18 @@ async function main() {
     assert.match(anonymousPage.headers.get("location") ?? "", /\/student\/login\?next=%2Fstudent%2Fdashboard/);
 
     const anonymousStudentLogin = await request(null, "/student/login?pwa=1");
-    assert.equal(anonymousStudentLogin.status, 307);
-    const studentLoginLocation = anonymousStudentLogin.headers.get("location") ?? "";
-    assert.match(studentLoginLocation, /\/login\?/);
-    assert.match(decodeURIComponent(studentLoginLocation), /next=\/student\/login\?pwa=1/);
-    assert.match(decodeURIComponent(studentLoginLocation), /pwa=1/);
-    const anonymousStudentLoginApi = await request(null, "/api/student/login", {
+    assert.equal(anonymousStudentLogin.status, 200);
+    assert.match(await anonymousStudentLogin.text(), /Warming up your learning lab/);
+    const anonymousLogin = await csrfJar();
+    const anonymousStudentLoginApi = await request(anonymousLogin.jar, "/api/student/login", {
       username: "anyone",
       pin: "000000",
-    });
-    assert.equal(anonymousStudentLoginApi.status, 401);
+    }, anonymousLogin.csrfToken);
+    assert.equal(anonymousStudentLoginApi.status, 400);
     assert.equal(anonymousStudentLoginApi.headers.getSetCookie().length, 0);
-    console.log("✓ anonymous student sign-in is rejected and PWA state is preserved");
+    const invalidLogin = await json(anonymousStudentLoginApi);
+    assert.equal((invalidLogin.error as { message?: string }).message, "Invalid username or PIN.");
+    console.log("✓ student login page is public, invalid credentials are rejected, and PWA state is preserved");
 
     const stale = new Jar();
     stale.absorb(new Response(null, {
@@ -318,7 +315,6 @@ async function main() {
     const parentSession = await loginParentHttp(parent.email);
     const child = await createChildFor(`learner${suffix}`);
     const childJars = await csrfJar();
-    childJars.jar.addParentSessionFrom(parentSession.jar);
     const wrongLogin = await request(childJars.jar, "/api/student/login", {
       username: child.username,
       pin: "000000",
@@ -329,7 +325,6 @@ async function main() {
     console.log("✓ wrong child PIN is rejected without setting a session cookie");
 
     const missingCsrf = await csrfJar();
-    missingCsrf.jar.addParentSessionFrom(parentSession.jar);
     const noCsrf = await request(missingCsrf.jar, "/api/student/login", {
       username: child.username,
       pin: childPin,
@@ -338,7 +333,7 @@ async function main() {
     assertNoSecrets(await json(noCsrf));
     console.log("✓ student login requires a valid double-submit CSRF token");
 
-    const childSession = await loginChildHttp(child.username, childPin, parentSession.jar);
+    const childSession = await loginChildHttp(child.username, childPin);
     const parentToStudent = await request(parentSession.jar, "/api/student/me");
     assert.equal(parentToStudent.status, 307);
     assert.match(parentToStudent.headers.get("location") ?? "", /\/student\/login\?next=%2Fapi%2Fstudent%2Fme/);
@@ -639,7 +634,7 @@ async function main() {
     const resumed = await request(parentSession.jar, statusPath, { status: "active" }, parentSession.csrfToken);
     assert.equal(resumed.status, 200);
     // Pausing revokes child sessions, so the child signs in again after the resume.
-    const freshChildSession = await loginChildHttp(child.username, childPin, parentSession.jar);
+    const freshChildSession = await loginChildHttp(child.username, childPin);
     assert.equal((await request(freshChildSession.jar, "/api/student/me")).status, 200);
     console.log("✓ parent pause revokes child access immediately; resume requires a fresh child login");
 

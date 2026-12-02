@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, CheckCircle2, Clock3, Download, Sparkles } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, Download, Loader2, Sparkles } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { ReadAloudButton } from "@/components/student/ReadAloudButton";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
@@ -116,19 +117,25 @@ export function LessonClient({
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-foreground/10 pt-4">
-          <button
-            type="button"
+          <ProgressMorphButton
             onClick={() => void saveForOffline()}
+            label={offlineState === "error" ? "Retry offline save" : "Save for offline"}
+            busyLabel="Saving lesson…"
+            completeLabel="Saved on this device"
+            progress={offlineState === "saved" ? 100 : 0}
+            busy={offlineState === "saving"}
+            indeterminate={offlineState === "saving"}
+            completed={offlineState === "saved"}
             disabled={offlineState === "saving" || offlineState === "saved"}
-            className="inline-flex items-center gap-2 rounded-full border border-foreground/20 px-4 py-2 text-xs font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
-          >
-            <Download className="size-3.5" aria-hidden />
-            {offlineState === "saving"
-              ? "Saving…"
-              : offlineState === "saved"
-                ? "Saved on this device"
-                : "Save for offline"}
-          </button>
+            icon={offlineState === "saving" ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            ) : offlineState === "saved" ? (
+              <CheckCircle2 className="size-3.5" aria-hidden />
+            ) : (
+              <Download className="size-3.5" aria-hidden />
+            )}
+            className="border border-foreground/20 px-4 py-2 text-xs font-semibold text-foreground/80 transition hover:bg-foreground/10"
+          />
           {offlineState === "saved" && (
             <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
               Open saved copy →

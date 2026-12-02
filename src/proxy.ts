@@ -14,12 +14,7 @@ import { getMaintenanceState } from "@/lib/maintenance";
 const PARENT_COOKIE = "makenna_session";
 const CHILD_COOKIE = "makenna_child_session";
 
-/**
- * The student sign-in form and its API are reachable only from a live parent
- * session. This is an optimistic cookie-presence check; the page and route
- * handler re-validate the token, expiry and parent role against the database.
- */
-const PARENT_GATED_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
+const PUBLIC_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
 const PUBLIC_CHILD_PATHS = new Set(["/child/login"]);
 const PUBLIC_TEACHER_PATHS = new Set(["/teacher/login", "/api/teacher/login"]);
 const PUBLIC_DEVELOPER_PATHS = new Set([
@@ -80,31 +75,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (PARENT_GATED_STUDENT_PATHS.has(path)) {
-    if (request.cookies.has(PARENT_COOKIE)) {
-      return NextResponse.next();
-    }
-    if (path.startsWith("/api/")) {
-      return NextResponse.json(
-        { ok: false, error: { code: "unauthorized", message: "Sign in as a parent first." } },
-        { status: 401, headers: { "Cache-Control": "private, no-store" } },
-      );
-    }
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    const pwaLaunch = request.nextUrl.searchParams.get("pwa") === "1";
-    // Keep the PWA flag inside `next` as well as in the standalone parameter so
-    // a successful parent sign-in returns to /student/login?pwa=1, not the
-    // ungated desktop URL.
-    url.searchParams.set("next", pwaLaunch ? `${path}?pwa=1` : path);
-    if (pwaLaunch) {
-      url.searchParams.set("pwa", "1");
-    }
-    return NextResponse.redirect(url);
-  }
-
-  if (PUBLIC_DEVELOPER_PATHS.has(path) || PUBLIC_TEACHER_PATHS.has(path)) {
+  if (
+    PUBLIC_STUDENT_PATHS.has(path) ||
+    PUBLIC_DEVELOPER_PATHS.has(path) ||
+    PUBLIC_TEACHER_PATHS.has(path)
+  ) {
     return NextResponse.next();
   }
 

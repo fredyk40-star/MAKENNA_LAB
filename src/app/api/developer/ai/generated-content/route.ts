@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 
+import { generatedContentHashMatches } from "@/lib/ai/content-hash";
 import { authErrorResponse } from "@/lib/auth/api";
 import { developerListInput } from "@/lib/developer/api";
 import { requireDeveloperApi } from "@/lib/developer/context";
@@ -45,6 +46,7 @@ export async function GET(request: Request) {
         metadata: aiGeneratedContent.metadata,
         reviewStatus: aiGeneratedContent.reviewStatus,
         safetyStatus: aiGeneratedContent.safetyStatus,
+        contentHash: aiGeneratedContent.contentHash,
         version: aiGeneratedContent.version,
         publishedRefType: aiGeneratedContent.publishedRefType,
         publishedRefId: aiGeneratedContent.publishedRefId,
@@ -60,7 +62,14 @@ export async function GET(request: Request) {
       .limit(input.pageSize)
       .offset((page - 1) * input.pageSize);
 
-    return NextResponse.json({ ok: true, items: rows, pagination });
+    return NextResponse.json({
+      ok: true,
+      items: rows.map((row) => ({
+        ...row,
+        hashMatches: generatedContentHashMatches(row.contentType, row.content, row.contentHash),
+      })),
+      pagination,
+    });
   } catch (error) {
     return authErrorResponse(error);
   }

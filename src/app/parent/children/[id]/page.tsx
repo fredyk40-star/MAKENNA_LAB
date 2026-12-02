@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ChildControls } from "@/components/parent/ChildControls";
+import { ChildDataDownloadButton } from "@/components/parent/ChildDataDownloadButton";
 import { ChildProfileForm } from "@/components/parent/ChildProfileForm";
 import { ParentCard } from "@/components/parent/ParentCard";
 import { ParentChildCertificates } from "@/components/parent/ParentChildCertificates";
@@ -59,13 +60,7 @@ export default async function ChildDetailPage({ params }: Context) {
             <p className="text-sm text-white/55">{child.ageGroup.name} · Age {child.ageYears} · {child.schoolClass}</p>
             <p className="mt-1 text-xs text-white/40">Username {child.username} · Added {formatDate(child.createdAt)}</p>
           </div>
-          <a
-            href={`/api/parent/children/${child.id}/export`}
-            download
-            className="ml-auto inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10"
-          >
-            Download my child&apos;s data
-          </a>
+          <ChildDataDownloadButton href={`/api/parent/children/${child.id}/export`} />
         </div>
       </ParentCard>
 

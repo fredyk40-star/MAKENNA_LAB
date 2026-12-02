@@ -31,15 +31,8 @@ async function main() {
     await fetchText({ path: route });
   }
 
-  // The student launch URL is auth-gated: unauthenticated launches redirect to
-  // the parent sign-in flow while preserving the PWA splash flag.
-  const gatedStudentLaunch = await fetchText({ path: "/student/login?pwa=1", expected: 307 });
-  assert.ok(gatedStudentLaunch.response.headers.get("location"), "gated student launch should redirect");
-  const redirectUrl = new URL(gatedStudentLaunch.response.headers.get("location") ?? "/login", baseUrl);
-  assert.equal(redirectUrl.pathname, "/login");
-  assert.match(decodeURIComponent(redirectUrl.search), /next=\/student\/login\?pwa=1/);
-  assert.match(redirectUrl.searchParams.get("pwa") ?? "", /^1$/);
-  const splash = await fetchText({ path: `${redirectUrl.pathname}${redirectUrl.search}` });
+  // Student sign-in is public, and PWA launches retain the branded splash.
+  const splash = await fetchText({ path: "/student/login?pwa=1" });
   assert.ok(splash.body.includes("Warming up your learning lab"), "splash progress indicator must render");
   assert.ok(splash.body.includes("makenna-splash"), "splash progress indicator must render");
 

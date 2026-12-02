@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
-import { AuthShell } from "@/components/auth/AuthShell";
-import { LoginForm } from "@/components/auth/LoginForm";
+import { LoginPageContent } from "@/components/auth/LoginPageContent";
 import { PwaSplash } from "@/components/pwa/PwaSplash";
 
 export const metadata: Metadata = {
@@ -18,13 +17,7 @@ export default async function LoginPage({
 
   return (
     <PwaSplash enabled={pwa === "1"}>
-      <AuthShell
-        eyebrow="Welcome back"
-        title="Sign in to MAKENNA LAB"
-        description="Continue your child's learning journey from where you left off."
-      >
-        <LoginForm next={next} />
-      </AuthShell>
+      <LoginPageContent next={next} />
     </PwaSplash>
   );
 }

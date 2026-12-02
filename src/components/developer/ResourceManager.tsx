@@ -6,6 +6,7 @@ import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { Modal } from "@/components/shared/Modal";
+import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
 import type { ResourceUiConfig, UiField } from "@/lib/developer/ui-config";
@@ -176,7 +177,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
     link.href = url;
     link.download = `${config.key}-page-${pagination.page}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function confirmDelete() {
@@ -232,14 +233,15 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
         >
           <RefreshCw className="size-4" aria-hidden /> Refresh
         </button>
-        <button
-          type="button"
+        <ProgressMorphButton
           onClick={exportCsv}
+          autoComplete
+          label="Export CSV"
+          completeLabel="CSV ready"
+          icon={<Download className="size-4" aria-hidden />}
           disabled={items.length === 0}
-          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2.5 text-sm text-foreground/70 transition hover:text-foreground disabled:opacity-40"
-        >
-          <Download className="size-4" aria-hidden /> Export CSV
-        </button>
+          className="rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2.5 text-sm text-foreground/70 transition hover:text-foreground"
+        />
         {config.allowCreate && (
           <button
             type="button"

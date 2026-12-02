@@ -7,10 +7,17 @@ import { useRouter } from "next/navigation";
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  mode,
+  onModeChange,
+}: {
+  next?: string;
+  mode: "parent" | "child";
+  onModeChange: (mode: "parent" | "child") => void;
+}) {
   const router = useRouter();
   const { post, ready, csrfError } = useAuthFetch();
-  const [mode, setMode] = useState<"parent" | "child">("parent");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [childDigits, setChildDigits] = useState("");
@@ -59,24 +66,28 @@ export function LoginForm({ next }: { next?: string }) {
     // automatically: the ID field is prefixed with "kid-" without re-typing.
     const digitsOnly = value.replace(/\D/g, "");
     if (digitsOnly.length >= 2 && !value.includes("@")) {
-      setMode("child");
+      onModeChange("child");
       setChildDigits(digitsOnly.slice(0, 6));
     }
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex rounded-xl border border-foreground/15 bg-foreground/5 p-1">
+      <div className="flex rounded-xl border border-foreground/15 bg-foreground/5 p-1" role="tablist" aria-label="Choose sign-in type">
         <button
           type="button"
-          onClick={() => setMode("parent")}
+          role="tab"
+          aria-selected={mode === "parent"}
+          onClick={() => onModeChange("parent")}
           className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition ${mode === "parent" ? "bg-background text-foreground shadow" : "text-foreground/60"}`}
         >
           Parent
         </button>
         <button
           type="button"
-          onClick={() => setMode("child")}
+          role="tab"
+          aria-selected={mode === "child"}
+          onClick={() => onModeChange("child")}
           className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition ${mode === "child" ? "bg-background text-foreground shadow" : "text-foreground/60"}`}
         >
           Child
@@ -181,7 +192,7 @@ export function LoginForm({ next }: { next?: string }) {
 
           <p className="text-center text-sm text-slate-400">
             Are you a parent?{" "}
-            <button type="button" onClick={() => setMode("parent")} className="font-semibold text-white hover:underline">
+            <button type="button" onClick={() => onModeChange("parent")} className="font-semibold text-white hover:underline">
               Use parent sign in
             </button>
           </p>

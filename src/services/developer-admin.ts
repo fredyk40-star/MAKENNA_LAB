@@ -1,11 +1,10 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-
 import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
 import { del, get, put } from "@vercel/blob";
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
+import { generatedContentHashMatches } from "@/lib/ai/content-hash";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import {
@@ -2138,8 +2137,10 @@ export async function reviewGeneratedContent(
     throw new AuthError("invalid_input", "Content blocked by moderation cannot be approved.");
   }
   if (decision === "approved") {
-    const currentHash = createHash("sha256").update(JSON.stringify(content.content)).digest("hex");
-    if (content.contentHash && content.contentHash !== currentHash) {
+    if (
+      content.contentHash &&
+      !generatedContentHashMatches(content.contentType, parseJsonObject(content.content), content.contentHash)
+    ) {
       throw new AuthError(
         "invalid_input",
         "Content changed after moderation. Regenerate or re-screen it before approval.",

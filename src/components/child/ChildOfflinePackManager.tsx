@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { CheckCircle2, CloudDownload, Loader2 } from "lucide-react";
+
+import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 
 type PackResult = { saved: number; failed: number; total: number };
 type WorkerMessage = {
@@ -120,18 +123,26 @@ export function ChildOfflinePackManager() {
           </p>
         )}
       </div>
-      <button
-        type="button"
+      <ProgressMorphButton
         onClick={() => void downloadPack()}
+        label={packStatus && packStatus.total > 0 && packStatus.cached === packStatus.total
+          ? "Update offline pack"
+          : "Download learning pack"}
+        busyLabel="Downloading…"
+        completeLabel="Offline pack ready"
+        progress={progress}
+        busy={working}
+        completed={!working && Boolean(packStatus?.total) && packStatus?.cached === packStatus?.total}
         disabled={!online || working}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {working
-          ? `Downloading… ${progress}%`
-          : packStatus && packStatus.total > 0 && packStatus.cached === packStatus.total
-            ? "Update offline pack"
-            : "Download learning pack"}
-      </button>
+        icon={working ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        ) : packStatus?.total && packStatus.cached === packStatus.total ? (
+          <CheckCircle2 className="size-4" aria-hidden />
+        ) : (
+          <CloudDownload className="size-4" aria-hidden />
+        )}
+        className="shrink-0 bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:brightness-110"
+      />
       {working && (
         <progress
           className="h-2 w-full accent-primary sm:col-span-2"

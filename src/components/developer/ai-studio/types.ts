@@ -81,6 +81,8 @@ export type AiGeneratedContent = {
   metadata: Record<string, unknown>;
   reviewStatus: string;
   safetyStatus: string;
+  contentHash: string | null;
+  hashMatches: boolean;
   version: number;
   publishedRefType: string | null;
   publishedRefId: string | null;

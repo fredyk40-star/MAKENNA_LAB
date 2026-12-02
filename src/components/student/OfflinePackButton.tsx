@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CloudDownload, Loader2, CheckCircle2 } from "lucide-react";
 
+import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { cacheLessonAssets, cacheLessonForOffline } from "@/lib/pwa/lesson-cache";
 import { uniqueLocalAssetUrls, withinPackLimit, type OfflinePackLesson } from "@/lib/pwa/offline-pack";
 
@@ -80,30 +81,27 @@ export function OfflinePackButton({
   if (lessons.length === 0) return null;
 
   return (
-    <button
-      type="button"
+    <ProgressMorphButton
       onClick={() => void download()}
+      label={state === "error" ? "Retry offline download" : "Download subject for offline"}
+      busyLabel={`Saving ${subjectName}…`}
+      completeLabel="Saved for offline"
+      progress={progress}
+      busy={state === "working"}
+      completed={state === "done"}
       disabled={state === "working" || state === "done"}
-      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-        state === "done"
-          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
-          : "border-sky-400/30 text-sky-100 hover:bg-sky-400/10"
-      } disabled:opacity-70`}
-    >
-      {state === "working" ? (
+      icon={state === "working" ? (
         <Loader2 className="size-4 animate-spin" aria-hidden />
       ) : state === "done" ? (
         <CheckCircle2 className="size-4" aria-hidden />
       ) : (
         <CloudDownload className="size-4" aria-hidden />
       )}
-      {state === "working"
-        ? `Saving ${subjectName}… ${progress}%`
-        : state === "done"
-          ? "Saved for offline"
-          : state === "error"
-            ? "Retry offline download"
-            : "Download subject for offline"}
-    </button>
+      className={`border px-4 py-2 text-sm font-semibold transition ${
+        state === "done"
+          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
+          : "border-sky-400/30 text-sky-100 hover:bg-sky-400/10"
+      }`}
+    />
   );
 }

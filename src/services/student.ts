@@ -412,8 +412,8 @@ export async function loginStudent(
   // current admin eligibility policy before a session is issued.
   const loaded = await loadStudent(row.childId);
 
-  // When called from the HTTP route, only the signed-in parent may collect a
-  // child session. Service-level tests call this without a parent context.
+  // Parent-mediated callers can bind login to one family; public student
+  // sign-in omits this optional parent restriction.
   if (expectedParentUserId && loaded.parentUserId !== expectedParentUserId) {
     throw new AuthError("unauthorized", "This learner belongs to a different parent account.");
   }
