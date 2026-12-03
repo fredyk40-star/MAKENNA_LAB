@@ -26,6 +26,6 @@ CREATE TABLE `daily_learning_activities` (
 );
 --> statement-breakpoint
 ALTER TABLE `child_daily_learning_assignments` ADD CONSTRAINT `child_daily_learning_assignments_child_id_children_id_fk` FOREIGN KEY (`child_id`) REFERENCES `children`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE `child_daily_learning_assignments` ADD CONSTRAINT `child_daily_learning_assignments_activity_id_daily_learning_activities_id_fk` FOREIGN KEY (`activity_id`) REFERENCES `daily_learning_activities`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `child_daily_learning_assignments` ADD CONSTRAINT `child_daily_learning_activity_fk` FOREIGN KEY (`activity_id`) REFERENCES `daily_learning_activities`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 CREATE INDEX `child_daily_learning_activity_idx` ON `child_daily_learning_assignments` (`child_id`,`activity_id`);--> statement-breakpoint
 CREATE INDEX `daily_learning_activities_world_active_idx` ON `daily_learning_activities` (`world`,`is_active`);

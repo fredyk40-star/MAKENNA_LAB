@@ -19,6 +19,7 @@ const ALLOWED_REWARD_KEYS = new Set([
   "letter_pop_champion",
   "rhyme_blender_completed",
   "brain_puzzle_star",
+  "alphabet_mastery_path_completed",
 ]);
 
 // GET /api/learning/progress – return all progress rows for the authenticated child
@@ -63,8 +64,8 @@ export async function POST(request: Request) {
     await db
       .update(learningProgress)
       .set({
-        completedFlags: completedFlags,
-        pointsEarned: pointsEarned,
+        completedFlags: existing[0].completedFlags | completedFlags,
+        pointsEarned: Math.max(existing[0].pointsEarned, pointsEarned),
         lastActivityAt: new Date(),
       })
       .where(eq(learningProgress.id, existing[0].id));

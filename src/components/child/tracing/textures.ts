@@ -15,7 +15,7 @@ export const PAPER_TEXTURES: PaperTexture[] = [
     id: "white",
     label: "White",
     background: "#ffffff",
-    guideColor: "rgba(15, 23, 42, 0.28)",
+    guideColor: "rgba(15, 23, 42, 0.58)",
     isDark: false,
   },
   {
@@ -24,7 +24,7 @@ export const PAPER_TEXTURES: PaperTexture[] = [
     background: "#fffef8",
     pattern: "lines",
     patternColor: "rgba(59, 130, 246, 0.18)",
-    guideColor: "rgba(15, 23, 42, 0.24)",
+    guideColor: "rgba(15, 23, 42, 0.54)",
     isDark: false,
   },
   {
@@ -33,7 +33,7 @@ export const PAPER_TEXTURES: PaperTexture[] = [
     background: "#fbfdff",
     pattern: "grid",
     patternColor: "rgba(148, 163, 184, 0.22)",
-    guideColor: "rgba(15, 23, 42, 0.24)",
+    guideColor: "rgba(15, 23, 42, 0.54)",
     isDark: false,
   },
   {
@@ -42,7 +42,7 @@ export const PAPER_TEXTURES: PaperTexture[] = [
     background: "#ffffff",
     pattern: "dots",
     patternColor: "rgba(148, 163, 184, 0.35)",
-    guideColor: "rgba(15, 23, 42, 0.24)",
+    guideColor: "rgba(15, 23, 42, 0.54)",
     isDark: false,
   },
   {
@@ -51,7 +51,7 @@ export const PAPER_TEXTURES: PaperTexture[] = [
     background: "#18322a",
     pattern: "dots",
     patternColor: "rgba(255, 255, 255, 0.07)",
-    guideColor: "rgba(255, 255, 255, 0.32)",
+    guideColor: "rgba(255, 255, 255, 0.62)",
     isDark: true,
   },
   {
@@ -60,7 +60,7 @@ export const PAPER_TEXTURES: PaperTexture[] = [
     background: "#f5ecd7",
     pattern: "lines",
     patternColor: "rgba(120, 53, 15, 0.12)",
-    guideColor: "rgba(120, 53, 15, 0.28)",
+    guideColor: "rgba(120, 53, 15, 0.55)",
     isDark: false,
   },
 ];

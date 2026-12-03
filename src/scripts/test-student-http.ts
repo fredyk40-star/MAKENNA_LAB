@@ -17,6 +17,7 @@ import {
   gameScores,
   gameSessions,
   games,
+  lessonExercises,
   lessonProgress,
   lessons,
   parentConsents,
@@ -369,16 +370,30 @@ async function main() {
     console.log("✓ /api/student/me and /api/student/dashboard return DB-driven, hash-free data");
 
     // 3. Learning actions persist real rows and matching XP.
+    const [lessonRow] = await db.select().from(lessons).where(eq(lessons.id, "l-math-young")).limit(1);
+    assert.ok(lessonRow);
+    const exerciseRows = await db
+      .select({ id: lessonExercises.id, expectedAnswer: lessonExercises.expectedAnswer })
+      .from(lessonExercises)
+      .where(eq(lessonExercises.lessonId, lessonRow.id));
+    const exerciseAnswers = exerciseRows.map((exercise) => ({
+      exerciseId: exercise.id,
+      response: exercise.expectedAnswer?.split("|")[0]?.trim() || "test response",
+    }));
+    const expectedLessonXp = exerciseRows.length > 0
+      && exerciseRows.every((exercise) => Boolean(exercise.expectedAnswer?.trim()))
+      ? lessonRow.xpReward
+      : 0;
     const lessonResponse = await request(childSession.jar, "/api/student/lessons/l-math-young/complete", {
       progressPercent: 100,
+      exerciseAnswers,
     }, childSession.csrfToken);
     assert.equal(lessonResponse.status, 200);
     const lessonBody = await json(lessonResponse);
     assertNoSecrets(lessonBody);
     const lessonResult = lessonBody.result as Record<string, unknown>;
-    const [lessonRow] = await db.select().from(lessons).where(eq(lessons.id, "l-math-young")).limit(1);
-    assert.ok(lessonRow);
-    assert.equal(lessonResult.xpAwarded, lessonRow.xpReward);
+    assert.equal(lessonResult.completed, true);
+    assert.equal(lessonResult.xpAwarded, expectedLessonXp);
     const [lessonProgressRow] = await db
       .select()
       .from(lessonProgress)
@@ -395,8 +410,8 @@ async function main() {
         eq(xpTransactions.referenceType, "lesson"),
         eq(xpTransactions.referenceId, lessonRow.id),
       ));
-    assert.equal(lessonXp.length, 1);
-    assert.equal(lessonXp[0]!.amount, lessonRow.xpReward);
+    assert.equal(lessonXp.length, expectedLessonXp > 0 ? 1 : 0);
+    if (expectedLessonXp > 0) assert.equal(lessonXp[0]!.amount, expectedLessonXp);
     console.log("✓ lesson completion persists progress and XP that match the response");
 
     const quiz = await getStudentQuiz(child.id, "qz-math-young");

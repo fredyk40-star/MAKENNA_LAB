@@ -143,9 +143,14 @@ export default function NumberLearning() {
           <p className="text-sm font-bold uppercase tracking-wide text-primary">Numbers & Counting</p>
           <h1 className="text-3xl font-extrabold text-foreground">Learn Numbers</h1>
         </div>
-        <Link href="/child/123-numbers" className="rounded-full border border-card-border px-4 py-2 text-sm font-semibold text-primary hover:bg-foreground/5">
-          Back to Numbers World
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/child/123-numbers/learn" className="rounded-full border border-card-border px-4 py-2 text-sm font-semibold text-primary hover:bg-foreground/5">
+            Number Mastery Path
+          </Link>
+          <Link href="/child/123-numbers" className="rounded-full border border-card-border px-4 py-2 text-sm font-semibold text-primary hover:bg-foreground/5">
+            Back to Numbers World
+          </Link>
+        </div>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Number ranges">

@@ -22,6 +22,7 @@ import {
   gameScores,
   gameSessions,
   games,
+  lessonExercises,
   lessonProgress,
   lessons,
   parentConsents,
@@ -580,12 +581,29 @@ async function main() {
     assert.equal(activityLogin.identity.id, young.id);
 
     const lesson = await getStudentLesson(young.id, "l-math-young");
+    assert.ok(!JSON.stringify(lesson).includes("expectedAnswer"));
     const [lessonRow] = await db.select().from(lessons).where(eq(lessons.id, lesson.id)).limit(1);
     assert.ok(lessonRow);
-    const lessonResult = await completeLesson(young.id, lesson.id, { progressPercent: 100 });
+    const exerciseRows = await db
+      .select({ id: lessonExercises.id, expectedAnswer: lessonExercises.expectedAnswer })
+      .from(lessonExercises)
+      .where(eq(lessonExercises.lessonId, lesson.id));
+    const exerciseAnswers = exerciseRows.map((exercise) => ({
+      exerciseId: exercise.id,
+      response: exercise.expectedAnswer?.split("|")[0]?.trim() || "test response",
+    }));
+    const expectedLessonXp = exerciseRows.length > 0
+      && exerciseRows.every((exercise) => Boolean(exercise.expectedAnswer?.trim()))
+      ? lessonRow.xpReward
+      : 0;
+    const lessonResult = await completeLesson(young.id, lesson.id, {
+      progressPercent: 100,
+      exerciseAnswers,
+    });
     assert.equal(lessonResult.status, "completed");
+    assert.equal(lessonResult.completed, true);
     assert.equal(lessonResult.progressPercent, 100);
-    assert.equal(lessonResult.xpAwarded, lessonRow.xpReward);
+    assert.equal(lessonResult.xpAwarded, expectedLessonXp);
     const [lessonProgressRow] = await db
       .select()
       .from(lessonProgress)
@@ -596,12 +614,15 @@ async function main() {
     assert.equal(lessonProgressRow.progressPercent, lessonResult.progressPercent);
     assert.ok(lessonProgressRow.completedAt);
     assert.equal((await xpFor(young.id, "lesson", lesson.id)).length, 1);
-    const repeatLesson = await completeLesson(young.id, lesson.id, { progressPercent: 100 });
+    const repeatLesson = await completeLesson(young.id, lesson.id, {
+      progressPercent: 100,
+      exerciseAnswers,
+    });
     assert.equal(repeatLesson.xpAwarded, 0);
     assert.equal(repeatLesson.achievementUnlocked, false);
     assert.equal((await xpFor(young.id, "lesson", lesson.id)).length, 1);
     assertNoSecrets(lessonResult);
-    console.log("✓ lesson completion persists progress and awards XP exactly once");
+    console.log("✓ lesson completion verifies exercises and awards eligible XP only once");
 
     const quiz = await getStudentQuiz(young.id, "qz-math-young");
     const [quizRow] = await db.select().from(quizzes).where(eq(quizzes.id, quiz.id)).limit(1);

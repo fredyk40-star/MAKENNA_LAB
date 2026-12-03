@@ -69,6 +69,11 @@ const REWARD_BADGES: Record<string, BadgeInfo> = {
     title: "Brain Puzzle Star",
     description: "Solved five brain puzzles",
   },
+  alphabet_mastery_path_completed: {
+    icon: "🌟",
+    title: "Alphabet Master",
+    description: "Completed every letter's learn, trace, write, speak and quiz steps",
+  },
   number_explorer_0_10: {
     icon: "🔢",
     title: "Number Explorer",

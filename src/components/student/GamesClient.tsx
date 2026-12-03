@@ -37,7 +37,15 @@ const ENGINE_LABELS: Record<string, string> = {
   "coding-logic": "Coding logic",
 };
 
-export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: AgeGroup }) {
+export function GamesClient({
+  games,
+  ageGroup,
+  recommendedGameId,
+}: {
+  games: GameItem[];
+  ageGroup: AgeGroup;
+  recommendedGameId?: string;
+}) {
   const router = useRouter();
   const { post, ready } = useAuthFetch();
   const tone = personalize(ageGroup);
@@ -51,6 +59,9 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState(false);
   const clientSessionIdRef = useRef<string | null>(null);
+  const orderedGames = recommendedGameId
+    ? [...games].sort((a, b) => Number(b.id === recommendedGameId) - Number(a.id === recommendedGameId))
+    : games;
 
   async function start(game: GameItem) {
     setBusy(true);
@@ -158,7 +169,7 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
             <EmptyState icon={Gamepad2}>No games are available for your age group yet.</EmptyState>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {games.map((game) => (
+              {orderedGames.map((game) => (
                 <li key={game.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
                   <div className="flex items-start gap-3">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
@@ -166,6 +177,11 @@ export function GamesClient({ games, ageGroup }: { games: GameItem[]; ageGroup: 
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground">{game.title}</h3>
+                      {game.id === recommendedGameId && (
+                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+                          Recommended for you
+                        </p>
+                      )}
                       <p className="mt-1 text-xs leading-relaxed text-foreground/50">{game.description}</p>
                     </div>
                   </div>

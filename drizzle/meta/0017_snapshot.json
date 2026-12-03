@@ -7036,8 +7036,8 @@
           "onDelete": "cascade",
           "onUpdate": "cascade"
         },
-        "child_daily_learning_assignments_activity_id_daily_learning_activities_id_fk": {
-          "name": "child_daily_learning_assignments_activity_id_daily_learning_activities_id_fk",
+        "child_daily_learning_activity_fk": {
+          "name": "child_daily_learning_activity_fk",
           "tableFrom": "child_daily_learning_assignments",
           "tableTo": "daily_learning_activities",
           "columnsFrom": [

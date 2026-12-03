@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PortalCard } from "@/components/ui/PortalCard";
 import { StaggeredGrid } from "@/components/ui/StaggeredGrid";
 import { requireChildPageUser } from "@/lib/auth/child-page-guard";
+import { isLetterMastered } from "@/lib/child/letter-mastery";
 import { avatarLook } from "@/lib/parent/format";
 import { listChildProgress, listLetters } from "@/services/alphabet";
 import { getChildCustomization } from "@/services/child-customization";
@@ -108,14 +109,14 @@ export default async function ABCLearningHome() {
 
   const look = avatarLook(customization?.avatarId ?? "emerald");
   const completedLetterIds = new Set(
-    progress.filter((p) => p.completedFlags > 0).map((p) => p.letterId),
+    progress.filter((p) => isLetterMastered(p.completedFlags)).map((p) => p.letterId),
   );
   const nextLetter = allLetters.find((letter) => !completedLetterIds.has(letter.id));
 
   const nextAdventure = nextLetter
     ? {
         href: `/child/abc-learning/letter/${nextLetter.id}`,
-        label: `Explore Letter ${nextLetter.uppercase} ${nextLetter.lowercase}`,
+        label: `Start Letter ${nextLetter.uppercase} ${nextLetter.lowercase}`,
         detail: `${completedLetterIds.size} of ${allLetters.length || 26} letters completed. Let's learn "${nextLetter.name}" next!`,
       }
     : {

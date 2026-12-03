@@ -15,7 +15,9 @@ export default async function StudentDashboardPage() {
   const identity = await requireStudentPageUser();
   const [data, assignments] = await Promise.all([
     getStudentDashboard(identity.id),
-    listStudentClassAssignments(identity.id),
+    identity.permissions.lessonsEnabled
+      ? listStudentClassAssignments(identity.id)
+      : Promise.resolve([]),
   ]);
 
   return (

@@ -13,6 +13,7 @@ import type { ChildThemeId } from "@/lib/child-customization";
 
 type Props = {
   children: ReactNode;
+  resumeBanner?: ReactNode;
   authenticated: boolean;
   theme: ChildThemeId;
   avatarId?: string;
@@ -21,6 +22,7 @@ type Props = {
 
 export function ChildPortalShell({
   children,
+  resumeBanner,
   authenticated,
   theme,
   avatarId,
@@ -46,6 +48,7 @@ export function ChildPortalShell({
             <OfflineStatusBanner />
             <ChildOfflinePackManager />
             <ChildNavigationHint />
+            {resumeBanner}
           </>
         )}
         {children}

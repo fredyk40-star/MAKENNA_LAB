@@ -34,6 +34,8 @@ export function StudentLoginForm({ next }: { next?: string }) {
           Object.values(fields)[0] ?? data.error?.message ?? "That username or PIN did not match.",
         );
       }
+    } catch {
+      setError("Sign in failed. Check your connection and try again.");
     } finally {
       setBusy(false);
     }

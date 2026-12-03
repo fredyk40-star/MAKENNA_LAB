@@ -5,26 +5,31 @@ import { AuthError } from "@/lib/auth/errors";
 /**
  * Server-only AI provider client.
  *
- * Two providers are supported and selected with `AI_PROVIDER`:
- *   - `gemini` – Google Generative Language REST API (native JSON schema mode)
- *   - `groq`   – Groq's OpenAI-compatible chat completions API (JSON object mode)
+ * Three providers are supported and selected with `AI_PROVIDER`:
+ *   - `gemini`  – Google Generative Language REST API (native JSON schema mode)
+ *   - `groq`    – Groq's OpenAI-compatible chat completions API (JSON object mode)
+ *   - `makenna` – MAKENNA AI's own OpenAI-compatible chat completions endpoint
+ *                 (JSON object mode). Selected with `AI_PROVIDER=makenna` or by
+ *                 setting `MAKENNA_AI_API_KEY` when no explicit provider is set.
  *
- * When `AI_PROVIDER` is unset the provider is inferred: Groq if `GROQ_API_KEY`
- * is present, otherwise Gemini. API keys are read exclusively from
- * process.env on the server and are sent in headers, never in a URL or a
- * client payload. All model responses are parsed as JSON and validated by the
- * caller with Zod.
+ * When `AI_PROVIDER` is unset the provider is inferred: Makenna AI if
+ * `MAKENNA_AI_API_KEY` is present, otherwise Groq if `GROQ_API_KEY` is present,
+ * otherwise Gemini. API keys are read exclusively from process.env on the server
+ * and are sent in headers, never in a URL or a client payload. All model
+ * responses are parsed as JSON and validated by the caller with Zod.
  */
 
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+const MAKENNA_ENDPOINT = process.env.MAKENNA_AI_API_BASE_URL?.trim() || "https://api.makenna.internal/v1/chat/completions";
 const DEFAULT_TIMEOUT_MS = 45_000;
 
-export type AiProviderName = "gemini" | "groq";
+export type AiProviderName = "gemini" | "groq" | "makenna";
 
 const DEFAULT_MODELS: Record<AiProviderName, string> = {
   gemini: "gemini-3.5-flash-lite",
   groq: "openai/gpt-oss-120b",
+  makenna: process.env.MAKENNA_AI_MODEL?.trim() || "makenna-tutor-1b",
 };
 const DEPRECATED_GEMINI_MODELS: Record<string, string> = {
   "gemini-2.5-flash": "gemini-3.5-flash-lite",
@@ -100,17 +105,22 @@ export const GeminiProviderError = AiProviderError;
 
 export function resolveAiProvider(): AiProviderName {
   const configured = process.env.AI_PROVIDER?.trim().toLowerCase();
-  if (configured === "gemini" || configured === "groq") return configured;
-  return process.env.GROQ_API_KEY?.trim() ? "groq" : "gemini";
+  if (configured === "gemini" || configured === "groq" || configured === "makenna") return configured;
+  if (process.env.MAKENNA_AI_API_KEY?.trim()) return "makenna";
+  if (process.env.GROQ_API_KEY?.trim()) return "groq";
+  return "gemini";
 }
 
 function providerLabel(provider: AiProviderName): string {
-  return provider === "gemini" ? "Gemini" : "Groq";
+  if (provider === "gemini") return "Gemini";
+  if (provider === "groq") return "Groq";
+  return "Makenna AI";
 }
 
 function providerKey(provider: AiProviderName): string | undefined {
-  const raw = provider === "gemini" ? process.env.GEMINI_API_KEY : process.env.GROQ_API_KEY;
-  return raw?.trim() || undefined;
+  if (provider === "gemini") return process.env.GEMINI_API_KEY?.trim() || undefined;
+  if (provider === "groq") return process.env.GROQ_API_KEY?.trim() || undefined;
+  return process.env.MAKENNA_AI_API_KEY?.trim() || undefined;
 }
 
 /**
@@ -136,10 +146,13 @@ const KEY_PREFIXES: Array<{ pattern: RegExp; vendor: string; hint: string }> = [
 
 function keyIssueFor(provider: AiProviderName, key: string | undefined): string | null {
   if (!key) return null;
+  // MAKENNA AI keys are in-house and are not issued by a third-party vendor, so
+  // prefix-based vendor detection does not apply.
+  if (provider === "makenna") return null;
   const detected = KEY_PREFIXES.find((entry) => entry.pattern.test(key));
-  const expected = provider === "groq" ? "Groq" : "Google AI Studio (Gemini)";
+  const expected = provider === "gemini" ? "Google AI Studio (Gemini)" : provider === "groq" ? "Groq" : "Makenna AI";
   if (!detected || detected.vendor === expected) return null;
-  const varName = provider === "groq" ? "GROQ_API_KEY" : "GEMINI_API_KEY";
+  const varName = provider === "gemini" ? "GEMINI_API_KEY" : provider === "groq" ? "GROQ_API_KEY" : "MAKENNA_AI_API_KEY";
   return `${varName} holds a key for ${detected.vendor}, but the active AI provider is ${expected}. ${detected.hint}`;
 }
 
@@ -184,7 +197,9 @@ export function assertAiConfigured(): void {
     "not_configured",
     provider === "gemini"
       ? "GEMINI_API_KEY is not configured on the server. Add it to the deployment environment to enable AI generation."
-      : "GROQ_API_KEY is not configured on the server. Add it to the deployment environment to enable AI generation.",
+      : provider === "groq"
+        ? "GROQ_API_KEY is not configured on the server. Add it to the deployment environment to enable AI generation."
+        : "MAKENNA_AI_API_KEY is not configured on the server. Add it to the deployment environment to enable AI generation.",
   );
 }
 
@@ -202,15 +217,21 @@ export function resolveAiModelName(configuredModelName?: string | null): string 
   if (compatible) {
     return provider === "gemini" ? normalizeGeminiModelName(configured) : configured;
   }
-  const envModel = (provider === "gemini" ? process.env.GEMINI_MODEL : process.env.GROQ_MODEL)?.trim();
+  const envModel =
+    provider === "gemini"
+      ? process.env.GEMINI_MODEL?.trim()
+      : provider === "groq"
+        ? process.env.GROQ_MODEL?.trim()
+        : process.env.MAKENNA_AI_MODEL?.trim();
   if (!envModel) return DEFAULT_MODELS[provider];
-  return provider === "gemini" ? normalizeGeminiModelName(envModel) : envModel;
+  if (provider === "gemini") return normalizeGeminiModelName(envModel);
+  return envModel;
 }
 
 /** Redacts any configured provider key from text before it is logged or stored. */
 export function redactAiSecrets(text: string): string {
   let redacted = text;
-  for (const key of [process.env.GEMINI_API_KEY, process.env.GROQ_API_KEY]) {
+  for (const key of [process.env.GEMINI_API_KEY, process.env.GROQ_API_KEY, process.env.MAKENNA_AI_API_KEY]) {
     const trimmed = key?.trim();
     if (trimmed) redacted = redacted.split(trimmed).join("[redacted]");
   }
@@ -504,14 +525,99 @@ export async function generateGroqJson<T = Record<string, unknown>>(
 }
 
 /**
- * Provider-agnostic entry point. Free tiers hit daily caps, so when Groq is
- * rate limited or unavailable and a Gemini key also exists, the request is
- * retried once on Gemini instead of failing the student or the job.
+ * Calls MAKENNA AI's own OpenAI-compatible chat completions endpoint in JSON
+ * object mode. This is the backend behind the Makenna AI assistant: it serves
+ * tutor conversations and generated content without third-party quotas.
+ */
+export async function generateMakennaAiJson<T = Record<string, unknown>>(
+  request: AiJsonRequest,
+): Promise<AiJsonResult<T>> {
+  if (!process.env.MAKENNA_AI_API_KEY?.trim()) {
+    throw new AuthError(
+      "not_configured",
+      "MAKENNA_AI_API_KEY is not configured on the server. Add it to the deployment environment to enable AI generation.",
+    );
+  }
+  const provider: AiProviderName = "makenna";
+  const apiKey = process.env.MAKENNA_AI_API_KEY.trim();
+  const modelName = resolveAiModelName(request.modelName);
+
+  const shape = request.responseSchema
+    ? `\nThe JSON object must match this schema exactly:\n${JSON.stringify(request.responseSchema)}`
+    : "";
+  const systemInstruction =
+    `${request.systemInstruction}\n\nReturn only a single valid JSON object and nothing else. ` +
+    `Do not wrap it in markdown fences.${shape}`;
+
+  const payload = (await postJson(
+    provider,
+    MAKENNA_ENDPOINT,
+    { Authorization: `Bearer ${apiKey}` },
+    {
+      model: modelName,
+      messages: [
+        { role: "system", content: systemInstruction },
+        { role: "user", content: request.prompt },
+      ],
+      response_format: { type: "json_object" },
+      ...(request.temperature ? { temperature: request.temperature } : {}),
+      max_tokens: request.maxOutputTokens ?? 4096,
+    },
+    request.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+  )) as {
+    choices?: Array<{ message?: { content?: string | null; refusal?: string | null }; finish_reason?: string | null }>;
+    usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+    error?: { message?: string };
+  };
+
+  if (payload.error?.message) {
+    throw new AiProviderError("provider_error", "Makenna AI blocked this generation request.", {
+      status: null,
+      details: "provider_error_object",
+    });
+  }
+
+  const text = payload.choices?.[0]?.message?.content?.trim();
+  if (!text) {
+    throw new AiProviderError("provider_error", "Makenna AI returned an empty response.", { details: "empty_response" });
+  }
+
+  let data: T;
+  try {
+    data = JSON.parse(extractJson(text)) as T;
+  } catch {
+    throw new AiProviderError("provider_error", "Makenna AI did not return valid structured JSON.", {
+      details: "invalid_json_output",
+    });
+  }
+
+  const inputTokens = Number(payload.usage?.prompt_tokens ?? 0);
+  const outputTokens = Number(payload.usage?.completion_tokens ?? 0);
+  return {
+    data,
+    usage: {
+      inputTokens,
+      outputTokens,
+      totalTokens: Number(payload.usage?.total_tokens ?? inputTokens + outputTokens),
+    },
+    provider,
+    modelName,
+    finishReason: payload.choices?.[0]?.finish_reason ?? null,
+  };
+}
+
+/**
+ * Provider-agnostic entry point. Free tiers hit daily caps, so when the active
+ * provider is rate limited or unavailable the student or job falls back to the
+ * other configured backend instead of failing outright.
  */
 export async function generateAiJson<T = Record<string, unknown>>(
   request: AiJsonRequest,
 ): Promise<AiJsonResult<T>> {
   const provider = resolveAiProvider();
+  if (provider === "makenna") {
+    return generateMakennaAiJson<T>({ ...request, modelName: resolveAiModelName(request.modelName) });
+  }
   if (provider === "groq") {
     try {
       return await generateGroqJson<T>({ ...request, modelName: resolveAiModelName(request.modelName) });

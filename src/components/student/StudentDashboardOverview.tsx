@@ -44,10 +44,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
   const { identity, stats } = data;
   const look = avatarLook(identity.avatarId);
   const tone = personalize(identity.ageGroup);
-  const levelProgress = Math.min(
-    100,
-    Math.round(((stats.xpTotal % 100) / 100) * 100) || (stats.xpTotal > 0 ? 100 : 0),
-  );
+  const levelProgress = Math.max(0, Math.min(100, 100 - stats.xpToNext));
   const maxXp = Math.max(1, ...data.activity.map((point) => point.xp));
 
   return (
@@ -158,6 +155,14 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">{challenge.title}</p>
                       <p className="text-xs text-foreground/45">{challenge.progress}/{challenge.targetValue} · +{challenge.rewardXp} XP · +{challenge.rewardStars} ★</p>
+                      {!challenge.completed && (
+                        <Link
+                          href={challenge.type === "game" ? "/student/games" : "/student/subjects"}
+                          className="mt-2 inline-flex text-xs font-semibold text-emerald-300 hover:underline"
+                        >
+                          Find an activity →
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -208,7 +213,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
                   ? `/student/lessons/${item.id}`
                   : item.type === "quiz"
                     ? `/student/quizzes/${item.id}`
-                    : "/student/games";
+                    : `/student/games?game=${encodeURIComponent(item.id)}`;
                 const Icon = item.type === "quiz" ? Target : item.type === "game" ? Gamepad2 : BookOpen;
                 return (
                   <li key={`${item.type}-${item.id}`}>

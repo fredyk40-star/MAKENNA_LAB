@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { COLOR_PALETTES, DEFAULT_COLOR, DEFAULT_PALETTE } from "./palettes";
 import { PAPER_TEXTURES, TEXTURE_BY_ID } from "./textures";
 import { DRAWING_TOOLS, TOOL_BY_ID } from "./tools";
+import { scoreTraceMasks } from "@/lib/child/tracing-score";
 import type {
   DrawingTool,
   DrawingToolId,
@@ -35,6 +36,8 @@ type Props = {
   onStrokeEnd?: (strokes: Stroke[]) => void;
   className?: string;
   showToolbar?: boolean;
+  showGuide?: boolean;
+  animateGuide?: boolean;
   initialTool?: DrawingToolId;
   initialColor?: string;
 };
@@ -180,6 +183,8 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
     onStrokeEnd,
     className,
     showToolbar = false,
+    showGuide = true,
+    animateGuide = false,
     initialTool = "pen",
     initialColor = DEFAULT_COLOR,
   },
@@ -191,6 +196,7 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
   );
   const bgRef = useRef<HTMLCanvasElement | null>(null);
   const inkRef = useRef<HTMLCanvasElement | null>(null);
+  const guideSvgRef = useRef<SVGSVGElement | null>(null);
   const strokesRef = useRef<Stroke[]>([]);
   const redoRef = useRef<Stroke[]>([]);
   const activeStrokeRef = useRef<Stroke | null>(null);
@@ -332,6 +338,59 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
     step();
   }, [redraw]);
 
+  const scoreGuide = useCallback(async () => {
+    const sourceSvg = guideSvgRef.current;
+    const inkCanvas = inkRef.current;
+    const sourceText = sourceSvg?.querySelector("text");
+    const inkContext = inkCanvas?.getContext("2d");
+    if (!sourceSvg || !sourceText || !inkCanvas || !inkContext) return 0;
+
+    const svg = sourceSvg.cloneNode(true) as SVGSVGElement;
+    const targetText = svg.querySelector("text");
+    if (!targetText) return 0;
+    svg.setAttribute("width", String(CANVAS_WIDTH));
+    svg.setAttribute("height", String(CANVAS_HEIGHT));
+    targetText.setAttribute("font-family", window.getComputedStyle(sourceText).fontFamily);
+    targetText.setAttribute("stroke", "#000000");
+    targetText.setAttribute("stroke-width", "28");
+    targetText.setAttribute("stroke-dasharray", "none");
+    targetText.setAttribute("stroke-linecap", "round");
+    targetText.setAttribute("stroke-linejoin", "round");
+    targetText.setAttribute("fill", "none");
+
+    const imageUrl = URL.createObjectURL(
+      new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }),
+    );
+    try {
+      const guideImage = new Image();
+      await new Promise<void>((resolve, reject) => {
+        guideImage.onload = () => resolve();
+        guideImage.onerror = () => reject(new Error("The tracing guide could not be checked."));
+        guideImage.src = imageUrl;
+      });
+
+      const guideCanvas = document.createElement("canvas");
+      guideCanvas.width = CANVAS_WIDTH;
+      guideCanvas.height = CANVAS_HEIGHT;
+      const guideContext = guideCanvas.getContext("2d", { willReadFrequently: true });
+      if (!guideContext) throw new Error("Tracing is not supported by this browser.");
+      guideContext.drawImage(guideImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+      const guidePixels = guideContext.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT).data;
+      const inkPixels = inkContext.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT).data;
+      const guideMask = new Uint8Array(CANVAS_WIDTH * CANVAS_HEIGHT);
+      const drawingMask = new Uint8Array(CANVAS_WIDTH * CANVAS_HEIGHT);
+      for (let pixel = 0; pixel < guideMask.length; pixel += 1) {
+        guideMask[pixel] = guidePixels[pixel * 4 + 3]! > 16 ? 1 : 0;
+        drawingMask[pixel] = inkPixels[pixel * 4 + 3]! > 16 ? 1 : 0;
+      }
+
+      return scoreTraceMasks(guideMask, drawingMask, CANVAS_WIDTH, CANVAS_HEIGHT);
+    } finally {
+      URL.revokeObjectURL(imageUrl);
+    }
+  }, []);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -339,10 +398,11 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
       undo,
       redo,
       replay,
+      scoreGuide,
       hasStrokes: () => strokesRef.current.length > 0,
       getStrokes: () => strokesRef.current.map((s) => ({ ...s, points: [...s.points] })),
     }),
-    [clear, redo, replay, undo],
+    [clear, redo, replay, scoreGuide, undo],
   );
 
   const getPoint = useCallback((event: ReactPointerEvent<HTMLCanvasElement>): Point => {
@@ -436,8 +496,11 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
     if (resolvedGuide.kind !== "text") return null;
     const text = resolvedGuide.text;
     return (
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <svg aria-hidden="true" className="h-full w-full" viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}>
+      <div
+        className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center ${showGuide ? "" : "opacity-0"}`}
+        aria-hidden="true"
+      >
+        <svg ref={guideSvgRef} aria-hidden="true" className="h-full w-full" viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}>
           <text
             x={CANVAS_WIDTH / 2}
             y={285}
@@ -446,12 +509,29 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
             fontWeight="700"
             fill="none"
             stroke={textureDef.guideColor}
-            strokeDasharray="4 10"
-            strokeWidth="3"
+            strokeDasharray="5 8"
+            strokeWidth="5"
             style={{ fontFamily: "inherit" }}
           >
             {text}
           </text>
+          {animateGuide && (
+            <text
+              x={CANVAS_WIDTH / 2}
+              y={285}
+              textAnchor="middle"
+              fontSize={text.length > 8 ? 75 : text.length > 3 ? 125 : 310}
+              fontWeight="700"
+              fill="none"
+              stroke="var(--primary)"
+              strokeWidth="8"
+              strokeLinecap="round"
+              className="letter-formation-stroke"
+              style={{ fontFamily: "inherit" }}
+            >
+              {text}
+            </text>
+          )}
         </svg>
         <span
           className={cn(
@@ -464,7 +544,7 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
         </span>
       </div>
     );
-  }, [resolvedGuide, textureDef.guideColor, textureDef.isDark]);
+  }, [animateGuide, resolvedGuide, showGuide, textureDef.guideColor, textureDef.isDark]);
 
   return (
     <div className={cn("space-y-3", className)}>
@@ -474,7 +554,7 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
           width={CANVAS_WIDTH}
           height={CANVAS_HEIGHT}
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full"
+          className="absolute inset-0 z-0 h-full w-full"
         />
         {guideNode}
         <canvas
@@ -484,8 +564,8 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
           aria-label={ariaLabel}
           aria-keyshortcuts="Control+Z Meta+Z Control+Y Meta+Y"
           tabIndex={0}
-          className="absolute inset-0 h-full w-full touch-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/70"
-          style={{ cursor: tool.cursor }}
+          className="absolute inset-0 z-20 h-full w-full touch-none bg-transparent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/70"
+          style={{ cursor: tool.cursor, backgroundColor: "transparent" }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}

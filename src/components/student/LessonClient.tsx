@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, CheckCircle2, Clock3, Download, Loader2, Sparkles } from "lucide-react";
@@ -11,9 +11,21 @@ import { ReadAloudButton } from "@/components/student/ReadAloudButton";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { cacheLessonAssets, cacheLessonForOffline } from "@/lib/pwa/lesson-cache";
-import type { LessonDetailDto } from "@/lib/student/dto";
+import { enqueueSubmission, listPendingSubmissions, type SyncResult } from "@/lib/pwa/offline-queue";
+import type { LessonCompletionResult, LessonDetailDto } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
+
+type Exercise = { id: string; position: number; prompt: string };
+type ExerciseFeedback = LessonCompletionResult["exerciseFeedback"][number]["state"];
+
+function newLessonIdempotencyKey(lessonId: string): string {
+  const random =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `lesson:${lessonId}:${random}`;
+}
 
 export function LessonClient({
   lesson,
@@ -30,7 +42,16 @@ export function LessonClient({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [offlineState, setOfflineState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [exerciseAnswers, setExerciseAnswers] = useState<Record<string, string>>({});
+  const [exerciseFeedback, setExerciseFeedback] = useState<Record<string, ExerciseFeedback>>({});
+  const [queuedSubmissionId, setQueuedSubmissionId] = useState<string | null>(null);
+  const queuedSubmissionIdRef = useRef<string | null>(null);
   const tone = personalize(ageGroup);
+  const unassignedExercises = lesson.unassignedExercises ?? [];
+  const allExercises = [
+    ...lesson.sections.flatMap((section) => section.exercises),
+    ...unassignedExercises,
+  ];
   const fullLessonText = [
     lesson.title,
     lesson.description ?? "",
@@ -41,6 +62,104 @@ export function LessonClient({
   ]
     .filter(Boolean)
     .join(". ");
+  const completionUrl = `/api/student/lessons/${lesson.id}/complete`;
+
+  const applyCompletionResult = useCallback((result: LessonCompletionResult, progressPercent: number) => {
+    if (progressPercent === 100 && !result.completed) {
+      setExerciseFeedback(Object.fromEntries(
+        result.exerciseFeedback.map((item) => [item.exerciseId, item.state]),
+      ));
+      setError("Answer each practice question correctly before finishing the lesson.");
+      setMessage(null);
+      router.refresh();
+      return;
+    }
+
+    setExerciseFeedback({});
+    setMessage(
+      result.completed
+        ? result.xpEligible
+          ? result.xpAwarded > 0
+            ? `Lesson complete! You earned ${result.xpAwarded} XP.`
+            : "Lesson complete. No additional XP was awarded."
+          : result.exerciseFeedback.some((item) => item.state === "ungraded")
+            ? "Lesson complete. Some practice questions could not be checked, so no completion XP was awarded."
+            : "Lesson complete. This lesson has no gradable exercises, so no completion XP was awarded."
+        : "Progress saved. Come back any time to finish.",
+    );
+    setError(null);
+    router.refresh();
+  }, [router]);
+
+  useEffect(() => {
+    let active = true;
+
+    function onSync(event: Event) {
+      const synced = (event as CustomEvent<SyncResult>).detail.syncedLessons.find((item) =>
+        item.url === completionUrl
+        && (!queuedSubmissionIdRef.current || item.id === queuedSubmissionIdRef.current),
+      );
+      if (!synced) return;
+
+      queuedSubmissionIdRef.current = null;
+      setQueuedSubmissionId(null);
+      const payload = synced.response as {
+        ok?: boolean;
+        result?: LessonCompletionResult;
+        error?: { message?: string };
+      };
+      if (!payload.ok || !payload.result) {
+        setError(payload.error?.message ?? "Your saved answers synced, but their result could not be read.");
+        setMessage(null);
+        router.refresh();
+        return;
+      }
+
+      applyCompletionResult(payload.result, synced.progressPercent);
+    }
+
+    window.addEventListener("makenna:pwa-sync", onSync);
+    if (window.indexedDB) {
+      void listPendingSubmissions()
+        .then((records) => {
+          if (!active) return;
+          const pending = records.find((record) =>
+            record.kind === "lesson" && record.url === completionUrl,
+          );
+          if (!pending) return;
+
+          setExerciseAnswers(Object.fromEntries(
+            (Array.isArray(pending.body.exerciseAnswers) ? pending.body.exerciseAnswers : [])
+              .flatMap((answer) => {
+                if (!answer || typeof answer !== "object") return [];
+                const item = answer as Record<string, unknown>;
+                return typeof item.exerciseId === "string" && typeof item.response === "string"
+                  ? [[item.exerciseId, item.response]]
+                  : [];
+              }),
+          ));
+          if (pending.blocked) {
+            setError(pending.lastError ?? "Sign in again to sync this saved lesson response.");
+            return;
+          }
+          queuedSubmissionIdRef.current = pending.id;
+          setQueuedSubmissionId(pending.id);
+          setMessage(
+            pending.body.progressPercent === 100
+              ? "Your answers are saved on this device. Completion and XP are pending server verification."
+              : "Your progress is saved on this device and will sync when you reconnect.",
+          );
+        })
+        .catch(() => {
+          if (active) setError("Could not check saved lesson responses on this device.");
+        });
+    }
+
+    return () => {
+      active = false;
+      window.removeEventListener("makenna:pwa-sync", onSync);
+    };
+  }, [applyCompletionResult, completionUrl, router]);
 
   async function saveForOffline() {
     setOfflineState("saving");
@@ -64,25 +183,96 @@ export function LessonClient({
   }
 
   async function finish(progressPercent: number) {
+    if (queuedSubmissionIdRef.current) return;
     setBusy(true);
     setError(null);
     setMessage(null);
+    const body = {
+      progressPercent,
+      exerciseAnswers: progressPercent === 100
+        ? allExercises.map((exercise) => ({
+            exerciseId: exercise.id,
+            response: exerciseAnswers[exercise.id] ?? "",
+          }))
+        : [],
+    };
     try {
-      const data = await post(`/api/student/lessons/${lesson.id}/complete`, { progressPercent });
+      let data;
+      try {
+        data = await post(completionUrl, body);
+      } catch {
+        const idempotencyKey = newLessonIdempotencyKey(lesson.id);
+        const id = await enqueueSubmission({
+          id: idempotencyKey,
+          kind: "lesson",
+          url: completionUrl,
+          method: "POST",
+          body,
+          idempotencyKey,
+        });
+        queuedSubmissionIdRef.current = id;
+        setQueuedSubmissionId(id);
+        setMessage(
+          progressPercent === 100
+            ? "Your answers are saved on this device. Completion and XP are pending server verification."
+            : "Your progress is saved on this device and will sync when you reconnect.",
+        );
+        return;
+      }
       if (!data.ok) {
         setError(data.error?.message ?? "Your progress could not be saved.");
         return;
       }
-      const result = data.result as { status: string; xpAwarded: number };
-      setMessage(
-        result.status === "completed"
-          ? `Lesson complete! You earned ${result.xpAwarded} XP.`
-          : "Progress saved. Come back any time to finish.",
-      );
-      router.refresh();
+      const result = data.result as LessonCompletionResult;
+      applyCompletionResult(result, progressPercent);
+    } catch {
+      setError("Your progress could not be saved or queued. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function renderExercise(exercise: Exercise, index: number) {
+    const feedback = exerciseFeedback[exercise.id];
+    return (
+      <li key={exercise.id}>
+        <p className="font-semibold text-foreground/90">{index + 1}. {exercise.prompt}</p>
+        <label htmlFor={`exercise-answer-${exercise.id}`} className="mt-2 block text-xs text-foreground/55">
+          Your answer
+        </label>
+        <input
+          id={`exercise-answer-${exercise.id}`}
+          type="text"
+          value={exerciseAnswers[exercise.id] ?? ""}
+          maxLength={2000}
+          aria-invalid={feedback === "missing" || feedback === "incorrect"}
+          aria-describedby={feedback ? `exercise-feedback-${exercise.id}` : undefined}
+          onChange={(event) => {
+            setExerciseAnswers((current) => ({ ...current, [exercise.id]: event.target.value }));
+            setExerciseFeedback((current) => {
+              const next = { ...current };
+              delete next[exercise.id];
+              return next;
+            });
+          }}
+          className="mt-1 w-full rounded-xl border border-foreground/15 bg-black/25 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+        />
+        {feedback && (
+          <p
+            id={`exercise-feedback-${exercise.id}`}
+            className={`mt-1 text-xs ${feedback === "incorrect" || feedback === "missing" ? "text-rose-200" : "text-emerald-200"}`}
+          >
+            {feedback === "correct"
+              ? "Answer checked."
+              : feedback === "incorrect"
+                ? "Not quite. Try another answer."
+                : feedback === "missing"
+                  ? "Add an answer before finishing."
+                  : "This question has no answer key and will not count toward completion XP."}
+          </p>
+        )}
+      </li>
+    );
   }
 
   return (
@@ -104,7 +294,7 @@ export function LessonClient({
         }
       >
         {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
-        {message && <div className="mb-4"><Alert tone="success">{message}</Alert></div>}
+        {message && <div className="mb-4"><Alert tone={queuedSubmissionId ? "info" : "success"}>{message}</Alert></div>}
         <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">
           {tone.instructions}
         </p>
@@ -142,6 +332,10 @@ export function LessonClient({
             </Link>
           )}
         </div>
+        <p className="mt-2 text-xs text-foreground/45">
+          Saved lessons can be read offline. Submitted answers are checked by the server when you reconnect;
+          completion and XP stay pending until then.
+        </p>
       </StudentCard>
 
       {lesson.objectives.length > 0 && (
@@ -202,12 +396,7 @@ export function LessonClient({
                 <div className="mt-4 border-t border-foreground/10 pt-4">
                   <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Try it</p>
                   <ol className="mt-2 space-y-2 text-sm text-foreground/75">
-                    {section.exercises.map((exercise, index) => (
-                      <li key={exercise.id}>
-                        <span className="font-semibold text-foreground/90">{index + 1}. </span>
-                        {exercise.prompt}
-                      </li>
-                    ))}
+                    {section.exercises.map(renderExercise)}
                   </ol>
                 </div>
               )}
@@ -232,12 +421,27 @@ export function LessonClient({
         </div>
       )}
 
-      <StudentCard title="Ready to finish?" description="Your progress is saved to your learning record." icon={CheckCircle2} tone="emerald">
+      {unassignedExercises.length > 0 && (
+        <StudentCard title="Practice questions" description="Answer these questions to complete the lesson." icon={CheckCircle2} tone="violet">
+          <ol className="space-y-4 text-sm text-foreground/75">
+            {unassignedExercises.map(renderExercise)}
+          </ol>
+        </StudentCard>
+      )}
+
+      <StudentCard
+        title="Ready to finish?"
+        description={allExercises.length
+          ? "Answer every practice question correctly to complete this lesson and earn its XP."
+          : "You can complete this lesson, but it has no practice questions to verify for completion XP."}
+        icon={CheckCircle2}
+        tone="emerald"
+      >
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => finish(50)}
-            disabled={busy || !ready || lesson.status === "completed"}
+            disabled={busy || !ready || Boolean(queuedSubmissionId) || lesson.status === "completed"}
             className="rounded-full border border-foreground/20 px-5 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
           >
             Save progress
@@ -245,7 +449,7 @@ export function LessonClient({
           <button
             type="button"
             onClick={() => finish(100)}
-            disabled={busy || !ready || lesson.status === "completed"}
+            disabled={busy || !ready || Boolean(queuedSubmissionId) || lesson.status === "completed"}
             className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 font-semibold text-foreground shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
           >
             <CheckCircle2 className="size-4" aria-hidden />

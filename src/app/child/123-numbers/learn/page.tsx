@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 
+import { GuidedNumberLearning } from "@/components/child/GuidedNumberLearning";
 import { requireChildPageUser } from "@/lib/auth/child-page-guard";
-import NumberLearning from "./number-learning";
+import { listChildNumberProgress } from "@/services/numbers";
 
 export const metadata: Metadata = {
-  title: "Learn Numbers – 123 Numbers World",
-  description: "Learn number symbols, names and quantities with interactive practice.",
+  title: "Number Mastery Path – 123 Numbers World",
+  description: "Learn, trace, write, say and practise numbers 0 to 20 one step at a time.",
 };
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export default async function LearnNumbersPage() {
-  await requireChildPageUser();
-  return <NumberLearning />;
+  const childId = await requireChildPageUser();
+  const progress = await listChildNumberProgress(childId);
+  return (
+    <GuidedNumberLearning
+      initialProgress={progress.map(({ activityKey, completionCount }) => ({ activityKey, completionCount }))}
+    />
+  );
 }

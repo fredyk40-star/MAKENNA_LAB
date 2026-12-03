@@ -20,6 +20,24 @@ export type StudentLoginInput = z.infer<typeof studentLoginSchema>;
 
 export const lessonCompleteSchema = z.object({
   progressPercent: z.number().int().min(1).max(100).default(100),
+  exerciseAnswers: z.array(
+    z.object({
+      exerciseId: z.string().uuid(),
+      response: z.string().trim().max(2000),
+    }),
+  ).max(500).default([]).superRefine((answers, context) => {
+    const ids = new Set<string>();
+    answers.forEach((answer, index) => {
+      if (ids.has(answer.exerciseId)) {
+        context.addIssue({
+          code: "custom",
+          path: [index, "exerciseId"],
+          message: "Each exercise can only be answered once.",
+        });
+      }
+      ids.add(answer.exerciseId);
+    });
+  }),
 });
 export type LessonCompleteInput = z.infer<typeof lessonCompleteSchema>;
 

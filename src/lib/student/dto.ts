@@ -64,7 +64,6 @@ export type LessonSectionDto = {
     id: string;
     position: number;
     prompt: string;
-    expectedAnswer: string | null;
   }>;
 };
 
@@ -87,6 +86,7 @@ export type LessonDetailDto = LessonListItem & {
     sourceReference: string | null;
   }>;
   sections: LessonSectionDto[];
+  unassignedExercises: Array<{ id: string; position: number; prompt: string }>;
 };
 
 export type QuizListItem = {
@@ -358,6 +358,12 @@ export type LessonCompletionResult = {
   progressPercent: number;
   xpAwarded: number;
   achievementUnlocked: boolean;
+  completed: boolean;
+  xpEligible: boolean;
+  exerciseFeedback: Array<{
+    exerciseId: string;
+    state: "missing" | "correct" | "incorrect" | "ungraded";
+  }>;
 };
 
 export type StudentNotificationItem = {

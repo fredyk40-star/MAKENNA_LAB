@@ -33,8 +33,8 @@ export default async function ChildLayout({ children }: { children: ReactNode })
       theme={resolveChildTheme(customization?.theme)}
       avatarId={customization?.avatarId}
       firstName={customization?.firstName}
+      resumeBanner={childId ? <ChildActivityResumeBanner session={resumeSession} /> : null}
     >
-      {childId ? <ChildActivityResumeBanner session={resumeSession} /> : null}
       {children}
     </ChildPortalShell>
   );

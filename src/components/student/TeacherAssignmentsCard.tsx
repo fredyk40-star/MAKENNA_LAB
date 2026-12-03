@@ -30,7 +30,12 @@ export function TeacherAssignmentsCard({ assignments }: { assignments: ClassAssi
                 <p className="truncate text-sm font-medium text-foreground">{assignment.lessonTitle}</p>
                 <p className="text-xs text-foreground/45">
                   {assignment.note ? `${assignment.note} · ` : ""}
-                  {assignment.dueAt ? `Due ${formatDate(assignment.dueAt)}` : "No due date"}
+                  {assignment.dueAt ? `Due ${formatDate(assignment.dueAt)}` : "No due date"} ·{" "}
+                  {assignment.learnerStatus === "completed"
+                    ? "Completed"
+                    : assignment.learnerStatus === "in_progress"
+                      ? `${assignment.learnerProgressPercent ?? 0}% complete`
+                      : "Not started"}
                 </p>
               </div>
             </Link>

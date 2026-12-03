@@ -43,6 +43,8 @@ export type ClassAssignment = {
   note: string | null;
   dueAt: string | null;
   createdAt: string;
+  learnerStatus?: string;
+  learnerProgressPercent?: number;
 };
 
 export type AssignableLesson = {
@@ -271,9 +273,18 @@ export async function listStudentClassAssignments(childId: string): Promise<Clas
       note: classAssignments.note,
       dueAt: classAssignments.dueAt,
       createdAt: classAssignments.createdAt,
+      learnerStatus: lessonProgress.status,
+      learnerProgressPercent: lessonProgress.progressPercent,
     })
     .from(classAssignments)
     .innerJoin(lessons, eq(lessons.id, classAssignments.lessonId))
+    .leftJoin(
+      lessonProgress,
+      and(
+        eq(lessonProgress.lessonId, classAssignments.lessonId),
+        eq(lessonProgress.childId, childId),
+      ),
+    )
     .where(and(eq(classAssignments.classId, child.classId), eq(lessons.isPublished, true)))
     .orderBy(desc(classAssignments.createdAt));
 
@@ -281,5 +292,7 @@ export async function listStudentClassAssignments(childId: string): Promise<Clas
     ...row,
     dueAt: row.dueAt ?? null,
     createdAt: row.createdAt.toISOString(),
+    learnerStatus: row.learnerStatus ?? "not_started",
+    learnerProgressPercent: row.learnerProgressPercent ?? 0,
   }));
 }

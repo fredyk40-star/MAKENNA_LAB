@@ -374,6 +374,16 @@ button:not(:disabled):active::after,
 .animate-bounce-gentle { animation: bounce-gentle 2.2s ease-in-out infinite; }
 .animate-wiggle { animation: wiggle 1s ease-in-out infinite; }
 
+@keyframes letter-outline-trace {
+  0% { stroke-dasharray: 0 6000; }
+  78%, 100% { stroke-dasharray: 6000 0; }
+}
+
+.letter-formation-stroke {
+  stroke-dasharray: 0 6000;
+  animation: letter-outline-trace 3.2s ease-in-out infinite;
+}
+
 /* Story Time: picture-book page turns, a living illustration and gentle accents. */
 @keyframes story-page-next {
   0% { opacity: 0; transform: translate3d(12%, 0, 0) scale(0.94) rotate(1.5deg); filter: blur(6px); }
@@ -425,6 +435,7 @@ button:not(:disabled):active::after,
   .animate-pulse-ring,
   .animate-bounce-gentle,
   .animate-wiggle,
+  .letter-formation-stroke,
   .story-page-next,
   .story-page-prev,
   .story-ken-burns,
@@ -434,6 +445,10 @@ button:not(:disabled):active::after,
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .letter-formation-stroke {
+    stroke-dasharray: 6000 0;
   }
 
   .liquid-fill::before {

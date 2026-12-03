@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 
 import { isAttemptExpired } from "@/lib/assessment/attempt";
+import { gradeLessonExercises } from "@/lib/student/lesson-exercise-grading";
 import { createChildSession, revokeChildSession } from "@/lib/auth/child-session";
 import type { SessionContext } from "@/lib/auth/session";
 import { AuthError } from "@/lib/auth/errors";
@@ -912,9 +913,15 @@ export async function getStudentLesson(
           id: exercise.id,
           position: exercise.position,
           prompt: exercise.prompt,
-          expectedAnswer: exercise.expectedAnswer,
         })),
     })),
+    unassignedExercises: exerciseRows
+      .filter((exercise) => !exercise.sectionId)
+      .map((exercise) => ({
+        id: exercise.id,
+        position: exercise.position,
+        prompt: exercise.prompt,
+      })),
   };
 }
 
@@ -935,17 +942,41 @@ export async function completeLesson(
     .from(lessonProgress)
     .where(and(eq(lessonProgress.childId, childId), eq(lessonProgress.lessonId, lessonId)))
     .limit(1);
-  const completedNow = input.progressPercent === 100 && existing?.status !== "completed";
-  const status = input.progressPercent === 100 ? "completed" : "in_progress";
+  const exerciseRows = await db
+    .select({ id: lessonExercises.id, expectedAnswer: lessonExercises.expectedAnswer })
+    .from(lessonExercises)
+    .where(eq(lessonExercises.lessonId, lessonId));
+  const grading = input.progressPercent === 100
+    ? gradeLessonExercises(exerciseRows, input.exerciseAnswers)
+    : null;
+  if (existing?.status === "completed") {
+    return {
+      lessonId,
+      status: "completed",
+      progressPercent: 100,
+      xpAwarded: 0,
+      achievementUnlocked: false,
+      completed: true,
+      xpEligible: grading?.xpEligible ?? false,
+      exerciseFeedback: grading?.feedback ?? [],
+    };
+  }
+
+  const completed = input.progressPercent === 100 && Boolean(grading?.canComplete);
+  const completedNow = completed && existing?.status !== "completed";
+  const status = completed ? "completed" : "in_progress";
+  const progressPercent = completed
+    ? 100
+    : Math.max(existing?.progressPercent ?? 0, input.progressPercent === 100 ? 90 : input.progressPercent);
 
   if (existing) {
     await db
       .update(lessonProgress)
       .set({
         status,
-        progressPercent: input.progressPercent,
+        progressPercent,
         startedAt: existing.startedAt ?? new Date(),
-        completedAt: status === "completed" ? (existing.completedAt ?? new Date()) : null,
+        completedAt: completed ? (existing.completedAt ?? new Date()) : null,
         updatedAt: new Date(),
       })
       .where(eq(lessonProgress.id, existing.id));
@@ -954,26 +985,28 @@ export async function completeLesson(
       childId,
       lessonId,
       status,
-      progressPercent: input.progressPercent,
+      progressPercent,
       startedAt: new Date(),
-      completedAt: status === "completed" ? new Date() : null,
+      completedAt: completed ? new Date() : null,
     });
   }
 
   let xpAwarded = 0;
   if (completedNow) {
-    const lessonReward = await awardReward({
-      childId,
-      actionKey: "lesson_complete",
-      xp: lesson.xpReward,
-      stars: 0,
-      reason: "lesson_complete",
-      referenceType: "lesson",
-      referenceId: lessonId,
-      referenceKey: `lesson:${childId}:${lessonId}`,
-      enforceDailyCap: false,
-    });
-    xpAwarded = lessonReward.xpAwarded;
+    if (grading?.xpEligible) {
+      const lessonReward = await awardReward({
+        childId,
+        actionKey: "lesson_complete",
+        xp: lesson.xpReward,
+        stars: 0,
+        reason: "lesson_complete",
+        referenceType: "lesson",
+        referenceId: lessonId,
+        referenceKey: `lesson:${childId}:${lessonId}`,
+        enforceDailyCap: false,
+      });
+      xpAwarded = lessonReward.xpAwarded;
+    }
     await unlockAchievement(childId, "first-steps");
     const [completedLessons] = await db
       .select({ count: sql<number>`count(*)` })
@@ -989,12 +1022,23 @@ export async function completeLesson(
       childId,
       type: "lesson",
       title: (childName) => `${childName} completed a lesson`,
-      body: `“${lesson.title}” · +${xpAwarded} XP`,
+      body: xpAwarded > 0
+        ? `“${lesson.title}” · +${xpAwarded} XP`
+        : `“${lesson.title}” · lesson completed`,
       tag: "lesson-milestone",
     });
   }
 
-  return { lessonId, status, progressPercent: input.progressPercent, xpAwarded, achievementUnlocked: completedNow };
+  return {
+    lessonId,
+    status,
+    progressPercent,
+    xpAwarded,
+    achievementUnlocked: completedNow,
+    completed,
+    xpEligible: grading?.xpEligible ?? false,
+    exerciseFeedback: grading?.feedback ?? [],
+  };
 }
 
 export async function getStudentQuiz(childId: string, quizId: string): Promise<QuizDetailDto> {

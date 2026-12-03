@@ -19,6 +19,7 @@
     "admin:set-child-policy": "node --conditions=react-server --import tsx src/scripts/set-child-policy.ts",
     "teacher:create": "node --conditions=react-server --import tsx src/scripts/create-teacher.ts",
     "test:unit": "vitest run",
+    "test:e2e": "playwright test",
     "test:auth": "node --conditions=react-server --import tsx src/scripts/test-auth.ts",
     "test:auth:http": "node --conditions=react-server --import tsx src/scripts/test-auth-http.ts",
     "test:parent": "node --conditions=react-server --import tsx src/scripts/test-parent.ts",
@@ -66,6 +67,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.51.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",

@@ -27,7 +27,8 @@ const categories = [
     icon: "🔢",
     description: "Recognise numbers and practise counting.",
     activities: [
-      { href: "/child/123-numbers/learn", label: "Learn Numbers", icon: "🌟" },
+      { href: "/child/123-numbers/learn", label: "Master Numbers 0–20", icon: "🌟" },
+      { href: "/child/123-numbers/explore", label: "Explore Number Ranges", icon: "🔢" },
       { href: "/child/123-numbers/count", label: "Count Objects", icon: "🍎" },
       { href: "/child/123-numbers/names", label: "Number Names", icon: "📖" },
       { href: "/child/123-numbers/tracing", label: "Number Tracing & Writing", icon: "✏️" },

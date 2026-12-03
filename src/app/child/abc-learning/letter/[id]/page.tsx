@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-import { getLetterWithExamples } from "@/services/alphabet";
-import { SpeakButton } from "@/components/child/SpeakButton";
+import { LetterMasteryLesson } from "@/components/child/LetterMasteryLesson";
+import { requireChildPageUser } from "@/lib/auth/child-page-guard";
+import { isLetterMastered } from "@/lib/child/letter-mastery";
+import { getLetterWithExamples, listChildProgress, listLetters } from "@/services/alphabet";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,58 +23,43 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function LetterDetailPage({ params }: Props) {
+  const childId = await requireChildPageUser();
   const { id } = await params;
-  const letter = await getLetterWithExamples(id);
+  const [letter, letters, progress] = await Promise.all([
+    getLetterWithExamples(id),
+    listLetters(),
+    listChildProgress(childId),
+  ]);
   if (!letter) notFound();
 
+  const progressByLetter = new Map(progress.map((item) => [item.letterId, item.completedFlags]));
+  const mastered = isLetterMastered(progressByLetter.get(letter.id) ?? 0);
+  const nextLetterIndex = letters.findIndex(
+    (item) => !isLetterMastered(progressByLetter.get(item.id) ?? 0),
+  );
+  const letterIndex = letters.findIndex((item) => item.id === letter.id);
+  if (!mastered && nextLetterIndex >= 0 && letterIndex > nextLetterIndex) {
+    return (
+      <section className="mx-auto max-w-xl p-6 text-center">
+        <p className="text-5xl" aria-hidden="true">🔒</p>
+        <h1 className="mt-3 text-2xl font-extrabold text-foreground">This letter is waiting for you.</h1>
+        <p className="mt-2 text-sm text-foreground/65">Finish the current letter lesson to unlock the next one.</p>
+        <Link href="/child/abc-learning/learn-letters" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-bold text-white">
+          Back to my letters
+        </Link>
+      </section>
+    );
+  }
+
+  const alphabetComplete = letters.every((item) =>
+    isLetterMastered(progressByLetter.get(item.id) ?? 0),
+  );
+
   return (
-    <section className="p-4">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <Link href="/child/abc-learning/learn-letters" className="text-sm font-medium text-primary hover:underline">
-          ← All letters
-        </Link>
-        <Link href="/child/abc-learning" className="text-sm font-medium text-primary hover:underline">
-          Portal home
-        </Link>
-      </div>
-
-      <div className="rounded-xl border border-card-border bg-card p-6 text-center shadow">
-        <p className="text-sm font-medium uppercase tracking-wide text-foreground/45">{letter.name}</p>
-        <p className="mt-2 text-7xl font-bold text-foreground">
-          {letter.uppercase} {letter.lowercase}
-        </p>
-        <p className="mt-2 text-sm text-foreground/50">Sound: {letter.ipa}</p>
-        <SpeakButton text={letter.uppercase} label={`Hear ${letter.uppercase}`} />
-      </div>
-
-      <h2 className="mt-6 mb-3 text-xl font-semibold text-primary">Words with {letter.uppercase}</h2>
-      {letter.examples.length === 0 ? (
-        <p className="rounded border border-card-border bg-card p-4 text-foreground/60 shadow">
-          No example words have been added for this letter yet.
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          {letter.examples.map((example) => (
-            <div
-              key={example.id}
-              className="flex flex-col items-center rounded border border-card-border bg-card p-3 text-center shadow"
-            >
-              {example.imageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={example.imageUrl}
-                  alt={example.word}
-                  loading="lazy"
-                  className="mb-2 h-20 w-20 rounded object-cover"
-                />
-              )}
-              <p className="font-semibold text-foreground">{example.word}</p>
-              {example.description && <p className="text-xs text-foreground/50">{example.description}</p>}
-              <SpeakButton audioUrl={example.audioUrl} text={example.word} className="w-full" />
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+    <LetterMasteryLesson
+      letter={letter}
+      initialFlags={progressByLetter.get(letter.id) ?? 0}
+      alphabetComplete={alphabetComplete}
+    />
   );
 }

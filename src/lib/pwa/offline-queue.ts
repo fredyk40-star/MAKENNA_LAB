@@ -17,6 +17,7 @@ const MAX_BODY_BYTES = 32_000;
 const SYNC_FLAG = "makenna:pwa-syncing";
 
 const ALLOWED_PREFIXES = [
+  "/api/student/lessons/",
   "/api/student/quizzes/",
   "/api/student/games/",
   "/api/child/daily-learning/",
@@ -36,7 +37,7 @@ const FORBIDDEN_KEYS = new Set([
 
 export type QueuedSubmission = {
   id: string;
-  kind: "quiz" | "game" | "exercise";
+  kind: "lesson" | "quiz" | "game" | "exercise";
   url: string;
   method: "POST";
   body: Record<string, unknown>;
@@ -52,6 +53,12 @@ export type SyncResult = {
   sent: number;
   failed: number;
   blocked: number;
+  syncedLessons: Array<{
+    id: string;
+    url: string;
+    progressPercent: number;
+    response: unknown;
+  }>;
 };
 
 type CsrfResponse = { csrfToken?: string };
@@ -194,7 +201,7 @@ function announce(result: SyncResult): void {
 
 /** Replays queued submissions once connectivity returns. Safe to call often. */
 export async function syncPendingQueue(): Promise<SyncResult> {
-  const result: SyncResult = { sent: 0, failed: 0, blocked: 0 };
+  const result: SyncResult = { sent: 0, failed: 0, blocked: 0, syncedLessons: [] };
   if (typeof window === "undefined" || !window.indexedDB || !navigator.onLine) return result;
   if (sessionStorage.getItem(SYNC_FLAG)) return result;
 
@@ -246,8 +253,19 @@ export async function syncPendingQueue(): Promise<SyncResult> {
         });
 
         if (response.ok) {
+          const lessonResponse = record.kind === "lesson" ? await response.json() : undefined;
           await removeSubmission(database, record.id);
           result.sent += 1;
+          if (record.kind === "lesson") {
+            result.syncedLessons.push({
+              id: record.id,
+              url: record.url,
+              progressPercent: typeof record.body.progressPercent === "number"
+                ? record.body.progressPercent
+                : 100,
+              response: lessonResponse,
+            });
+          }
           continue;
         }
 

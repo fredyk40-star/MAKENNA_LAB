@@ -124,14 +124,14 @@
     {
       "idx": 17,
       "version": "5",
-      "when": 1796236026853,
+      "when": 1796385600008,
       "tag": "0017_child_daily_learning",
       "breakpoints": true
     },
     {
       "idx": 18,
       "version": "5",
-      "when": 1796236624546,
+      "when": 1796385600009,
       "tag": "0018_child_daily_learning_notifications",
       "breakpoints": true
     }

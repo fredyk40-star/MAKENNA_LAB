@@ -46,23 +46,39 @@ export function PwaRuntime() {
     async function refreshBadge() {
       if (!("setAppBadge" in navigator)) return;
       try {
+        const pathname = window.location.pathname;
+        const isLoginRoute = /^\/(child|student|parent)\/login(?:\/|$)/.test(pathname);
+        const isChildOrStudentRoute =
+          pathname === "/child" ||
+          pathname.startsWith("/child/") ||
+          pathname === "/student" ||
+          pathname.startsWith("/student/");
+        const isParentRoute = pathname === "/parent" || pathname.startsWith("/parent/");
+        if (isLoginRoute || (!isChildOrStudentRoute && !isParentRoute)) {
+          await (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.();
+          return;
+        }
+
         let count = 0;
-        const studentResponse = await fetch("/api/student/notifications/count", {
+        const response = await fetch(
+          isParentRoute ? "/api/parent/nav-counts" : "/api/student/notifications/count",
+          {
           credentials: "include",
           cache: "no-store",
-        });
-        if (studentResponse.ok) {
-          const data = (await studentResponse.json()) as { count?: number };
-          count = Number(data.count ?? 0);
-        } else if (studentResponse.status === 401 || studentResponse.status === 403) {
-          const parentResponse = await fetch("/api/parent/nav-counts", {
-            credentials: "include",
-            cache: "no-store",
-          });
-          if (parentResponse.ok) {
-            const data = (await parentResponse.json()) as { counts?: { unreadNotifications?: number } };
-            count = Number(data.counts?.unreadNotifications ?? 0);
+          },
+        );
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            await (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.();
           }
+          return;
+        }
+        if (isParentRoute) {
+          const data = (await response.json()) as { counts?: { unreadNotifications?: number } };
+          count = Number(data.counts?.unreadNotifications ?? 0);
+        } else {
+          const data = (await response.json()) as { count?: number };
+          count = Number(data.count ?? 0);
         }
         if (count > 0) {
           await (navigator as Navigator & { setAppBadge?: (n: number) => Promise<void> }).setAppBadge?.(count);
@@ -78,6 +94,16 @@ export function PwaRuntime() {
       const detail = (event as CustomEvent<ConnectivityDetail>).detail;
       if (detail?.online) void refreshPending();
       if (detail?.online) void refreshBadge();
+    }
+
+    function onBrowserOnline() {
+      void refreshPending();
+      void refreshBadge();
+      void syncPendingQueue().catch(() => {
+        window.dispatchEvent(new CustomEvent<SyncResult>("makenna:pwa-sync", {
+          detail: { sent: 0, failed: 1, blocked: 0, syncedLessons: [] },
+        }));
+      });
     }
 
     function onSync(event: Event) {
@@ -103,8 +129,7 @@ export function PwaRuntime() {
     window.addEventListener("makenna:connectivity", onConnectivity);
     window.addEventListener("makenna:pwa-sync", onSync);
     navigator.serviceWorker?.addEventListener("message", onMessage);
-    window.addEventListener("online", refreshPending);
-    window.addEventListener("online", refreshBadge);
+    window.addEventListener("online", onBrowserOnline);
     window.addEventListener("focus", refreshBadge);
     let lastTap = 0;
     function onTap(event: Event) {
@@ -123,8 +148,7 @@ export function PwaRuntime() {
       window.removeEventListener("makenna:connectivity", onConnectivity);
       window.removeEventListener("makenna:pwa-sync", onSync);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
-      window.removeEventListener("online", refreshPending);
-      window.removeEventListener("online", refreshBadge);
+      window.removeEventListener("online", onBrowserOnline);
       window.removeEventListener("focus", refreshBadge);
       document.removeEventListener("click", onTap);
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current);

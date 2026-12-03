@@ -44,6 +44,7 @@ export type TracingCanvasHandle = {
   undo: () => void;
   redo: () => void;
   replay: () => void;
+  scoreGuide: () => Promise<number>;
   hasStrokes: () => boolean;
   getStrokes: () => Stroke[];
 };

@@ -331,7 +331,7 @@ export const childDailyLearningAssignments = mysqlTable(
   (table) => [
     unique("child_daily_learning_date_unique").on(table.childId, table.assignedDate),
     foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
-    foreignKey({ columns: [table.activityId], foreignColumns: [dailyLearningActivities.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ name: "child_daily_learning_activity_fk", columns: [table.activityId], foreignColumns: [dailyLearningActivities.id] }).onDelete("cascade").onUpdate("cascade"),
     index("child_daily_learning_activity_idx").on(table.childId, table.activityId),
   ],
 );

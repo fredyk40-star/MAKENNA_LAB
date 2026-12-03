@@ -10,8 +10,13 @@ import { getStudentGames } from "@/services/student";
 export const metadata: Metadata = { title: "Learning games" };
 export const dynamic = "force-dynamic";
 
-export default async function StudentGamesPage() {
+export default async function StudentGamesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ game?: string }>;
+}) {
   const identity = await requireStudentPageUser();
+  const { game: recommendedGameId } = await searchParams;
   const [games, kidsApps] = await Promise.all([
     identity.permissions.gamesEnabled ? getStudentGames(identity.id) : Promise.resolve([]),
     getKidsApps(),
@@ -24,7 +29,7 @@ export default async function StudentGamesPage() {
       title="Learning games"
       description="Play games chosen for your age group. Your score and XP are saved as you play."
     >
-      <GamesClient games={games} ageGroup={identity.ageGroup} />
+      <GamesClient games={games} ageGroup={identity.ageGroup} recommendedGameId={recommendedGameId} />
       <KidSafeAppsCard apps={kidsApps} />
     </StudentShell>
   );

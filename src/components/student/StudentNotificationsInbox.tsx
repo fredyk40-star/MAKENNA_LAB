@@ -28,6 +28,7 @@ export function StudentNotificationsInbox({
 }: Props = {}) {
   const { post, ready, csrfError } = useAuthFetch();
   const previousUnread = useRef(0);
+  const [markingIds, setMarkingIds] = useState<Set<string>>(() => new Set());
   const [state, setState] = useState<InboxState>({
     notifications: [],
     unreadCount: 0,
@@ -73,17 +74,38 @@ export function StudentNotificationsInbox({
   }, [load]);
 
   async function markRead(id: string) {
-    if (!ready) return;
-    const result = await post(`/api/student/notifications/${id}/read`, {});
-    if (!result.ok) return;
-    setState((current) => ({
-      ...current,
-      unreadCount: Math.max(0, current.unreadCount - 1),
-      notifications: current.notifications.map((item) =>
-        item.id === id ? { ...item, read: true } : item,
-      ),
-    }));
-    window.dispatchEvent(new Event("makenna:notifications-read"));
+    if (!ready || markingIds.has(id)) return;
+    setMarkingIds((current) => new Set(current).add(id));
+    setState((current) => ({ ...current, error: null }));
+    try {
+      const result = await post(`/api/student/notifications/${id}/read`, {});
+      if (!result.ok) {
+        setState((current) => ({
+          ...current,
+          error: result.error?.message ?? "Could not mark this notification as read. Please try again.",
+        }));
+        return;
+      }
+      setState((current) => ({
+        ...current,
+        unreadCount: Math.max(0, current.unreadCount - 1),
+        notifications: current.notifications.map((item) =>
+          item.id === id ? { ...item, read: true } : item,
+        ),
+      }));
+      window.dispatchEvent(new Event("makenna:notifications-read"));
+    } catch {
+      setState((current) => ({
+        ...current,
+        error: "Could not mark this notification as read. Check your connection and try again.",
+      }));
+    } finally {
+      setMarkingIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
   }
 
   return (
@@ -133,9 +155,10 @@ export function StudentNotificationsInbox({
                 <button
                   type="button"
                   onClick={() => void markRead(item.id)}
+                  disabled={!ready || markingIds.has(item.id)}
                   className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
                 >
-                  <Check className="size-3.5" aria-hidden /> Mark read
+                  <Check className="size-3.5" aria-hidden /> {markingIds.has(item.id) ? "Saving…" : "Mark read"}
                 </button>
               )}
             </li>

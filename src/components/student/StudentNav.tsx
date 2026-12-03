@@ -60,7 +60,7 @@ export function StudentNav({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/student/notifications/count", { credentials: "include", cache: "no-store" })
+    const refreshUnread = () => fetch("/api/student/notifications/count", { credentials: "include", cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { count?: number } | null) => {
         if (active && data) setUnread(data.count ?? 0);
@@ -68,8 +68,11 @@ export function StudentNav({
       .catch(() => {
         // Badges are supplementary; navigation still works without counts.
       });
+    void refreshUnread();
+    window.addEventListener("makenna:notifications-read", refreshUnread);
     return () => {
       active = false;
+      window.removeEventListener("makenna:notifications-read", refreshUnread);
     };
   }, [pathname]);
   const kgLink: NavLink = { href: "/student/kg", label: "KG Lab", icon: GraduationCap };
@@ -78,19 +81,58 @@ export function StudentNav({
   );
 
   if (variant === "bottom") {
+    const primaryHrefs = new Set([
+      "/student/dashboard",
+      "/student/subjects",
+      showKg ? "/student/kg" : "/student/games",
+      "/student/profile",
+    ]);
+    const primaryLinks = links.filter(({ href }) => primaryHrefs.has(href));
+    const moreLinks = links.filter(({ href }) => !primaryHrefs.has(href));
+    const moreActive = moreLinks.some(({ href }) => isActive(pathname, href));
+
     return (
       <nav
         aria-label="Student quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-foreground/10 bg-card/95 px-2 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around gap-1 border-t border-foreground/10 bg-card/95 px-2 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
-        {links.map(({ href, label, icon: Icon }) => {
+        {open && (
+          <div
+            id="student-mobile-more"
+            className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-foreground/15 bg-card p-3 shadow-2xl"
+          >
+            {moreLinks.map(({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
+                    active
+                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
+                      : "border-foreground/10 bg-foreground/5 text-foreground/65"
+                  }`}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  <span>{label}</span>
+                  {href === "/student/notifications" && unread > 0 ? (
+                    <CountBadge count={unread} label="unread notifications" tone="rose" />
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+        {primaryLinks.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 min-w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
+              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
                 active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
               }`}
             >
@@ -106,6 +148,18 @@ export function StudentNav({
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls={open ? "student-mobile-more" : undefined}
+          className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
+            moreActive || open ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55"
+          }`}
+        >
+          {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          <span>More</span>
+        </button>
       </nav>
     );
   }
