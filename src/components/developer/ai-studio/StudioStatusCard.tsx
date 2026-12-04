@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
@@ -17,6 +18,8 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+type BackendHealth = { status: string; provider: string; configured: boolean } | null;
+
 export function StudioStatusCard({
   config,
   loading,
@@ -28,10 +31,38 @@ export function StudioStatusCard({
   error: string;
   onRefresh: () => void;
 }) {
+  const [backendHealth, setBackendHealth] = useState<BackendHealth>(null);
+  const [testingBackend, setTestingBackend] = useState(false);
+
+  async function testBackend() {
+    setTestingBackend(true);
+    try {
+      const response = await fetch("/api/developer/makenna/health", { credentials: "include", cache: "no-store" });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        backend?: string;
+        provider?: string;
+        configured?: boolean;
+        status?: string;
+      };
+      setBackendHealth({
+        status: data.status ?? "unknown",
+        provider: data.provider ?? "unknown",
+        configured: Boolean(data.configured),
+      });
+    } catch {
+      setBackendHealth({ status: "error", provider: "unknown", configured: false });
+    } finally {
+      setTestingBackend(false);
+    }
+  }
+
   const prompts = config?.prompts ?? [];
   const configured = Boolean(config?.configured);
-  const providerName = config?.provider === "groq" ? "Groq" : "Gemini";
-  const providerKey = config?.provider === "groq" ? "GROQ_API_KEY" : "GEMINI_API_KEY";
+  const providerName =
+    config?.provider === "gemini" ? "Gemini" : config?.provider === "groq" ? "Groq" : "Makenna AI";
+  const providerKey =
+    config?.provider === "groq" ? "GROQ_API_KEY" : config?.provider === "makenna" ? "MAKENNA_AI_API_KEY" : "GEMINI_API_KEY";
 
   return (
     <DeveloperCard
@@ -40,16 +71,37 @@ export function StudioStatusCard({
       icon={Sparkles}
       tone="violet"
       action={
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground"
-        >
-          <RefreshCw className="size-3.5" aria-hidden /> Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void testBackend()}
+            disabled={testingBackend}
+            className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground disabled:opacity-50"
+          >
+            <RefreshCw className={`size-3.5 ${testingBackend ? "animate-spin" : ""}`} aria-hidden />
+            {testingBackend ? "Testing…" : "Test backend"}
+          </button>
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs text-foreground/70 transition hover:text-foreground"
+          >
+            <RefreshCw className="size-3.5" aria-hidden /> Refresh
+          </button>
+        </div>
       }
     >
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+
+      {backendHealth && (
+        <div className="mb-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+          <p className="text-sm text-foreground/75">
+            Makenna AI backend: <span className={backendHealth.configured ? "font-semibold text-emerald-300" : "font-semibold text-amber-300"}>{backendHealth.status}</span>
+            {" · provider "}
+            {backendHealth.provider}
+          </p>
+        </div>
+      )}
 
       {!configured && !loading && (
         <div className="mb-4">

@@ -71,9 +71,9 @@ function simulatedIdentity(ageYears: number): StudentIdentity {
 
 async function main(): Promise<void> {
   if (!isAiConfigured()) {
-    console.log(
-      `• skipped live AI tutor test: ${resolveAiProvider() === "groq" ? "GROQ_API_KEY" : "GEMINI_API_KEY"} is not configured`,
-    );
+    const missingKey =
+      resolveAiProvider() === "makenna" ? "MAKENNA_AI_API_KEY" : resolveAiProvider() === "groq" ? "GROQ_API_KEY" : "GEMINI_API_KEY";
+    console.log(`• skipped live AI tutor test: ${missingKey} is not configured`);
     return;
   }
 

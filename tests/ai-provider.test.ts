@@ -96,7 +96,7 @@ describe("Makenna AI in-house provider", () => {
     expect(result.data).toEqual({ answer: "Fractions are parts of a whole." });
     expect(result.provider).toBe("makenna");
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(String(url)).toContain("/v1/chat/completions");
+    expect(String(url)).toContain("/api/makenna/chat/completions");
     const body = JSON.parse(String(init.body));
     expect(body.model).toBe("makenna-tutor-1b");
     expect(body.response_format).toEqual({ type: "json_object" });

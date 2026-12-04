@@ -504,7 +504,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       { value: "true", label: "Active" },
       { value: "false", label: "Inactive" },
     ],
-    fields: [tf("provider", "Provider", true), tf("modelName", "Model name", true), { name: "config", label: "Config (JSON)", type: "json", help: "Never enter API keys here. Secrets stay in environment variables." }, bool("isActive", "Active")],
+    fields: [sel("provider", "Provider", ["gemini", "groq", "makenna"]), tf("modelName", "Model name", true), { name: "config", label: "Config (JSON)", type: "json", help: "Never enter API keys here. Secrets stay in environment variables." }, bool("isActive", "Active")],
     columns: [{ key: "provider", label: "Provider" }, { key: "modelName", label: "Model" }, { key: "config", label: "Config", kind: "json" }, { key: "isActive", label: "Active", kind: "boolean" }],
     allowCreate: true,
     allowEdit: true,

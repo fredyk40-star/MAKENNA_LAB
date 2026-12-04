@@ -131,6 +131,10 @@ export function AiTutorManager() {
       {detail && (
         <DeveloperCard title="Conversation detail" description="Message content is displayed for moderation only.">
           <div className="space-y-2">
+            <p className="text-xs text-foreground/55">
+              Tutor responses are served by the Makenna AI backend via provider{" "}
+              <span className="font-semibold text-foreground/80">{String(detail.provider ?? "unknown")}</span>
+            </p>
             {(detail.messages ?? []).map((message) => (
               <div key={message.id} className="rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">{message.role}</p>

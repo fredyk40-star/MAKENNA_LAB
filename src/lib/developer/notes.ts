@@ -367,11 +367,11 @@ Name the parts of a plant|`,
     ],
     notes: [
       "Model config values are redacted in API responses; never paste API keys into model config.",
-      "Generation is disabled without an AI provider key (GEMINI_API_KEY or GROQ_API_KEY) and shows no demo content.",
+      "Generation is disabled without an AI provider key (MAKENNA_AI_API_KEY, GEMINI_API_KEY or GROQ_API_KEY) and shows no demo content.",
       "Equivalent generation requests are deduplicated for 10 minutes; edited content resets its safety status to pending.",
       "Generated content is not automatically published; approve and publish it through review.",
       "Gemini API keys start with \"AIza\" or \"AQ.\" (the current AI Studio format); an \"AQ.\"-prefixed value is a valid Gemini key, not an OAuth token.",
-      "Without AI_PROVIDER set, the provider auto-selects Groq when GROQ_API_KEY exists and Gemini otherwise.",
+      "Without AI_PROVIDER set, the provider auto-selects Makenna AI when MAKENNA_AI_API_KEY exists, then Groq when GROQ_API_KEY exists, then Gemini.",
     ],
     examples: [
       {

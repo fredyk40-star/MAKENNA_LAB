@@ -18,7 +18,7 @@ Phase 12 — Production-ready PWA with offline learning, secure sync and backgro
 - Lucide React
 - Zod
 - Drizzle ORM + TiDB Cloud (MySQL compatible)
-- OpenAI / Gemini API
+- OpenAI / Gemini / Groq / Makenna AI APIs
 - Recharts
 - PWA (manifest + service worker)
 - Vercel
@@ -40,10 +40,15 @@ Copy `.env.example` to `.env` and fill in the values.
 | --- | --- |
 | `DATABASE_URL` | TiDB Cloud / MySQL connection string |
 | `AUTH_SECRET` | Session signing secret |
+| `MAKENNA_AI_API_KEY` | AI (Makenna AI) API key — the in-house tutor backend; auto-selected when set |
+| `MAKENNA_AI_API_BASE_URL` | Optional Makenna AI endpoint override; defaults to the in-project backend |
+| `MAKENNA_AI_MODEL` | Optional Makenna AI model override; defaults to `makenna-tutor-1b` |
+| `MAKENNA_AI_BACKEND_PROVIDER` | Underlying provider for the in-house backend: `groq` or `gemini` |
 | `GEMINI_API_KEY` | AI (Gemini) API key |
 | `GEMINI_MODEL` | Optional Gemini model override; defaults to `gemini-3.5-flash-lite` |
 | `GROQ_API_KEY` | AI (Groq) API key — free tier, OpenAI-compatible |
-| `AI_PROVIDER` | `gemini` or `groq`; unset auto-selects Groq when its key exists |
+| `GROQ_MODEL` | Optional Groq model override; defaults to `openai/gpt-oss-120b` |
+| `AI_PROVIDER` | `gemini`, `groq` or `makenna`; unset auto-selects Makenna AI when `MAKENNA_AI_API_KEY` is present, else Groq when `GROQ_API_KEY` exists, else Gemini |
 | `GMAIL_APP_PASSWORD_API_KEY` | Gmail SMTP app password |
 | `EMAIL_FROM` | From address for transactional email |
 | `APP_URL` | Public deployment URL used in emailed setup/reset links |
@@ -52,6 +57,31 @@ Copy `.env.example` to `.env` and fill in the values.
 
 Saved `gemini-2.5-flash` settings are automatically redirected to
 `gemini-3.5-flash-lite`.
+
+### Makenna AI tutor (in-house AI backend)
+
+The Makenna Tutor assistant runs on the in-house **Makenna AI** backend instead of
+third-party providers. The backend now lives in this project at
+`src/app/api/makenna/chat/completions/route.ts` (OpenAI-compatible chat
+completions) and delegates the actual generation to an underlying provider
+(`MAKENNA_AI_BACKEND_PROVIDER`, Groq or Gemini).
+
+To switch the tutor away from Gemini/Groq:
+
+1. Set `MAKENNA_AI_API_KEY` to your MAKENNA AI backend key.
+2. Optionally set `MAKENNA_AI_API_BASE_URL` (defaults to the in-project backend at
+   `http://127.0.0.1:3000/api/makenna/chat/completions`) and `MAKENNA_AI_MODEL`
+   (defaults to `makenna-tutor-1b`).
+3. Optionally set `MAKENNA_AI_BACKEND_PROVIDER` (`groq` or `gemini`) to choose the
+   underlying provider the in-house backend delegates to; when unset it follows the
+   active AI provider.
+4. Leave `AI_PROVIDER` unset (or set `AI_PROVIDER=makenna`) so the tutor
+   auto-selects / explicitly selects the Makenna AI backend.
+5. Restart the dev server and redeploy. The student tutor then serves through
+   `generateMakennaAiJson` → `/api/makenna/chat/completions` → underlying provider.
+
+The same backend powers AI Studio content generation via the `makenna` provider.
+Run the live tutor check with `npm run test:ai-tutor:live` after configuring the key.
 
 ## Commands
 

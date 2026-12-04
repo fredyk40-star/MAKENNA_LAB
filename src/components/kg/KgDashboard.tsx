@@ -14,7 +14,7 @@ import {
 
 import { KgLevelHero, KgReferenceGallery } from "@/components/kg/KgClassroom";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
-import type { KgLevel } from "@/lib/kg/curriculum";
+import { kgThematicUnitAreaId, type KgLevel } from "@/lib/kg/curriculum";
 import type { StudentDashboardData } from "@/lib/student/dto";
 
 const AREA_STYLES: Record<string, { glyph: string; border: string; text: string }> = {
@@ -99,6 +99,40 @@ export function KgDashboard({
             );
           })}
         </ul>
+      </StudentCard>
+
+      <StudentCard
+        title="Official curriculum themes"
+        description="The official Ghanaian themes your child is learning in kindergarten."
+        icon={BookOpen}
+        tone="violet"
+      >
+        {level.thematicUnits.length === 0 ? (
+          <EmptyState icon={BookOpen}>No official curriculum themes are available yet.</EmptyState>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {level.thematicUnits.map((unit) => {
+              const areaId = kgThematicUnitAreaId(unit.id);
+              const area = areaId ? level.areas.find((item) => item.id === areaId) : undefined;
+              return (
+                <li key={unit.id} className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+                  <p className="text-sm font-semibold text-foreground">{unit.strand}</p>
+                  <p className="mt-0.5 text-xs text-foreground/60">{unit.subStrand}</p>
+                  <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground/45">
+                    Official {unit.officialCode} · Indicator {unit.indicatorCode} · PDF page {unit.sourcePage}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {area ? (
+                      <Link href={`/student/kg/${area.id}`} className={PILL}>
+                        Practise in {area.title} <ArrowRight className="size-4" aria-hidden />
+                      </Link>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </StudentCard>
 
       <div className="grid gap-6 lg:grid-cols-2">

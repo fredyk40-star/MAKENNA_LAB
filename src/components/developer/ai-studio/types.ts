@@ -44,7 +44,7 @@ export type StudioConfig = {
   configured: boolean;
   /** Set when a key is present but belongs to another vendor (e.g. an xAI key in GROQ_API_KEY). */
   keyIssue?: string | null;
-  provider?: "gemini" | "groq";
+  provider?: "gemini" | "groq" | "makenna";
   modelName: string;
   hourlyJobLimit: number;
   dailyTokenLimit: number;

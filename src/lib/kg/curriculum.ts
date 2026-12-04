@@ -327,6 +327,35 @@ export const KG_THEMATIC_UNITS: KgThematicUnit[] = [
 const KG1_THEMATIC_UNITS = KG_THEMATIC_UNITS.filter((unit) => unit.educationLevel === "KG1");
 const KG2_THEMATIC_UNITS = KG_THEMATIC_UNITS.filter((unit) => unit.educationLevel === "KG2");
 
+/**
+ * Content-level navigation map from a verified NaCCA thematic unit to the
+ * student activity area that hosts practice for its theme. NaCCA nests all seven
+ * themes under the learning area "Our World and Our People"; the KG lab exposes
+ * practice through the per-area activity modes instead, so each verified unit is
+ * attached to the activity area that covers its theme.
+ */
+export const KG_UNIT_AREA_IDS: Record<string, string> = {
+  "kg1-all-about-me": "language-literacy",
+  "kg2-all-about-me": "language-literacy",
+  "kg1-family-members": "our-world",
+  "kg2-family-complex": "environmental-social",
+  "kg1-values-beliefs": "our-world",
+  "kg2-personal-values": "environmental-social",
+  "kg1-local-community": "our-world",
+  "kg2-wider-community": "environmental-social",
+  "kg1-nation-ghana": "our-world",
+  "kg2-nation-ghana": "environmental-social",
+  "kg1-all-around-us": "our-world",
+  "kg2-environment-study": "environmental-social",
+  "kg1-global-community": "language-literacy",
+  "kg2-global-connections": "language-literacy",
+};
+
+/** Resolves the student activity area that hosts practice for a verified unit. */
+export function kgThematicUnitAreaId(unitId: string): string | null {
+  return KG_UNIT_AREA_IDS[unitId] ?? null;
+}
+
 export const KG_MIN_AGE = 4;
 
 export const KG_CLASS_IDS: Record<string, KgLevelId> = {

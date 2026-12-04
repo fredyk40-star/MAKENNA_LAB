@@ -12,6 +12,13 @@ import { AuthError } from "@/lib/auth/errors";
  *                 (JSON object mode). Selected with `AI_PROVIDER=makenna` or by
  *                 setting `MAKENNA_AI_API_KEY` when no explicit provider is set.
  *
+ * The Makenna AI backend is the in-house tutor backend behind the Makenna Tutor
+ * assistant; it serves tutor conversations and generated content without third
+ * party provider quotas. The backend itself lives in this project at
+ * `/api/makenna/chat/completions` (OpenAI-compatible chat completions) and
+ * delegates the actual generation to the configured underlying provider. Override
+ * its endpoint with `MAKENNA_AI_API_BASE_URL` and its model with `MAKENNA_AI_MODEL`.
+ *
  * When `AI_PROVIDER` is unset the provider is inferred: Makenna AI if
  * `MAKENNA_AI_API_KEY` is present, otherwise Groq if `GROQ_API_KEY` is present,
  * otherwise Gemini. API keys are read exclusively from process.env on the server
@@ -21,7 +28,7 @@ import { AuthError } from "@/lib/auth/errors";
 
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const MAKENNA_ENDPOINT = process.env.MAKENNA_AI_API_BASE_URL?.trim() || "https://api.makenna.internal/v1/chat/completions";
+const MAKENNA_ENDPOINT = process.env.MAKENNA_AI_API_BASE_URL?.trim() || "http://127.0.0.1:3000/api/makenna/chat/completions";
 const DEFAULT_TIMEOUT_MS = 45_000;
 
 export type AiProviderName = "gemini" | "groq" | "makenna";
@@ -107,6 +114,21 @@ export function resolveAiProvider(): AiProviderName {
   const configured = process.env.AI_PROVIDER?.trim().toLowerCase();
   if (configured === "gemini" || configured === "groq" || configured === "makenna") return configured;
   if (process.env.MAKENNA_AI_API_KEY?.trim()) return "makenna";
+  if (process.env.GROQ_API_KEY?.trim()) return "groq";
+  return "gemini";
+}
+
+/**
+ * The underlying provider the in-house Makenna AI assistant backend delegates
+ * the actual generation to. The backend itself now lives in this project (see
+ * /api/makenna/chat/completions); it forwards tutor requests to an external
+ * provider (Groq or Gemini) until a dedicated in-house model endpoint exists.
+ */
+export function resolveMakennaBackendProvider(): AiProviderName {
+  const configured = process.env.MAKENNA_AI_BACKEND_PROVIDER?.trim().toLowerCase();
+  if (configured === "gemini" || configured === "groq") return configured;
+  const active = resolveAiProvider();
+  if (active !== "makenna") return active;
   if (process.env.GROQ_API_KEY?.trim()) return "groq";
   return "gemini";
 }

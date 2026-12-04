@@ -9,6 +9,7 @@ import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import { invalidateMaintenanceCache, MAINTENANCE_MESSAGE_KEY, MAINTENANCE_MODE_KEY } from "@/lib/maintenance";
 import { publishedContentChildUrl } from "@/lib/notifications/publish";
+import { resolveAiProvider } from "@/services/ai-provider";
 import {
   getActiveParentUserIds,
   getLessonAudienceRecipients,
@@ -352,6 +353,7 @@ export type AiMessageDto = {
 };
 
 export type AiConversationDetailDto = AiConversationDto & {
+  provider?: string;
   messages: AiMessageDto[];
 };
 
@@ -2063,6 +2065,7 @@ export async function getAiConversation(id: string): Promise<AiConversationDetai
   return {
     ...row,
     childName: row.childName ?? null,
+    provider: resolveAiProvider(),
     messageCount: messages.length,
     lastMessageAt: messages.at(-1)?.createdAt ?? null,
     messages,
