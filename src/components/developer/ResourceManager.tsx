@@ -10,7 +10,7 @@ import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
 import type { ResourceUiConfig, UiField } from "@/lib/developer/ui-config";
-import { Download, ListChecks, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { Download, ListChecks, Network, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 
 type Row = Record<string, unknown> & { id: string };
 type Message = { tone: "success" | "error" | "info"; text: string } | null;
@@ -271,10 +271,10 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
             <Plus className="size-4" aria-hidden /> Add {config.title.replace(/s$/, "")}
           </button>
         )}
-        {config.rowLink && (
+        {(config.rowLink || config.additionalRowLink) && (
           <span className="inline-flex basis-full items-center gap-1.5 text-xs text-foreground/40">
             <ListChecks className="size-3.5" aria-hidden />
-            Use the questions icon on a row to {config.rowLink.label.toLowerCase()}.
+            Use the related-action icons on a row to open its detailed editor.
           </span>
         )}
       </div>
@@ -303,7 +303,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                   {config.columns.map((column) => (
                     <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
                   ))}
-                  {(config.allowEdit || config.allowDelete || config.rowLink) && <th className="px-4 py-3 text-right font-medium">Actions</th>}
+                  {(config.allowEdit || config.allowDelete || config.rowLink || config.additionalRowLink) && <th className="px-4 py-3 text-right font-medium">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -324,7 +324,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                         )}
                       </td>
                     ))}
-                    {(config.allowEdit || config.allowDelete || config.rowLink) && (
+                    {(config.allowEdit || config.allowDelete || config.rowLink || config.additionalRowLink) && (
                       <td data-label="Actions" className="px-4 py-3 text-right">
                         <div className="inline-flex gap-2">
                           {config.rowLink && (
@@ -335,6 +335,16 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                               className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-200"
                             >
                               <ListChecks className="size-3.5" aria-hidden />
+                            </Link>
+                          )}
+                          {config.additionalRowLink && (
+                            <Link
+                              href={config.additionalRowLink.hrefTemplate.replace("{id}", encodeURIComponent(row.id))}
+                              aria-label={`${config.additionalRowLink.label}: ${String(row.title ?? row.id)}`}
+                              title={config.additionalRowLink.label}
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-violet-400/40 hover:text-violet-200"
+                            >
+                              <Network className="size-3.5" aria-hidden />
                             </Link>
                           )}
                           {config.allowEdit && (

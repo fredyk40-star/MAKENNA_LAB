@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, FileUp, Plus, Wand2 } from "lucide-react";
+import { Copy, Download, FileUp, Plus, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
@@ -10,11 +10,12 @@ import { loadOptions as loadDeveloperOptions, optionLabel } from "@/components/d
 import type { OptionRecord } from "@/components/developer/ai-studio/types";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import {
-  QUIZ_AI_PROMPT,
   QUIZ_CSV_TEMPLATE,
   parseQuizCsv,
   quizAiPromptForContext,
+  validateQuizDraftJson,
   type QuizCsvIssue,
+  type QuizDraftValidation,
 } from "@/lib/developer/quiz-csv";
 
 const inputClass =
@@ -81,59 +82,6 @@ function formatFieldPath(path: string): string {
     .join(" · ");
 }
 
-const EXAMPLE_QUESTIONS = JSON.stringify(
-  [
-    {
-      position: 1,
-      prompt: "What is 6 + 3?",
-      questionType: "mcq",
-      explanation: "6 plus 3 equals 9.",
-      marks: 1,
-      options: [
-        { content: "9", isCorrect: true },
-        { content: "8", isCorrect: false },
-      ],
-      matches: [],
-    },
-    {
-      position: 2,
-      prompt: "A triangle has three sides.",
-      questionType: "true_false",
-      options: [
-        { content: "True", isCorrect: true },
-        { content: "False", isCorrect: false },
-      ],
-      matches: [],
-    },
-    {
-      position: 3,
-      prompt: "Water freezes at ___ degrees Celsius.",
-      questionType: "fill_blank",
-      options: [{ content: "0", isCorrect: true }],
-      matches: [],
-    },
-    {
-      position: 4,
-      prompt: "Match the animal to its home.",
-      questionType: "matching",
-      options: [],
-      matches: [
-        { promptText: "Bird", answerText: "Nest" },
-        { promptText: "Fish", answerText: "Water" },
-      ],
-    },
-    {
-      position: 5,
-      prompt: "Why do plants need sunlight?",
-      questionType: "short_answer",
-      options: [{ content: "to make food through photosynthesis", isCorrect: true }],
-      matches: [],
-    },
-  ],
-  null,
-  2,
-);
-
 /** Admin form for authoring multi-format assessments with server-side validation. */
 export function QuizBuilder() {
   const { post, ready } = useAuthFetch();
@@ -157,7 +105,13 @@ export function QuizBuilder() {
     cooldownMinutes: "0",
     isPublished: true,
   });
-  const [questions, setQuestions] = useState(EXAMPLE_QUESTIONS);
+  const [questions, setQuestions] = useState("");
+  const [questionInstructions, setQuestionInstructions] = useState("");
+  const [promptNotice, setPromptNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [jsonValidation, setJsonValidation] = useState<{
+    source: string;
+    result: QuizDraftValidation;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string } | null>(null);
@@ -432,13 +386,15 @@ export function QuizBuilder() {
       setCsvNotice("The CSV did not contain any question rows.");
       return;
     }
-    if (
-      questions.trim() !== EXAMPLE_QUESTIONS.trim() &&
-      !window.confirm("Replace the current question JSON with the converted CSV?")
-    ) {
+    if (questions.trim() && !window.confirm("Replace the current question JSON with the converted CSV?")) {
       return;
     }
-    setQuestions(JSON.stringify(result.questions, null, 2));
+    const convertedJson = JSON.stringify(result.questions, null, 2);
+    setQuestions(convertedJson);
+    setJsonValidation({
+      source: convertedJson,
+      result: validateQuizDraftJson(convertedJson),
+    });
     setReviewedQuestionsMatch(false);
     setCsvNotice(
       `Converted ${result.questions.length} question${result.questions.length === 1 ? "" : "s"} into JSON. Review it below, then create the assessment.`,
@@ -450,6 +406,12 @@ export function QuizBuilder() {
       setError("Select a curriculum subject and the most specific available topic or indicator.");
       return;
     }
+    const questionResult = validateQuizDraftJson(questions);
+    setJsonValidation({ source: questions, result: questionResult });
+    if (!questionResult.success) {
+      setError("Fix the question JSON issues below before creating the assessment.");
+      return;
+    }
     if (!reviewedQuestionsMatch) {
       setError("Review the questions against the selected curriculum subject and topic before creating the assessment.");
       return;
@@ -459,13 +421,6 @@ export function QuizBuilder() {
     setFieldErrors({});
     setCreated(null);
     try {
-      let parsedQuestions: unknown;
-      try {
-        parsedQuestions = JSON.parse(questions);
-      } catch {
-        setError("Question JSON is not valid.");
-        return;
-      }
       const data = await post("/api/developer/quizzes/builder", {
         ...form,
         timeLimitSeconds: Number(form.timeLimitSeconds),
@@ -480,7 +435,7 @@ export function QuizBuilder() {
         curriculumTopicId: selectedTopic.id,
         curriculumTopicType: selectedTopic.type,
         topic: selectedTopic.value,
-        questions: parsedQuestions,
+        questions: questionResult.questions,
       });
       if (!data.ok) {
         setError(data.error?.message ?? "The assessment could not be created.");
@@ -499,8 +454,37 @@ export function QuizBuilder() {
         topic: selectedTopic.value,
         minAge: form.minAge,
         maxAge: form.maxAge,
+        instructions: questionInstructions,
       })
-    : QUIZ_AI_PROMPT;
+    : quizAiPromptForContext({
+        subject: selectedSubject?.label ?? "[select a curriculum subject]",
+        topic: selectedTopic?.value ?? "[select a curriculum topic]",
+        minAge: form.minAge,
+        maxAge: form.maxAge,
+        instructions: questionInstructions,
+      });
+  const jsonValidationIsCurrent = jsonValidation?.source === questions;
+
+  async function copyAiPrompt() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setPromptNotice({
+        tone: "success",
+        text: "AI drafting prompt copied. Paste it into your AI tool, then paste its JSON response below.",
+      });
+    } catch {
+      setPromptNotice({
+        tone: "error",
+        text: "Could not copy the prompt. Check browser clipboard permissions and try again.",
+      });
+    }
+  }
+
+  function checkQuestionJson() {
+    setJsonValidation({ source: questions, result: validateQuizDraftJson(questions) });
+  }
+
+  const currentQuestionValidation = jsonValidationIsCurrent ? jsonValidation?.result : null;
 
   return (
     <div className="space-y-6">
@@ -679,21 +663,57 @@ export function QuizBuilder() {
         <p className="text-sm text-amber-200">Choose a curriculum strand to load the topics and indicators for this subject.</p>
       )}
 
+      <section className="space-y-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground/85">Draft questions with AI</h3>
+          <p className="mt-1 text-xs leading-relaxed text-foreground/50">
+            Add your own requirements or lesson notes. Copy the guide, ask your AI to return the required JSON array, then paste and validate it below.
+          </p>
+        </div>
+        <label className="block">
+          <span className={labelClass}>Your request or source material for the AI</span>
+          <textarea
+            className={`mt-1.5 min-h-28 ${inputClass}`}
+            value={questionInstructions}
+            maxLength={4000}
+            placeholder="Describe the learning goals, lesson notes, question count or mix, difficulty, and anything the AI should emphasize."
+            onChange={(event) => {
+              setQuestionInstructions(event.target.value);
+              setPromptNotice(null);
+            }}
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void copyAiPrompt()}
+            disabled={!selectedSubject || !selectedTopic || !topicReady}
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Copy className="size-3.5" aria-hidden /> Copy AI drafting prompt
+          </button>
+          {(!selectedSubject || !selectedTopic || !topicReady) && (
+            <span className="text-xs text-foreground/45">Select a curriculum subject and topic to include them in the prompt.</span>
+          )}
+        </div>
+        {promptNotice && <Alert tone={promptNotice.tone}>{promptNotice.text}</Alert>}
+        <details className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-foreground/70">
+            Preview the full prompt and accepted JSON rules
+          </summary>
+          <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-foreground/60">
+            {prompt}
+          </pre>
+        </details>
+      </section>
+
       <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground/85">Import questions from CSV</h3>
             <p className="mt-1 text-xs leading-relaxed text-foreground/45">
-              Convert a spreadsheet into the JSON array below. Parsing happens in your browser and the server still validates every question.
+              Convert a spreadsheet into the JSON array below. Parsing happens in your browser and the server still validates every question. The downloadable CSV template contains headers only.
             </p>
-            <details className="mt-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3">
-              <summary className="cursor-pointer text-xs font-semibold text-foreground/70">
-                Prompt to give your AI
-              </summary>
-              <pre className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-foreground/60">
-                {prompt}
-              </pre>
-            </details>
           </div>
           <div className="flex flex-wrap gap-2">
             <ProgressMorphButton
@@ -789,21 +809,56 @@ export function QuizBuilder() {
         )}
       </section>
 
-      <label className="block">
-        <span className={labelClass}>Questions (JSON array)</span>
-        <p className="mt-1 text-xs text-foreground/40">
-          Supported types: mcq, true_false, fill_blank, matching, short_answer. Exactly one correct option is required for choice questions.
-        </p>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className={labelClass}>Questions (JSON array)</h3>
+            <p className="mt-1 text-xs leading-relaxed text-foreground/45">
+              This field starts blank. Paste an AI-generated JSON array or enter your own questions; validation checks the same rules as the server.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={checkQuestionJson}
+            className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-medium text-foreground/75 transition hover:bg-foreground/10"
+          >
+            <Wand2 className="size-3.5" aria-hidden /> Validate JSON
+          </button>
+        </div>
         <textarea
-          className={`mt-2 min-h-96 font-mono text-xs ${inputClass}`}
+          className={`min-h-96 w-full font-mono text-xs ${inputClass}`}
           spellCheck={false}
           value={questions}
+          placeholder="Paste the AI-generated JSON array here."
+          aria-label="Questions JSON array"
           onChange={(event) => {
             setQuestions(event.target.value);
+            setJsonValidation(null);
             setReviewedQuestionsMatch(false);
           }}
         />
-      </label>
+        {currentQuestionValidation?.success && (
+          <Alert tone="success">
+            JSON is valid. Found {currentQuestionValidation.questions.length} question
+            {currentQuestionValidation.questions.length === 1 ? "" : "s"}. Review the questions and confirm below before creating the assessment.
+          </Alert>
+        )}
+        {currentQuestionValidation && !currentQuestionValidation.success && (
+          <Alert tone="error">
+            <p className="font-medium">Fix these question JSON issues, then validate again:</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {currentQuestionValidation.errors.slice(0, 10).map((issue, index) => (
+                <li key={`${issue.path}-${index}`}>
+                  <strong>{formatFieldPath(issue.path)}:</strong> {issue.message}
+                </li>
+              ))}
+            </ul>
+            {currentQuestionValidation.errors.length > 10 && (
+              <p className="mt-1">…and {currentQuestionValidation.errors.length - 10} more.</p>
+            )}
+          </Alert>
+        )}
+      </section>
 
       <label className="flex items-start gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 text-sm text-foreground/75">
         <input
@@ -850,7 +905,16 @@ export function QuizBuilder() {
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={busy || !ready || !selectedSubject || !topicReady || !form.code || !reviewedQuestionsMatch}
+        disabled={
+          busy ||
+          !ready ||
+          !selectedSubject ||
+          !topicReady ||
+          !form.code ||
+          !reviewedQuestionsMatch ||
+          !jsonValidationIsCurrent ||
+          !jsonValidation?.result.success
+        }
         className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
       >
         <Plus className="size-4" aria-hidden /> {busy ? "Creating…" : "Create assessment"}

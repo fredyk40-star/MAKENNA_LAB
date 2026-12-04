@@ -275,13 +275,13 @@ export const crudResources: Record<string, CrudResource> = {
     label: "Quiz",
     schema: resourceSchemas.quizzes,
     fields: [
-      "curriculumSubjectId", "code", "title", "description", "difficulty",
+      "curriculumSubjectId", "curriculumTopicId", "curriculumTopicType", "code", "title", "description", "difficulty",
       "timeLimitSeconds", "passingScore", "isPublished", "sortOrder", "minAge",
       "maxAge", "xpReward", "assessmentMode", "topic", "shuffleQuestions",
       "shuffleOptions", "maxAttempts", "cooldownMinutes",
     ],
     publicFields: [
-      "id", "curriculumSubjectId", "code", "title", "description", "difficulty",
+      "id", "curriculumSubjectId", "curriculumTopicId", "curriculumTopicType", "code", "title", "description", "difficulty",
       "timeLimitSeconds", "passingScore", "isPublished", "sortOrder", "minAge",
       "maxAge", "xpReward", "assessmentMode", "topic", "shuffleQuestions",
       "shuffleOptions", "maxAttempts", "cooldownMinutes", "createdAt", "updatedAt",

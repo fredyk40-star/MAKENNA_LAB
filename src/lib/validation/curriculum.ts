@@ -12,6 +12,22 @@ const age = z.number().int().min(3).max(18);
 const position = z.number().int().min(1).max(500);
 const sourceUrl = optionalHttpUrl;
 
+const lessonObjectiveSchema = z.object({
+  description: shortText(2000),
+  curriculumIndicatorId: optionalId,
+  learningObjectiveId: optionalId,
+});
+
+const lessonCurriculumMappingSchema = z.object({
+  curriculumSubjectId: id,
+  strandId: optionalId,
+  subStrandId: optionalId,
+  contentStandardId: optionalId,
+  curriculumIndicatorId: optionalId,
+  learningObjectiveId: optionalId,
+  sourceReference: optionalText(4000),
+});
+
 export const lessonCreateSchema = z.object({
   code: shortText(60).regex(/^[a-z0-9-_]+$/),
   title: shortText(200),
@@ -24,30 +40,8 @@ export const lessonCreateSchema = z.object({
   estimatedMinutes: z.number().int().min(1).max(240).default(15),
   xpReward: z.number().int().min(0).max(500).default(20),
   sortOrder: z.number().int().min(0).max(10000).default(0),
-  objectives: z
-    .array(
-      z.object({
-        description: shortText(2000),
-        curriculumIndicatorId: optionalId,
-        learningObjectiveId: optionalId,
-      }),
-    )
-    .max(30)
-    .default([]),
-  mappings: z
-    .array(
-      z.object({
-        curriculumSubjectId: id,
-        strandId: optionalId,
-        subStrandId: optionalId,
-        contentStandardId: optionalId,
-        curriculumIndicatorId: optionalId,
-        learningObjectiveId: optionalId,
-        sourceReference: optionalText(4000),
-      }),
-    )
-    .max(30)
-    .default([]),
+  objectives: z.array(lessonObjectiveSchema).max(30).default([]),
+  mappings: z.array(lessonCurriculumMappingSchema).max(30).default([]),
   sections: z
     .array(
       z.object({
@@ -81,6 +75,13 @@ export const lessonCreateSchema = z.object({
 });
 
 export type LessonCreateInput = z.infer<typeof lessonCreateSchema>;
+
+export const lessonCurriculumUpdateSchema = z.object({
+  objectives: z.array(lessonObjectiveSchema).max(30).default([]),
+  mappings: z.array(lessonCurriculumMappingSchema).max(30).default([]),
+});
+
+export type LessonCurriculumUpdateInput = z.infer<typeof lessonCurriculumUpdateSchema>;
 
 export const subjectStatusSchema = z.object({
   isActive: z.boolean(),

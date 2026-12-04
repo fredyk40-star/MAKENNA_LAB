@@ -41,6 +41,7 @@ export type ResourceUiConfig = {
   allowDelete: boolean;
   /** Optional per-row link, with `{id}` replaced by the row ID. */
   rowLink?: { label: string; hrefTemplate: string };
+  additionalRowLink?: { label: string; hrefTemplate: string };
 };
 
 const tf = (name: string, label: string, required = false): UiField => ({ name, label, type: "text", required });
@@ -297,7 +298,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       { value: "archived", label: "Archived" },
     ],
     fields: [
-      tf("subjectId", "Subject ID", true), tf("code", "Code", true), tf("title", "Title", true),
+      selFromEndpoint("subjectId", "Subject", "/api/developer/subjects", true), tf("code", "Code", true), tf("title", "Title", true),
       area("description", "Description"), num("difficulty", "Difficulty"), num("estimatedMinutes", "Minutes"),
       num("sortOrder", "Sort order"), num("xpReward", "XP reward"), ...ageRangeFields,
       { name: "translations", label: "Translations (JSON)", type: "json", help: "Optional per-language lesson copy. Keys: en, twi, ga, ewe, ha. Section text is matched by section id, e.g. {\"twi\":{\"title\":\"…\",\"sections\":{\"<sectionId>\":{\"content\":\"…\"}}}}" },
@@ -310,6 +311,10 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
+    additionalRowLink: {
+      label: "Edit curriculum mappings",
+      hrefTemplate: "/developer/lessons/{id}/curriculum",
+    },
   },
   quizzes: {
     key: "quizzes",
@@ -323,19 +328,24 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       { value: "false", label: "Unpublished" },
     ],
     fields: [
-      tf("curriculumSubjectId", "Curriculum subject ID", true), tf("code", "Code", true), tf("title", "Title", true),
+      selFromEndpoint("curriculumSubjectId", "Curriculum subject", "/api/developer/curriculum-subject-options", true),
+      tf("code", "Code", true), tf("title", "Title", true),
       area("description", "Description"), num("difficulty", "Difficulty"), num("timeLimitSeconds", "Time limit (seconds)"),
       num("passingScore", "Passing score"), num("sortOrder", "Sort order"), num("xpReward", "XP reward"),
       sel("assessmentMode", "Assessment mode", ["quiz", "practice", "topic_assessment"]),
-      tf("topic", "Topic"), bool("shuffleQuestions", "Shuffle questions"), bool("shuffleOptions", "Shuffle options"),
+      bool("shuffleQuestions", "Shuffle questions"), bool("shuffleOptions", "Shuffle options"),
       num("maxAttempts", "Maximum attempts (0 = unlimited)"), num("cooldownMinutes", "Cooldown (minutes)"),
       ...ageRangeFields, bool("isPublished", "Published"),
     ],
     columns: [{ key: "title", label: "Quiz" }, { key: "code", label: "Code" }, { key: "assessmentMode", label: "Mode" }, { key: "passingScore", label: "Pass mark" }, { key: "isPublished", label: "Published", kind: "boolean" }],
-    allowCreate: true,
+    allowCreate: false,
     allowEdit: true,
     allowDelete: true,
     rowLink: { label: "Edit questions", hrefTemplate: "/developer/quizzes/{id}/questions" },
+    additionalRowLink: {
+      label: "Edit curriculum topic",
+      hrefTemplate: "/developer/quizzes/{id}/curriculum",
+    },
   },
   games: {
     key: "games",

@@ -150,6 +150,8 @@ export const lessonSchema = z.object({
 
 export const quizSchema = z.object({
   curriculumSubjectId: requiredText(36),
+  curriculumTopicId: optionalText(36).nullable(),
+  curriculumTopicType: z.enum(["strand", "sub_strand", "indicator"]).nullable().optional(),
   code: requiredText(60).regex(/^[a-z0-9-_]+$/),
   title: requiredText(200),
   description: optionalText(4000),
@@ -167,7 +169,10 @@ export const quizSchema = z.object({
   shuffleOptions: boolean.default(false),
   maxAttempts: number.min(0).max(50).default(0),
   cooldownMinutes: number.min(0).max(1440).default(0),
-});
+}).refine(
+  (quiz) => Boolean(quiz.curriculumTopicId) === Boolean(quiz.curriculumTopicType),
+  { path: ["curriculumTopicId"], error: "Select both a curriculum topic and its type." },
+);
 
 export const gameSchema = z.object({
   code: requiredText(60).regex(/^[a-z0-9-]+$/),

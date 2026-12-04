@@ -27,6 +27,8 @@ export const quizzes = mysqlTable(
     xpReward: int("xp_reward").notNull().default(30),
     assessmentMode: varchar("assessment_mode", { length: 20 }).notNull().default("quiz"),
     topic: varchar("topic", { length: 120 }),
+    curriculumTopicId: varchar("curriculum_topic_id", { length: 36 }),
+    curriculumTopicType: varchar("curriculum_topic_type", { length: 20 }),
     shuffleQuestions: boolean("shuffle_questions").notNull().default(false),
     shuffleOptions: boolean("shuffle_options").notNull().default(false),
     maxAttempts: int("max_attempts").notNull().default(0),

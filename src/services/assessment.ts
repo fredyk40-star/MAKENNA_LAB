@@ -42,6 +42,11 @@ import type {
   QuizQuestionBuilderInput,
   QuizStartInput,
   QuizSubmitInput,
+  QuizTaxonomyUpdateInput,
+} from "@/lib/validation/assessment";
+import {
+  quizQuestionBuilderSchema,
+  quizQuestionsSchema,
 } from "@/lib/validation/assessment";
 import {
   awardReward,
@@ -181,44 +186,101 @@ async function matchesForQuestions(questionIds: string[]): Promise<MatchRow[]> {
 }
 
 export function validateQuestionConfig(question: QuizQuestionBuilderInput): void {
-  if (question.questionType === "mcq" || question.questionType === "true_false") {
-    if (question.options.length < 2) {
-      throw new AuthError("invalid_input", "Choice questions need at least two options.");
-    }
-    if (question.options.filter((option) => option.isCorrect).length !== 1) {
-      throw new AuthError("invalid_input", "Each choice question needs exactly one correct option.");
-    }
-  } else if (question.questionType === "fill_blank" || question.questionType === "short_answer") {
-    if (!question.options.some((option) => option.isCorrect)) {
-      throw new AuthError("invalid_input", "Text questions need at least one accepted answer.");
-    }
-  } else if (question.questionType === "matching") {
-    if (question.matches.length < 2) {
-      throw new AuthError("invalid_input", "Matching questions need at least two pairs.");
-    }
-    const prompts = new Set(question.matches.map((match) => normalise(match.promptText)));
-    if (prompts.size !== question.matches.length) {
-      throw new AuthError("invalid_input", "Matching prompts must be unique.");
-    }
+  const parsed = quizQuestionBuilderSchema.safeParse(question);
+  if (!parsed.success) {
+    throw new AuthError("invalid_input", parsed.error.issues[0]?.message ?? "The quiz question is invalid.");
   }
 }
 
 /** Validates every question plus the quiz-wide position and prompt uniqueness. */
 function validateQuestionCollection(items: QuizQuestionBuilderInput[]): void {
-  const positions = new Set<number>();
-  const prompts = new Set<string>();
-  for (const question of items) {
-    validateQuestionConfig(question);
-    if (positions.has(question.position)) {
-      throw new AuthError("invalid_input", "Question positions must be unique.");
-    }
-    positions.add(question.position);
-    const promptKey = normalise(question.prompt);
-    if (prompts.has(promptKey)) {
-      throw new AuthError("invalid_input", "Question prompts must be unique.");
-    }
-    prompts.add(promptKey);
+  const parsed = quizQuestionsSchema.safeParse(items);
+  if (!parsed.success) {
+    throw new AuthError("invalid_input", parsed.error.issues[0]?.message ?? "The quiz questions are invalid.");
   }
+}
+
+type QuizTopicType = NonNullable<ValidatedQuizBuilderInput["curriculumTopicType"]>;
+type QuizTopic = { id: string; type: QuizTopicType; name: string };
+
+async function resolveQuizTopic(
+  curriculumSubjectId: string,
+  topicId: string | null | undefined,
+  topicType: QuizTopicType | null | undefined,
+): Promise<QuizTopic | null> {
+  if (!topicId && !topicType) return null;
+  if (!topicId || !topicType) {
+    throw new AuthError("invalid_input", "Select a curriculum topic that belongs to the chosen subject.");
+  }
+
+  if (topicType === "strand") {
+    const [topic] = await db
+      .select({ id: strands.id, name: strands.name })
+      .from(strands)
+      .where(and(eq(strands.id, topicId), eq(strands.curriculumSubjectId, curriculumSubjectId)))
+      .limit(1);
+    if (!topic) return null;
+    const [childTopic] = await db
+      .select({ id: subStrands.id })
+      .from(subStrands)
+      .where(eq(subStrands.strandId, topicId))
+      .limit(1);
+    if (childTopic) {
+      throw new AuthError("invalid_input", "Select the most specific available curriculum topic.");
+    }
+    return { id: topic.id, type: topicType, name: topic.name.slice(0, 120) };
+  }
+
+  if (topicType === "sub_strand") {
+    const [topic] = await db
+      .select({ id: subStrands.id, name: subStrands.name })
+      .from(subStrands)
+      .innerJoin(strands, eq(subStrands.strandId, strands.id))
+      .where(and(eq(subStrands.id, topicId), eq(strands.curriculumSubjectId, curriculumSubjectId)))
+      .limit(1);
+    if (!topic) return null;
+    const [childTopic] = await db
+      .select({ id: curriculumIndicators.id })
+      .from(curriculumIndicators)
+      .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
+      .where(eq(contentStandards.subStrandId, topicId))
+      .limit(1);
+    if (childTopic) {
+      throw new AuthError("invalid_input", "Select the most specific available curriculum indicator.");
+    }
+    return { id: topic.id, type: topicType, name: topic.name.slice(0, 120) };
+  }
+
+  const [topic] = await db
+    .select({
+      id: curriculumIndicators.id,
+      description: curriculumIndicators.description,
+      code: curriculumIndicators.code,
+    })
+    .from(curriculumIndicators)
+    .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
+    .innerJoin(subStrands, eq(contentStandards.subStrandId, subStrands.id))
+    .innerJoin(strands, eq(subStrands.strandId, strands.id))
+    .where(and(eq(curriculumIndicators.id, topicId), eq(strands.curriculumSubjectId, curriculumSubjectId)))
+    .limit(1);
+  const name = (topic?.description?.trim() || topic?.code || "").slice(0, 120);
+  return topic && name ? { id: topic.id, type: topicType, name } : null;
+}
+
+export async function validateQuizTaxonomyForSubject(
+  curriculumSubjectId: string,
+  topicId: string | null | undefined,
+  topicType: QuizTopicType | null | undefined,
+): Promise<QuizTopic | null> {
+  const [curriculumSubject] = await db
+    .select({ id: curriculumSubjects.id })
+    .from(curriculumSubjects)
+    .where(eq(curriculumSubjects.id, curriculumSubjectId))
+    .limit(1);
+  if (!curriculumSubject) {
+    throw new AuthError("invalid_input", "Select a curriculum subject that exists.");
+  }
+  return resolveQuizTopic(curriculumSubjectId, topicId, topicType);
 }
 
 /** Developer-authored quiz with fully validated question configuration. */
@@ -227,90 +289,13 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
     throw new AuthError("invalid_input", "The minimum age cannot be greater than the maximum age.");
   }
 
-  const [curriculumSubject] = await db
-    .select({ id: curriculumSubjects.id })
-    .from(curriculumSubjects)
-    .where(eq(curriculumSubjects.id, input.curriculumSubjectId))
-    .limit(1);
-  if (!curriculumSubject) {
-    throw new AuthError("invalid_input", "Select a curriculum subject that exists.");
-  }
-
-  let curriculumTopic: string | null = null;
-  if (input.curriculumTopicId || input.curriculumTopicType) {
-    if (!input.curriculumTopicId || !input.curriculumTopicType) {
-      throw new AuthError("invalid_input", "Select a curriculum topic that belongs to the chosen subject.");
-    }
-
-    if (input.curriculumTopicType === "strand") {
-      const [topic] = await db
-        .select({ name: strands.name })
-        .from(strands)
-        .where(
-          and(
-            eq(strands.id, input.curriculumTopicId),
-            eq(strands.curriculumSubjectId, input.curriculumSubjectId),
-          ),
-        )
-        .limit(1);
-      curriculumTopic = topic?.name?.slice(0, 120) ?? null;
-      if (topic) {
-        const [childTopic] = await db
-          .select({ id: subStrands.id })
-          .from(subStrands)
-          .where(eq(subStrands.strandId, input.curriculumTopicId))
-          .limit(1);
-        if (childTopic) {
-          throw new AuthError("invalid_input", "Select the most specific available curriculum topic.");
-        }
-      }
-    } else if (input.curriculumTopicType === "sub_strand") {
-      const [topic] = await db
-        .select({ name: subStrands.name })
-        .from(subStrands)
-        .innerJoin(strands, eq(subStrands.strandId, strands.id))
-        .where(
-          and(
-            eq(subStrands.id, input.curriculumTopicId),
-            eq(strands.curriculumSubjectId, input.curriculumSubjectId),
-          ),
-        )
-        .limit(1);
-      curriculumTopic = topic?.name?.slice(0, 120) ?? null;
-      if (topic) {
-        const [childTopic] = await db
-          .select({ id: curriculumIndicators.id })
-          .from(curriculumIndicators)
-          .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
-          .where(eq(contentStandards.subStrandId, input.curriculumTopicId))
-          .limit(1);
-        if (childTopic) {
-          throw new AuthError("invalid_input", "Select the most specific available curriculum indicator.");
-        }
-      }
-    } else {
-      const [topic] = await db
-        .select({
-          description: curriculumIndicators.description,
-          code: curriculumIndicators.code,
-        })
-        .from(curriculumIndicators)
-        .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
-        .innerJoin(subStrands, eq(contentStandards.subStrandId, subStrands.id))
-        .innerJoin(strands, eq(subStrands.strandId, strands.id))
-        .where(
-          and(
-            eq(curriculumIndicators.id, input.curriculumTopicId),
-            eq(strands.curriculumSubjectId, input.curriculumSubjectId),
-          ),
-        )
-        .limit(1);
-      curriculumTopic = (topic?.description?.trim() || topic?.code || "").slice(0, 120) || null;
-    }
-
-    if (!curriculumTopic) {
-      throw new AuthError("invalid_input", "The selected curriculum topic does not belong to the chosen subject.");
-    }
+  const topic = await validateQuizTaxonomyForSubject(
+    input.curriculumSubjectId,
+    input.curriculumTopicId,
+    input.curriculumTopicType,
+  );
+  if ((input.curriculumTopicId || input.curriculumTopicType) && !topic) {
+    throw new AuthError("invalid_input", "Select a curriculum topic that belongs to the chosen subject.");
   }
 
   const [existing] = await db
@@ -346,7 +331,9 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
         maxAge: input.maxAge,
         xpReward: input.xpReward,
         assessmentMode: input.assessmentMode,
-        topic: curriculumTopic ?? input.topic ?? null,
+        topic: topic?.name ?? input.topic ?? null,
+        curriculumTopicId: topic?.id ?? null,
+        curriculumTopicType: topic?.type ?? null,
         shuffleQuestions: input.shuffleQuestions,
         shuffleOptions: input.shuffleOptions,
         maxAttempts: input.maxAttempts,
@@ -357,6 +344,95 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
     await insertQuestionRows(tx, quiz.id, input.questions);
     return { id: quiz.id };
   });
+}
+
+export async function getQuizTaxonomy(quizId: string) {
+  const [quiz] = await db
+    .select({
+      id: quizzes.id,
+      title: quizzes.title,
+      topic: quizzes.topic,
+      curriculumSubjectId: quizzes.curriculumSubjectId,
+      curriculumTopicId: quizzes.curriculumTopicId,
+      curriculumTopicType: quizzes.curriculumTopicType,
+    })
+    .from(quizzes)
+    .where(eq(quizzes.id, quizId))
+    .limit(1);
+  if (!quiz) throw new AuthError("not_found", "Quiz not found.");
+
+  let strandId: string | null = null;
+  let subStrandId: string | null = null;
+  let indicatorId: string | null = null;
+  if (quiz.curriculumTopicType === "strand") {
+    strandId = quiz.curriculumTopicId;
+  } else if (quiz.curriculumTopicType === "sub_strand" && quiz.curriculumTopicId) {
+    const [subStrand] = await db
+      .select({ strandId: subStrands.strandId })
+      .from(subStrands)
+      .where(eq(subStrands.id, quiz.curriculumTopicId))
+      .limit(1);
+    strandId = subStrand?.strandId ?? null;
+    subStrandId = quiz.curriculumTopicId;
+  } else if (quiz.curriculumTopicType === "indicator" && quiz.curriculumTopicId) {
+    const [indicator] = await db
+      .select({
+        id: curriculumIndicators.id,
+        subStrandId: contentStandards.subStrandId,
+        strandId: strands.id,
+      })
+      .from(curriculumIndicators)
+      .innerJoin(contentStandards, eq(curriculumIndicators.contentStandardId, contentStandards.id))
+      .innerJoin(subStrands, eq(contentStandards.subStrandId, subStrands.id))
+      .innerJoin(strands, eq(subStrands.strandId, strands.id))
+      .where(eq(curriculumIndicators.id, quiz.curriculumTopicId))
+      .limit(1);
+    strandId = indicator?.strandId ?? null;
+    subStrandId = indicator?.subStrandId ?? null;
+    indicatorId = indicator?.id ?? null;
+  }
+
+  return { ...quiz, strandId, subStrandId, indicatorId };
+}
+
+export async function updateQuizTaxonomy(
+  quizId: string,
+  input: QuizTaxonomyUpdateInput,
+): Promise<{ id: string; curriculumSubjectId: string; curriculumTopicId: string; curriculumTopicType: string; topic: string }> {
+  const [quiz] = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(eq(quizzes.id, quizId))
+    .limit(1);
+  if (!quiz) throw new AuthError("not_found", "Quiz not found.");
+
+  const topic = await validateQuizTaxonomyForSubject(
+    input.curriculumSubjectId,
+    input.curriculumTopicId,
+    input.curriculumTopicType,
+  );
+  if (!topic) {
+    throw new AuthError("invalid_input", "Select a curriculum topic that belongs to the chosen subject.");
+  }
+
+  await db
+    .update(quizzes)
+    .set({
+      curriculumSubjectId: input.curriculumSubjectId,
+      curriculumTopicId: topic.id,
+      curriculumTopicType: topic.type,
+      topic: topic.name,
+      updatedAt: new Date(),
+    })
+    .where(eq(quizzes.id, quizId));
+
+  return {
+    id: quizId,
+    curriculumSubjectId: input.curriculumSubjectId,
+    curriculumTopicId: topic.id,
+    curriculumTopicType: topic.type,
+    topic: topic.name,
+  };
 }
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

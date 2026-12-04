@@ -5,6 +5,7 @@ import {
   parseCsvRows,
   parseQuizCsv,
   quizAiPromptForContext,
+  validateQuizDraftJson,
 } from "@/lib/developer/quiz-csv";
 
 describe("parseCsvRows", () => {
@@ -32,16 +33,34 @@ describe("parseQuizCsv", () => {
       topic: "Living things",
       minAge: "8",
       maxAge: "9",
+      instructions: "Focus on plant needs and include one matching question.",
     });
 
     expect(prompt).toContain("learners aged 8–9");
-    expect(prompt).toContain("for Science · Primary Curriculum");
+    expect(prompt).toContain("Curriculum subject: Science · Primary Curriculum");
     expect(prompt).toContain("Selected curriculum topic: Living things");
-    expect(prompt).toContain("type,position,prompt,explanation,marks,options,correct,matches");
+    expect(prompt).toContain("Focus on plant needs and include one matching question.");
+    expect(prompt).toContain("valid JSON array");
+    expect(prompt).toContain("questionType: exactly one of");
+    expect(prompt).toContain("between 1 and 100 questions");
+    expect(prompt).not.toContain("What is 6 + 3?");
   });
 
-  it("converts the built-in template into all five question types", () => {
-    const result = parseQuizCsv(QUIZ_CSV_TEMPLATE);
+  it("downloads a CSV header template without sample question rows", () => {
+    expect(QUIZ_CSV_TEMPLATE).toBe("type,position,prompt,explanation,marks,options,correct,matches");
+    expect(parseQuizCsv(QUIZ_CSV_TEMPLATE).errors[0]?.message).toContain("Add at least one data row");
+  });
+
+  it("converts CSV rows into all five question types", () => {
+    const csv = [
+      "type,position,prompt,explanation,marks,options,correct,matches",
+      "mcq,1,Question one,Reason one,1,Yes|No,1,",
+      "true_false,2,Question two,,1,True|False,2,",
+      "fill_blank,3,Question three,,1,Answer,1,",
+      "matching,4,Question four,,1,,,First=Match;Second=Pair",
+      "short_answer,5,Question five,,1,Accepted response,1,",
+    ].join("\n");
+    const result = parseQuizCsv(csv);
 
     expect(result.errors).toEqual([]);
     expect(result.questions.map((question) => question.questionType)).toEqual([
@@ -54,17 +73,63 @@ describe("parseQuizCsv", () => {
     expect(result.questions[0]).toMatchObject({
       position: 1,
       marks: 1,
-      explanation: "6 plus 3 equals 9.",
+      explanation: "Reason one",
       options: [
-        { content: "9", isCorrect: true },
-        { content: "8", isCorrect: false },
+        { content: "Yes", isCorrect: true },
+        { content: "No", isCorrect: false },
       ],
     });
     expect(result.questions[3]?.matches).toEqual([
-      { promptText: "Bird", answerText: "Nest" },
-      { promptText: "Fish", answerText: "Water" },
+      { promptText: "First", answerText: "Match" },
+      { promptText: "Second", answerText: "Pair" },
     ]);
     expect(result.questions[3]?.options).toEqual([]);
+  });
+
+  it("validates a pasted JSON array using the server's question rules", () => {
+    const result = validateQuizDraftJson(JSON.stringify([
+      {
+        position: 1,
+        prompt: "Choose an answer",
+        questionType: "mcq",
+        marks: 1,
+        options: [
+          { content: "Correct", isCorrect: true },
+          { content: "Incorrect", isCorrect: false },
+        ],
+        matches: [],
+      },
+    ]));
+
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.questions).toHaveLength(1);
+  });
+
+  it("reports JSON syntax errors and question rule violations", () => {
+    const syntax = validateQuizDraftJson("[");
+    expect(syntax.success).toBe(false);
+    if (!syntax.success) expect(syntax.errors[0]?.path).toBe("JSON");
+
+    const invalid = validateQuizDraftJson(JSON.stringify([
+      {
+        position: 1,
+        prompt: "Repeated question",
+        questionType: "mcq",
+        options: [{ content: "Only option", isCorrect: false }],
+      },
+      {
+        position: 1,
+        prompt: "Repeated question",
+        questionType: "short_answer",
+        options: [{ content: "Accepted", isCorrect: true }],
+      },
+    ]));
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      expect(invalid.errors.map((issue) => issue.message)).toContain("Choice questions need at least two options.");
+      expect(invalid.errors.map((issue) => issue.message)).toContain("Question positions must be unique.");
+      expect(invalid.errors.map((issue) => issue.message)).toContain("Question prompts must be unique.");
+    }
   });
 
   it("accepts header aliases and multiple accepted text answers", () => {

@@ -4,10 +4,11 @@ import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
-import { lessons } from "@/lib/db/schema";
+import { lessons, quizzes } from "@/lib/db/schema";
 import { assertLessonStateEditAllowed as assertLessonStateEditAllowedCore } from "@/lib/developer/lesson-state";
 import { buildValues, columnsOf, getCrudResource, mapRow, type CrudResource } from "@/lib/developer/registry";
 import type { ListResult, Pagination } from "@/lib/developer/dto";
+import { validateQuizTaxonomyForSubject } from "@/services/assessment";
 
 type ListInput = {
   page: number;
@@ -58,6 +59,72 @@ async function assertLessonStateEditAllowed(
     throw new AuthError("not_found", "Lesson not found.");
   }
   assertLessonStateEditAllowedCore(key, values, current);
+}
+
+async function validateQuizTaxonomyValues(
+  key: string,
+  values: Record<string, unknown>,
+  id?: string,
+): Promise<void> {
+  if (key !== "quizzes") return;
+
+  const [current] = id
+    ? await db
+        .select({
+          curriculumSubjectId: quizzes.curriculumSubjectId,
+          curriculumTopicId: quizzes.curriculumTopicId,
+          curriculumTopicType: quizzes.curriculumTopicType,
+          topic: quizzes.topic,
+        })
+        .from(quizzes)
+        .where(eq(quizzes.id, id))
+        .limit(1)
+    : [];
+  if (id && !current) throw new AuthError("not_found", "Quiz not found.");
+
+  const subjectValue = values.curriculumSubjectId ?? current?.curriculumSubjectId;
+  if (typeof subjectValue !== "string") {
+    throw new AuthError("invalid_input", "Select a curriculum subject.");
+  }
+
+  const rawTopicId = values.curriculumTopicId !== undefined
+    ? values.curriculumTopicId
+    : current?.curriculumTopicId;
+  const rawTopicType = values.curriculumTopicType !== undefined
+    ? values.curriculumTopicType
+    : current?.curriculumTopicType;
+  if (rawTopicId !== null && rawTopicId !== undefined && typeof rawTopicId !== "string") {
+    throw new AuthError("invalid_input", "Select a valid curriculum topic.");
+  }
+  if (
+    rawTopicType !== null &&
+    rawTopicType !== undefined &&
+    rawTopicType !== "strand" &&
+    rawTopicType !== "sub_strand" &&
+    rawTopicType !== "indicator"
+  ) {
+    throw new AuthError("invalid_input", "Select a valid curriculum topic type.");
+  }
+
+  const topic = await validateQuizTaxonomyForSubject(
+    subjectValue,
+    typeof rawTopicId === "string" ? rawTopicId : null,
+    rawTopicType === "strand" || rawTopicType === "sub_strand" || rawTopicType === "indicator"
+      ? rawTopicType
+      : null,
+  );
+  if ((rawTopicId || rawTopicType) && !topic) {
+    throw new AuthError("invalid_input", "The curriculum topic must belong to the selected curriculum subject.");
+  }
+  if (topic) {
+    const topicText = values.topic;
+    if (typeof topicText === "string" && topicText.trim() && topicText.trim() !== topic.name) {
+      throw new AuthError("invalid_input", "Edit the curriculum topic using the taxonomy editor.");
+    }
+    values.curriculumTopicId = topic.id;
+    values.curriculumTopicType = topic.type;
+    values.topic = topic.name;
+  }
 }
 
 function conditionsFor(resource: CrudResource, input: ListInput): SQL | undefined {
@@ -143,6 +210,7 @@ export async function createCrudResource(
     throw new AuthError("unauthorized", "This catalogue is read-only.");
   }
   const values = buildValues(resource, input);
+  await validateQuizTaxonomyValues(key, values);
   await assertLessonStateEditAllowed(key, values);
   try {
     const [inserted] = await db
@@ -170,6 +238,7 @@ export async function updateCrudResource(
   }
   const columns = columnsOf(resource);
   const values = buildValues(resource, input);
+  await validateQuizTaxonomyValues(key, values, id);
   await assertLessonStateEditAllowed(key, values, id);
   if (columns.updatedAt) {
     values.updatedAt = new Date();

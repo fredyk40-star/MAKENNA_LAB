@@ -485,15 +485,16 @@ Published: checked`,
     steps: [
       "Open Quiz builder and choose a Curriculum subject, then select its strand and the most specific available sub-strand or indicator.",
       "Review the suggested title and database-generated unique code, set scoring and age fields, then choose the assessment mode and attempt options.",
-      "Use the subject- and topic-specific AI prompt if generating questions from an outline.",
+      "Add your own instructions or source material, copy the subject-, topic- and age-specific AI prompt, then ask your AI tool to return the required JSON array.",
+      "Paste the AI response into Questions (JSON array), select Validate JSON, fix any reported issues, review the questions, then tick the confirmation.",
       "Optionally use Import questions from CSV: choose a CSV file or paste rows, then select Convert to JSON.",
-      "Review the generated JSON against the selected subject and topic, then tick the confirmation before creating the assessment.",
       "Select Create assessment, then follow the created ID link to view the quiz in the catalogue.",
     ],
     notes: [
       "Supported question types: mcq, true_false, fill_blank, matching and short_answer.",
       "Choice questions need at least two options with exactly one marked correct; text questions need an accepted answer and matching questions need at least two unique pairs.",
       "The CSV importer is client-side only: it fills the JSON box and never bypasses the existing server validation.",
+      "The AI prompt asks for JSON only and lists the accepted question fields and limits. It uses your instructions plus the selected subject, topic and learner ages; it contains no sample questions.",
       "The subject, strand, sub-strand and indicator are database-backed. The server verifies that the selected topic belongs to the selected subject before saving; the review confirmation is still needed because question wording cannot be reliably classified automatically.",
       "The quiz code is generated from the subject and selected topic, and duplicate codes are avoided within that curriculum subject. The title is suggested from the same selection and can be edited.",
       "CSV columns are type, position, prompt, explanation, marks, options, correct and matches; use | between options, commas between correct option numbers, and prompt=answer pairs separated by ;.",
@@ -503,76 +504,12 @@ Published: checked`,
     ],
     examples: [
       {
-        title: "Prompt for AI-generated CSV questions",
+        title: "AI drafting guide for JSON questions",
         body: QUIZ_AI_PROMPT,
       },
       {
-        title: "Questions JSON — all five types",
-        body: `[
-  {
-    "position": 1,
-    "prompt": "What is 6 + 3?",
-    "explanation": "6 plus 3 equals 9.",
-    "questionType": "mcq",
-    "marks": 1,
-    "options": [
-      { "content": "9", "isCorrect": true },
-      { "content": "8", "isCorrect": false }
-    ],
-    "matches": []
-  },
-  {
-    "position": 2,
-    "prompt": "A triangle has three sides.",
-    "questionType": "true_false",
-    "marks": 1,
-    "options": [
-      { "content": "True", "isCorrect": true },
-      { "content": "False", "isCorrect": false }
-    ],
-    "matches": []
-  },
-  {
-    "position": 3,
-    "prompt": "Water freezes at ___ degrees Celsius.",
-    "questionType": "fill_blank",
-    "marks": 1,
-    "options": [
-      { "content": "0", "isCorrect": true }
-    ],
-    "matches": []
-  },
-  {
-    "position": 4,
-    "prompt": "Match the animal to its home.",
-    "questionType": "matching",
-    "marks": 1,
-    "options": [],
-    "matches": [
-      { "promptText": "Bird", "answerText": "Nest" },
-      { "promptText": "Fish", "answerText": "Water" }
-    ]
-  },
-  {
-    "position": 5,
-    "prompt": "Why do plants need sunlight?",
-    "questionType": "short_answer",
-    "marks": 1,
-    "options": [
-      { "content": "to make food through photosynthesis", "isCorrect": true }
-    ],
-    "matches": []
-  }
-]`,
-      },
-      {
         title: "CSV equivalent for Import questions from CSV",
-        body: `type,position,prompt,explanation,marks,options,correct,matches
-mcq,1,What is 6 + 3?,6 plus 3 equals 9.,1,9|8,1,
-true_false,2,A triangle has three sides.,,1,True|False,1,
-fill_blank,3,Water freezes at ___ degrees Celsius.,,1,0,1,
-matching,4,Match the animal to its home.,,1,,,Bird=Nest;Fish=Water
-short_answer,5,Why do plants need sunlight?,,1,to make food through photosynthesis,1,`,
+        body: `type,position,prompt,explanation,marks,options,correct,matches`,
       },
       {
         title: "How CSV values map",

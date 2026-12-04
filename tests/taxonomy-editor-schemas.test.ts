@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+
+import { resourceConfigs } from "@/lib/developer/ui-config";
+import { quizSchema } from "@/lib/validation/developer-resources";
+import { lessonCurriculumUpdateSchema } from "@/lib/validation/curriculum";
+import { quizTaxonomyUpdateSchema } from "@/lib/validation/assessment";
+
+describe("developer taxonomy editing", () => {
+  it("uses linked subject options and exposes dedicated mapping editors", () => {
+    const lesson = resourceConfigs.lessons;
+    const lessonSubject = lesson.fields.find((field) => field.name === "subjectId");
+    expect(lessonSubject).toMatchObject({
+      type: "select",
+      optionsEndpoint: "/api/developer/subjects",
+    });
+    expect(lesson.additionalRowLink?.hrefTemplate).toBe("/developer/lessons/{id}/curriculum");
+
+    const quiz = resourceConfigs.quizzes;
+    const quizSubject = quiz.fields.find((field) => field.name === "curriculumSubjectId");
+    expect(quizSubject).toMatchObject({
+      type: "select",
+      optionsEndpoint: "/api/developer/curriculum-subject-options",
+    });
+    expect(quiz.fields.some((field) => field.name === "topic")).toBe(false);
+    expect(quiz.allowCreate).toBe(false);
+    expect(quiz.rowLink?.hrefTemplate).toBe("/developer/quizzes/{id}/questions");
+    expect(quiz.additionalRowLink?.hrefTemplate).toBe("/developer/quizzes/{id}/curriculum");
+  });
+
+  it("accepts lesson taxonomy mappings and permits clearing all mappings", () => {
+    expect(lessonCurriculumUpdateSchema.safeParse({
+      objectives: [{ description: "Compare quantities" }],
+      mappings: [{ curriculumSubjectId: "curriculum-subject-id" }],
+    }).success).toBe(true);
+    expect(lessonCurriculumUpdateSchema.safeParse({ objectives: [], mappings: [] }).success).toBe(true);
+    expect(lessonCurriculumUpdateSchema.safeParse({
+      objectives: [],
+      mappings: [{ strandId: "strand-id" }],
+    }).success).toBe(false);
+  });
+
+  it("keeps legacy quizzes valid while requiring taxonomy topic ID and type together", () => {
+    const legacyQuiz = { curriculumSubjectId: "subject-id", code: "legacy-quiz", title: "Legacy quiz" };
+    expect(quizSchema.safeParse(legacyQuiz).success).toBe(true);
+    expect(quizSchema.safeParse({
+      ...legacyQuiz,
+      curriculumTopicId: "strand-id",
+      curriculumTopicType: "strand",
+    }).success).toBe(true);
+    expect(quizSchema.safeParse({ ...legacyQuiz, curriculumTopicId: "strand-id" }).success).toBe(false);
+    expect(quizSchema.safeParse({ ...legacyQuiz, curriculumTopicType: "strand" }).success).toBe(false);
+  });
+
+  it("requires a curriculum topic selection for taxonomy editor updates", () => {
+    const selection = {
+      curriculumSubjectId: "curriculum-subject-id",
+      curriculumTopicId: "strand-id",
+      curriculumTopicType: "strand",
+    };
+    expect(quizTaxonomyUpdateSchema.safeParse(selection).success).toBe(true);
+    expect(quizTaxonomyUpdateSchema.safeParse({ ...selection, curriculumTopicType: "invalid" }).success).toBe(false);
+  });
+});

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { normaliseAnswer } from "@/lib/assessment/normalize";
+
 /** Phase 11 validation for assessments, educational games and reward rules. */
 
 export const QUESTION_TYPES = ["mcq", "true_false", "fill_blank", "matching", "short_answer"] as const;
@@ -55,8 +57,75 @@ export const quizQuestionBuilderSchema = z.object({
   marks: z.number().int().min(1).max(10).default(1),
   options: z.array(quizQuestionOptionSchema).max(10).default([]),
   matches: z.array(quizQuestionMatchSchema).max(10).default([]),
+}).superRefine((question, context) => {
+  if (question.questionType === "mcq" || question.questionType === "true_false") {
+    if (question.options.length < 2) {
+      context.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "Choice questions need at least two options.",
+      });
+    }
+    if (question.options.filter((option) => option.isCorrect).length !== 1) {
+      context.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "Each choice question needs exactly one correct option.",
+      });
+    }
+  } else if (question.questionType === "fill_blank" || question.questionType === "short_answer") {
+    if (!question.options.some((option) => option.isCorrect)) {
+      context.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "Text questions need at least one accepted answer.",
+      });
+    }
+  } else if (question.questionType === "matching") {
+    if (question.matches.length < 2) {
+      context.addIssue({
+        code: "custom",
+        path: ["matches"],
+        message: "Matching questions need at least two pairs.",
+      });
+    }
+    const prompts = new Set(question.matches.map((match) => normaliseAnswer(match.promptText)));
+    if (prompts.size !== question.matches.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["matches"],
+        message: "Matching prompts must be unique.",
+      });
+    }
+  }
 });
 export type QuizQuestionBuilderInput = z.infer<typeof quizQuestionBuilderSchema>;
+
+export const quizQuestionsSchema = z.array(quizQuestionBuilderSchema).min(1).max(100).superRefine((items, context) => {
+  const positions = new Set<number>();
+  const prompts = new Set<string>();
+
+  items.forEach((question, index) => {
+    if (positions.has(question.position)) {
+      context.addIssue({
+        code: "custom",
+        path: [index, "position"],
+        message: "Question positions must be unique.",
+      });
+    }
+    positions.add(question.position);
+
+    const prompt = normaliseAnswer(question.prompt);
+    if (prompts.has(prompt)) {
+      context.addIssue({
+        code: "custom",
+        path: [index, "prompt"],
+        message: "Question prompts must be unique.",
+      });
+    }
+    prompts.add(prompt);
+  });
+});
 
 export const quizBuilderSchema = z.object({
   curriculumSubjectId: z.string().min(1),
@@ -79,7 +148,7 @@ export const quizBuilderSchema = z.object({
   cooldownMinutes: z.number().int().min(0).max(1440).default(0),
   isPublished: z.boolean().default(true),
   sortOrder: z.number().int().min(0).default(0),
-  questions: z.array(quizQuestionBuilderSchema).min(1).max(100),
+  questions: quizQuestionsSchema,
 });
 export type QuizBuilderInput = z.infer<typeof quizBuilderSchema>;
 
@@ -88,9 +157,17 @@ export const quizBuilderRequestSchema = quizBuilderSchema.extend({
   curriculumTopicType: z.enum(QUIZ_CURRICULUM_TOPIC_TYPES),
 });
 
+export const quizTaxonomyUpdateSchema = z
+  .object({
+    curriculumSubjectId: z.string().trim().min(1).max(36),
+    curriculumTopicId: z.string().trim().min(1).max(36),
+    curriculumTopicType: z.enum(QUIZ_CURRICULUM_TOPIC_TYPES),
+  });
+export type QuizTaxonomyUpdateInput = z.infer<typeof quizTaxonomyUpdateSchema>;
+
 /** Replacement question set for the developer question editor. */
 export const quizQuestionsUpdateSchema = z.object({
-  questions: z.array(quizQuestionBuilderSchema).min(1).max(100),
+  questions: quizQuestionsSchema,
 });
 export type QuizQuestionsUpdateInput = z.infer<typeof quizQuestionsUpdateSchema>;
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
@@ -29,8 +29,10 @@ import type { DeveloperContext } from "@/lib/developer/dto";
 import {
   curriculumImportRowSchema,
   curriculumImportSchema,
+  lessonCurriculumUpdateSchema,
   lessonCreateSchema,
   type CurriculumImportRow,
+  type LessonCurriculumUpdateInput,
   type LessonCreateInput,
 } from "@/lib/validation/curriculum";
 
@@ -332,6 +334,123 @@ export async function createLesson(
     mappingCount: mappings.length,
     sectionCount: input.sections.length,
   };
+}
+
+export async function getLessonCurriculum(lessonId: string) {
+  const [lesson] = await db
+    .select({ id: lessons.id, subjectId: lessons.subjectId, title: lessons.title })
+    .from(lessons)
+    .where(eq(lessons.id, lessonId))
+    .limit(1);
+  if (!lesson) notFound("Lesson");
+
+  const [objectives, mappings] = await Promise.all([
+    db
+      .select({
+        description: lessonObjectives.description,
+        curriculumIndicatorId: lessonObjectives.curriculumIndicatorId,
+        learningObjectiveId: lessonObjectives.learningObjectiveId,
+      })
+      .from(lessonObjectives)
+      .where(eq(lessonObjectives.lessonId, lessonId))
+      .orderBy(asc(lessonObjectives.position)),
+    db
+      .select({
+        curriculumSubjectId: lessonCurriculumMappings.curriculumSubjectId,
+        strandId: lessonCurriculumMappings.strandId,
+        subStrandId: lessonCurriculumMappings.subStrandId,
+        contentStandardId: lessonCurriculumMappings.contentStandardId,
+        curriculumIndicatorId: lessonCurriculumMappings.curriculumIndicatorId,
+        learningObjectiveId: lessonCurriculumMappings.learningObjectiveId,
+        sourceReference: lessonCurriculumMappings.sourceReference,
+      })
+      .from(lessonCurriculumMappings)
+      .where(eq(lessonCurriculumMappings.lessonId, lessonId)),
+  ]);
+
+  return { lesson: { id: lesson.id, title: lesson.title, subjectId: lesson.subjectId }, objectives, mappings };
+}
+
+export async function updateLessonCurriculum(
+  lessonId: string,
+  rawInput: unknown,
+  context: DeveloperContext,
+) {
+  requireContentAdmin(context);
+  const parsed = lessonCurriculumUpdateSchema.safeParse(rawInput);
+  if (!parsed.success) invalid("Check the curriculum mapping fields and try again.");
+  const input: LessonCurriculumUpdateInput = parsed.data;
+
+  const [lesson] = await db
+    .select({ id: lessons.id, subjectId: lessons.subjectId })
+    .from(lessons)
+    .where(eq(lessons.id, lessonId))
+    .limit(1);
+  if (!lesson) notFound("Lesson");
+
+  const [mappings, objectives] = await Promise.all([
+    Promise.all(input.mappings.map((mapping) => resolveMapping(mapping, lesson.subjectId))),
+    Promise.all(
+      input.objectives.map(async (objective) => {
+        let curriculumIndicatorId = clean(objective.curriculumIndicatorId);
+        const learningObjectiveId = clean(objective.learningObjectiveId);
+        if (learningObjectiveId) {
+          const [linkedObjective] = await db
+            .select({
+              id: learningObjectives.id,
+              curriculumIndicatorId: learningObjectives.curriculumIndicatorId,
+            })
+            .from(learningObjectives)
+            .where(eq(learningObjectives.id, learningObjectiveId))
+            .limit(1);
+          if (!linkedObjective) invalid("A lesson objective does not exist in the curriculum taxonomy.");
+          if (!curriculumIndicatorId) curriculumIndicatorId = linkedObjective.curriculumIndicatorId;
+          if (curriculumIndicatorId !== linkedObjective.curriculumIndicatorId) {
+            invalid("The selected curriculum indicator does not match the learning objective.");
+          }
+        }
+        if (curriculumIndicatorId) {
+          const [indicator] = await db
+            .select({ id: curriculumIndicators.id })
+            .from(curriculumIndicators)
+            .where(eq(curriculumIndicators.id, curriculumIndicatorId))
+            .limit(1);
+          if (!indicator) invalid("A lesson objective indicator does not exist in the curriculum taxonomy.");
+        }
+        return {
+          description: objective.description,
+          curriculumIndicatorId,
+          learningObjectiveId,
+        };
+      }),
+    ),
+  ]);
+
+  await db.transaction(async (tx) => {
+    await tx.delete(lessonObjectives).where(eq(lessonObjectives.lessonId, lessonId));
+    await tx.delete(lessonCurriculumMappings).where(eq(lessonCurriculumMappings.lessonId, lessonId));
+    if (objectives.length) {
+      await tx.insert(lessonObjectives).values(
+        objectives.map((objective, index) => ({
+          lessonId,
+          position: index + 1,
+          ...objective,
+        })),
+      );
+    }
+    if (mappings.length) {
+      await tx.insert(lessonCurriculumMappings).values(
+        mappings.map((mapping) => ({ lessonId, ...mapping })),
+      );
+    }
+  });
+
+  await recordAdminAudit(context, "developer.lesson.curriculum.update", "lesson", lessonId, {
+    objectiveCount: objectives.length,
+    mappingCount: mappings.length,
+  });
+
+  return getLessonCurriculum(lessonId);
 }
 
 /** Minimal RFC-4180 CSV parser for the controlled curriculum import. */

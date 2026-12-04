@@ -6,6 +6,8 @@
  * validation remains the single source of truth.
  */
 
+import { quizQuestionsSchema } from "@/lib/validation/assessment";
+
 export const QUIZ_CSV_TYPES = [
   "mcq",
   "true_false",
@@ -58,37 +60,95 @@ export const QUIZ_CSV_COLUMNS = [
   "matches",
 ] as const;
 
-export const QUIZ_AI_PROMPT = `Create 10 questions for learners aged 8–9, based only on the outline below. Use a mix of multiple choice, true/false, fill-in-the-blank, and short answer. Keep the language age-appropriate. Include the correct answer and a brief explanation. Return valid CSV only, using exactly this header: \`type,position,prompt,explanation,marks,options,correct,matches\`.
-Outline: [paste your outline]`;
-
 export function quizAiPromptForContext({
   subject,
   topic,
   minAge,
   maxAge,
+  instructions,
 }: {
   subject: string;
   topic: string;
   minAge: string;
   maxAge: string;
+  instructions: string;
 }): string {
-  return QUIZ_AI_PROMPT
-    .replace("learners aged 8–9", `learners aged ${minAge}–${maxAge}`)
-    .replace(
-      "based only on the outline below.",
-      `for ${subject}, based only on the selected curriculum topic and outline below.`,
-    )
-    .replace("Outline: [paste your outline]", `Selected curriculum topic: ${topic}\nOutline: [paste your outline]`);
+  const request = instructions.trim() || "[Write the topic outline, learning goals, desired difficulty, and any question mix here.]";
+
+  return `Draft assessment questions for learners aged ${minAge}–${maxAge}.
+
+Curriculum subject: ${subject}
+Selected curriculum topic: ${topic}
+
+My request and source material:
+${request}
+
+Use the supplied request and source material as the basis for the questions. Keep wording age-appropriate, factually accurate, and focused on the selected curriculum topic. Do not invent details that are not supported by the supplied material. Create between 1 and 100 questions, following any requested count or question mix when possible.
+
+Return ONLY a valid JSON array that can be pasted directly into the Quiz Builder's Questions (JSON array) field. Do not include markdown fences, comments, a surrounding object, or text before or after the array.
+
+Each array item must be an object with this shape:
+- position: unique positive integer, starting at 1 and increasing by 1
+- prompt: unique non-empty question text, maximum 2,000 characters
+- explanation: optional string explaining why the answer is correct, maximum 2,000 characters
+- questionType: exactly one of "mcq", "true_false", "fill_blank", "matching", "short_answer"
+- marks: integer from 1 to 10
+- options: array of up to 10 objects, each with non-empty "content" (string, maximum 500 characters) and "isCorrect" (boolean)
+- matches: array of up to 10 objects, each with non-empty "promptText" and "answerText" strings (maximum 500 characters each)
+
+Question rules:
+- For "mcq" and "true_false", provide at least 2 options and mark exactly 1 option as correct. For true/false, use True and False as the two options.
+- For "fill_blank" and "short_answer", put each accepted answer in options and mark at least 1 accepted answer as correct.
+- For "matching", provide at least 2 pairs in matches, use a unique promptText for every pair, and set options to an empty array.
+- For every non-matching question, set matches to an empty array.
+- Keep all positions and question prompts unique. Return no more than 100 questions.
+
+Do not include sample questions in your response unless my request explicitly asks for them.`;
 }
+
+export const QUIZ_AI_PROMPT = quizAiPromptForContext({
+  subject: "[selected curriculum subject]",
+  topic: "[selected curriculum topic]",
+  minAge: "5",
+  maxAge: "15",
+  instructions: "",
+});
 
 export const QUIZ_CSV_TEMPLATE = [
   QUIZ_CSV_COLUMNS.join(","),
-  "mcq,1,What is 6 + 3?,6 plus 3 equals 9.,1,9|8,1,",
-  "true_false,2,A triangle has three sides.,,1,True|False,1,",
-  "fill_blank,3,Water freezes at ___ degrees Celsius.,,1,0,1,",
-  "matching,4,Match the animal to its home.,,1,,,Bird=Nest;Fish=Water",
-  "short_answer,5,Why do plants need sunlight?,,1,to make food through photosynthesis,1,",
 ].join("\n");
+
+export type QuizDraftValidation =
+  | { success: true; questions: unknown[] }
+  | { success: false; errors: Array<{ path: string; message: string }> };
+
+export function validateQuizDraftJson(text: string): QuizDraftValidation {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    return {
+      success: false,
+      errors: [{
+        path: "JSON",
+        message: error instanceof Error ? error.message : "The JSON could not be parsed.",
+      }],
+    };
+  }
+
+  const parsed = quizQuestionsSchema.safeParse(value);
+  if (!parsed.success) {
+    return {
+      success: false,
+      errors: parsed.error.issues.map((issue) => ({
+        path: issue.path.join(".") || "Questions",
+        message: issue.message,
+      })),
+    };
+  }
+
+  return { success: true, questions: parsed.data };
+}
 
 const HEADER_ALIASES: Record<string, string> = {
   type: "type",
