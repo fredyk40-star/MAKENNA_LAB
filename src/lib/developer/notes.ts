@@ -422,6 +422,25 @@ Notes: Use classroom objects and simple sentences.`,
     ],
   },
   {
+    id: "ai-evaluation",
+    label: "AI evaluation",
+    href: "/developer/ai-evaluation",
+    summary:
+      "Score stored Makenna AI tutor replies for safety, grounding, age fit, hint-first behaviour and provider health.",
+    steps: [
+      "Open AI evaluation to see the last 14 days of stored tutor replies.",
+      "Use the quality checks and daily chart to spot falling scores.",
+      "Review the replies needing attention and open AI Tutor to read the full conversation.",
+      "Use provider and model usage to confirm the in-house backend is configured and healthy.",
+    ],
+    notes: [
+      "Scores are recomputed deterministically from stored replies; no extra model call is made.",
+      "Safety blocks always count as needing attention, even when the rest of a reply scores well.",
+      "Grounded replies cite an approved lesson or clearly say the topic is outside the approved set.",
+      "Provider usage comes from the existing AI usage log and never includes child message text.",
+    ],
+  },
+  {
     id: "quizzes",
     label: "Quizzes",
     href: "/developer/quizzes",

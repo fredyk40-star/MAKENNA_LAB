@@ -596,6 +596,7 @@ export const developerNav = [
   { href: "/developer/ai-studio", label: "AI Studio", icon: "Sparkles" },
   { href: "/developer/ai-review", label: "AI Review", icon: "ClipboardCheck" },
   { href: "/developer/ai-tutor", label: "AI Tutor", icon: "Bot" },
+  { href: "/developer/ai-evaluation", label: "AI Evaluation", icon: "Gauge" },
   { href: "/developer/quizzes", label: "Quizzes", icon: "HelpCircle" },
   { href: "/developer/quizzes/builder", label: "Quiz builder", icon: "PenLine" },
   { href: "/developer/games", label: "Games", icon: "Gamepad2" },

@@ -83,6 +83,38 @@ To switch the tutor away from Gemini/Groq:
 The same backend powers AI Studio content generation via the `makenna` provider.
 Run the live tutor check with `npm run test:ai-tutor:live` after configuring the key.
 
+### Makenna AI evaluation & visibility
+
+The developer **AI Evaluation** page (`/developer/ai-evaluation`) scores the last
+14 days of stored tutor replies without a second model call. Each reply is checked
+for safe output, grounding in approved lessons, age-appropriate length, hint-first
+behaviour, usefulness and follow-up suggestions, then grouped by intent, age band
+and day. The same page shows the active provider, the in-house backend's delegated
+provider, model configuration status, call success rates and token usage.
+
+The scoring rules are pure and unit-tested in `src/lib/ai/tutor-evaluation.ts`; the
+report is assembled by `src/services/tutor-evaluation.ts`. No migration is required.
+
+### Makenna AI offline deterministic tutor
+
+When the device is offline, or the connection drops mid-request, the student tutor
+answers from the lessons the child already saved on the device. The standalone
+page is `/offline/tutor`; `/student/ai-tutor` falls back automatically.
+
+The offline path uses no model, no provider key, no token budget and no server
+request. It classifies the question with the same intent rules, retrieves matched
+saved lesson sections, composes an age-banded hint/example/practice/summary/feedback
+reply, applies the shared immutable safety screen and scores the result with the
+Phase 6 evaluator before showing it. Offline chats stay on the device and are
+never queued or replayed.
+
+The engine is `src/lib/ai/offline-tutor.ts`, the local pack reader is
+`src/lib/pwa/offline-tutor-pack.ts`, and the full behaviour is documented in
+`docs/AI_OFFLINE.md`. No migration is required. Save a lesson for offline, open
+Makenna AI once while connected, then visit `/offline/tutor` once to cache its
+assets.
+
+
 ## Commands
 
 - `npm run dev` — start the development server
