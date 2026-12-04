@@ -27,6 +27,12 @@ export default function OfflinePage() {
             Try the website again
           </Link>
           <Link
+            href="/offline/tutor"
+            className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-100"
+          >
+            Ask the offline tutor
+          </Link>
+          <Link
             href="/offline/lessons"
             className="rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground"
           >

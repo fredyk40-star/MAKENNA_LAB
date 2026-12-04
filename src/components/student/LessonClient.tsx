@@ -12,6 +12,7 @@ import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { cacheLessonAssets, cacheLessonForOffline } from "@/lib/pwa/lesson-cache";
 import { enqueueSubmission, listPendingSubmissions, type SyncResult } from "@/lib/pwa/offline-queue";
+import { rememberOfflineTutorLesson } from "@/lib/pwa/offline-tutor-pack";
 import type { LessonCompletionResult, LessonDetailDto } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
@@ -175,6 +176,7 @@ export function LessonClient({
         .flatMap((section) => section.resources.map((resource) => resource.url))
         .filter((url) => url.startsWith("/") && !url.startsWith("/api/"));
       await cacheLessonAssets(["/logo/Makenna Lab Learning Emblem-1.png", ...assets]);
+      rememberOfflineTutorLesson(lesson.id);
       setOfflineState("saved");
     } catch {
       setOfflineState("error");
@@ -327,9 +329,14 @@ export function LessonClient({
             className="border border-foreground/20 px-4 py-2 text-xs font-semibold text-foreground/80 transition hover:bg-foreground/10"
           />
           {offlineState === "saved" && (
-            <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
-              Open saved copy →
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
+                Open saved copy →
+              </Link>
+              <Link href={`/offline/tutor?lesson=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
+                Ask the offline tutor →
+              </Link>
+            </div>
           )}
         </div>
         <p className="mt-2 text-xs text-foreground/45">

@@ -1,6 +1,8 @@
 /* MAKENNA LAB service worker — app shell, approved lesson cache, safe sync. */
 /* global self, caches, clients, fetch */
 
+/* Keep the cache name stable so a service-worker update does not evict the
+   lesson packs a child already saved. New shell entries are added on install. */
 const VERSION = "makenna-lab-pwa-v25";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
@@ -29,6 +31,7 @@ const PRECACHE = [
   url("./contact"),
   url("./offline"),
   url("./offline/lessons"),
+  url("./offline/tutor"),
   url("./install"),
   url("./manifest.webmanifest"),
   url("./icons/icon-192.png"),
@@ -154,6 +157,7 @@ function isPublicShell(pathname) {
     pathname === "/contact" ||
     pathname === "/offline" ||
     pathname === "/offline/lessons" ||
+    pathname === "/offline/tutor" ||
     pathname === "/install" ||
     pathname === "/manifest.webmanifest" ||
     pathname.startsWith("/offline/lessons/")

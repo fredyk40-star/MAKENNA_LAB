@@ -1,18 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { RotateCcw, Send, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CloudOff, RotateCcw, Send, Sparkles } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { MakennaTutorRobot } from "@/components/student/MakennaTutorRobot";
 import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { buildOfflineTutorReply } from "@/lib/ai/offline-tutor";
 import type {
   AiConversationDto,
   AiMessageDto,
   StudentAiTutorData,
   TutorSourceDto,
 } from "@/lib/student/dto";
+import { loadCachedTutorLessons, loadOfflineTutorPrefs, saveOfflineTutorPrefs } from "@/lib/pwa/offline-tutor-pack";
 
 const SUBJECT_EMOJIS: Record<string, string> = {
   math: "➕",
@@ -38,6 +40,23 @@ function subjectEmoji(subjectName: string): string {
     if (subject.includes(key)) return emoji;
   }
   return "📘";
+}
+
+function subscribeToConnectivity(callback: () => void): () => void {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function getOnlineSnapshot(): boolean {
+  return navigator.onLine;
+}
+
+function getServerOnlineSnapshot(): boolean {
+  return true;
 }
 
 function LessonSources({
@@ -83,6 +102,7 @@ function LessonSources({
 
 export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
   const { post, del, ready, csrfError } = useAuthFetch();
+  const online = useSyncExternalStore(subscribeToConnectivity, getOnlineSnapshot, getServerOnlineSnapshot);
   const inputRef = useRef<HTMLInputElement>(null);
   const localIdRef = useRef(0);
   const [messages, setMessages] = useState<AiMessageDto[]>(data.conversation?.messages ?? []);
@@ -91,6 +111,15 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
+  const tutorEnabled = data.identity.permissions.aiTutorEnabled;
+  const canSend = Boolean(input.trim()) && !busy && (online ? ready : true);
+
+  useEffect(() => {
+    // Remember only the age band and the parent's tutor setting so the
+    // standalone offline page can respect the same permission.
+    saveOfflineTutorPrefs({ ageBand: data.ageBand, enabled: tutorEnabled });
+  }, [data.ageBand, tutorEnabled]);
 
   function fillFromQuickAction(prompt: string) {
     setNotice(null);
@@ -98,18 +127,53 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
     inputRef.current?.focus();
   }
 
+  function offlineAllowed(): boolean {
+    const prefs = loadOfflineTutorPrefs();
+    return prefs ? prefs.enabled !== false : tutorEnabled;
+  }
+
+  async function answerOffline(message: string): Promise<void> {
+    const prefs = loadOfflineTutorPrefs();
+    const lessons = await loadCachedTutorLessons();
+    const reply = buildOfflineTutorReply({
+      message,
+      ageBand: prefs?.ageBand ?? data.ageBand,
+      lessons,
+      activeLessonId: prefs?.lastLessonId ?? null,
+    });
+
+    localIdRef.current += 1;
+    setMessages((current) => [
+      ...current,
+      {
+        id: `offline-${Date.now()}-${localIdRef.current}`,
+        role: "assistant",
+        content: reply.answer,
+        createdAt: new Date().toISOString(),
+        intent: reply.intent,
+        sources: reply.sources,
+      },
+    ]);
+    setOfflineNotice(
+      lessons.length > 0
+        ? "You're offline. Makenna AI used the lessons saved on this device."
+        : "You're offline and no lessons are saved on this device yet. Save a lesson for offline to give Makenna AI something to use.",
+    );
+  }
+
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = input.trim();
     if (!message || busy) return;
-    if (!ready) {
-      setError("Just a moment — the secure chat is still getting ready.");
+    if (!online && !offlineAllowed()) {
+      setError("Makenna AI is turned off. Ask your parent to turn it back on.");
       return;
     }
 
     setInput("");
     setError(null);
     setNotice(null);
+    setOfflineNotice(null);
     setBusy(true);
 
     let optimisticId: string | null = null;
@@ -121,6 +185,14 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
         ...current,
         { id: pendingId, role: "user", content: message, createdAt: new Date().toISOString() },
       ]);
+
+      if (!online) {
+        await answerOffline(message);
+        return;
+      }
+      if (!ready) {
+        throw new Error("Just a moment — the secure chat is still getting ready.");
+      }
 
       const response = await post("/api/student/ai-tutor", {
         message,
@@ -137,25 +209,51 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
       setConversationId(conversation.id);
       setMessages(conversation.messages);
     } catch (caught) {
-      const failedId = optimisticId;
-      if (failedId) {
-        setMessages((current) => current.filter((item) => item.id !== failedId));
+      const networkFailure = caught instanceof TypeError;
+      if (!networkFailure || navigator.onLine) {
+        const failedId = optimisticId;
+        if (failedId) {
+          setMessages((current) => current.filter((item) => item.id !== failedId));
+        }
+        setInput(message);
+        setError(
+          `Oops — ${caught instanceof Error ? caught.message : "The tutor couldn't answer just yet. Please try again."}`,
+        );
+      } else {
+        // The connection dropped between the online check and the request:
+        // answer from saved lessons instead of losing the child's question.
+        try {
+          await answerOffline(message);
+        } catch {
+          const failedId = optimisticId;
+          if (failedId) {
+            setMessages((current) => current.filter((item) => item.id !== failedId));
+          }
+          setInput(message);
+          setError("Oops — the connection dropped and the offline tutor could not answer. Please try again.");
+        }
       }
-      setInput(message);
-      setError(
-        `Oops — ${caught instanceof Error ? caught.message : "The tutor couldn't answer just yet. Please try again."}`,
-      );
     } finally {
       setBusy(false);
     }
   }
 
   async function startNewChat() {
-    if (busy || !ready) return;
-    setBusy(true);
+    if (busy) return;
     setError(null);
     setNotice(null);
+    setOfflineNotice(null);
 
+    if (!online) {
+      setMessages([]);
+      setConversationId(undefined);
+      setInput("");
+      setOfflineNotice("Fresh offline chat started. Answers still come from saved lessons.");
+      return;
+    }
+    if (!ready) return;
+
+    setBusy(true);
     try {
       const response = await del("/api/student/ai-tutor", { conversationId });
       if (!response.ok) {
@@ -181,8 +279,14 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
       icon={Sparkles}
       tone="emerald"
       action={
-        <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/55">
-          Chats kept for {data.retentionDays} days
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/55">
+          {online ? (
+            `Chats kept for ${data.retentionDays} days`
+          ) : (
+            <>
+              <CloudOff className="size-3.5 text-amber-300" aria-hidden /> Offline · saved lessons
+            </>
+          )}
         </span>
       }
     >
@@ -196,7 +300,13 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
         </div>
       </div>
 
-      {!data.available ? (
+      {!tutorEnabled ? (
+        <div className="mt-5">
+          <Alert tone="info">
+            {data.tutorName} is turned off for this account. Ask your parent to turn it back on.
+          </Alert>
+        </div>
+      ) : !data.available && online ? (
         <div className="mt-5">
           <Alert tone="info">
             {data.tutorName} isn&apos;t available yet. Ask your parent to turn on the tutor, or try again in a little
@@ -205,13 +315,24 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
         </div>
       ) : (
         <div className="mt-5 space-y-4">
-          {csrfError && (
+          {!online && (
+            <Alert tone="info">
+              You&apos;re offline. {data.tutorName} will answer from lessons saved on this device, and this chat is not
+              sent to the server.
+            </Alert>
+          )}
+          {csrfError && online && (
             <Alert tone="info">The secure chat didn&apos;t load. Please refresh this page and try again.</Alert>
           )}
           {error && <Alert tone="error">{error}</Alert>}
           {notice && (
             <p role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">
               {notice}
+            </p>
+          )}
+          {offlineNotice && (
+            <p role="status" className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+              {offlineNotice}
             </p>
           )}
 
@@ -240,7 +361,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
             <button
               type="button"
               onClick={() => void startNewChat()}
-              disabled={busy || !ready || (!conversationId && messages.length === 0)}
+              disabled={busy || (online && !ready) || (!conversationId && messages.length === 0)}
               className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/65 transition hover:border-emerald-400/40 disabled:opacity-40"
             >
               <RotateCcw className="size-3.5" aria-hidden /> Start a new chat
@@ -294,7 +415,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
               />
               <button
                 type="submit"
-                disabled={busy || !ready || !input.trim()}
+                disabled={!canSend}
                 className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40"
                 aria-label={`Send question to ${data.tutorName}`}
               >
@@ -302,7 +423,9 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
               </button>
             </div>
             <p id="tutor-privacy-note" className="text-[11px] text-foreground/40">
-              {data.tutorName} only reads what you type here. No camera or microphone is used.
+              {online
+                ? `${data.tutorName} only reads what you type here. No camera or microphone is used.`
+                : "Offline answers use only lessons saved on this device. This chat stays on this device."}
             </p>
           </form>
         </div>

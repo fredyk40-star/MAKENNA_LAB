@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { BookOpen, CloudOff, Wifi } from "lucide-react";
 
+import { rememberOfflineTutorLesson } from "@/lib/pwa/offline-tutor-pack";
+
 type OfflineLesson = {
   id: string;
   title: string;
@@ -68,6 +70,7 @@ export function OfflineLessonReader() {
           return;
         }
         setLesson(body.lesson);
+        rememberOfflineTutorLesson(body.lesson.id);
       })
       .catch(() => {
         if (active) setError("This lesson has not been saved on this device.");
@@ -87,10 +90,20 @@ export function OfflineLessonReader() {
         <Link href="/student/login" className="text-sm text-emerald-300 hover:underline">
           ← Student sign in
         </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/60">
-          {online ? <Wifi className="size-3.5" aria-hidden /> : <CloudOff className="size-3.5 text-amber-300" aria-hidden />}
-          {online ? "Online" : "Offline"}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          {lesson && (
+            <Link
+              href={`/offline/tutor?lesson=${encodeURIComponent(lesson.id)}`}
+              className="text-sm font-semibold text-emerald-300 hover:underline"
+            >
+              Ask the offline tutor →
+            </Link>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/60">
+            {online ? <Wifi className="size-3.5" aria-hidden /> : <CloudOff className="size-3.5 text-amber-300" aria-hidden />}
+            {online ? "Online" : "Offline"}
+          </span>
+        </div>
       </div>
 
       {loading ? (

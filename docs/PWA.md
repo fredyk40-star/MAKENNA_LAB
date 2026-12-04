@@ -10,7 +10,7 @@
 
 The service worker (`public/sw.js`) caches only:
 
-- the public app shell (`/`, `/login`, `/student/login`, `/offline`, `/offline/lessons`, `/install`, `/manifest.webmanifest`);
+- the public app shell (`/`, `/login`, `/student/login`, `/offline`, `/offline/tutor`, `/offline/lessons`, `/install`, `/manifest.webmanifest`);
 - static build assets, branded icons and the learning emblem;
 - approved lesson payloads explicitly requested with **Save for offline**;
 - public lesson illustration URLs that are same-origin and not authenticated API routes.
@@ -21,6 +21,7 @@ It never caches `/api/auth/*`, `/api/student/*`, `/api/parent/*`, `/api/develope
 
 - `Save for offline` asks the service worker to fetch and cache `/api/offline/lessons/[id]`.
 - `/offline/lessons?id=[id]` reads the cached payload through the service worker and works offline.
+- `/offline/tutor` serves the offline deterministic tutor, which answers only from cached approved lessons and keeps chats local to the device. See `docs/AI_OFFLINE.md`.
 - Quiz and game submissions that fail because the network is down are queued in IndexedDB by `src/lib/pwa/offline-queue.ts`. Only server-owned `/api/student/quizzes/...` and `/api/student/games/...` submit endpoints are allowed.
 - The queue refuses credential-like fields, caps body size, uses stable idempotency keys and obtains a fresh CSRF token on replay. Replayed answers are regraded by the existing Phase 11 server services; duplicate replays return stored results with zero additional XP or stars.
 - Reconnect, page focus and visibility changes trigger automatic replay and service-worker update checks. Logging out clears the queue.
