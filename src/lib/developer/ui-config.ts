@@ -15,6 +15,10 @@ export type UiField = {
   placeholder?: string;
   help?: string;
   options?: { value: string; label: string }[];
+  /** When set, the field renders as a select fed by this endpoint instead of literal options. */
+  optionsEndpoint?: string;
+  /** Label key used to humanise dynamic options; defaults to "name". */
+  optionsLabelKey?: string;
 };
 
 export type UiColumn = {
@@ -48,6 +52,15 @@ const sel = (name: string, label: string, options: string[]): UiField => ({
   label,
   type: "select",
   options: options.map((value) => ({ value, label: value.replaceAll("_", " ") })),
+});
+
+const selFromEndpoint = (name: string, label: string, optionsEndpoint: string, required = false, optionsLabelKey = "name"): UiField => ({
+  name,
+  label,
+  type: "select",
+  required,
+  optionsEndpoint,
+  optionsLabelKey,
 });
 
 const ageRangeFields: UiField[] = [num("minAge", "Minimum age"), num("maxAge", "Maximum age")];
@@ -145,12 +158,12 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     filters: [],
     fields: [
       tf("code", "Code", true), tf("name", "Name", true),
-      tf("educationLevelId", "Education level ID", true),
+      selFromEndpoint("educationLevelId", "Education level", "/api/developer/educationLevels", true),
       num("minAge", "Minimum age"), num("maxAge", "Maximum age"),
     ],
     columns: [
       { key: "code", label: "Code" }, { key: "name", label: "Class" },
-      { key: "educationLevelId", label: "Level ID" }, { key: "minAge", label: "Min age" },
+      { key: "educationLevelId", label: "Education level" }, { key: "minAge", label: "Min age" },
       { key: "maxAge", label: "Max age" },
     ],
     allowCreate: true,
@@ -182,7 +195,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       { value: "false", label: "Inactive" },
     ],
     fields: [
-      tf("curriculumId", "Curriculum ID", true), tf("code", "Code", true), tf("name", "Name", true),
+      selFromEndpoint("curriculumId", "Curriculum version", "/api/developer/curriculum", true), tf("code", "Code", true), tf("name", "Name", true),
       area("description", "Description"), num("displayOrder", "Display order"), tf("iconName", "Icon name"),
       tf("color", "Colour"), bool("isActive", "Active"), ...ageRangeFields,
     ],
@@ -198,8 +211,8 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     api: "/api/developer/curriculumSubjects",
     searchPlaceholder: "Search curriculum subjects…",
     filters: [],
-    fields: [tf("curriculumId", "Curriculum ID", true), tf("subjectId", "Subject ID", true)],
-    columns: [{ key: "curriculumId", label: "Curriculum ID" }, { key: "subjectId", label: "Subject ID" }],
+    fields: [selFromEndpoint("curriculumId", "Curriculum version", "/api/developer/curriculum", true), selFromEndpoint("subjectId", "Subject", "/api/developer/subjects", true)],
+    columns: [{ key: "curriculumId", label: "Curriculum version" }, { key: "subjectId", label: "Subject" }],
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
@@ -211,8 +224,8 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     api: "/api/developer/strands",
     searchPlaceholder: "Search strands…",
     filters: [],
-    fields: [tf("curriculumSubjectId", "Curriculum subject ID", true), tf("code", "Code"), tf("name", "Name", true), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
-    columns: [{ key: "name", label: "Strand" }, { key: "code", label: "Code" }, { key: "curriculumSubjectId", label: "Curriculum subject ID" }],
+    fields: [selFromEndpoint("curriculumSubjectId", "Curriculum subject", "/api/developer/curriculumSubjects", true), tf("code", "Code"), tf("name", "Name", true), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
+    columns: [{ key: "name", label: "Strand" }, { key: "code", label: "Code" }, { key: "curriculumSubjectId", label: "Curriculum subject" }],
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
@@ -224,8 +237,8 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     api: "/api/developer/subStrands",
     searchPlaceholder: "Search sub-strands…",
     filters: [],
-    fields: [tf("strandId", "Strand ID", true), tf("code", "Code"), tf("name", "Name", true), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
-    columns: [{ key: "name", label: "Sub-strand" }, { key: "code", label: "Code" }, { key: "strandId", label: "Strand ID" }],
+    fields: [selFromEndpoint("strandId", "Strand", "/api/developer/strands", true), tf("code", "Code"), tf("name", "Name", true), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
+    columns: [{ key: "name", label: "Sub-strand" }, { key: "code", label: "Code" }, { key: "strandId", label: "Strand" }],
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
@@ -237,8 +250,8 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     api: "/api/developer/contentStandards",
     searchPlaceholder: "Search content standards…",
     filters: [],
-    fields: [tf("subStrandId", "Sub-strand ID", true), tf("indicatorCode", "Code"), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
-    columns: [{ key: "indicatorCode", label: "Code" }, { key: "description", label: "Standard" }, { key: "subStrandId", label: "Sub-strand ID" }],
+    fields: [selFromEndpoint("subStrandId", "Sub-strand", "/api/developer/subStrands", true), tf("indicatorCode", "Code"), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
+    columns: [{ key: "indicatorCode", label: "Code" }, { key: "description", label: "Standard" }, { key: "subStrandId", label: "Sub-strand" }],
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
@@ -250,8 +263,8 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     api: "/api/developer/curriculumIndicators",
     searchPlaceholder: "Search indicators…",
     filters: [],
-    fields: [tf("contentStandardId", "Content standard ID", true), tf("code", "Code"), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
-    columns: [{ key: "code", label: "Code" }, { key: "description", label: "Indicator" }, { key: "contentStandardId", label: "Content standard ID" }],
+    fields: [selFromEndpoint("contentStandardId", "Content standard", "/api/developer/contentStandards", true), tf("code", "Code"), area("description", "Description"), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
+    columns: [{ key: "code", label: "Code" }, { key: "description", label: "Indicator" }, { key: "contentStandardId", label: "Content standard" }],
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
@@ -263,8 +276,8 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     api: "/api/developer/learningObjectives",
     searchPlaceholder: "Search learning objectives…",
     filters: [],
-    fields: [tf("curriculumIndicatorId", "Indicator ID", true), tf("code", "Code"), area("description", "Description", true), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
-    columns: [{ key: "description", label: "Objective" }, { key: "code", label: "Code" }, { key: "curriculumIndicatorId", label: "Indicator ID" }],
+    fields: [selFromEndpoint("curriculumIndicatorId", "Indicator", "/api/developer/curriculumIndicators", true), tf("code", "Code"), area("description", "Description", true), area("sourceReference", "Source reference"), tf("sourceUrl", "Source URL")],
+    columns: [{ key: "description", label: "Objective" }, { key: "code", label: "Code" }, { key: "curriculumIndicatorId", label: "Indicator" }],
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,

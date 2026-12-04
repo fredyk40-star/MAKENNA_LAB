@@ -63,6 +63,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [dynamicOptions, setDynamicOptions] = useState<Record<string, { value: string; label: string }[]>>({});
   const { post, patch, del, ready, csrfError } = useAuthFetch();
 
   useEffect(() => {
@@ -112,6 +113,9 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
     setEditing(null);
     setFieldErrors({});
     setForm(Object.fromEntries(config.fields.map((field) => [field.name, initialValue(field)])));
+    void config.fields
+      .filter((field) => field.optionsEndpoint)
+      .forEach((field) => void loadFieldOptions(field));
   }
 
   function openEdit(row: Row) {
@@ -123,6 +127,22 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
         config.fields.map((field) => [field.name, displayValue(field, row[field.name])]),
       ),
     );
+    void config.fields
+      .filter((field) => field.optionsEndpoint)
+      .forEach((field) => void loadFieldOptions(field));
+  }
+
+  async function loadFieldOptions(field: UiField) {
+    if (!field.optionsEndpoint) return;
+    try {
+      const response = await fetch(`${field.optionsEndpoint}?page=1&pageSize=200`, { credentials: "include", cache: "no-store" });
+      const data = (await response.json()) as { ok?: boolean; items?: Array<Record<string, unknown>> };
+      const labelKey = field.optionsLabelKey ?? "name";
+      const options = (data.items ?? []).map((item) => ({ value: String(item.id), label: String(item[labelKey] ?? item.id) }));
+      setDynamicOptions((current) => ({ ...current, [field.name]: options }));
+    } catch {
+      setDynamicOptions((current) => ({ ...current, [field.name]: [] }));
+    }
   }
 
   function closeForm() {
@@ -424,7 +444,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                           className="w-full rounded-xl border border-surface-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
                         >
                           <option value="">Select…</option>
-                          {field.options?.map((option) => (
+                          {(field.options ?? dynamicOptions[field.name] ?? []).map((option) => (
                             <option key={option.value} value={option.value}>{option.label}</option>
                           ))}
                         </select>
