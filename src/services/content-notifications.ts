@@ -7,6 +7,7 @@ import {
   children,
   classes,
   lessonClasses,
+  notificationEvents,
   notifications,
   parentProfiles,
   roles,
@@ -19,6 +20,7 @@ import {
   type ContentAudience,
   type ContentKind,
 } from "@/lib/notifications/publish";
+import { isDuplicateKeyError } from "@/lib/notifications/idempotency";
 import { sendPushToChildren, sendPushToUsers } from "@/services/push";
 
 export type AudienceRecipients = {
@@ -32,6 +34,8 @@ export type ContentNotificationSummary = {
   scope: ContentAudience["scope"];
   parentCount: number;
   childCount: number;
+  /** True when this publish event was already dispatched (idempotent retry). */
+  duplicate?: boolean;
 };
 
 /**
@@ -145,6 +149,12 @@ export async function notifyPublishedContent(input: {
   contentTitle: string;
   recipients: AudienceRecipients;
   childUrl: string;
+  /**
+   * Stable key for this publish event, e.g. `lesson:publish:<id>`. When
+   * supplied, a retried publish is a no-op: the unique `notification_events`
+   * row prevents duplicate inbox rows and duplicate pushes.
+   */
+  eventKey?: string;
 }): Promise<ContentNotificationSummary> {
   const { audience, parentUserIds, childIds } = input.recipients;
   const summary: ContentNotificationSummary = {
@@ -152,6 +162,25 @@ export async function notifyPublishedContent(input: {
     parentCount: 0,
     childCount: 0,
   };
+
+  if (input.eventKey) {
+    try {
+      await db.insert(notificationEvents).values({
+        eventKey: input.eventKey.slice(0, 160),
+        kind: input.kind,
+        parentCount: parentUserIds.length,
+        childCount: childIds.length,
+      });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        // Already dispatched: report zero delivery rather than the audience
+        // size, so callers can tell a retry apart from a fresh publish.
+        return { scope: audience.scope, parentCount: 0, childCount: 0, duplicate: true };
+      }
+      // A logging failure must not block publication; continue and deliver.
+      console.error("[content-notifications] idempotency log failed", error);
+    }
+  }
 
   try {
     const copy = publishedContentCopy({
@@ -179,6 +208,7 @@ export async function notifyPublishedContent(input: {
         body: copy.body,
         url: "/parent/notifications",
         tag: "content-published",
+        eventType: "content-published",
       }).catch(() => undefined);
     }
 
@@ -200,6 +230,7 @@ export async function notifyPublishedContent(input: {
         body: copy.body,
         url: input.childUrl,
         tag: "content-published",
+        eventType: "content-published",
       }).catch(() => undefined);
     }
   } catch (error) {

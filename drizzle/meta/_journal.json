@@ -134,6 +134,27 @@
       "when": 1796385600009,
       "tag": "0018_child_daily_learning_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1796385600010,
+      "tag": "0019_flat_goblin_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1796385600011,
+      "tag": "0020_mixed_maximus",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1796385600012,
+      "tag": "0021_thick_gateway",
+      "breakpoints": true
     }
   ]
 }

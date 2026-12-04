@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
+import { AuthError } from "@/lib/auth/errors";
 import { requireParentUser } from "@/lib/parent/api";
 import { requireStudentUser } from "@/lib/student/api";
+import { requireOwnedChild } from "@/services/parent";
 import { savePushSubscription } from "@/services/push";
 
 export const runtime = "nodejs";
@@ -10,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 type Body = {
   endpoint?: string;
+  childId?: string;
   keys?: { p256dh?: string; auth?: string };
   userAgent?: string;
 };
@@ -29,7 +32,13 @@ export async function POST(request: Request) {
     } catch {
       try {
         const parent = await requireParentUser();
-        userId = parent.id;
+        if (body.childId) {
+          // Parents may only register a subscription for a child they own.
+          await requireOwnedChild(parent.id, body.childId);
+          childId = body.childId;
+        } else {
+          userId = parent.id;
+        }
       } catch {
         return NextResponse.json({ ok: false, error: { code: "unauthorized", message: "Sign in to enable notifications." } }, { status: 401 });
       }
@@ -48,6 +57,9 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof AuthError && error.code === "not_found") {
+      return NextResponse.json({ ok: false, error: { code: "forbidden", message: "You cannot enable notifications for that child." } }, { status: 403 });
+    }
     return authErrorResponse(error);
   }
 }

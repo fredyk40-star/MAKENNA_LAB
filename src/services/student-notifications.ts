@@ -50,6 +50,7 @@ export async function notifyChild(input: ChildNotificationInput): Promise<void> 
       body: input.body ?? undefined,
       url: input.url,
       tag: input.tag,
+      eventType: input.type,
     });
   } catch (error) {
     console.error("[student-notifications] push failed", error);

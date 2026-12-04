@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ChildControls } from "@/components/parent/ChildControls";
 import { ChildDataDownloadButton } from "@/components/parent/ChildDataDownloadButton";
+import { ChildNotificationPreferences } from "@/components/parent/ChildNotificationPreferences";
 import { ChildProfileForm } from "@/components/parent/ChildProfileForm";
 import { ParentCard } from "@/components/parent/ParentCard";
 import { ParentChildCertificates } from "@/components/parent/ParentChildCertificates";
@@ -69,6 +70,7 @@ export default async function ChildDetailPage({ params }: Context) {
       {/* Stacked rather than two-column: the profile form already has its own
           side panel, so a second column squeezed every input. */}
       <ChildProfileForm child={child} minAge={policy.minAge} maxAge={policy.maxAge} classes={classes} />
+      <ChildNotificationPreferences childId={child.id} childName={child.firstName} />
       <ChildControls child={child} />
     </ParentShell>
   );

@@ -190,7 +190,7 @@ async function requireParentProfileId(userId: string): Promise<string> {
  * Loads a child only when it belongs to the authenticated parent. A missing or
  * foreign child is deliberately reported the same way: not found.
  */
-async function requireOwnedChild(userId: string, childId: string): Promise<OwnedChildRow> {
+export async function requireOwnedChild(userId: string, childId: string): Promise<OwnedChildRow> {
   const parentId = await requireParentProfileId(userId);
   const [row] = await db
     .select({

@@ -10,6 +10,7 @@ import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import type { ContentAudience, ContentKind } from "@/lib/notifications/publish";
 import { publishedContentChildUrl } from "@/lib/notifications/publish";
+import { publishEventKey } from "@/lib/notifications/idempotency";
 import {
   ageGroups,
   aiGeneratedContent,
@@ -1819,6 +1820,7 @@ export async function publishAiGeneratedContent(
       contentTitle,
       recipients,
       childUrl: publishedContentChildUrl(contentKind, published.id),
+      eventKey: publishEventKey(contentKind, published.id),
     });
   }
 

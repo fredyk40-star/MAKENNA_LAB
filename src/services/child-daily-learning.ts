@@ -159,6 +159,7 @@ async function sendDailyReminder(childId: string, date: string): Promise<void> {
       body: assignment.title,
       url: assignment.href,
       tag: `daily-learning:${date}`,
+      eventType: "daily-challenge",
     });
     if (sent === 0) await clearDailyReminderClaim(assignment.id);
   } catch (error) {

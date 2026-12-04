@@ -47,6 +47,7 @@ export async function notifyParentOfChildActivity(input: {
       body: body ?? undefined,
       url: "/parent/notifications",
       tag: input.tag ?? input.type,
+      eventType: input.type,
     }).catch(() => undefined);
   } catch (error) {
     console.error("[parent-notifications] milestone notification failed", error);

@@ -9,6 +9,7 @@ import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import { invalidateMaintenanceCache, MAINTENANCE_MESSAGE_KEY, MAINTENANCE_MODE_KEY } from "@/lib/maintenance";
 import { publishedContentChildUrl } from "@/lib/notifications/publish";
+import { publishEventKey } from "@/lib/notifications/idempotency";
 import { resolveAiProvider } from "@/services/ai-provider";
 import {
   getActiveParentUserIds,
@@ -1499,6 +1500,7 @@ export async function setLessonWorkflow(
       contentTitle: lesson.title,
       recipients,
       childUrl: publishedContentChildUrl("lesson", id),
+      eventKey: publishEventKey("lesson", id),
     });
   }
 
@@ -2534,6 +2536,7 @@ export async function broadcastNotification(
     body: body ?? undefined,
     url: "/parent/notifications",
     tag: "makenna-broadcast",
+    eventType: type,
   }).catch(() => undefined);
 
   await recordAdminAudit(context, "developer.notification.broadcast", "notification", input.userId ?? "all", {

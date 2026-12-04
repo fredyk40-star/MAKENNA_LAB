@@ -58,6 +58,8 @@ export const pushSubscriptions = mysqlTable(
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
     userAgent: varchar("user_agent", { length: 255 }),
+    /** Fingerprint of the VAPID public key this subscription was created with. */
+    vapidKeyVersion: varchar("vapid_key_version", { length: 64 }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -68,6 +70,83 @@ export const pushSubscriptions = mysqlTable(
     index("push_subscriptions_child_id_idx").on(table.childId),
     unique("push_subscriptions_endpoint_unique").on(table.endpoint),
   ],
+);
+
+/**
+ * Failed push deliveries are queued here instead of being dropped. A worker
+ * retries pending rows with exponential backoff; permanently failed rows are
+ * kept for inspection until the retention sweep removes them.
+ */
+export const pushOutbox = mysqlTable(
+  "push_outbox",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    endpoint: varchar("endpoint", { length: 512 }).notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    payload: json("payload").$type<Record<string, unknown>>().notNull(),
+    eventType: varchar("event_type", { length: 40 }),
+    /** VAPID key version captured when the delivery failed. */
+    vapidKeyVersion: varchar("vapid_key_version", { length: 64 }),
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    attempts: int("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    nextAttemptAt: timestamp("next_attempt_at", { mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("push_outbox_status_next_idx").on(table.status, table.nextAttemptAt),
+    index("push_outbox_event_type_idx").on(table.eventType),
+  ],
+);
+
+/** Per-account notification event preferences.
+ *
+ * A missing row means "enabled" (opt-out model), so existing accounts keep
+ * receiving every alert until they explicitly turn a category off. `ownerKey`
+ * is `<user|child>:<id>:<eventType>`, which makes the unique constraint reliable
+ * even though exactly one of the FK columns is null.
+ */
+export const notificationPreferences = mysqlTable(
+  "notification_preferences",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    ownerKey: varchar("owner_key", { length: 160 }).notNull(),
+    userId: varchar("user_id", { length: 36 }),
+    childId: varchar("child_id", { length: 36 }),
+    eventType: varchar("event_type", { length: 40 }).notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    /** When true, the child cannot override this row; a parent owns it. */
+    parentLocked: boolean("parent_locked").notNull().default(false),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("notification_preferences_owner_event_unique").on(table.ownerKey),
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("notification_preferences_user_idx").on(table.userId),
+    index("notification_preferences_child_idx").on(table.childId),
+  ],
+);
+
+/**
+ * Idempotency log for published-content dispatch.
+ *
+ * The unique `eventKey` guarantees that a retried publish (double click,
+ * webhook retry, serverless re-run) never re-creates inbox rows or re-sends
+ * pushes to the same families.
+ */
+export const notificationEvents = mysqlTable(
+  "notification_events",
+  {
+    eventKey: varchar("event_key", { length: 160 }).notNull().primaryKey(),
+    kind: varchar("kind", { length: 20 }).notNull(),
+    parentCount: int("parent_count").notNull().default(0),
+    childCount: int("child_count").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
 );
 
 export const announcements = mysqlTable(
