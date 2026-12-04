@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/cron/push-outbox",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 5 * * *"
     }
   ]
 }
