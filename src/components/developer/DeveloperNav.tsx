@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -101,6 +101,14 @@ function badgeFor(
 export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
   const pathname = usePathname();
   const [counts, setCounts] = useState<NavCounts | null>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (variant !== "mobile") return;
+    mobileNavRef.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [pathname, variant]);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +133,7 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
   if (variant === "mobile") {
     return (
       <nav
+        ref={mobileNavRef}
         aria-label="Developer navigation"
         className="flex gap-2 overflow-x-auto border-t border-foreground/10 bg-background/95 px-3 pt-2 pb-[calc(0.5rem+var(--makenna-safe-bottom))] backdrop-blur-xl lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >

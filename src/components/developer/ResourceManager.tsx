@@ -135,7 +135,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
   async function loadFieldOptions(field: UiField) {
     if (!field.optionsEndpoint) return;
     try {
-      const response = await fetch(`${field.optionsEndpoint}?page=1&pageSize=200`, { credentials: "include", cache: "no-store" });
+      const response = await fetch(`${field.optionsEndpoint}?page=1&pageSize=100`, { credentials: "include", cache: "no-store" });
       const data = (await response.json()) as { ok?: boolean; items?: Array<Record<string, unknown>> };
       const labelKey = field.optionsLabelKey ?? "name";
       const options = (data.items ?? []).map((item) => ({ value: String(item.id), label: String(item[labelKey] ?? item.id) }));

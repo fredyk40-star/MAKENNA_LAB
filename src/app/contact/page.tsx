@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Mail, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 
 import { ContactForm } from "@/components/contact/ContactForm";
-import { Footer } from "@/components/shared/Footer";
 import { Navbar } from "@/components/shared/Navbar";
 
 export const metadata: Metadata = {
@@ -75,7 +74,6 @@ export default function ContactPage() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }
