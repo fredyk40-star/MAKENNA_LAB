@@ -8,10 +8,11 @@ import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { loadOptions as loadDeveloperOptions, optionLabel } from "@/components/developer/ai-studio/api";
 import type { OptionRecord } from "@/components/developer/ai-studio/types";
+import { SearchableMultiSelect, SearchableSelect } from "@/components/developer/SearchableSelect";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { nextCodeFromPattern } from "@/lib/developer/code-suggestions";
 
-type Option = { id: string; name: string };
+type Option = { id: string; name: string; label: string };
 type ObjectiveRow = {
   description: string;
   curriculumIndicatorId: string;
@@ -79,6 +80,14 @@ type TaxonomyOption = {
 
 function lines(value: string): string[] {
   return value.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+function curriculumBand(curriculum: OptionRecord | undefined): string {
+  const identity = `${curriculum?.code ?? ""} ${curriculum?.name ?? ""}`.toLocaleLowerCase();
+  if (/\bkg\b|kindergarten/.test(identity)) return "KG";
+  if (/\bpri\b|primary/.test(identity)) return "Primary";
+  if (/\bjhs\b|junior high/.test(identity)) return "JHS";
+  return "Level not specified";
 }
 
 function validResourceUrl(value: string): boolean {
@@ -195,7 +204,7 @@ export function LessonBuilder() {
           loadDeveloperOptions("/api/developer/curriculum"),
         ]);
         const subjectRows = new Map(subjects.map((subject) => [subject.id, subject]));
-        const curriculumNames = new Map(curricula.map((curriculum) => [curriculum.id, optionLabel(curriculum)]));
+        const curriculaById = new Map(curricula.map((curriculum) => [curriculum.id, curriculum]));
         const toOption = (item: OptionRecord): TaxonomyOption => ({
           id: item.id,
           name: item.name?.trim() || item.code?.trim() || item.description?.trim() || item.id,
@@ -210,12 +219,14 @@ export function LessonBuilder() {
         const curriculumSubjectOptions = curriculumSubjects.map((row) => {
           const subject = subjectRows.get(row.subjectId ?? "");
           const name = subject ? optionLabel(subject) : row.id;
-          const curriculum = row.curriculumId ? curriculumNames.get(row.curriculumId) : undefined;
+          const curriculum = row.curriculumId ? curriculaById.get(row.curriculumId) : undefined;
+          const band = curriculumBand(curriculum);
+          const curriculumName = curriculum ? optionLabel(curriculum) : "Curriculum not specified";
           return {
             id: row.id,
             name,
             code: subject?.code ?? "",
-            label: curriculum ? `${name} · ${curriculum}` : name,
+            label: `${name} · ${curriculumName} · ${band}`,
             curriculumId: row.curriculumId ?? null,
             subjectId: row.subjectId ?? null,
           };
@@ -243,14 +254,24 @@ export function LessonBuilder() {
 
   const loadOptions = useCallback(async () => {
     try {
-      const [subjectResponse, classResponse] = await Promise.all([
-        fetch("/api/developer/subjects?page=1&pageSize=100", { credentials: "include", cache: "no-store" }),
-        fetch("/api/developer/classes?page=1&pageSize=100", { credentials: "include", cache: "no-store" }),
+      const [subjectRows, classRows, curriculumRows] = await Promise.all([
+        loadDeveloperOptions("/api/developer/subjects"),
+        loadDeveloperOptions("/api/developer/classes"),
+        loadDeveloperOptions("/api/developer/curriculum"),
       ]);
-      const subjectData = (await subjectResponse.json()) as { items?: Array<Option & { name: string }> };
-      const classData = (await classResponse.json()) as { items?: Array<Option & { name: string }> };
-      setSubjects(subjectData.items ?? []);
-      setClasses(classData.items ?? []);
+      const curriculaById = new Map(curriculumRows.map((curriculum) => [curriculum.id, curriculum]));
+      setSubjects(subjectRows.map((subject) => {
+        const curriculum = curriculaById.get(subject.curriculumId ?? "");
+        const band = curriculumBand(curriculum);
+        const name = optionLabel(subject);
+        const curriculumName = curriculum ? optionLabel(curriculum) : "Curriculum not specified";
+        return { id: subject.id, name, label: `${name} · ${band} · ${curriculumName}` };
+      }));
+      setClasses(classRows.map((schoolClass) => ({
+        id: schoolClass.id,
+        name: optionLabel(schoolClass),
+        label: optionLabel(schoolClass),
+      })));
     } catch {
       // The form still works with manually entered IDs when lookups fail.
     }
@@ -384,6 +405,11 @@ export function LessonBuilder() {
 
     const payload = buildPayload();
     const problems = validatePayload(payload);
+    mappings.forEach((mapping, index) => {
+      if (!mapping.curriculumSubjectId.trim()) {
+        problems[`mappings.${index}.curriculumSubjectId`] = "Select a curriculum subject or remove this mapping.";
+      }
+    });
     if (Object.keys(problems).length > 0) {
       setError("Fix the highlighted fields before creating the lesson.");
       setErrorFields(problems);
@@ -419,32 +445,33 @@ export function LessonBuilder() {
         <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
           <h2 className="text-lg font-semibold text-foreground">Lesson details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1">
+            <div className="space-y-1">
               <span className={labelClass}>Subject</span>
-              <select value={subjectId} onChange={(event) => changeSubject(event.target.value)} required className={inputClass}>
-                <option value="">Select a subject</option>
-                {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
-              </select>
-            </label>
+              <SearchableSelect
+                id="lesson-subject"
+                label="Subjects"
+                value={subjectId}
+                onChange={changeSubject}
+                options={subjects.map((subject) => ({ id: subject.id, label: subject.label }))}
+                placeholder="Select a subject"
+              />
+            </div>
             <div className="space-y-1">
               <span className={labelClass}>Code</span>
               <div className="flex gap-2">
-                <select
-                  aria-label="Recent lesson code pattern"
+                <SearchableSelect
+                  id="lesson-code-pattern"
+                  label="Recent lesson code patterns"
                   value={codeMode === "custom" ? "__custom__" : code}
-                  onChange={(event) => chooseRecentCode(event.target.value)}
-                  required={codeMode === "pick"}
+                  onChange={chooseRecentCode}
+                  options={[
+                    ...recentCodes.map((recentCode) => ({ id: recentCode, label: recentCode })),
+                    { id: "__custom__", label: "Type a custom code…" },
+                  ]}
+                  placeholder={codesLoading ? "Loading codes…" : subjectId ? "Choose a recent code pattern" : "Select a subject first"}
                   disabled={!subjectId || codesLoading}
-                  className={inputClass}
-                >
-                  <option value="">
-                    {codesLoading ? "Loading codes…" : subjectId ? "Choose a recent code pattern" : "Select a subject first"}
-                  </option>
-                  {recentCodes.map((recentCode) => (
-                    <option key={recentCode} value={recentCode}>{recentCode}</option>
-                  ))}
-                  <option value="__custom__">Type a custom code…</option>
-                </select>
+                  allowClear={false}
+                />
                 <button
                   type="button"
                   onClick={() => suggestCode()}
@@ -480,18 +507,18 @@ export function LessonBuilder() {
             <span className={labelClass}>Description</span>
             <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className={inputClass} />
           </label>
-          <label className="block space-y-1">
+          <div className="block space-y-1">
             <span className={labelClass}>School classes (optional)</span>
-            <select
-              multiple
-              value={classIds}
-              onChange={(event) => setClassIds(Array.from(event.target.selectedOptions, (option) => option.value))}
-              className={`${inputClass} min-h-28`}
-            >
-              {classes.map((schoolClass) => <option key={schoolClass.id} value={schoolClass.id}>{schoolClass.name}</option>)}
-            </select>
+            <SearchableMultiSelect
+              id="lesson-school-classes"
+              label="School classes"
+              values={classIds}
+              onChange={setClassIds}
+              options={classes.map((schoolClass) => ({ id: schoolClass.id, label: schoolClass.label }))}
+              placeholder="Select school classes"
+            />
             <span className="text-xs text-foreground/40">Leave empty to make the lesson available by age only.</span>
-          </label>
+          </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="space-y-1"><span className={labelClass}>Min age</span><input type="number" min={3} max={18} value={minAge} onChange={(event) => setMinAge(event.target.value)} className={inputClass} /></label>
             <label className="space-y-1"><span className={labelClass}>Max age</span><input type="number" min={3} max={18} value={maxAge} onChange={(event) => setMaxAge(event.target.value)} className={inputClass} /></label>
@@ -519,24 +546,29 @@ export function LessonBuilder() {
                 <textarea value={objective.description} onChange={(event) => updateObjective(index, { description: event.target.value })} rows={2} className={inputClass} />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block space-y-1">
+                <div className="block space-y-1">
                   <span className={labelClass}>Curriculum indicator</span>
-                  <select value={objective.curriculumIndicatorId} onChange={(event) => updateObjective(index, { curriculumIndicatorId: event.target.value })} className={inputClass}>
-                    <option value="">Select a curriculum indicator</option>
-                    {taxonomy.indicators.map((option) => (
-                      <option key={option.id} value={option.id}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block space-y-1">
+                  <SearchableSelect
+                    id={`objective-indicator-${index}`}
+                    label="Curriculum indicators"
+                    value={objective.curriculumIndicatorId}
+                    onChange={(value) => updateObjective(index, { curriculumIndicatorId: value })}
+                    options={taxonomy.indicators.map((option) => ({ id: option.id, label: option.label }))}
+                    placeholder="Select a curriculum indicator"
+                  />
+                </div>
+                <div className="block space-y-1">
                   <span className={labelClass}>Learning objective</span>
-                  <select value={objective.learningObjectiveId} onChange={(event) => updateObjective(index, { learningObjectiveId: event.target.value })} className={inputClass} disabled={!objective.curriculumIndicatorId}>
-                    <option value="">Select a learning objective</option>
-                    {taxonomy.learningObjectives.filter((option) => option.curriculumIndicatorId === objective.curriculumIndicatorId).map((option) => (
-                      <option key={option.id} value={option.id}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
+                  <SearchableSelect
+                    id={`objective-learning-objective-${index}`}
+                    label="Learning objectives"
+                    value={objective.learningObjectiveId}
+                    onChange={(value) => updateObjective(index, { learningObjectiveId: value })}
+                    options={taxonomy.learningObjectives.filter((option) => option.curriculumIndicatorId === objective.curriculumIndicatorId).map((option) => ({ id: option.id, label: option.label }))}
+                    placeholder="Select a learning objective"
+                    disabled={!objective.curriculumIndicatorId}
+                  />
+                </div>
               </div>
               {objectives.length > 1 && (
                 <button type="button" onClick={() => setObjectives((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300">
@@ -568,60 +600,81 @@ export function LessonBuilder() {
         {mappings.length === 0 && <p className="text-sm text-foreground/40">No mapping added. Internal lessons can be created without an official standard.</p>}
           {mappings.map((mapping, index) => (
             <div key={index} className="grid gap-3 rounded-xl border border-foreground/10 bg-card p-4 sm:grid-cols-2">
-              <label className="block space-y-1">
+              <div className="block space-y-1">
                 <span className={labelClass}>Curriculum subject *</span>
-                <select value={mapping.curriculumSubjectId} onChange={(event) => updateMapping(index, { curriculumSubjectId: event.target.value })} className={inputClass} required disabled={taxonomyLoading}>
-                  <option value="">Select a curriculum subject</option>
-                  {taxonomy.curriculumSubjects.map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
+                <SearchableSelect
+                  id={`mapping-curriculum-subject-${index}`}
+                  label="Curriculum subjects"
+                  value={mapping.curriculumSubjectId}
+                  onChange={(value) => updateMapping(index, { curriculumSubjectId: value })}
+                  options={taxonomy.curriculumSubjects.map((option) => ({ id: option.id, label: option.label }))}
+                  placeholder="Select a curriculum subject"
+                  disabled={taxonomyLoading}
+                />
+                {errorFields[`mappings.${index}.curriculumSubjectId`] && (
+                  <span className="text-xs text-rose-300">{errorFields[`mappings.${index}.curriculumSubjectId`]}</span>
+                )}
+              </div>
+              <div className="block space-y-1">
                 <span className={labelClass}>Strand</span>
-                <select value={mapping.strandId} onChange={(event) => updateMapping(index, { strandId: event.target.value })} className={inputClass} disabled={!mapping.curriculumSubjectId}>
-                  <option value="">Select a strand</option>
-                  {taxonomy.strands.filter((option) => option.curriculumSubjectId === mapping.curriculumSubjectId).map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
+                <SearchableSelect
+                  id={`mapping-strand-${index}`}
+                  label="Strands"
+                  value={mapping.strandId}
+                  onChange={(value) => updateMapping(index, { strandId: value })}
+                  options={taxonomy.strands.filter((option) => option.curriculumSubjectId === mapping.curriculumSubjectId).map((option) => ({ id: option.id, label: option.label }))}
+                  placeholder="Select a strand"
+                  disabled={!mapping.curriculumSubjectId}
+                />
+              </div>
+              <div className="block space-y-1">
                 <span className={labelClass}>Sub-strand</span>
-                <select value={mapping.subStrandId} onChange={(event) => updateMapping(index, { subStrandId: event.target.value })} className={inputClass} disabled={!mapping.strandId}>
-                  <option value="">Select a sub-strand</option>
-                  {taxonomy.subStrands.filter((option) => option.strandId === mapping.strandId).map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
+                <SearchableSelect
+                  id={`mapping-sub-strand-${index}`}
+                  label="Sub-strands"
+                  value={mapping.subStrandId}
+                  onChange={(value) => updateMapping(index, { subStrandId: value })}
+                  options={taxonomy.subStrands.filter((option) => option.strandId === mapping.strandId).map((option) => ({ id: option.id, label: option.label }))}
+                  placeholder="Select a sub-strand"
+                  disabled={!mapping.strandId}
+                />
+              </div>
+              <div className="block space-y-1">
                 <span className={labelClass}>Content standard</span>
-                <select value={mapping.contentStandardId} onChange={(event) => updateMapping(index, { contentStandardId: event.target.value })} className={inputClass} disabled={!mapping.subStrandId}>
-                  <option value="">Select a content standard</option>
-                  {taxonomy.contentStandards.filter((option) => option.subStrandId === mapping.subStrandId).map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
+                <SearchableSelect
+                  id={`mapping-content-standard-${index}`}
+                  label="Content standards"
+                  value={mapping.contentStandardId}
+                  onChange={(value) => updateMapping(index, { contentStandardId: value })}
+                  options={taxonomy.contentStandards.filter((option) => option.subStrandId === mapping.subStrandId).map((option) => ({ id: option.id, label: option.label }))}
+                  placeholder="Select a content standard"
+                  disabled={!mapping.subStrandId}
+                />
+              </div>
+              <div className="block space-y-1">
                 <span className={labelClass}>Curriculum indicator</span>
-                <select value={mapping.curriculumIndicatorId} onChange={(event) => updateMapping(index, { curriculumIndicatorId: event.target.value })} className={inputClass} disabled={!mapping.contentStandardId}>
-                  <option value="">Select a curriculum indicator</option>
-                  {taxonomy.indicators.filter((option) => option.contentStandardId === mapping.contentStandardId).map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
+                <SearchableSelect
+                  id={`mapping-indicator-${index}`}
+                  label="Curriculum indicators"
+                  value={mapping.curriculumIndicatorId}
+                  onChange={(value) => updateMapping(index, { curriculumIndicatorId: value })}
+                  options={taxonomy.indicators.filter((option) => option.contentStandardId === mapping.contentStandardId).map((option) => ({ id: option.id, label: option.label }))}
+                  placeholder="Select a curriculum indicator"
+                  disabled={!mapping.contentStandardId}
+                />
+              </div>
+              <div className="block space-y-1">
                 <span className={labelClass}>Learning objective</span>
-                <select value={mapping.learningObjectiveId} onChange={(event) => updateMapping(index, { learningObjectiveId: event.target.value })} className={inputClass} disabled={!mapping.curriculumIndicatorId}>
-                  <option value="">Select a learning objective</option>
-                  {taxonomy.learningObjectives.filter((option) => option.curriculumIndicatorId === mapping.curriculumIndicatorId).map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
+                <SearchableSelect
+                  id={`mapping-learning-objective-${index}`}
+                  label="Learning objectives"
+                  value={mapping.learningObjectiveId}
+                  onChange={(value) => updateMapping(index, { learningObjectiveId: value })}
+                  options={taxonomy.learningObjectives.filter((option) => option.curriculumIndicatorId === mapping.curriculumIndicatorId).map((option) => ({ id: option.id, label: option.label }))}
+                  placeholder="Select a learning objective"
+                  disabled={!mapping.curriculumIndicatorId}
+                />
+              </div>
               <label className="block space-y-1 sm:col-span-2">
                 <span className={labelClass}>Source reference</span>
                 <input value={mapping.sourceReference} onChange={(event) => updateMapping(index, { sourceReference: event.target.value })} placeholder="Source reference" className={`${inputClass} sm:col-span-2`} />
