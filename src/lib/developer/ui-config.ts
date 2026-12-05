@@ -360,7 +360,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       { value: "true", label: "Active" },
       { value: "false", label: "Inactive" },
     ],
-    fields: [tf("code", "Code", true), tf("title", "Title", true), area("description", "Description"), sel("gameType", "Game type", GAME_TYPES), num("rewardXp", "XP reward"), num("displayOrder", "Display order"), area("instructions", "Instructions"), { name: "config", label: "Game config (JSON)", type: "json", help: `Set engine (${GAME_ENGINES.join(", ")}) and questionCount.` }, ...ageRangeFields, bool("isActive", "Active")],
+    fields: [tf("code", "Code", true), tf("title", "Title", true), area("description", "Description"), sel("gameType", "Game type", GAME_TYPES), num("rewardXp", "XP reward"), num("displayOrder", "Display order"), area("instructions", "Instructions"), { name: "config", label: "Game config (JSON)", type: "json", placeholder: '{\n  "engine": "maths-challenge",\n  "questionCount": 6\n}', help: `Optional JSON object. "engine" must be one of: ${GAME_ENGINES.join(", ")}. "questionCount" is a whole number from 3 to 20 (default 6; younger bands play fewer). Leave blank to use the game type's default engine. If the engine differs from that default, the engine's generic content is used instead of the game type's content pack.` }, ...ageRangeFields, bool("isActive", "Active")],
     columns: [{ key: "title", label: "Game" }, { key: "gameType", label: "Type" }, { key: "rewardXp", label: "XP" }, { key: "isActive", label: "Active", kind: "boolean" }],
     allowCreate: true,
     allowEdit: true,

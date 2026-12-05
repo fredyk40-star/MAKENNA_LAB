@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { normaliseAnswer } from "@/lib/assessment/normalize";
-import { GAME_ENGINES } from "@/lib/games/catalog";
+import { GAME_ENGINES, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from "@/lib/games/catalog";
 
 /** Phase 11 validation for assessments, educational games and reward rules. */
 
@@ -227,6 +227,25 @@ export const certificateTemplateSchema = z.object({
 export const gameConfigSchema = z.object({
   engine: z.enum(GAME_ENGINES),
   instructions: z.string().trim().max(1000).optional(),
-  questionCount: z.number().int().min(3).max(20).default(6),
+  questionCount: z.number().int().min(MIN_QUESTION_COUNT).max(MAX_QUESTION_COUNT).default(6),
   config: z.record(z.string(), z.unknown()).default({}),
 });
+
+/**
+ * Developer-authored game configuration overrides. Every key is optional so a
+ * game can keep its catalog defaults, and unknown keys are preserved for
+ * engine-specific options instead of being silently dropped.
+ */
+export const gameConfigOverridesSchema = z
+  .object({
+    engine: z.enum(GAME_ENGINES).optional(),
+    instructions: z.string().trim().max(1000).optional(),
+    questionCount: z
+      .number()
+      .int()
+      .min(MIN_QUESTION_COUNT)
+      .max(MAX_QUESTION_COUNT)
+      .optional(),
+  })
+  .catchall(z.unknown());
+export type GameConfigOverrides = z.infer<typeof gameConfigOverridesSchema>;

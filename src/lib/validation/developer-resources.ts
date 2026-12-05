@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { gameConfigOverridesSchema } from "@/lib/validation/assessment";
 import { optionalHttpUrl } from "@/lib/validation/common";
 
 /**
@@ -12,6 +13,36 @@ const optionalText = (max: number) => z.string().trim().max(max).optional();
 const number = z.coerce.number().int();
 const boolean = z.boolean();
 const jsonText = optionalText(20_000);
+
+/**
+ * Validates the game config JSON submitted by the developer form. The raw
+ * value stays text here; the CRUD transform parses it into an object once the
+ * schema has accepted it, so invalid engines or question counts never reach
+ * storage.
+ */
+const gameConfigText = optionalText(20_000).superRefine((value, context) => {
+  if (!value) return;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    context.addIssue({ code: "custom", message: "Enter valid JSON." });
+    return;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    context.addIssue({ code: "custom", message: "Expected a JSON object." });
+    return;
+  }
+  const result = gameConfigOverridesSchema.safeParse(parsed);
+  if (result.success) return;
+  for (const issue of result.error.issues) {
+    const path = issue.path.join(".");
+    context.addIssue({
+      code: "custom",
+      message: path ? `${path}: ${issue.message}` : issue.message,
+    });
+  }
+});
 const optionalCode = (max: number) =>
   z.union([z.literal(""), z.string().trim().max(max).regex(/^[a-z0-9-_/]+$/)]).optional();
 const optionalAge = z.preprocess(
@@ -185,7 +216,7 @@ export const gameSchema = z.object({
   displayOrder: number.default(0),
   isActive: boolean.default(true),
   instructions: optionalText(1000),
-  config: jsonText,
+  config: gameConfigText,
 });
 
 export const achievementSchema = z.object({
