@@ -44,7 +44,7 @@ const gameConfigText = optionalText(20_000).superRefine((value, context) => {
   }
 });
 const optionalCode = (max: number) =>
-  z.union([z.literal(""), z.string().trim().max(max).regex(/^[a-z0-9-_/]+$/)]).optional();
+  z.union([z.literal(""), z.string().trim().max(max).regex(/^[a-zA-Z0-9._/-]+$/)]).optional();
 
 type ParsedJson = { ok: true; value: unknown } | { ok: false; message: string };
 

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { resourceConfigs } from "@/lib/developer/ui-config";
-import { quizSchema } from "@/lib/validation/developer-resources";
+import {
+  contentStandardSchema,
+  curriculumIndicatorSchema,
+  quizSchema,
+} from "@/lib/validation/developer-resources";
 import { lessonCurriculumUpdateSchema } from "@/lib/validation/curriculum";
 import { quizTaxonomyUpdateSchema } from "@/lib/validation/assessment";
 
@@ -59,5 +63,18 @@ describe("developer taxonomy editing", () => {
     };
     expect(quizTaxonomyUpdateSchema.safeParse(selection).success).toBe(true);
     expect(quizTaxonomyUpdateSchema.safeParse({ ...selection, curriculumTopicType: "invalid" }).success).toBe(false);
+  });
+
+  it("accepts official curriculum reference codes for standards and indicators", () => {
+    expect(contentStandardSchema.safeParse({
+      subStrandId: "sub-strand-id",
+      indicatorCode: "B1.1.1.1",
+      description: "Demonstrate understanding.",
+    }).success).toBe(true);
+    expect(curriculumIndicatorSchema.safeParse({
+      contentStandardId: "content-standard-id",
+      code: "B1.1.1.1.1",
+      description: "Identify and describe.",
+    }).success).toBe(true);
   });
 });
