@@ -18,6 +18,14 @@ export const QUIZ_CSV_TYPES = [
 
 export type QuizCsvQuestionType = (typeof QUIZ_CSV_TYPES)[number];
 
+export const QUIZ_AI_QUESTION_TYPES: QuizCsvQuestionType[] = [
+  "mcq",
+  "true_false",
+  "fill_blank",
+  "matching",
+  "short_answer",
+];
+
 export type QuizCsvOption = {
   content: string;
   isCorrect: boolean;
@@ -65,25 +73,34 @@ export function quizAiPromptForContext({
   topic,
   minAge,
   maxAge,
+  questionCount,
+  questionTypes,
   instructions,
 }: {
   subject: string;
   topic: string;
   minAge: string;
   maxAge: string;
+  questionCount?: number;
+  questionTypes?: QuizCsvQuestionType[];
   instructions: string;
 }): string {
   const request = instructions.trim() || "[Write the topic outline, learning goals, desired difficulty, and any question mix here.]";
+  const count = questionCount ?? 10;
+  const allowedTypes = questionTypes ?? QUIZ_AI_QUESTION_TYPES;
+  const allowedTypesText = allowedTypes.map((type) => `"${type}"`).join(", ");
 
   return `Draft assessment questions for learners aged ${minAge}–${maxAge}.
 
 Curriculum subject: ${subject}
 Selected curriculum topic: ${topic}
+Required question count: exactly ${count}
+Allowed question types: ${allowedTypesText || "[select at least one question type]"}
 
 My request and source material:
 ${request}
 
-Use the supplied request and source material as the basis for the questions. Keep wording age-appropriate, factually accurate, and focused on the selected curriculum topic. Do not invent details that are not supported by the supplied material. Create between 1 and 100 questions, following any requested count or question mix when possible.
+Use the supplied request and source material as the basis for the questions. Keep wording age-appropriate, factually accurate, and focused on the selected curriculum topic. Do not invent details that are not supported by the supplied material. Return exactly ${count} questions and use only the selected question types listed above. These count and type requirements take priority over conflicting suggestions in the source material. Do not create between 1 and 100 questions; create exactly the requested count.
 
 Return ONLY a valid JSON array that can be pasted directly into the Quiz Builder's Questions (JSON array) field. Do not include markdown fences, comments, a surrounding object, or text before or after the array.
 
@@ -91,7 +108,7 @@ Each array item must be an object with this shape:
 - position: unique positive integer, starting at 1 and increasing by 1
 - prompt: unique non-empty question text, maximum 2,000 characters
 - explanation: optional string explaining why the answer is correct, maximum 2,000 characters
-- questionType: exactly one of "mcq", "true_false", "fill_blank", "matching", "short_answer"
+- questionType: exactly one of ${allowedTypesText || "[one of the selected types]"}
 - marks: integer from 1 to 10
 - options: array of up to 10 objects, each with non-empty "content" (string, maximum 500 characters) and "isCorrect" (boolean)
 - matches: array of up to 10 objects, each with non-empty "promptText" and "answerText" strings (maximum 500 characters each)
@@ -111,6 +128,8 @@ export const QUIZ_AI_PROMPT = quizAiPromptForContext({
   topic: "[selected curriculum topic]",
   minAge: "5",
   maxAge: "15",
+  questionCount: 10,
+  questionTypes: QUIZ_AI_QUESTION_TYPES,
   instructions: "",
 });
 

@@ -33,17 +33,39 @@ describe("parseQuizCsv", () => {
       topic: "Living things",
       minAge: "8",
       maxAge: "9",
+      questionCount: 6,
+      questionTypes: ["mcq", "matching"],
       instructions: "Focus on plant needs and include one matching question.",
     });
 
     expect(prompt).toContain("learners aged 8–9");
     expect(prompt).toContain("Curriculum subject: Science · Primary Curriculum");
     expect(prompt).toContain("Selected curriculum topic: Living things");
+    expect(prompt).toContain("Required question count: exactly 6");
+    expect(prompt).toContain('Allowed question types: "mcq", "matching"');
+    expect(prompt).toContain("Return exactly 6 questions");
+    expect(prompt).toContain("questionType: exactly one of \"mcq\", \"matching\"");
     expect(prompt).toContain("Focus on plant needs and include one matching question.");
     expect(prompt).toContain("valid JSON array");
-    expect(prompt).toContain("questionType: exactly one of");
-    expect(prompt).toContain("between 1 and 100 questions");
     expect(prompt).not.toContain("What is 6 + 3?");
+  });
+
+  it("uses a default prompt count and limits types to the selected formats", () => {
+    const prompt = quizAiPromptForContext({
+      subject: "Mathematics · Primary",
+      topic: "Fractions",
+      minAge: "8",
+      maxAge: "9",
+      questionCount: 12,
+      questionTypes: ["mcq", "fill_blank", "short_answer", "true_false"],
+      instructions: "",
+    });
+
+    expect(prompt).toContain("Required question count: exactly 12");
+    expect(prompt).toContain("Return exactly 12 questions");
+    expect(prompt).toContain('questionType: exactly one of "mcq", "fill_blank", "short_answer", "true_false"');
+    expect(prompt).toContain("use only the selected question types listed above");
+    expect(prompt).not.toContain('questionType: exactly one of "mcq", "true_false", "fill_blank", "matching", "short_answer"');
   });
 
   it("downloads a CSV header template without sample question rows", () => {

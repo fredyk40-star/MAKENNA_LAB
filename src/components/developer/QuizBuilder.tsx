@@ -16,6 +16,7 @@ import {
   validateQuizDraftJson,
   type QuizCsvIssue,
   type QuizDraftValidation,
+  type QuizCsvQuestionType,
 } from "@/lib/developer/quiz-csv";
 
 const inputClass =
@@ -25,6 +26,13 @@ const strandResource = "/api/developer/strands";
 const subStrandResource = "/api/developer/subStrands";
 const contentStandardResource = "/api/developer/contentStandards";
 const indicatorResource = "/api/developer/curriculumIndicators";
+const questionTypeOptions: Array<{ value: QuizCsvQuestionType; label: string }> = [
+  { value: "mcq", label: "Multiple choice (MCQ)" },
+  { value: "fill_blank", label: "Fill-in-the-blank" },
+  { value: "short_answer", label: "Short answer" },
+  { value: "true_false", label: "True / False" },
+  { value: "matching", label: "Matching (optional)" },
+];
 
 type TaxonomyOption = OptionRecord & {
   curriculumSubjectId?: string | null;
@@ -107,6 +115,13 @@ export function QuizBuilder() {
   });
   const [questions, setQuestions] = useState("");
   const [questionInstructions, setQuestionInstructions] = useState("");
+  const [questionCount, setQuestionCount] = useState("10");
+  const [questionTypes, setQuestionTypes] = useState<QuizCsvQuestionType[]>([
+    "mcq",
+    "fill_blank",
+    "short_answer",
+    "true_false",
+  ]);
   const [promptNotice, setPromptNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [jsonValidation, setJsonValidation] = useState<{
     source: string;
@@ -454,6 +469,8 @@ export function QuizBuilder() {
         topic: selectedTopic.value,
         minAge: form.minAge,
         maxAge: form.maxAge,
+        questionCount: Number(questionCount) || 10,
+        questionTypes,
         instructions: questionInstructions,
       })
     : quizAiPromptForContext({
@@ -461,8 +478,14 @@ export function QuizBuilder() {
         topic: selectedTopic?.value ?? "[select a curriculum topic]",
         minAge: form.minAge,
         maxAge: form.maxAge,
+        questionCount: Number(questionCount) || 10,
+        questionTypes,
         instructions: questionInstructions,
       });
+  const validQuestionCount =
+    Number.isInteger(Number(questionCount)) &&
+    Number(questionCount) >= 1 &&
+    Number(questionCount) <= 100;
   const jsonValidationIsCurrent = jsonValidation?.source === questions;
 
   async function copyAiPrompt() {
@@ -670,13 +693,63 @@ export function QuizBuilder() {
             Add your own requirements or lesson notes. Copy the guide, ask your AI to return the required JSON array, then paste and validate it below.
           </p>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-1">
+            <span className={labelClass}>Number of questions for AI</span>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              required
+              value={questionCount}
+              onChange={(event) => {
+                setQuestionCount(event.target.value);
+                setPromptNotice(null);
+              }}
+              className={inputClass}
+            />
+            <span className="text-xs text-foreground/45">Choose 1–100 questions. The copied prompt will request exactly this number.</span>
+          </label>
+          <fieldset className="min-w-0 space-y-2">
+            <legend className={labelClass}>Question types for AI</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {questionTypeOptions.map(({ value, label }) => (
+                <label key={value} className="flex min-w-0 items-start gap-2 text-sm text-foreground/75">
+                  <input
+                    type="checkbox"
+                    checked={questionTypes.includes(value)}
+                    onChange={(event) => {
+                      setQuestionTypes((current) =>
+                        event.target.checked
+                          ? [...current, value]
+                          : current.filter((type) => type !== value),
+                      );
+                      setPromptNotice(null);
+                    }}
+                    className="mt-0.5 size-4 shrink-0 accent-emerald-400"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+            <span className="block text-xs text-foreground/45">Select one or more formats. Matching is an optional extra supported by the builder.</span>
+          </fieldset>
+        </div>
+        {(!validQuestionCount || questionTypes.length === 0) && (
+          <Alert tone="error">
+            {questionTypes.length === 0
+              ? "Select at least one question type before copying the AI prompt."
+              : "Enter a whole number from 1 to 100 for the question count."}
+          </Alert>
+        )}
         <label className="block">
           <span className={labelClass}>Your request or source material for the AI</span>
           <textarea
             className={`mt-1.5 min-h-28 ${inputClass}`}
             value={questionInstructions}
             maxLength={4000}
-            placeholder="Describe the learning goals, lesson notes, question count or mix, difficulty, and anything the AI should emphasize."
+            placeholder="Describe the learning goals, lesson notes, desired difficulty, and anything the AI should emphasize."
             onChange={(event) => {
               setQuestionInstructions(event.target.value);
               setPromptNotice(null);
@@ -687,7 +760,7 @@ export function QuizBuilder() {
           <button
             type="button"
             onClick={() => void copyAiPrompt()}
-            disabled={!selectedSubject || !selectedTopic || !topicReady}
+            disabled={!selectedSubject || !selectedTopic || !topicReady || !validQuestionCount || questionTypes.length === 0}
             className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Copy className="size-3.5" aria-hidden /> Copy AI drafting prompt

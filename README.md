@@ -133,6 +133,13 @@ assets.
 - `npm run test:pwa` / `npm run test:pwa:http` — Phase 12 manifest, service-worker, offline and cache-policy checks (see `docs/PWA.md`)
 - `npm run test:pwa:lighthouse` — optional Lighthouse audit against the local production server
 
+### Applying database migrations
+
+After deploying a schema change, run `npm run db:migrate` with `DATABASE_URL` set
+to the target database before using features that depend on it. For example,
+the Game questions page requires migration `0023_game_questions`; deploying
+application code alone does not apply that migration.
+
 ## Story Library
 
 The child Story Library reads JSON, illustration images, and optional MP3 files
