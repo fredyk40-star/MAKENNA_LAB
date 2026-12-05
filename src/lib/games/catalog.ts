@@ -57,6 +57,23 @@ export const GAME_TYPE_ENGINE: Record<string, GameEngine> = {
   "boolean-logic": "choice-quiz",
   "bug-hunt": "choice-quiz",
   "command-sequence": "ordering",
+
+  // Ported ABC Learning World games
+  "beginning-sound": "choice-quiz",
+  "listen-pick": "choice-quiz",
+  "picture-word": "choice-quiz",
+  "upper-lower": "word-matching",
+  "letter-pop": "choice-quiz",
+  "phoneme-pop": "choice-quiz",
+  "alphabet-memory": "memory-cards",
+  "rhyme-blender": "choice-quiz",
+  "brain-puzzles": "choice-quiz",
+  "word-builder": "ordering",
+
+  // Ported 123 Numbers World games
+  "bubble-pop": "choice-quiz",
+  "number-detective": "choice-quiz",
+  "ten-frame": "choice-quiz",
 };
 
 export const DEFAULT_GAME_ENGINE: GameEngine = "maths-challenge";

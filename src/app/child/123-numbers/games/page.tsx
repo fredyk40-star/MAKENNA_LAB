@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-
-import { requireChildPageUser } from "@/lib/auth/child-page-guard";
-import NumberGamesHub from "./number-games-hub";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Mathematics Games – 123 Numbers World",
-  description: "Play counting, number detective, ten-frame, and Ghana cedi market games.",
+  description: "Play the counting and number games in the unified student games experience.",
 };
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
-export default async function NumberGamesPage() {
-  await requireChildPageUser();
-  return <NumberGamesHub />;
+export default function NumberGamesPage() {
+  redirect("/student/games");
 }

@@ -1,3 +1,5 @@
+import { ALPHABET_QUESTION_BANK, type BankWordEntry } from "@/constants/alphabet-question-bank";
+
 import type { AgeBand, GeneratedItem, RandomFn } from "./engines";
 import { randomInt, shuffled } from "./random";
 
@@ -839,6 +841,321 @@ function commandSequenceItems(count: number, band: AgeBand, random: RandomFn): G
   }));
 }
 
+/* --------------------------------------------------- ported child-hub games */
+
+/** Picks from a flat pool without repeating the same source item. */
+function pickFlat<T>(pool: readonly T[], count: number, random: RandomFn): T[] {
+  return shuffled(pool, random).slice(0, Math.min(count, pool.length));
+}
+
+const ALPHABET_WORDS: readonly BankWordEntry[] = ALPHABET_QUESTION_BANK;
+
+function otherLetterWords(
+  target: BankWordEntry,
+  random: RandomFn,
+  count = 3,
+  accept: (entry: BankWordEntry) => boolean = () => true,
+): string[] {
+  return pickFlat(
+    ALPHABET_WORDS.filter(
+      (entry) => entry.letter !== target.letter && entry.word !== target.word && accept(entry),
+    ),
+    count,
+    random,
+  ).map((entry) => entry.word);
+}
+
+function beginningSoundItems(count: number, random: RandomFn): GeneratedItem[] {
+  return pickFlat(ALPHABET_WORDS, count, random).map((target, index) =>
+    choiceItem(
+      `bs${index + 1}`,
+      `Which word begins with the letter "${target.letter.toUpperCase()}"?`,
+      target.word,
+      otherLetterWords(target, random),
+      `"${target.word}" begins with ${target.letter.toUpperCase()}.`,
+      random,
+    ),
+  );
+}
+
+function listenPickItems(count: number, random: RandomFn): GeneratedItem[] {
+  return pickFlat(ALPHABET_WORDS, count, random).map((target, index) =>
+    choiceItem(
+      `ls${index + 1}`,
+      `Which word matches this clue: "${target.clue}"?`,
+      target.word,
+      otherLetterWords(target, random),
+      `The clue describes "${target.word}".`,
+      random,
+    ),
+  );
+}
+
+function pictureWordItems(count: number, random: RandomFn): GeneratedItem[] {
+  return pickFlat(ALPHABET_WORDS, count, random).map((target, index) =>
+    choiceItem(
+      `pw${index + 1}`,
+      `${target.emoji} Which word matches the picture?`,
+      target.word,
+      otherLetterWords(target, random),
+      `The picture shows "${target.word}".`,
+      random,
+    ),
+  );
+}
+
+function letterPopItems(count: number, random: RandomFn): GeneratedItem[] {
+  const letters = [...new Set(ALPHABET_WORDS.map((entry) => entry.letter))];
+  return pickFlat(letters, count, random).map((letter, index) => {
+    const answer = letter.toLowerCase();
+    const wrong = pickFlat(
+      letters.filter((candidate) => candidate !== letter),
+      3,
+      random,
+    ).map((candidate) => candidate.toLowerCase());
+    return choiceItem(
+      `lp${index + 1}`,
+      `Pop the lowercase letter that matches "${letter.toUpperCase()}".`,
+      answer,
+      wrong,
+      `${letter.toUpperCase()} and ${answer} are the same letter.`,
+      random,
+    );
+  });
+}
+
+function upperLowerItems(count: number, random: RandomFn): GeneratedItem[] {
+  const letters = [...new Set(ALPHABET_WORDS.map((entry) => entry.letter))];
+  return pickFlat(letters, count, random).map((letter, index) => {
+    const answer = letter.toLowerCase();
+    const wrong = pickFlat(
+      letters.filter((candidate) => candidate !== letter),
+      3,
+      random,
+    ).map((candidate) => candidate.toLowerCase());
+    return {
+      itemId: `ul${index + 1}`,
+      prompt: `Match the uppercase letter "${letter.toUpperCase()}" to its lowercase partner.`,
+      choices: shuffled([answer, ...wrong], random),
+      answer,
+      explanation: `${letter.toUpperCase()} becomes ${answer} in lowercase.`,
+    };
+  });
+}
+
+function phonemePopItems(count: number, random: RandomFn): GeneratedItem[] {
+  return pickFlat(ALPHABET_WORDS, count, random).map((target, index) => {
+    const ending = target.word.slice(-1).toLowerCase();
+    return choiceItem(
+      `ph${index + 1}`,
+      `Which word ends with the letter "${ending}"?`,
+      target.word,
+      otherLetterWords(target, random, 3, (entry) => entry.word.slice(-1).toLowerCase() !== ending),
+      `"${target.word}" ends with the letter "${ending}".`,
+      random,
+    );
+  });
+}
+
+function rhymeBlenderItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  return pick(RHYMES, count, band, random).map(([word, answer, wrong], index) =>
+    choiceItem(
+      `rb${index + 1}`,
+      `Which word rhymes with "${word}"?`,
+      answer,
+      wrong,
+      `"${answer}" rhymes with "${word}".`,
+      random,
+    ),
+  );
+}
+
+type BrainPuzzleItem = { label: string; emoji?: string };
+type BrainPuzzle = {
+  items: BrainPuzzleItem[];
+  answer: string;
+  explanation: string;
+};
+
+const BRAIN_PUZZLES: BandPool<BrainPuzzle> = {
+  "5-7": [
+    {
+      items: [{ label: "Apple", emoji: "🍎" }, { label: "Banana", emoji: "🍌" }, { label: "Car", emoji: "🚗" }, { label: "Mango", emoji: "🥭" }],
+      answer: "Car",
+      explanation: "An apple, banana and mango are fruits, but a car is a vehicle.",
+    },
+    {
+      items: [{ label: "Lion", emoji: "🦁" }, { label: "Pencil", emoji: "✏️" }, { label: "Elephant", emoji: "🐘" }, { label: "Zebra", emoji: "🦓" }],
+      answer: "Pencil",
+      explanation: "A lion, elephant and zebra are animals, but a pencil is a tool.",
+    },
+    {
+      items: [{ label: "Sun", emoji: "☀️" }, { label: "Moon", emoji: "🌙" }, { label: "Star", emoji: "⭐" }, { label: "Fish", emoji: "🐟" }],
+      answer: "Fish",
+      explanation: "The sun, moon and stars are in the sky, but a fish lives in water.",
+    },
+    {
+      items: [{ label: "Drum", emoji: "🥁" }, { label: "Violin", emoji: "🎻" }, { label: "Umbrella", emoji: "☂️" }, { label: "Xylophone", emoji: "🎶" }],
+      answer: "Umbrella",
+      explanation: "A drum, violin and xylophone make music, but an umbrella keeps you dry.",
+    },
+  ],
+  "8-11": [
+    {
+      items: [{ label: "Dog", emoji: "🐶" }, { label: "Cat", emoji: "🐱" }, { label: "Whale", emoji: "🐳" }, { label: "Shark", emoji: "🦈" }],
+      answer: "Shark",
+      explanation: "Dogs, cats and whales are mammals, but a shark is a fish.",
+    },
+    {
+      items: [{ label: "Ice", emoji: "🧊" }, { label: "Rock", emoji: "🪨" }, { label: "Steam", emoji: "💨" }, { label: "Wood", emoji: "🪵" }],
+      answer: "Steam",
+      explanation: "Ice, rock and wood are solids at room temperature, but steam is a gas.",
+    },
+    {
+      items: [{ label: "Run", emoji: "🏃" }, { label: "Jump", emoji: "🦘" }, { label: "Sing", emoji: "🎤" }, { label: "Blue", emoji: "🔵" }],
+      answer: "Blue",
+      explanation: "Run, jump and sing are verbs, but blue is a colour.",
+    },
+    {
+      items: [{ label: "2", emoji: "2️⃣" }, { label: "4", emoji: "4️⃣" }, { label: "6", emoji: "6️⃣" }, { label: "7", emoji: "7️⃣" }],
+      answer: "7",
+      explanation: "2, 4 and 6 are even numbers, but 7 is odd.",
+    },
+  ],
+  "12-15": [
+    {
+      items: [{ label: "2" }, { label: "3" }, { label: "5" }, { label: "9" }],
+      answer: "9",
+      explanation: "2, 3 and 5 are prime numbers, but 9 is divisible by 3.",
+    },
+    {
+      items: [{ label: "Solar" }, { label: "Wind" }, { label: "Hydro" }, { label: "Coal" }],
+      answer: "Coal",
+      explanation: "Solar, wind and hydro power are renewable, but coal is a fossil fuel.",
+    },
+    {
+      items: [{ label: "Oxygen" }, { label: "Iron" }, { label: "Carbon" }, { label: "Water" }],
+      answer: "Water",
+      explanation: "Oxygen, iron and carbon are elements, but water is a compound.",
+    },
+    {
+      items: [{ label: "Loop" }, { label: "Variable" }, { label: "Function" }, { label: "Paragraph" }],
+      answer: "Paragraph",
+      explanation: "A loop, variable and function are programming ideas, but a paragraph is writing.",
+    },
+  ],
+};
+
+function brainPuzzleItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  return pick(BRAIN_PUZZLES, count, band, random).map((puzzle, index) => {
+    const labels = puzzle.items.map((item) => item.label);
+    const prompt = `Which one does not belong? ${puzzle.items
+      .map((item) => (item.emoji ? `${item.emoji} ${item.label}` : item.label))
+      .join(" · ")}`;
+    return choiceItem(
+      `bz${index + 1}`,
+      prompt,
+      puzzle.answer,
+      labels.filter((label) => label !== puzzle.answer),
+      puzzle.explanation,
+      random,
+    );
+  });
+}
+
+function wordBuilderItems(count: number, random: RandomFn): GeneratedItem[] {
+  const words = [...new Map(
+    ALPHABET_WORDS.filter((entry) => /^[a-z]{3,6}$/i.test(entry.word.trim()))
+      .map((entry) => [entry.word.trim().toLowerCase(), entry]),
+  ).values()];
+  return pickFlat(words, count, random).map((entry, index) => {
+    const word = entry.word.trim().toLowerCase();
+    const letters = [...word];
+    return {
+      itemId: `wd${index + 1}`,
+      prompt: `${entry.emoji} ${entry.clue} Build the ${letters.length}-letter word.`,
+      choices: shuffled(letters, random),
+      answer: letters,
+      ordered: true,
+      explanation: `The word is "${word}".`,
+    };
+  });
+}
+
+function alphabetMemoryItems(count: number, random: RandomFn): GeneratedItem[] {
+  const pool = [...new Map(ALPHABET_WORDS.map((entry) => [entry.emoji, entry])).values()];
+  const chosen = pickFlat(pool, Math.min(count, 6), random);
+  const items: GeneratedItem[] = [];
+  chosen.forEach((entry, index) => {
+    const pairId = `alphabet-pair-${index + 1}`;
+    const firstId = `am${index + 1}a`;
+    const secondId = `am${index + 1}b`;
+    for (const itemId of [firstId, secondId]) {
+      items.push({
+        itemId,
+        prompt: "Find the matching pair",
+        image: entry.emoji,
+        answer: [firstId, secondId],
+        pairId,
+        explanation: `The two ${entry.word} cards match.`,
+      });
+    }
+  });
+  return shuffled(items, random);
+}
+
+function bubblePopItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  return Array.from({ length: count }, (_, index) => {
+    const step = [1, 2, 5][index % 3]!;
+    const start = 1 + randomInt(0, 5);
+    const length = band === "5-7" ? 3 : 4;
+    const sequence = Array.from({ length }, (_, position) => start + position * step);
+    const answer = start + length * step;
+    return {
+      itemId: `bb${index + 1}`,
+      prompt: `Count by ${step}s: ${sequence.join(", ")}, ?`,
+      answer: String(answer),
+      choices: numberChoices(answer, 0, answer + step * 3, random),
+      explanation: `The numbers go up by ${step} each time, so the next number is ${answer}.`,
+    };
+  });
+}
+
+function numberDetectiveItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  const max = band === "5-7" ? 9 : 30;
+  return Array.from({ length: count }, (_, index) => {
+    const number = 1 + randomInt(0, max);
+    const more = index % 2 === 0;
+    const answer = more ? number + 1 : Math.max(0, number - 1);
+    return {
+      itemId: `nd${index + 1}`,
+      prompt: more
+        ? `I am one more than ${number}. What number am I?`
+        : `I am one less than ${number}. What number am I?`,
+      answer: String(answer),
+      choices: numberChoices(answer, 0, max + 2, random),
+      explanation: more
+        ? `One more than ${number} is ${answer}.`
+        : `One less than ${number} is ${answer}.`,
+    };
+  });
+}
+
+function tenFrameItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  const max = band === "5-7" ? 5 : 10;
+  return Array.from({ length: count }, (_, index) => {
+    const filled = randomInt(2, max);
+    const dots = `${"●".repeat(filled)}${"○".repeat(10 - filled)}`;
+    return {
+      itemId: `tf${index + 1}`,
+      prompt: `How many dots are filled? ${dots}`,
+      answer: String(filled),
+      choices: numberChoices(filled, 0, 10, random),
+      explanation: `There are ${filled} filled dots and ${10 - filled} empty spaces.`,
+    };
+  });
+}
+
 /* -------------------------------------------------------------------- router */
 
 /** Returns content for a developer game type, or null when it has no pack. */
@@ -885,6 +1202,32 @@ export function generateContentPack(
       return bugHuntItems(count, band, random);
     case "command-sequence":
       return commandSequenceItems(count, band, random);
+    case "beginning-sound":
+      return beginningSoundItems(count, random);
+    case "listen-pick":
+      return listenPickItems(count, random);
+    case "picture-word":
+      return pictureWordItems(count, random);
+    case "upper-lower":
+      return upperLowerItems(count, random);
+    case "letter-pop":
+      return letterPopItems(count, random);
+    case "phoneme-pop":
+      return phonemePopItems(count, random);
+    case "alphabet-memory":
+      return alphabetMemoryItems(count, random);
+    case "rhyme-blender":
+      return rhymeBlenderItems(count, band, random);
+    case "brain-puzzles":
+      return brainPuzzleItems(count, band, random);
+    case "word-builder":
+      return wordBuilderItems(count, random);
+    case "bubble-pop":
+      return bubblePopItems(count, band, random);
+    case "number-detective":
+      return numberDetectiveItems(count, band, random);
+    case "ten-frame":
+      return tenFrameItems(count, band, random);
     default:
       return null;
   }

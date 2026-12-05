@@ -5,7 +5,9 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "./index";
 import { classes, educationLevels } from "./schema/curriculum";
 import { permissionDefinitions, rolePermissions } from "./schema/developer";
+import { games } from "./schema/gamification";
 import { roles } from "./schema/identity";
+import { portedGameRows, shouldSeedPortedGames } from "@/lib/games/ported";
 import { seedStudentCatalog } from "./student-catalog";
 import { seedAlphabetContent } from "./alphabet-seed";
 
@@ -150,6 +152,26 @@ async function seed() {
 
   await seedStudentCatalog();
   await seedAlphabetContent();
+
+  if (shouldSeedPortedGames()) {
+    await db
+      .insert(games)
+      .values(portedGameRows())
+      .onDuplicateKeyUpdate({
+        set: {
+          title: sql`values(title)`,
+          description: sql`values(description)`,
+          rewardXp: sql`values(reward_xp)`,
+          gameType: sql`values(game_type)`,
+          minAge: sql`values(min_age)`,
+          maxAge: sql`values(max_age)`,
+          displayOrder: sql`values(display_order)`,
+          isActive: sql`values(is_active)`,
+          instructions: sql`values(instructions)`,
+          config: sql`values(config)`,
+        },
+      });
+  }
 
   console.log("Database seeded successfully.");
 }
