@@ -230,6 +230,7 @@ export const crudResources: Record<string, CrudResource> = {
     publicFields: [
       "id", "subStrandId", "indicatorCode", "description",
       "sourceReference", "sourceUrl", "createdAt",
+      "subjectName", "curriculumName", "gradeLabel", "strandName", "subStrandName", "name",
     ],
     searchFields: ["indicatorCode", "description", "sourceReference"],
     filterField: "subStrandId",
@@ -244,6 +245,8 @@ export const crudResources: Record<string, CrudResource> = {
     publicFields: [
       "id", "contentStandardId", "code", "description",
       "sourceReference", "sourceUrl", "createdAt",
+      "subjectName", "curriculumName", "gradeLabel", "strandName", "subStrandName",
+      "standardCode", "standardDescription", "name",
     ],
     searchFields: ["code", "description", "sourceReference"],
     filterField: "contentStandardId",

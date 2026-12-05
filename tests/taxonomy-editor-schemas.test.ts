@@ -10,6 +10,25 @@ import { lessonCurriculumUpdateSchema } from "@/lib/validation/curriculum";
 import { quizTaxonomyUpdateSchema } from "@/lib/validation/assessment";
 
 describe("developer taxonomy editing", () => {
+  it("shows subject and grade context for curriculum standards and indicators", () => {
+    const standard = resourceConfigs.contentStandards;
+    expect(standard.columns).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "subjectName", label: "Subject" }),
+      expect.objectContaining({ key: "gradeLabel", label: "Grade" }),
+    ]));
+
+    const indicator = resourceConfigs.curriculumIndicators;
+    expect(indicator.columns).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "subjectName", label: "Subject" }),
+      expect.objectContaining({ key: "gradeLabel", label: "Grade" }),
+      expect.objectContaining({ key: "standardCode", label: "Standard" }),
+    ]));
+    expect(indicator.fields.find((field) => field.name === "contentStandardId")).toMatchObject({
+      optionsEndpoint: "/api/developer/contentStandards",
+      optionsLabelKey: "name",
+    });
+  });
+
   it("uses linked subject options and exposes dedicated mapping editors", () => {
     const lesson = resourceConfigs.lessons;
     const lessonSubject = lesson.fields.find((field) => field.name === "subjectId");

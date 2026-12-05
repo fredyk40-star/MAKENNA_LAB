@@ -1,10 +1,20 @@
 import "server-only";
 
-import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
-import { lessons, quizzes } from "@/lib/db/schema";
+import {
+  contentStandards,
+  curricula,
+  curriculumIndicators,
+  curriculumSubjects,
+  lessons,
+  quizzes,
+  strands,
+  subjects,
+  subStrands,
+} from "@/lib/db/schema";
 import { assertLessonStateEditAllowed as assertLessonStateEditAllowedCore } from "@/lib/developer/lesson-state";
 import { buildValues, columnsOf, getCrudResource, mapRow, type CrudResource } from "@/lib/developer/registry";
 import type { ListResult, Pagination } from "@/lib/developer/dto";
@@ -150,6 +160,119 @@ function conditionsFor(resource: CrudResource, input: ListInput): SQL | undefine
   return conditions.length ? and(...conditions) : undefined;
 }
 
+function gradeLabel(code: string | null | undefined): string {
+  const grade = code?.match(/^B([1-9])(?:\.|$)/)?.[1];
+  if (!grade) return "Not specified";
+  const number = Number(grade);
+  if (number >= 7 && number <= 9) {
+    return `JHS ${number - 6} (B${number})`;
+  }
+  if (number >= 1 && number <= 6) {
+    return `Basic ${number} (B${number})`;
+  }
+  return `B${number}`;
+}
+
+async function enrichTaxonomyRows(
+  key: string,
+  rows: Record<string, unknown>[],
+): Promise<Record<string, unknown>[]> {
+  if (key !== "contentStandards" && key !== "curriculumIndicators") return rows;
+
+  if (key === "contentStandards") {
+    const ids = [...new Set(rows.map((row) => String(row.id)).filter(Boolean))];
+    if (!ids.length) return rows;
+    const metadata = await db
+      .select({
+        id: contentStandards.id,
+        code: contentStandards.indicatorCode,
+        description: contentStandards.description,
+        subjectName: subjects.name,
+        curriculumName: curricula.name,
+        strandName: strands.name,
+        subStrandName: subStrands.name,
+        subStrandCode: subStrands.code,
+      })
+      .from(contentStandards)
+      .innerJoin(subStrands, eq(subStrands.id, contentStandards.subStrandId))
+      .innerJoin(strands, eq(strands.id, subStrands.strandId))
+      .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, strands.curriculumSubjectId))
+      .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+      .innerJoin(curricula, eq(curricula.id, curriculumSubjects.curriculumId))
+      .where(inArray(contentStandards.id, ids));
+    const byId = new Map(metadata.map((item) => [item.id, item]));
+    return rows.map((row) => {
+      const item = byId.get(String(row.id));
+      if (!item) return row;
+      const grade = gradeLabel(item.code);
+      const name = [
+        item.subjectName,
+        grade,
+        item.strandName,
+        item.subStrandName,
+        item.code ?? "No code",
+      ].join(" · ");
+      return {
+        ...row,
+        subjectName: item.subjectName,
+        curriculumName: item.curriculumName,
+        gradeLabel: grade,
+        strandName: item.strandName,
+        subStrandName: item.subStrandName,
+        name,
+      };
+    });
+  }
+
+  const ids = [...new Set(rows.map((row) => String(row.id)).filter(Boolean))];
+  if (!ids.length) return rows;
+  const metadata = await db
+    .select({
+      id: curriculumIndicators.id,
+      code: curriculumIndicators.code,
+      description: curriculumIndicators.description,
+      standardCode: contentStandards.indicatorCode,
+      standardDescription: contentStandards.description,
+      subjectName: subjects.name,
+      curriculumName: curricula.name,
+      strandName: strands.name,
+      subStrandName: subStrands.name,
+    })
+    .from(curriculumIndicators)
+    .innerJoin(contentStandards, eq(contentStandards.id, curriculumIndicators.contentStandardId))
+    .innerJoin(subStrands, eq(subStrands.id, contentStandards.subStrandId))
+    .innerJoin(strands, eq(strands.id, subStrands.strandId))
+    .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, strands.curriculumSubjectId))
+    .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+    .innerJoin(curricula, eq(curricula.id, curriculumSubjects.curriculumId))
+    .where(inArray(curriculumIndicators.id, ids));
+  const byId = new Map(metadata.map((item) => [item.id, item]));
+  return rows.map((row) => {
+    const item = byId.get(String(row.id));
+    if (!item) return row;
+    const grade = gradeLabel(item.code ?? item.standardCode);
+    const name = [
+      item.subjectName,
+      grade,
+      item.strandName,
+      item.subStrandName,
+      item.standardCode ?? "No standard",
+      item.code ?? "No indicator code",
+    ].join(" · ");
+    return {
+      ...row,
+      subjectName: item.subjectName,
+      curriculumName: item.curriculumName,
+      gradeLabel: grade,
+      strandName: item.strandName,
+      subStrandName: item.subStrandName,
+      standardCode: item.standardCode,
+      standardDescription: item.standardDescription,
+      name,
+    };
+  });
+}
+
 export async function listCrudResource(
   key: string,
   input: ListInput,
@@ -178,8 +301,12 @@ export async function listCrudResource(
     .limit(input.pageSize)
     .offset((page - 1) * input.pageSize);
 
+  const enrichedRows = await enrichTaxonomyRows(
+    key,
+    rows.map((row) => row as Record<string, unknown>),
+  );
   return {
-    items: rows.map((row) => mapRow(resource, row as Record<string, unknown>)),
+    items: enrichedRows.map((row) => mapRow(resource, row)),
     pagination,
   };
 }
@@ -198,7 +325,11 @@ export async function getCrudResourceById(
   if (!row) {
     throw new AuthError("not_found", `${resource.label} not found.`);
   }
-  return mapRow(resource, row as Record<string, unknown>);
+  const [enrichedRow] = await enrichTaxonomyRows(
+    key,
+    [row as Record<string, unknown>],
+  );
+  return mapRow(resource, enrichedRow);
 }
 
 export async function createCrudResource(
