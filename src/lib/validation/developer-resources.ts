@@ -45,6 +45,62 @@ const gameConfigText = optionalText(20_000).superRefine((value, context) => {
 });
 const optionalCode = (max: number) =>
   z.union([z.literal(""), z.string().trim().max(max).regex(/^[a-z0-9-_/]+$/)]).optional();
+
+type ParsedJson = { ok: true; value: unknown } | { ok: false; message: string };
+
+function readJsonText(value: string): ParsedJson {
+  try {
+    return { ok: true, value: JSON.parse(value) };
+  } catch {
+    return { ok: false, message: "Enter valid JSON." };
+  }
+}
+
+function isStringList(value: unknown, minimum: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= minimum &&
+    value.every((entry) => typeof entry === "string" && entry.trim().length > 0)
+  );
+}
+
+/** JSON array of strings used by question choices and sorting buckets. */
+const questionListText = optionalText(20_000).superRefine((value, context) => {
+  if (!value) return;
+  const parsed = readJsonText(value);
+  if (!parsed.ok) {
+    context.addIssue({ code: "custom", message: parsed.message });
+    return;
+  }
+  if (!isStringList(parsed.value, 2)) {
+    context.addIssue({
+      code: "custom",
+      message: 'Enter a JSON array of at least two strings, e.g. ["Red", "Blue"].',
+    });
+  }
+});
+
+/** JSON string or array of strings used as the expected answer. */
+const questionAnswerText = requiredText(20_000).superRefine((value, context) => {
+  const parsed = readJsonText(value);
+  if (!parsed.ok) {
+    context.addIssue({ code: "custom", message: parsed.message });
+    return;
+  }
+  if (typeof parsed.value === "string") {
+    if (!parsed.value.trim()) {
+      context.addIssue({ code: "custom", message: "Enter a non-empty answer." });
+    }
+    return;
+  }
+  if (!isStringList(parsed.value, 2)) {
+    context.addIssue({
+      code: "custom",
+      message: 'Enter a JSON string or an array of at least two strings, e.g. "cat" or ["first", "second"].',
+    });
+  }
+});
+
 const optionalAge = z.preprocess(
   (value) => (value === "" || value === null || value === undefined || value === 0 ? null : Number(value)),
   z.number().int().min(3).max(18).nullable(),
@@ -219,6 +275,39 @@ export const gameSchema = z.object({
   config: gameConfigText,
 });
 
+/**
+ * A developer-authored question for a game's question bank. The row is
+ * normalised by the game engine when a session starts, so these checks focus
+ * on the shape a developer can fix: valid JSON, the right value types, and an
+ * ordered question carrying its sequence as a string array.
+ */
+export const gameQuestionSchema = z
+  .object({
+    gameId: requiredText(36),
+    position: number.min(0).default(0),
+    prompt: requiredText(4000),
+    passage: optionalText(4000),
+    image: optionalText(120),
+    choices: questionListText,
+    buckets: questionListText,
+    ordered: boolean.default(false),
+    answer: questionAnswerText,
+    pairId: optionalText(60),
+    explanation: optionalText(4000),
+    isActive: boolean.default(true),
+  })
+  .superRefine((question, context) => {
+    if (!question.ordered) return;
+    const parsed = readJsonText(question.answer);
+    if (parsed.ok && !Array.isArray(parsed.value)) {
+      context.addIssue({
+        code: "custom",
+        path: ["answer"],
+        message: 'Ordered questions need a JSON array answer, e.g. ["first", "second"].',
+      });
+    }
+  });
+
 export const achievementSchema = z.object({
   code: requiredText(60).regex(/^[a-z0-9-]+$/),
   title: requiredText(150),
@@ -336,6 +425,7 @@ export const resourceSchemas = {
   lessons: lessonSchema,
   quizzes: quizSchema,
   games: gameSchema,
+  gameQuestions: gameQuestionSchema,
   achievements: achievementSchema,
   badges: badgeSchema,
   rewardRules: rewardRuleSchema,

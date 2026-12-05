@@ -17,7 +17,7 @@ import { ageGroups, classes, contentStandards, curricula, curriculumImports, cur
 import { lessonClasses, lessonCurriculumMap, lessonCurriculumMappings, lessonExercises, lessonObjectives, lessonProgress, lessonResources, lessonReviews, lessonSections, lessons } from "./learning";
 import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiTutorSettings, aiUsageLogs } from "./ai";
 import { quizzes, questions, questionMatches, questionOptions, quizAttempts, studentAnswers } from "./assessment";
-import { achievements, badges, certificateTemplates, certificates, childDailyLearningAssignments, dailyChallengeClaims, dailyChallenges, dailyLearningActivities, gameScores, gameSessions, games, rewardRules, studentAchievements, studentBadges, studentLevels, studentStreaks, xpTransactions } from "./gamification";
+import { achievements, badges, certificateTemplates, certificates, childDailyLearningAssignments, dailyChallengeClaims, dailyChallenges, dailyLearningActivities, gameQuestions, gameScores, gameSessions, games, rewardRules, studentAchievements, studentBadges, studentLevels, studentStreaks, xpTransactions } from "./gamification";
 import { announcements, auditLogs, clientEvents, consentReceipts, dataDeletionRequests, deletionCompletions, featureFlags, notificationEvents, notificationPreferences, notifications, pushOutbox, pushSubscriptions, rateLimitBuckets, studentNotifications, systemSettings } from "./administration";
 import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAssets, rolePermissions, superAdminMfa } from "./developer";
 import { classAssignments, teacherClassLinks } from "./school";
@@ -78,6 +78,7 @@ export const schema = {
   quizAttempts,
   studentAnswers,
   games,
+  gameQuestions,
   gameScores,
   gameSessions,
   achievements,

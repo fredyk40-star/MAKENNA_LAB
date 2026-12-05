@@ -1,5 +1,6 @@
 import { engineForGameType, type GameEngine } from "./catalog";
 import { generateContentPack } from "./content-packs";
+import { generateBankPayload, type BankQuestion } from "./question-bank";
 import { shuffled, type RandomFn } from "./random";
 
 /**
@@ -219,14 +220,23 @@ export type GeneratePayloadOptions = {
   band: AgeBand;
   /** Developer game type used to pick a content pack. */
   gameType?: string;
+  /** Developer-authored questions; usable rows replace generated content. */
+  bank?: readonly BankQuestion[];
 };
 
 export function generatePayload(
   options: GeneratePayloadOptions,
   random: RandomFn = Math.random,
 ): GamePayload {
-  const { engine, count, band, gameType } = options;
+  const { engine, count, band, gameType, bank } = options;
   const capped = cappedCount(count, band);
+
+  // A developer question bank wins over packed and generated content. Rows
+  // that do not fit the engine are skipped, and an empty result falls through.
+  if (bank?.length) {
+    const items = generateBankPayload(engine, bank, capped, random);
+    if (items) return { engine, items };
+  }
 
   // Content packs only apply when the record still plays its catalog engine;
   // an explicit config.engine override falls through to that engine's content.

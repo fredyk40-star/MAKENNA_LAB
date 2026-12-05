@@ -25,6 +25,7 @@ import {
   educationLevels,
   featureFlags,
   games,
+  gameQuestions,
   learningObjectives,
   lessonClasses,
   lessonCurriculumMappings,
@@ -73,6 +74,16 @@ function jsonTransform(value: unknown): unknown {
 
 function jsonObjectTransform(value: unknown): unknown {
   return parseJsonObject(typeof value === "string" ? value : undefined) ?? {};
+}
+
+/** Parses any JSON text value, preserving strings and arrays as authored. */
+function jsonValueTransform(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
 }
 
 function dateTransform(value: unknown): unknown {
@@ -308,6 +319,29 @@ export const crudResources: Record<string, CrudResource> = {
     filterParser: boolFilter,
     orderField: "displayOrder",
     transforms: { config: jsonObjectTransform },
+  },
+  gameQuestions: {
+    table: gameQuestions,
+    label: "Game question",
+    schema: resourceSchemas.gameQuestions,
+    fields: [
+      "gameId", "position", "prompt", "passage", "image", "choices", "buckets",
+      "ordered", "answer", "pairId", "explanation", "isActive",
+    ],
+    publicFields: [
+      "id", "gameId", "position", "prompt", "passage", "image", "choices",
+      "buckets", "ordered", "answer", "pairId", "explanation", "isActive",
+      "createdAt",
+    ],
+    searchFields: ["prompt", "explanation", "pairId"],
+    filterField: "isActive",
+    filterParser: boolFilter,
+    orderField: "position",
+    transforms: {
+      choices: jsonValueTransform,
+      buckets: jsonValueTransform,
+      answer: jsonValueTransform,
+    },
   },
   achievements: {
     table: achievements,

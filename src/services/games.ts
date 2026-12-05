@@ -1,10 +1,10 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
-import { gameScores, gameSessions, games } from "@/lib/db/schema";
+import { gameQuestions, gameScores, gameSessions, games } from "@/lib/db/schema";
 import {
   engineForGameType,
   resolveGameEngine,
@@ -63,7 +63,12 @@ export async function startGameSession(
   const band = ageBand(identity.ageYears);
   const engine = resolveGameEngine(game);
   const count = resolveQuestionCount(game);
-  const payload = generatePayload({ engine, count, band, gameType: game.gameType });
+  const bank = await db
+    .select()
+    .from(gameQuestions)
+    .where(and(eq(gameQuestions.gameId, gameId), eq(gameQuestions.isActive, true)))
+    .orderBy(asc(gameQuestions.position), asc(gameQuestions.id));
+  const payload = generatePayload({ engine, count, band, gameType: game.gameType, bank });
   const [session] = await db
     .insert(gameSessions)
     .values({

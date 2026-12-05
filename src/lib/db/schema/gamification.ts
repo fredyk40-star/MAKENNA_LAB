@@ -31,6 +31,36 @@ export const games = mysqlTable(
 );
 
 /**
+ * Developer-authored question bank for a game. When a game has active rows
+ * here they replace its generated content, but the answers still live on the
+ * server: sessions copy the playable fields into their payload and only the
+ * grader reads `answer`.
+ */
+export const gameQuestions = mysqlTable(
+  "game_questions",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    gameId: varchar("game_id", { length: 36 }).notNull(),
+    position: int("position").notNull().default(0),
+    prompt: text("prompt").notNull(),
+    passage: text("passage"),
+    image: varchar("image", { length: 120 }),
+    choices: json("choices"),
+    buckets: json("buckets"),
+    ordered: boolean("ordered").notNull().default(false),
+    answer: json("answer").notNull(),
+    pairId: varchar("pair_id", { length: 60 }),
+    explanation: text("explanation"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.gameId], foreignColumns: [games.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("game_questions_game_idx").on(table.gameId, table.isActive, table.position),
+  ],
+);
+
+/**
  * A server-authored game session. The generated payload and expected answers
  * stay on the server; the browser only submits its answers. Score and rewards
  * are always recalculated here so a client cannot post an invented score.

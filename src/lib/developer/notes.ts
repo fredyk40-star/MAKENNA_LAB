@@ -549,6 +549,48 @@ quote any field that contains a comma`,
     ],
   },
   {
+    id: "game-questions",
+    label: "Game questions",
+    href: "/developer/game-questions",
+    summary:
+      "Author custom question banks that replace a game's generated round.",
+    steps: [
+      "Open Game questions and select Add question.",
+      "Pick the game the question belongs to; its engine decides how the question plays.",
+      "Write the prompt, then enter choices, buckets, answer and explanation as JSON.",
+      "Tick Ordered answer for sequencing games and set Pair ID for memory pairs.",
+      "Save and keep the question active so the next session can use it.",
+    ],
+    notes: [
+      "Active questions replace generated content for that game; invalid rows are skipped.",
+      "Answers stay on the server and are never sent to the browser.",
+      "Choice and sorting JSON fields need at least two strings; answers are a string or a string array.",
+      "Ordering games build their token bank from the answer sequence, so choices are optional there.",
+      "Memory cards need exactly two active rows sharing a pair ID and image.",
+    ],
+    examples: [
+      {
+        title: "Choice question",
+        body: `Prompt: Which word rhymes with "cat"?
+Choices: ["hat", "dog", "sun"]
+Answer: "hat"`,
+      },
+      {
+        title: "Ordering question",
+        body: `Prompt: Put the morning routine in order.
+Ordered: checked
+Answer: ["Wake up", "Brush teeth", "Eat breakfast"]`,
+      },
+      {
+        title: "Memory pair",
+        body: `Prompt: Find the matching pair
+Image: 🍎
+Pair ID: apple
+Create two rows with these values.`,
+      },
+    ],
+  },
+  {
     id: "achievements",
     label: "Achievements",
     href: "/developer/achievements",
