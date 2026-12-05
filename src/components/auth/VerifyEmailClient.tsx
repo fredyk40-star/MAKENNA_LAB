@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
@@ -13,32 +13,64 @@ export function VerifyEmailClient({ token }: { token: string | null }) {
   );
   const [message, setMessage] = useState<string | null>(null);
   const [email, setEmail] = useState("");
-  const [resent, setResent] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendMessage, setResendMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const submitted = useRef(false);
 
-  useEffect(() => {
+  const verifyLink = useCallback(async () => {
     if (!token || !ready || submitted.current) return;
     submitted.current = true;
-    post("/api/auth/verify-email", { token })
-      .then((data) => {
-        if (data.ok) {
-          setStatus("verified");
-          setMessage(data.message as string);
-        } else {
-          setStatus("error");
-          setMessage(data.error?.message ?? "Verification failed.");
-        }
-      })
-      .catch(() => {
+    setStatus("verifying");
+    setMessage(null);
+    try {
+      const data = await post("/api/auth/verify-email", { token });
+      if (data.ok) {
+        setStatus("verified");
+        setMessage(typeof data.message === "string" ? data.message : "Email verified. You can now sign in.");
+      } else {
         setStatus("error");
-        setMessage("Verification failed. Please try again.");
-      });
-  }, [token, ready, post]);
+        setMessage(data.error?.message ?? "Verification failed.");
+      }
+    } catch {
+      setStatus("error");
+      setMessage("We could not verify your email right now. Check your connection and try again.");
+    } finally {
+      submitted.current = false;
+    }
+  }, [post, ready, token]);
+
+  useEffect(() => {
+    queueMicrotask(() => void verifyLink());
+  }, [verifyLink]);
 
   async function handleResend(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await post("/api/auth/resend-verification", { email });
-    setResent(true);
+    if (resendBusy) return;
+    setResendBusy(true);
+    setResendMessage(null);
+    try {
+      const result = await post("/api/auth/resend-verification", { email });
+      if (!result.ok) {
+        setResendMessage({
+          tone: "error",
+          text: result.error?.message ?? "We could not request a verification email. Please try again.",
+        });
+        return;
+      }
+      setResendMessage({
+        tone: "success",
+        text: typeof result.message === "string"
+          ? result.message
+          : "If the account needs verification, a new link has been sent.",
+      });
+    } catch {
+      setResendMessage({
+        tone: "error",
+        text: "We could not reach the server. Check your connection and try again.",
+      });
+    } finally {
+      setResendBusy(false);
+    }
   }
 
   return (
@@ -56,6 +88,16 @@ export function VerifyEmailClient({ token }: { token: string | null }) {
         </>
       )}
       {status === "error" && <Alert tone="error">{message ?? "Verification failed."}</Alert>}
+      {status === "error" && token && (
+        <button
+          type="button"
+          onClick={() => void verifyLink()}
+          disabled={!ready}
+          className="w-full rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/5 disabled:opacity-50"
+        >
+          Try verification again
+        </button>
+      )}
       {status === "idle" && !token && (
         <Alert tone="info">Open the link from your verification email, or request a new one below.</Alert>
       )}
@@ -74,14 +116,14 @@ export function VerifyEmailClient({ token }: { token: string | null }) {
               required
             />
           </Field>
-          <SubmitButton busy={false} disabled={!ready}>
-            Resend verification email
+          <SubmitButton busy={resendBusy} disabled={!ready || resendBusy}>
+            {resendBusy ? "Requesting…" : "Resend verification email"}
           </SubmitButton>
         </form>
-        {resent && (
-          <p className="mt-3 text-xs text-emerald-300">
-            If the account needs verification, a new link has been sent.
-          </p>
+        {resendMessage && (
+          <div className="mt-3">
+            <Alert tone={resendMessage.tone}>{resendMessage.text}</Alert>
+          </div>
         )}
       </div>
     </div>

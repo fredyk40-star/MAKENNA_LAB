@@ -119,7 +119,7 @@ export function RegisterForm() {
         setMessage(
           data.emailDelivered
             ? "Your parent account is ready. We sent a verification link to your email."
-            : "Your parent account is ready. Open the verification page to continue in this environment.",
+            : "Your parent account is ready, but we could not deliver the verification email. Use the verification page to request a new link.",
         );
         setForm((current) => ({ ...current, password: "", confirmPassword: "" }));
       } else {

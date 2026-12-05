@@ -92,6 +92,11 @@ The SMTP user defaults to the address inside `EMAIL_FROM`; override it with
 `GMAIL_USER` if needed. Host/port default to `smtp.gmail.com:465` and can be
 changed with `EMAIL_SMTP_HOST` / `EMAIL_SMTP_PORT`.
 
+Set `APP_URL` to the canonical public application URL in production so emailed
+verification and recovery links open the correct site. If it is unset on
+Vercel, the deployment URL is used as a fallback; outside production, links
+default to `http://localhost:3000`.
+
 `RESEND_API_KEY` remains supported as an optional fallback when no Gmail app
 password is configured. Production fails fast if neither transport is
 configured. `EMAIL_PREVIEW_LINKS=1` prints links instead of sending; reserved

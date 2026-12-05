@@ -2,6 +2,7 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 import { Resend } from "resend";
+import { getEmailAppUrl } from "@/lib/auth/email-url";
 
 /**
  * Transactional email for verification and password recovery.
@@ -20,10 +21,6 @@ type SendResult = {
   messageId?: string;
   transport: "gmail-smtp" | "resend" | "preview";
 };
-
-function getAppUrl(): string {
-  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
 
 function senderAddress(from: string): string {
   return from.match(/<([^>]+)>/)?.[1]?.trim() ?? from.trim();
@@ -136,7 +133,7 @@ export async function sendVerificationEmail(
   fullName: string,
   token: string,
 ): Promise<SendResult> {
-  const link = `${getAppUrl()}/verify-email?token=${encodeURIComponent(token)}`;
+  const link = `${getEmailAppUrl()}/verify-email?token=${encodeURIComponent(token)}`;
   return send({
     to,
     subject: "Verify your MAKENNA LAB email",
@@ -156,7 +153,7 @@ export async function sendPasswordResetEmail(
   fullName: string,
   token: string,
 ): Promise<SendResult> {
-  const link = `${getAppUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+  const link = `${getEmailAppUrl()}/reset-password?token=${encodeURIComponent(token)}`;
   return send({
     to,
     subject: "Reset your MAKENNA LAB password",
@@ -192,10 +189,10 @@ export async function sendContactMessageEmail(input: {
       "New contact message",
       `A new ${topic} message was sent by ${name} (${email}).<br /><br />${message.replaceAll("\n", "<br />")}`,
       "Open contact inbox",
-      `${getAppUrl()}/contact`,
+      `${getEmailAppUrl()}/contact`,
     ),
     text: `From: ${input.name} <${input.email}>\nTopic: ${input.topic}\n\n${input.message}`,
-    devLink: `${getAppUrl()}/contact`,
+    devLink: `${getEmailAppUrl()}/contact`,
   });
 }
 
@@ -206,7 +203,7 @@ export async function sendChildCredentialsEmail(
   childId: string,
   pin: string,
 ): Promise<SendResult> {
-  const link = `${getAppUrl()}/child/login`;
+  const link = `${getEmailAppUrl()}/child/login`;
   return send({
     to,
     subject: `Your child's MAKENNA LAB login details: ${childName}`,
@@ -228,7 +225,7 @@ export async function sendChildPinResetEmail(
   childId: string,
   pin: string,
 ): Promise<SendResult> {
-  const link = `${getAppUrl()}/child/login`;
+  const link = `${getEmailAppUrl()}/child/login`;
   return send({
     to,
     subject: `New PIN for ${childName}'s MAKENNA LAB account`,
@@ -248,7 +245,7 @@ export async function sendAdminSetupEmail(
   fullName: string,
   token: string,
 ): Promise<SendResult> {
-  const link = `${getAppUrl()}/admin-setup?token=${encodeURIComponent(token)}`;
+  const link = `${getEmailAppUrl()}/admin-setup?token=${encodeURIComponent(token)}`;
   return send({
     to,
     subject: "Set up your MAKENNA LAB developer account",

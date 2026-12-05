@@ -37,7 +37,7 @@ export async function POST(request: Request) {
         emailDelivered: result.emailDelivered,
         message: result.emailDelivered
           ? "Account created. Check your email to verify your address."
-          : "Account created. Verification email queued for this environment.",
+          : "Account created, but the verification email could not be delivered. Request a new link from the verification page.",
       },
       { status: 201 },
     );

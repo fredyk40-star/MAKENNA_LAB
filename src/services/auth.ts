@@ -129,9 +129,18 @@ export async function registerParent(input: RegistrationInput): Promise<Registra
   const publicUser = toPublicUser(created, ["parent"]);
 
   const token = await createEmailVerification(created.id, input.email);
-  const email = await sendVerificationEmail(input.email, input.fullName, token);
+  let emailDelivered = false;
+  try {
+    const email = await sendVerificationEmail(input.email, input.fullName, token);
+    emailDelivered = email.delivered;
+  } catch (error) {
+    console.error(
+      "[MAKENNA LAB email] Verification delivery failed after account creation.",
+      error instanceof Error ? error.message : "Unknown email delivery error.",
+    );
+  }
 
-  return { user: publicUser, emailDelivered: email.delivered };
+  return { user: publicUser, emailDelivered };
 }
 
 export async function resendVerification(emailAddress: string): Promise<void> {
