@@ -1,0 +1,92 @@
+/**
+ * Game catalog: the single source of truth for the engines and game types the
+ * student runtime understands.
+ *
+ * This module is intentionally dependency-free so the developer UI, server
+ * validation and the game service can all import the same list without pulling
+ * server-only code into a client bundle.
+ */
+
+export const GAME_ENGINES = [
+  "maths-challenge",
+  "word-matching",
+  "memory-cards",
+  "science-challenge",
+  "pattern-recognition",
+  "coding-logic",
+] as const;
+
+export type GameEngine = (typeof GAME_ENGINES)[number];
+
+/** Maps a developer-facing game type to the engine that plays it. */
+export const GAME_TYPE_ENGINE: Record<string, GameEngine> = {
+  numbers: "maths-challenge",
+  maths: "maths-challenge",
+  phonics: "word-matching",
+  reading: "word-matching",
+  pictures: "memory-cards",
+  science: "science-challenge",
+  "critical-thinking": "pattern-recognition",
+  programming: "coding-logic",
+};
+
+export const DEFAULT_GAME_ENGINE: GameEngine = "maths-challenge";
+export const GAME_TYPES = Object.keys(GAME_TYPE_ENGINE);
+export const DEFAULT_QUESTION_COUNT = 6;
+export const MIN_QUESTION_COUNT = 3;
+export const MAX_QUESTION_COUNT = 20;
+
+export function isGameEngine(value: unknown): value is GameEngine {
+  return typeof value === "string" && (GAME_ENGINES as readonly string[]).includes(value);
+}
+
+/** Engine used when a game record does not override it through config. */
+export function engineForGameType(gameType: string): GameEngine {
+  return GAME_TYPE_ENGINE[gameType] ?? DEFAULT_GAME_ENGINE;
+}
+
+type GameRecordLike = {
+  gameType: string;
+  config?: unknown;
+};
+
+type GameConfigLike = {
+  engine?: unknown;
+  questionCount?: unknown;
+};
+
+function readConfig(config: unknown): GameConfigLike | null {
+  if (typeof config === "string") {
+    try {
+      return JSON.parse(config) as GameConfigLike;
+    } catch {
+      return null;
+    }
+  }
+  if (config && typeof config === "object") return config as GameConfigLike;
+  return null;
+}
+
+/**
+ * Resolves the playable engine for a game. An explicit `config.engine` wins
+ * when it is a known engine; otherwise the record falls back to its game type.
+ */
+export function resolveGameEngine(game: GameRecordLike): GameEngine {
+  const config = readConfig(game.config);
+  return isGameEngine(config?.engine) ? config.engine : engineForGameType(game.gameType);
+}
+
+/**
+ * Resolves the number of items for a round, clamped to the range accepted by
+ * gameConfigSchema so a malformed config can never produce a huge session.
+ */
+export function resolveQuestionCount(
+  game: Pick<GameRecordLike, "config">,
+  fallback = DEFAULT_QUESTION_COUNT,
+): number {
+  const config = readConfig(game.config);
+  const raw = config?.questionCount;
+  const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number.parseInt(raw, 10) : Number.NaN;
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, Math.trunc(value)));
+}

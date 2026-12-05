@@ -1,20 +1,14 @@
 import { z } from "zod";
 
 import { normaliseAnswer } from "@/lib/assessment/normalize";
+import { GAME_ENGINES } from "@/lib/games/catalog";
 
 /** Phase 11 validation for assessments, educational games and reward rules. */
 
 export const QUESTION_TYPES = ["mcq", "true_false", "fill_blank", "matching", "short_answer"] as const;
 export const ASSESSMENT_MODES = ["quiz", "practice", "topic_assessment"] as const;
 export const QUIZ_CURRICULUM_TOPIC_TYPES = ["strand", "sub_strand", "indicator"] as const;
-export const GAME_ENGINES = [
-  "maths-challenge",
-  "word-matching",
-  "memory-cards",
-  "science-challenge",
-  "pattern-recognition",
-  "coding-logic",
-] as const;
+export { GAME_ENGINES };
 
 export const quizStartSchema = z.object({
   mode: z.enum(ASSESSMENT_MODES).default("quiz"),

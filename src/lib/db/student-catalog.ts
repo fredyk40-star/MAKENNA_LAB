@@ -4,6 +4,7 @@ import { kgBuildSpellSeedQuizzes } from "@/lib/kg/build-spell";
 import { kgListenTapSeedQuizzes } from "@/lib/kg/listen-tap";
 import { kgMatchSortSeedQuizzes } from "@/lib/kg/match-sort";
 import { kgMiniQuizSeedQuizzes } from "@/lib/kg/mini-quiz";
+import { engineForGameType } from "@/lib/games/catalog";
 
 import { db } from "./index";
 import {
@@ -268,17 +269,6 @@ const LESSONS: LessonSeed[] = [
     nextStep: "Explain how one global issue affects your local community.",
   },
 ];
-
-const GAME_ENGINE_BY_TYPE: Record<string, string> = {
-  phonics: "word-matching",
-  reading: "word-matching",
-  numbers: "maths-challenge",
-  maths: "maths-challenge",
-  pictures: "memory-cards",
-  science: "science-challenge",
-  "critical-thinking": "pattern-recognition",
-  programming: "coding-logic",
-};
 
 const GAMES = [
   { code: "phonics-match", age: "little_explorers", title: "Phonics Match", description: "Match picture sounds to their first letters.", reward: 12, type: "phonics" },
@@ -882,7 +872,7 @@ export async function seedStudentCatalog(): Promise<void> {
       displayOrder: index + 1,
       isActive: true,
       instructions: `Play ${game.title}: the questions are created for you and graded on the server.`,
-      config: { engine: GAME_ENGINE_BY_TYPE[game.type] ?? "maths-challenge", questionCount: 6 },
+      config: { engine: engineForGameType(game.type), questionCount: 6 },
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     await tx.insert(badges).values(BADGES.map((badge, index) => ({

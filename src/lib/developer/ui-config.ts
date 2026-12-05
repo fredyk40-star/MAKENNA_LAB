@@ -1,3 +1,5 @@
+import { GAME_ENGINES, GAME_TYPES } from "@/lib/games/catalog";
+
 export type FieldType =
   | "text"
   | "textarea"
@@ -358,7 +360,7 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
       { value: "true", label: "Active" },
       { value: "false", label: "Inactive" },
     ],
-    fields: [tf("code", "Code", true), tf("title", "Title", true), area("description", "Description"), sel("gameType", "Game type", ["numbers", "maths", "phonics", "reading", "pictures", "science", "critical-thinking", "programming"]), num("rewardXp", "XP reward"), num("displayOrder", "Display order"), area("instructions", "Instructions"), { name: "config", label: "Game config (JSON)", type: "json", help: "Set engine (maths-challenge, word-matching, memory-cards, science-challenge, pattern-recognition, coding-logic) and questionCount." }, ...ageRangeFields, bool("isActive", "Active")],
+    fields: [tf("code", "Code", true), tf("title", "Title", true), area("description", "Description"), sel("gameType", "Game type", GAME_TYPES), num("rewardXp", "XP reward"), num("displayOrder", "Display order"), area("instructions", "Instructions"), { name: "config", label: "Game config (JSON)", type: "json", help: `Set engine (${GAME_ENGINES.join(", ")}) and questionCount.` }, ...ageRangeFields, bool("isActive", "Active")],
     columns: [{ key: "title", label: "Game" }, { key: "gameType", label: "Type" }, { key: "rewardXp", label: "XP" }, { key: "isActive", label: "Active", kind: "boolean" }],
     allowCreate: true,
     allowEdit: true,
