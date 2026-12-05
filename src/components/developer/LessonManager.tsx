@@ -6,6 +6,7 @@ import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { ResourceManager } from "@/components/developer/ResourceManager";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { resourceConfigs } from "@/lib/developer/ui-config";
@@ -193,23 +194,21 @@ export function LessonManager() {
         {message && <div className="mt-4"><Alert tone={message.tone}>{message.text}</Alert></div>}
         <DeveloperCsrfNotice csrfError={csrfError} />
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <label htmlFor="lesson-select" className="text-sm text-foreground/60">Lesson</label>
-          <select
+          <AdaptiveSelect
             id="lesson-select"
+            label="Lesson"
             value={selected}
-            onChange={(event) => {
-              setSelected(event.target.value);
+            onChange={(value) => {
+              setSelected(value);
               setAudience(null);
               setNotifyFamilies(false);
             }}
-            className="min-w-[260px] rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
-          >
-            <option value="">Select a lesson…</option>
-            {lessons.map((lesson) => (
-              <option key={lesson.id} value={lesson.id}>{lesson.title} ({lesson.status})</option>
-            ))}
-          </select>
+            options={lessons.map((lesson) => ({ id: lesson.id, label: `${lesson.title} (${lesson.status})` }))}
+            placeholder="Select a lesson…"
+            className="w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground sm:max-w-md"
+          />
           <div className="flex flex-wrap gap-2">
             {WORKFLOW.map((action) => (
               <button

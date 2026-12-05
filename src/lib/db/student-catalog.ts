@@ -1,10 +1,11 @@
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 
 import { kgBuildSpellSeedQuizzes } from "@/lib/kg/build-spell";
 import { kgListenTapSeedQuizzes } from "@/lib/kg/listen-tap";
 import { kgMatchSortSeedQuizzes } from "@/lib/kg/match-sort";
 import { kgMiniQuizSeedQuizzes } from "@/lib/kg/mini-quiz";
 import { engineForGameType } from "@/lib/games/catalog";
+import { buildGamificationCatalog } from "@/lib/gamification/catalog";
 
 import { db } from "./index";
 import {
@@ -26,6 +27,7 @@ import {
   subjects,
   achievements,
   badges,
+  rewardRules,
 } from "./schema";
 
 /**
@@ -896,33 +898,6 @@ export async function seedStudentCatalog(): Promise<void> {
       config: { engine: engineForGameType(game.type), questionCount: 6 },
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
-    await tx.insert(badges).values(BADGES.map((badge, index) => ({
-      id: `badge-${badge.code}`,
-      code: badge.code,
-      title: badge.title,
-      description: badge.description,
-      iconName: badge.icon,
-      criteria: { type: badge.type, threshold: badge.threshold },
-      rewardXp: badge.rewardXp,
-      rewardStars: badge.rewardStars,
-      minAge: badge.min,
-      maxAge: badge.max,
-      displayOrder: index + 1,
-      isActive: true,
-    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
-
-    await tx.insert(achievements).values(ACHIEVEMENTS.map((achievement, index) => ({
-      id: `achievement-${achievement.code}`,
-      code: achievement.code,
-      title: achievement.title,
-      description: achievement.description,
-      iconName: achievement.icon,
-      minAge: achievement.min,
-      maxAge: achievement.max,
-      displayOrder: index + 1,
-      isActive: true,
-    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
-
     await tx.insert(dailyChallenges).values(CHALLENGES.map((challenge) => ({
       id: `challenge-${challenge.code}`,
       code: challenge.code,
@@ -1033,6 +1008,7 @@ export async function seedStudentCatalog(): Promise<void> {
           isActive: sql`is_active`,
         },
       });
+
     }
 
     await tx.insert(aiModelConfigs).values({
@@ -1042,5 +1018,93 @@ export async function seedStudentCatalog(): Promise<void> {
       config: { temperature: 0.7, maxOutputTokens: 400 },
       isActive: true,
     }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  });
+  await seedGamificationCatalog();
+}
+
+export async function seedGamificationCatalog(): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.insert(curricula).values({
+      id: "curriculum-makenna-core",
+      code: "makenna-core",
+      name: "MAKENNA LAB Core Curriculum",
+      framework: "makenna_core",
+      version: "1.0",
+      status: "published",
+      description: "Age-personalised foundational learning activities for the MAKENNA LAB student portal.",
+      sourceReference: "Internal MAKENNA LAB learning catalog. Not an official NaCCA/GES curriculum document.",
+    }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(subjects).values(SUBJECTS.map((subject, index) => ({
+      id: `subject-${subject.code}`,
+      curriculumId: "curriculum-makenna-core",
+      code: subject.code,
+      name: subject.name,
+      description: subject.description,
+      displayOrder: index + 1,
+      iconName: subject.icon,
+      color: subject.color,
+      isActive: true,
+      minAge: 5,
+      maxAge: 15,
+    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(curriculumSubjects).values(SUBJECTS.map((subject) => ({
+      id: `curriculum-subject-${subject.code}`,
+      curriculumId: "curriculum-makenna-core",
+      subjectId: `subject-${subject.code}`,
+    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  });
+
+  const coreSubjects = await db
+    .select({ id: subjects.id, code: subjects.code, name: subjects.name })
+    .from(subjects)
+    .where(inArray(subjects.id, SUBJECTS.map((subject) => `subject-${subject.code}`)));
+  const byCode = new Map(coreSubjects.map((subject) => [subject.code, subject]));
+  const subjectSeeds = SUBJECTS.flatMap((subject) => {
+    const row = byCode.get(subject.code);
+    return row ? [{ id: row.id, code: row.code, name: row.name }] : [];
+  });
+  if (subjectSeeds.length !== SUBJECTS.length) {
+    throw new Error("Core subjects must be seeded before the gamification catalog.");
+  }
+  const generated = buildGamificationCatalog(
+    subjectSeeds,
+    AGES.map((age) => ({ code: age.code, name: age.name, minAge: age.min, maxAge: age.max })),
+  );
+  const seededBadges = [
+    ...BADGES.map((badge, index) => ({
+      id: `badge-${badge.code}`,
+      code: badge.code,
+      title: badge.title,
+      description: badge.description,
+      iconName: badge.icon,
+      criteria: { type: badge.type, threshold: badge.threshold },
+      rewardXp: badge.rewardXp,
+      rewardStars: badge.rewardStars,
+      minAge: badge.min,
+      maxAge: badge.max,
+      displayOrder: index + 1,
+      isActive: true,
+    })),
+    ...generated.badges,
+  ];
+  const seededAchievements = [
+    ...ACHIEVEMENTS.map((achievement, index) => ({
+      id: `achievement-${achievement.code}`,
+      code: achievement.code,
+      title: achievement.title,
+      description: achievement.description,
+      iconName: achievement.icon,
+      minAge: achievement.min,
+      maxAge: achievement.max,
+      displayOrder: index + 1,
+      isActive: true,
+    })),
+    ...generated.achievements,
+  ];
+
+  await db.transaction(async (tx) => {
+    await tx.insert(badges).values(seededBadges).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(achievements).values(seededAchievements).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(rewardRules).values([...generated.rewardRules]).onDuplicateKeyUpdate({ set: { id: sql`id` } });
   });
 }

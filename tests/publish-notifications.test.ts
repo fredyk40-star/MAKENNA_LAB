@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { publishedContentChildUrl, publishedContentCopy, truncateNotificationTitle } from "@/lib/notifications/publish";
+import {
+  isContentNotificationEligible,
+  publishedContentChildUrl,
+  publishedContentCopy,
+  truncateNotificationTitle,
+} from "@/lib/notifications/publish";
 import { lessonWorkflowSchema } from "@/lib/validation/developer";
+import { publishEventKey } from "@/lib/notifications/idempotency";
 
 describe("published content notifications", () => {
   it("names the class when publishing to a class audience", () => {
@@ -62,6 +68,17 @@ describe("published content notifications", () => {
     expect(publishedContentChildUrl("lesson", "lesson-1")).toBe("/student/lessons/lesson-1");
     expect(publishedContentChildUrl("quiz", "quiz-1")).toBe("/student/quizzes/quiz-1");
     expect(publishedContentChildUrl("material", "lesson-2")).toBe("/student/lessons/lesson-2");
+  });
+
+  it("only sends content alerts to learners within the content age range who have access enabled", () => {
+    expect(isContentNotificationEligible({ ageYears: 8, minAge: 8, maxAge: 11, permissionEnabled: true })).toBe(true);
+    expect(isContentNotificationEligible({ ageYears: 12, minAge: 8, maxAge: 11, permissionEnabled: true })).toBe(false);
+    expect(isContentNotificationEligible({ ageYears: 9, minAge: 8, maxAge: 11, permissionEnabled: false })).toBe(false);
+  });
+
+  it("uses a separate idempotency key for each publish cycle", () => {
+    expect(publishEventKey("quiz", "quiz-1", 1)).not.toBe(publishEventKey("quiz", "quiz-1", 2));
+    expect(publishEventKey("quiz", "quiz-1")).toBe("quiz:publish:quiz-1");
   });
 });
 

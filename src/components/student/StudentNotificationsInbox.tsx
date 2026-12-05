@@ -149,6 +149,14 @@ export function StudentNotificationsInbox({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">{item.title}</p>
                 {item.body && <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p>}
+                {item.contentId && (item.contentKind === "lesson" || item.contentKind === "quiz") && (
+                  <Link
+                    href={`/student/${item.contentKind === "quiz" ? "quizzes" : "lessons"}/${encodeURIComponent(item.contentId)}`}
+                    className="mt-2 inline-flex text-xs font-semibold text-emerald-300 hover:underline"
+                  >
+                    Open {item.contentKind}
+                  </Link>
+                )}
                 <p className="mt-1 text-xs text-foreground/35">{new Date(item.createdAt).toLocaleString()}</p>
               </div>
               {!item.read && (

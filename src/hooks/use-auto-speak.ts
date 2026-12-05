@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-import { speakText } from "@/components/child/SpeakButton";
+import { speakText, stopSpeaking } from "@/lib/speech/engine";
 
 type AutoSpeakOptions = {
   enabled?: boolean;
@@ -33,6 +33,10 @@ export function useAutoSpeak(
 
     return () => window.clearTimeout(timer);
   }, [delay, enabled, once, text, trigger]);
+
+  // `speakText` identifies its utterance by the text it reads, so leaving the
+  // activity stops only this coaching line.
+  useEffect(() => () => stopSpeaking(text.slice(0, 80)), [text]);
 
   return { trigger };
 }

@@ -21,6 +21,15 @@ export type PublishedContentNotification = {
   body: string;
 };
 
+export function isContentNotificationEligible(input: {
+  ageYears: number;
+  minAge: number;
+  maxAge: number;
+  permissionEnabled: boolean;
+}): boolean {
+  return input.permissionEnabled && input.ageYears >= input.minAge && input.ageYears <= input.maxAge;
+}
+
 export const NOTIFICATION_TITLE_MAX = 150;
 const NOTIFICATION_BODY_MAX = 240;
 

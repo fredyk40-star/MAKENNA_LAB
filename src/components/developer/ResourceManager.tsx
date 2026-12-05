@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { Modal } from "@/components/shared/Modal";
 import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
@@ -448,16 +449,19 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
                         {field.label}{field.required && <span className="text-rose-300"> *</span>}
                       </span>
                       {field.type === "select" ? (
-                        <select
+                        <AdaptiveSelect
+                          id={`resource-field-${field.name}`}
+                          label={field.label}
                           value={String(form[field.name] ?? "")}
-                          onChange={(event) => setForm((current) => ({ ...current, [field.name]: event.target.value }))}
+                          onChange={(value) => setForm((current) => ({ ...current, [field.name]: value }))}
+                          options={(field.options ?? dynamicOptions[field.name] ?? []).map((option) => ({
+                            id: option.value,
+                            label: option.label,
+                          }))}
+                          placeholder="Select…"
                           className="w-full rounded-xl border border-surface-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
-                        >
-                          <option value="">Select…</option>
-                          {(field.options ?? dynamicOptions[field.name] ?? []).map((option) => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                          ))}
-                        </select>
+                          required={field.required}
+                        />
                       ) : field.type === "textarea" || field.type === "json" ? (
                         <textarea
                           value={String(form[field.name] ?? "")}

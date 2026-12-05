@@ -7,6 +7,7 @@ import { Sparkles, UserPlus } from "lucide-react";
 
 import { Alert, CheckboxField, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { ParentCard } from "@/components/parent/ParentCard";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { isKgPlacement } from "@/lib/kg/curriculum";
@@ -145,24 +146,22 @@ export function ChildProfileForm({
             </Field>
             {classes.length > 0 && (
               <Field label="Match a class for the teacher portal" htmlFor="child-class-link" hint="Optional. Only a teacher linked to this class can see class-level progress.">
-                <select
+                <AdaptiveSelect
                   id="child-class-link"
+                  label="Match a class for the teacher portal"
                   value={classId}
-                  onChange={(event) => {
-                    const next = event.target.value;
+                  onChange={(next) => {
                     setClassId(next);
                     const match = classes.find((option) => option.id === next);
                     if (match) setSchoolClass(match.name);
                   }}
+                  options={classes.map((option) => ({
+                    id: option.id,
+                    label: `${option.name}${option.levelName ? ` · ${option.levelName}` : ""}`,
+                  }))}
+                  placeholder="Not linked"
                   className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground outline-none focus:border-emerald-400/60"
-                >
-                  <option value="">Not linked</option>
-                  {classes.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}{option.levelName ? ` · ${option.levelName}` : ""}
-                    </option>
-                  ))}
-                </select>
+                />
               </Field>
             )}
             <Field label="Learning language" htmlFor="child-language" hint="Used for translated lesson copy where available. Read-aloud uses the device voice.">

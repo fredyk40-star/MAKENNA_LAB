@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+
+import { useReadAloud } from "@/lib/pwa/speech";
+import { playAudio, type AudioPlayback } from "@/lib/audio/player";
+
+// Kept for the many games and lessons that only need one-shot coaching.
+export { speakText } from "@/lib/speech/engine";
 
 type SpeakButtonProps = {
   audioUrl?: string | null;
@@ -9,48 +15,64 @@ type SpeakButtonProps = {
   className?: string;
 };
 
-export function speakText(text: string) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-GB"; // Matches Ghana's British English standard
-  utterance.rate = 0.85;    // Slightly slower for young learners
-  window.speechSynthesis.speak(utterance);
-}
-
 export function SpeakButton({ audioUrl, text, label = "Listen", className = "" }: SpeakButtonProps) {
-  const [playing, setPlaying] = useState(false);
+  const { enabled, speakingId, speak, stop } = useReadAloud("en");
+  const id = `speak-button:${useId()}`;
+  const audioRef = useRef<AudioPlayback | null>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const speaking = speakingId === id;
+  const playing = audioPlaying || speaking;
+
+  useEffect(
+    () => () => {
+      audioRef.current?.stop();
+      audioRef.current = null;
+      stop(id);
+    },
+    [id, stop],
+  );
 
   function handlePlay() {
-    setPlaying(true);
-
-    if (!audioUrl) {
-      speakText(text);
-      setTimeout(() => setPlaying(false), 900);
+    if (playing) {
+      audioRef.current?.stop();
+      audioRef.current = null;
+      setAudioPlaying(false);
+      stop(id);
       return;
     }
 
-    const audio = new Audio(audioUrl);
-    audio.onended = () => setPlaying(false);
-    audio.onerror = () => {
-      speakText(text);
-      setTimeout(() => setPlaying(false), 900);
-    };
-    audio.play().catch(() => {
-      speakText(text);
-      setTimeout(() => setPlaying(false), 900);
+    if (!audioUrl) {
+      speak(id, text);
+      return;
+    }
+
+    setAudioPlaying(true);
+    audioRef.current = playAudio(audioUrl, {
+      onEnd: () => {
+        audioRef.current = null;
+        setAudioPlaying(false);
+      },
+      onError: () => {
+        // Missing or blocked recording: fall back to the device voice.
+        audioRef.current = null;
+        setAudioPlaying(false);
+        speak(id, text);
+      },
     });
   }
+
+  if (!enabled) return null;
 
   return (
     <button
       type="button"
       onClick={handlePlay}
-      aria-label={`Listen to ${text}`}
+      aria-label={playing ? `Stop listening to ${text}` : `Listen to ${text}`}
+      aria-pressed={playing}
       className={`mt-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 active:scale-95 ${className}`}
     >
       <span aria-hidden="true">{playing ? "🔉" : "🔊"}</span>
-      <span>{playing ? "Playing..." : label}</span>
+      <span>{playing ? "Stop" : label}</span>
     </button>
   );
 }

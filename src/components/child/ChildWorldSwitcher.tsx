@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Ear, EarOff, Volume2, VolumeX } from "lucide-react";
 
 import { ChildNotificationsBell } from "@/components/child/ChildNotificationsBell";
 import {
@@ -13,6 +13,13 @@ import {
   subscribeChildSfx,
 } from "@/lib/child-feedback";
 import { avatarLook } from "@/lib/parent/format";
+import { stopSpeaking } from "@/lib/speech/engine";
+import {
+  getServerSpeechPreferencesSnapshot,
+  getSpeechPreferencesSnapshot,
+  saveSpeechPreferences,
+  subscribeSpeechPreferences,
+} from "@/lib/speech/preferences";
 import { cn } from "@/lib/utils";
 
 const WORLDS = [
@@ -32,12 +39,23 @@ const getMutedServerSnapshot = () => false;
 export function ChildWorldSwitcher({ avatarId, firstName }: Props) {
   const pathname = usePathname();
   const muted = useSyncExternalStore(subscribeChildSfx, isChildSfxMuted, getMutedServerSnapshot);
+  const speech = useSyncExternalStore(
+    subscribeSpeechPreferences,
+    getSpeechPreferencesSnapshot,
+    getServerSpeechPreferencesSnapshot,
+  );
   const look = avatarLook(avatarId ?? "emerald");
 
   function toggleSound() {
     const next = !muted;
     setChildSfxMuted(next);
     if (!next) playChildFeedback("tap");
+  }
+
+  function toggleVoice() {
+    if (speech.enabled) stopSpeaking();
+    saveSpeechPreferences({ enabled: !speech.enabled });
+    playChildFeedback("tap");
   }
 
   return (
@@ -67,6 +85,22 @@ export function ChildWorldSwitcher({ avatarId, firstName }: Props) {
 
       <div className="flex items-center gap-2">
         <ChildNotificationsBell />
+
+        <button
+          type="button"
+          onClick={toggleVoice}
+          aria-pressed={!speech.enabled}
+          aria-label={speech.enabled ? "Turn read-aloud voice off" : "Turn read-aloud voice on"}
+          title={speech.enabled ? "Read-aloud voice on" : "Read-aloud voice off"}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-card-border bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground/80 transition hover:bg-foreground/10"
+        >
+          {speech.enabled ? (
+            <Ear className="size-4 text-primary" aria-hidden="true" />
+          ) : (
+            <EarOff className="size-4" aria-hidden="true" />
+          )}
+          <span className="hidden sm:inline">{speech.enabled ? "Voice" : "Voice off"}</span>
+        </button>
 
         <button
           type="button"

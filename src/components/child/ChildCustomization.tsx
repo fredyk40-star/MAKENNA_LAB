@@ -1,11 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AVATAR_IDS } from "@/lib/validation/parent";
 import type { ChildThemeId } from "@/lib/child-customization";
 import { avatarLook } from "@/lib/parent/format";
+import { speakText } from "@/lib/speech/engine";
+import {
+  getServerSpeechPreferencesSnapshot,
+  getSpeechPreferencesSnapshot,
+  saveSpeechPreferences,
+  SPEECH_RATE_OPTIONS,
+  subscribeSpeechPreferences,
+} from "@/lib/speech/preferences";
 
 type Props = {
   avatarId: string;
@@ -24,6 +32,11 @@ export function ChildCustomization({ avatarId, firstName, theme }: Props) {
   const [selectedTheme, setSelectedTheme] = useState<ChildThemeId>(theme);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const speech = useSyncExternalStore(
+    subscribeSpeechPreferences,
+    getSpeechPreferencesSnapshot,
+    getServerSpeechPreferencesSnapshot,
+  );
 
   async function saveCustomization() {
     setSaving(true);
@@ -118,6 +131,56 @@ export function ChildCustomization({ avatarId, firstName, theme }: Props) {
             );
           })}
         </div>
+      </fieldset>
+
+      <fieldset className="mt-7">
+        <legend className="mb-3 text-lg font-bold text-foreground">Sound and voice</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            aria-pressed={speech.enabled}
+            onClick={() => saveSpeechPreferences({ enabled: !speech.enabled })}
+            className={`flex min-h-24 items-center gap-4 rounded-2xl border-2 p-4 text-left transition ${speech.enabled ? "border-primary bg-primary/10" : "border-card-border bg-background hover:bg-foreground/5"}`}
+          >
+            <span className="text-3xl" aria-hidden="true">{speech.enabled ? "🔊" : "🔇"}</span>
+            <span>
+              <span className="block font-bold text-foreground">
+                Read aloud {speech.enabled ? "is on" : "is off"}
+              </span>
+              <span className="mt-1 block text-sm text-foreground/65">
+                Tap to turn the talking voice {speech.enabled ? "off" : "on"}.
+              </span>
+            </span>
+          </button>
+
+          <div className="rounded-2xl border-2 border-card-border bg-background p-4">
+            <p className="font-bold text-foreground">Voice speed</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SPEECH_RATE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={speech.rate === option.id}
+                  onClick={() => saveSpeechPreferences({ rate: option.id })}
+                  className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition ${speech.rate === option.id ? "border-primary bg-primary/15 text-foreground" : "border-card-border text-foreground/70 hover:bg-foreground/5"}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={!speech.enabled}
+              onClick={() => speakText("Hello! I can read your lessons to you.")}
+              className="mt-3 min-h-10 rounded-full border border-card-border px-4 text-sm font-semibold text-foreground transition hover:bg-foreground/5 disabled:opacity-40"
+            >
+              Hear a sample
+            </button>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-foreground/50">
+          Saved on this device only, so it also works offline.
+        </p>
       </fieldset>
 
       <button

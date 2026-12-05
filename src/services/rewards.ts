@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { notifyChild } from "@/services/student-notifications";
@@ -15,17 +15,22 @@ import {
   dailyChallengeClaims,
   dailyChallenges,
   gameScores,
+  lessons,
   lessonProgress,
+  curriculumSubjects,
   quizAttempts,
   rewardRules,
   studentAchievements,
   studentBadges,
   studentLevels,
   studentStreaks,
+  quizzes,
   xpTransactions,
 } from "@/lib/db/schema";
 import type { StudentIdentity } from "@/lib/student/dto";
 import { parseCertificateAwardRule, pickCertificateTemplate } from "@/lib/certificates/eligibility";
+import { isDuplicateKeyError } from "@/lib/notifications/idempotency";
+import { parseRewardCriteria, rewardCriteriaMet, type RewardActivitySnapshot } from "@/lib/gamification/criteria";
 
 /**
  * Phase 11 reward core.
@@ -476,80 +481,76 @@ export async function listXpTransactions(childId: string, limit = 50) {
   }));
 }
 
-type BadgeCriteria = { type?: string; threshold?: number; value?: number };
-
-function parseCriteria(value: unknown): BadgeCriteria {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const raw = value as Record<string, unknown>;
-    return {
-      type: typeof raw.type === "string" ? raw.type : undefined,
-      threshold: typeof raw.threshold === "number" ? raw.threshold : typeof raw.value === "number" ? raw.value : undefined,
-    };
-  }
-  return {};
-}
-
-async function criteriaMet(childId: string, criteria: BadgeCriteria): Promise<boolean> {
-  const target = criteria.threshold ?? 1;
-  switch (criteria.type) {
-    case "lesson_count": {
-      const [row] = await db
-        .select({ value: sql<number>`count(*)` })
-        .from(lessonProgress)
-        .where(and(eq(lessonProgress.childId, childId), eq(lessonProgress.status, "completed")));
-      return Number(row?.value ?? 0) >= target;
-    }
-    case "quiz_count": {
-      const [row] = await db
-        .select({ value: sql<number>`count(*)` })
-        .from(quizAttempts)
-        .where(and(eq(quizAttempts.childId, childId), eq(quizAttempts.status, "completed")));
-      return Number(row?.value ?? 0) >= target;
-    }
-    case "game_count": {
-      const [row] = await db
-        .select({ value: sql<number>`count(*)` })
-        .from(gameScores)
-        .where(eq(gameScores.childId, childId));
-      return Number(row?.value ?? 0) >= target;
-    }
-    case "streak": {
-      const [row] = await db.select().from(studentStreaks).where(eq(studentStreaks.childId, childId)).limit(1);
-      return (row?.currentStreak ?? 0) >= target;
-    }
-    case "xp_total": {
-      const level = await levelFor(childId);
-      return level.xpTotal >= target;
-    }
-    case "perfect_score": {
-      const [row] = await db
-        .select({ id: quizAttempts.id })
-        .from(quizAttempts)
-        .where(and(eq(quizAttempts.childId, childId), eq(quizAttempts.score, 100)))
-        .limit(1);
-      return Boolean(row);
-    }
-    default:
-      return false;
-  }
+async function getRewardActivitySnapshot(childId: string): Promise<RewardActivitySnapshot> {
+  const [lessonRows, quizRows, gameRows, streakRows, level] = await Promise.all([
+    db
+      .select({ subjectId: lessons.subjectId, count: sql<number>`count(*)` })
+      .from(lessonProgress)
+      .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
+      .where(and(eq(lessonProgress.childId, childId), eq(lessonProgress.status, "completed")))
+      .groupBy(lessons.subjectId),
+    db
+      .select({
+        subjectId: curriculumSubjects.subjectId,
+        count: sql<number>`count(*)`,
+        perfectCount: sql<number>`sum(case when ${quizAttempts.score} = 100 then 1 else 0 end)`,
+      })
+      .from(quizAttempts)
+      .innerJoin(quizzes, eq(quizzes.id, quizAttempts.quizId))
+      .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
+      .where(and(eq(quizAttempts.childId, childId), eq(quizAttempts.status, "completed")))
+      .groupBy(curriculumSubjects.subjectId),
+    db
+      .select({ count: sql<number>`count(*)` })
+      .from(gameScores)
+      .where(eq(gameScores.childId, childId)),
+    db
+      .select({ currentStreak: studentStreaks.currentStreak })
+      .from(studentStreaks)
+      .where(eq(studentStreaks.childId, childId))
+      .limit(1),
+    levelFor(childId),
+  ]);
+  const lessonCountBySubject = new Map(lessonRows.map((row) => [row.subjectId, Number(row.count)]));
+  const quizCountBySubject = new Map(quizRows.map((row) => [row.subjectId, Number(row.count)]));
+  const perfectScoreCountBySubject = new Map(
+    quizRows.map((row) => [row.subjectId, Number(row.perfectCount ?? 0)]),
+  );
+  return {
+    lessonCount: [...lessonCountBySubject.values()].reduce((sum, count) => sum + count, 0),
+    lessonCountBySubject,
+    quizCount: [...quizCountBySubject.values()].reduce((sum, count) => sum + count, 0),
+    quizCountBySubject,
+    perfectScoreCount: [...perfectScoreCountBySubject.values()].reduce((sum, count) => sum + count, 0),
+    perfectScoreCountBySubject,
+    gameCount: Number(gameRows[0]?.count ?? 0),
+    streak: streakRows[0]?.currentStreak ?? 0,
+    xpTotal: level.xpTotal,
+  };
 }
 
 /** Evaluates active badges and returns only the ones newly unlocked. */
 export async function evaluateBadges(childId: string, ageYears: number): Promise<BadgeAward[]> {
-  const catalog = await db
-    .select()
-    .from(badges)
-    .where(eq(badges.isActive, true));
+  const [catalog, achievementCatalog, earnedBadgeRows, earnedAchievementRows, activity] = await Promise.all([
+    db
+      .select()
+      .from(badges)
+      .where(and(eq(badges.isActive, true), lte(badges.minAge, ageYears), gte(badges.maxAge, ageYears))),
+    db
+      .select()
+      .from(achievements)
+      .where(and(eq(achievements.isActive, true), lte(achievements.minAge, ageYears), gte(achievements.maxAge, ageYears))),
+    db.select({ badgeId: studentBadges.badgeId }).from(studentBadges).where(eq(studentBadges.childId, childId)),
+    db.select({ achievementId: studentAchievements.achievementId }).from(studentAchievements).where(eq(studentAchievements.childId, childId)),
+    getRewardActivitySnapshot(childId),
+  ]);
+  const earnedBadges = new Set(earnedBadgeRows.map((row) => row.badgeId));
+  const earnedAchievements = new Set(earnedAchievementRows.map((row) => row.achievementId));
   const unlocked: BadgeAward[] = [];
   for (const badge of catalog) {
-    if (ageYears < badge.minAge || ageYears > badge.maxAge) continue;
-    const [existing] = await db
-      .select({ id: studentBadges.id })
-      .from(studentBadges)
-      .where(and(eq(studentBadges.childId, childId), eq(studentBadges.badgeId, badge.id)))
-      .limit(1);
-    if (existing) continue;
-    if (!(await criteriaMet(childId, parseCriteria(badge.criteria)))) continue;
+    if (earnedBadges.has(badge.id)) continue;
+    const criteria = parseRewardCriteria(badge.criteria);
+    if (!rewardCriteriaMet(criteria, activity)) continue;
 
     try {
       await db.insert(studentBadges).values({
@@ -557,8 +558,9 @@ export async function evaluateBadges(childId: string, ageYears: number): Promise
         badgeId: badge.id,
         evidence: { code: badge.code, criteria: badge.criteria },
       });
-    } catch {
-      continue;
+    } catch (error) {
+      if (isDuplicateKeyError(error)) continue;
+      throw error;
     }
     await awardReward({
       childId,
@@ -583,7 +585,7 @@ export async function evaluateBadges(childId: string, ageYears: number): Promise
       type: "badge",
       title: `Badge unlocked: ${badge.title}`,
       body: `+${badge.rewardXp} XP · +${badge.rewardStars} ★`,
-      url: "/child/abc-learning/rewards",
+      url: "/student/rewards",
       tag: "badge",
     });
     void notifyParentOfChildActivity({
@@ -592,6 +594,50 @@ export async function evaluateBadges(childId: string, ageYears: number): Promise
       title: (childName) => `${childName} unlocked ${badge.title}`,
       body: `+${badge.rewardXp} XP · +${badge.rewardStars} ★`,
       tag: "badge-milestone",
+    });
+  }
+
+  for (const achievement of achievementCatalog) {
+    if (earnedAchievements.has(achievement.id)) continue;
+    const criteria = parseRewardCriteria(achievement.criteria);
+    if (!criteria.type || !rewardCriteriaMet(criteria, activity)) continue;
+
+    try {
+      await db.insert(studentAchievements).values({
+        childId,
+        achievementId: achievement.id,
+        evidence: { code: achievement.code, criteria: achievement.criteria },
+      });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) continue;
+      throw error;
+    }
+
+    await awardReward({
+      childId,
+      actionKey: "achievement",
+      referenceType: "achievement",
+      referenceId: achievement.id,
+      referenceKey: `achievement:${childId}:${achievement.id}`,
+      xp: achievement.rewardXp,
+      stars: achievement.rewardStars,
+      reason: `Achievement: ${achievement.code}`,
+      enforceDailyCap: false,
+    });
+    void notifyChild({
+      childId,
+      type: "achievement",
+      title: `Achievement unlocked: ${achievement.title}`,
+      body: `+${achievement.rewardXp} XP · +${achievement.rewardStars} ★`,
+      url: "/student/achievements",
+      tag: "achievement",
+    });
+    void notifyParentOfChildActivity({
+      childId,
+      type: "achievement",
+      title: (childName) => `${childName} earned ${achievement.title}`,
+      body: `+${achievement.rewardXp} XP · +${achievement.rewardStars} ★`,
+      tag: "achievement-milestone",
     });
   }
   return unlocked;
@@ -608,7 +654,7 @@ export async function getBadgeCatalog(ageYears: number) {
       title: badge.title,
       description: badge.description,
       iconName: badge.iconName,
-      criteria: parseCriteria(badge.criteria),
+      criteria: parseRewardCriteria(badge.criteria),
       rewardXp: badge.rewardXp,
       rewardStars: badge.rewardStars,
     }));

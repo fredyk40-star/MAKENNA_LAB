@@ -64,6 +64,11 @@ export default async function StudentSubjectPage({ params }: Context) {
                       <p className="truncate text-sm font-medium text-white">{lesson.title}</p>
                       <p className="text-xs text-white/45">{lesson.estimatedMinutes} min · {lesson.xpReward} XP · {lesson.status.replace("_", " ")}</p>
                     </div>
+                    {lesson.isNew && (
+                      <span className="rounded-full bg-amber-400/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-200">
+                        New
+                      </span>
+                    )}
                     <span className="text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
                   </Link>
                 </li>
@@ -95,7 +100,7 @@ export default async function StudentSubjectPage({ params }: Context) {
                       <p className="text-xs text-white/45">{quiz.questionCount} questions · pass at {quiz.passingScore}%</p>
                     </div>
                     <span className="text-xs font-bold text-emerald-300">
-                      {quiz.bestScore === null ? "New" : `${quiz.bestScore}%`}
+                      {quiz.isNew ? "New" : quiz.bestScore === null ? "Start" : `${quiz.bestScore}%`}
                     </span>
                   </Link>
                 </li>

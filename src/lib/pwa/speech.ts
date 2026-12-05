@@ -1,68 +1,59 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { speechLocale } from "@/lib/learning/language";
+import { getInstalledVoices, isSpeechSupported } from "@/lib/speech/engine";
+import { resolveSpeechLocale } from "@/lib/speech/voices";
+import { useSpeech } from "@/hooks/use-speech";
 
 /**
  * On-device read-aloud. Uses the Web Speech API so it works offline and needs
- * no audio hosting or network call. Unsupported browsers simply hide the
- * control. Long text is spoken as one utterance; stopping is immediate.
+ * no audio hosting or network call. Unsupported browsers (or children who have
+ * turned voice guidance off) simply hide the control. Long text is queued in
+ * short utterances by the shared engine, which also picks the closest installed
+ * voice for the child's language.
  */
 
-export function isSpeechSupported(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-}
+export { isSpeechSupported };
 
 export function useReadAloud(language: unknown) {
-  // `useSyncExternalStore` gives the server a stable `false` snapshot while the
-  // browser reports its real capability, avoiding a hydration mismatch and a
-  // setState-in-effect cascade.
-  const supported = useSyncExternalStore(
-    () => () => undefined,
-    () => isSpeechSupported(),
-    () => false,
-  );
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const { supported, enabled, speakingId, speak: speakWithEngine, stop } = useSpeech();
+  const lastIdRef = useRef<string | null>(null);
+  const locale = speechLocale(language);
+  const [voiceFallback, setVoiceFallback] = useState(false);
 
+  // Warn only after voices have loaded, so the note never flashes on devices
+  // that do have the requested language.
   useEffect(() => {
-    return () => {
-      if (isSpeechSupported()) window.speechSynthesis.cancel();
-    };
-  }, []);
-
-  const stop = useCallback(() => {
     if (!isSpeechSupported()) return;
-    window.speechSynthesis.cancel();
-    utteranceRef.current = null;
-    setSpeakingId(null);
-  }, []);
+    const update = () => {
+      const voices = getInstalledVoices();
+      setVoiceFallback(voices.length > 0 && resolveSpeechLocale(locale, voices).usedFallback);
+    };
+    update();
+    const engine = window.speechSynthesis;
+    engine.addEventListener("voiceschanged", update);
+    return () => engine.removeEventListener("voiceschanged", update);
+  }, [locale]);
 
   const speak = useCallback(
     (id: string, text: string) => {
-      if (!isSpeechSupported()) return;
-      const trimmed = text.replace(/\s+/g, " ").trim();
-      if (!trimmed) return;
-
-      if (speakingId === id) {
-        stop();
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(trimmed.slice(0, 4000));
-      utterance.lang = speechLocale(language);
-      utterance.rate = 0.92;
-      utterance.pitch = 1.02;
-      utterance.onend = () => setSpeakingId((current) => (current === id ? null : current));
-      utterance.onerror = () => setSpeakingId((current) => (current === id ? null : current));
-      utteranceRef.current = utterance;
-      setSpeakingId(id);
-      window.speechSynthesis.speak(utterance);
+      lastIdRef.current = id;
+      return speakWithEngine(id, text, { locale });
     },
-    [language, speakingId, stop],
+    [locale, speakWithEngine],
   );
 
-  return { supported, speakingId, speak, stop };
+  // Only stop speech this hook started; a sibling control's audio must keep
+  // playing when an unrelated card unmounts.
+  useEffect(
+    () => () => {
+      if (lastIdRef.current) stop(lastIdRef.current);
+      lastIdRef.current = null;
+    },
+    [stop],
+  );
+
+  return { supported: supported && enabled, enabled, speakingId, voiceFallback, speak, stop };
 }

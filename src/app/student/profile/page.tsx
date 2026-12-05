@@ -118,7 +118,7 @@ export default async function StudentProfilePage() {
             </dl>
           </StudentCard>
 
-          <StudentCard title="Notifications" description="Get push alerts for badges, quizzes and daily challenges." icon={Bell} tone="sky">
+          <StudentCard title="Notifications" description="Get alerts for new lessons and quizzes, badges, and daily challenges." icon={Bell} tone="sky">
             <PushNotificationToggle />
           </StudentCard>
         </div>

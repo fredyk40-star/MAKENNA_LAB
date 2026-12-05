@@ -24,7 +24,7 @@ const SYMBOLS_PER_PAGE = 8;
 
 export function GhanaianLanguageCulture() {
   const [language, setLanguage] = useState<(typeof GHANAIAN_LANGUAGE_CODES)[number]>("twi");
-  const { supported, speakingId, speak, stop } = useReadAloud(language);
+  const { supported, speakingId, voiceFallback, speak, stop } = useReadAloud(language);
   const languageOption = languageFor(language);
 
   // 10,000-entry Akan cultural symbols archive state
@@ -76,6 +76,13 @@ export function GhanaianLanguageCulture() {
             Choose a language and tap the speaker to practise. Device voices may not be available for every language.
           </p>
         </div>
+
+        {voiceFallback && (
+          <p className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-xs text-amber-100" role="status">
+            This device has no {languageOption.label} voice, so the words are read in English. The
+            spelling above is still {languageOption.label}.
+          </p>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Choose a Ghanaian language">
           {GHANAIAN_LANGUAGE_CODES.map((code) => {

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { ParentCard } from "@/components/parent/ParentCard";
 import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
@@ -106,6 +107,11 @@ export function ChildPortalRequests({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready || submitting) return;
+    if (!form.classId) {
+      setFormErrors({ classId: "Choose a class." });
+      setMessage({ tone: "error", text: "Choose a class before submitting the request." });
+      return;
+    }
     setSubmitting(true);
     setFormErrors({});
     setMessage(null);
@@ -229,19 +235,19 @@ export function ChildPortalRequests({
 
           <label className="block space-y-2 sm:col-span-2">
             <span className="text-sm font-medium text-foreground/80">Class</span>
-            <select
+            <AdaptiveSelect
+              id="child-request-class"
+              label="Class"
               value={form.classId}
-              onChange={(event) => setForm({ ...form, classId: event.target.value })}
+              onChange={(value) => setForm({ ...form, classId: value })}
+              options={classes.map((schoolClass) => ({
+                id: schoolClass.id,
+                label: `${schoolClass.name}${schoolClass.levelName ? ` · ${schoolClass.levelName}` : ""}`,
+              }))}
+              placeholder="Choose a class…"
               className="w-full rounded-xl border border-foreground/15 bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-emerald-400/50"
               required
-            >
-              <option value="">Choose a class…</option>
-              {classes.map((schoolClass) => (
-                <option key={schoolClass.id} value={schoolClass.id}>
-                  {schoolClass.name}{schoolClass.levelName ? ` · ${schoolClass.levelName}` : ""}
-                </option>
-              ))}
-            </select>
+            />
             {formErrors.classId && <span className="text-xs text-rose-300">{formErrors.classId}</span>}
           </label>
 

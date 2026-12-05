@@ -38,6 +38,7 @@ export type SubjectListItem = {
   lessonCount: number;
   completedLessons: number;
   progressPercent: number;
+  newContentCount: number;
 };
 
 export type LessonListItem = {
@@ -51,6 +52,7 @@ export type LessonListItem = {
   xpReward: number;
   status: string;
   progressPercent: number;
+  isNew: boolean;
 };
 
 export type LessonSectionDto = {
@@ -100,6 +102,7 @@ export type QuizListItem = {
   passingScore: number;
   bestScore: number | null;
   attempts: number;
+  isNew: boolean;
 };
 
 export type QuizQuestionDto = {
@@ -188,6 +191,9 @@ export type AchievementItem = {
   title: string;
   description: string | null;
   iconName: string | null;
+  criteria: Record<string, unknown> | null;
+  rewardXp: number;
+  rewardStars: number;
   unlockedAt: string | null;
 };
 
@@ -385,6 +391,9 @@ export type StudentNotificationItem = {
   title: string;
   body: string | null;
   read: boolean;
+  subjectId?: string | null;
+  contentId?: string | null;
+  contentKind?: string | null;
   createdAt: string;
 };
 export type GameScoreResult = {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 
 import { Alert, Field, TextInput } from "@/components/auth/AuthFields";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { formatDate } from "@/lib/parent/format";
 import type { AssignableLesson, ClassAssignment } from "@/services/teacher";
@@ -28,7 +29,10 @@ export function TeacherClassPanel({
 
   async function assign(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!lessonId) return;
+    if (!lessonId) {
+      setMessage({ tone: "error", text: "Choose a lesson before assigning it to the class." });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
@@ -105,18 +109,16 @@ export function TeacherClassPanel({
         <p className="text-sm font-semibold text-white">Set a lesson</p>
         <div className="mt-3 grid gap-3">
           <Field label="Published lesson" htmlFor={`assign-lesson-${classId}`}>
-            <select
+            <AdaptiveSelect
               id={`assign-lesson-${classId}`}
+              label="Published lesson"
               value={lessonId}
-              onChange={(event) => setLessonId(event.target.value)}
+              onChange={setLessonId}
+              options={lessons.map((lesson) => ({ id: lesson.id, label: lesson.title }))}
+              placeholder="Choose a lesson…"
               className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
               required
-            >
-              <option value="">Choose a lesson…</option>
-              {lessons.map((lesson) => (
-                <option key={lesson.id} value={lesson.id}>{lesson.title}</option>
-              ))}
-            </select>
+            />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Note (optional)" htmlFor={`assign-note-${classId}`}>

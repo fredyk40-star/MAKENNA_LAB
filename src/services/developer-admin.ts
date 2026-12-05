@@ -1417,6 +1417,12 @@ export async function setLessonWorkflow(
     .select({
       id: lessons.id,
       title: lessons.title,
+      subjectId: lessons.subjectId,
+      subjectIsActive: subjects.isActive,
+      minAge: lessons.minAge,
+      maxAge: lessons.maxAge,
+      subjectMinAge: subjects.minAge,
+      subjectMaxAge: subjects.maxAge,
       status: lessons.status,
       isPublished: lessons.isPublished,
       submittedAt: lessons.submittedAt,
@@ -1425,6 +1431,7 @@ export async function setLessonWorkflow(
       archivedAt: lessons.archivedAt,
     })
     .from(lessons)
+    .leftJoin(subjects, eq(subjects.id, lessons.subjectId))
     .where(eq(lessons.id, id))
     .limit(1);
   if (!lesson) notFound("Lesson");
@@ -1493,15 +1500,24 @@ export async function setLessonWorkflow(
   await db.update(lessons).set(values).where(eq(lessons.id, id));
 
   let notification: ContentNotificationSummary | null = null;
-  if (action === "publish" && notifyFamilies) {
-    const recipients = await getLessonAudienceRecipients(id);
-    notification = await notifyPublishedContent({
-      kind: "lesson",
-      contentTitle: lesson.title,
-      recipients,
-      childUrl: publishedContentChildUrl("lesson", id),
-      eventKey: publishEventKey("lesson", id),
-    });
+  if (action === "publish" && lesson.subjectIsActive) {
+    try {
+      const recipients = await getLessonAudienceRecipients(id);
+      notification = await notifyPublishedContent({
+        kind: "lesson",
+        contentTitle: lesson.title,
+        recipients,
+        childUrl: publishedContentChildUrl("lesson", id),
+        subjectId: lesson.subjectId,
+        contentId: id,
+        minAge: Math.max(lesson.minAge, lesson.subjectMinAge ?? 5),
+        maxAge: Math.min(lesson.maxAge, lesson.subjectMaxAge ?? 15),
+        notifyParents: notifyFamilies,
+        eventKey: publishEventKey("lesson", id, now.getTime()),
+      });
+    } catch (error) {
+      console.error("[content-notifications] lesson publish dispatch failed", error);
+    }
   }
 
   await recordAdminAudit(context, "developer.lesson.workflow", "lesson", id, {

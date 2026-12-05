@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { getInstalledVoices } from "@/lib/speech/engine";
+import { splitSpeechText } from "@/lib/speech/chunking";
+import { applySpeechRate, getSpeechPreferencesSnapshot } from "@/lib/speech/preferences";
+import { pickVoice } from "@/lib/speech/voices";
 import {
   STORY_NARRATION_DELAY_MS,
   STORY_PAGE_DWELL_MS,
@@ -207,28 +211,51 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
         finish();
       }, Math.round(totalMs * 1.5) + 3_000);
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "en-GB";
-      utterance.rate = 0.85;
-      utterance.pitch = 1.03;
-      utterance.onboundary = (event) => {
+      const chunks = splitSpeechText(text);
+      const voice = pickVoice("en-GB", getInstalledVoices());
+      const rate = applySpeechRate(0.85, getSpeechPreferencesSnapshot().rate);
+      let chunkIndex = 0;
+      let wordOffset = 0;
+
+      // Speak short utterances in order: Chrome can drop a single long
+      // utterance after about fifteen seconds.
+      const speakChunk = () => {
         if (completedRef.current || sessionRef.current !== session) return;
-        if (event.name && event.name !== "word") return;
-        boundaryRef.current = true;
-        const nextWord = wordIndexForCharIndex(text, event.charIndex);
-        if (nextWord !== null) setWordIndex(nextWord);
-      };
-      utterance.onend = () => {
-        if (completedRef.current || sessionRef.current !== session) return;
-        finish();
-      };
-      utterance.onerror = () => {
-        if (completedRef.current || sessionRef.current !== session) return;
-        runTimer(session, totalMs, progressRef.current);
+        if (chunkIndex >= chunks.length) {
+          finish();
+          return;
+        }
+
+        const chunk = chunks[chunkIndex]!;
+        const startWord = wordOffset;
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.lang = voice?.lang ?? "en-GB";
+        if (voice) utterance.voice = voice as SpeechSynthesisVoice;
+        utterance.rate = rate;
+        utterance.pitch = 1.03;
+        utterance.onboundary = (event) => {
+          if (completedRef.current || sessionRef.current !== session) return;
+          if (event.name && event.name !== "word") return;
+          boundaryRef.current = true;
+          const withinChunk = wordIndexForCharIndex(chunk, event.charIndex);
+          if (withinChunk !== null) setWordIndex(startWord + withinChunk);
+        };
+        utterance.onend = () => {
+          if (completedRef.current || sessionRef.current !== session) return;
+          chunkIndex += 1;
+          wordOffset = startWord + storyWords(chunk).length;
+          speakChunk();
+        };
+        utterance.onerror = () => {
+          if (completedRef.current || sessionRef.current !== session) return;
+          runTimer(session, totalMs, progressRef.current);
+        };
+
+        synth.speak(utterance);
       };
 
       synth.cancel();
-      synth.speak(utterance);
+      speakChunk();
     },
     [clearPlaybackTimers, finish, reportProgress, runTimer],
   );

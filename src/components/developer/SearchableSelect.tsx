@@ -8,9 +8,16 @@ type SearchOption = { id: string; label: string };
 const triggerClass =
   "flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-left text-sm text-foreground outline-none transition focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
 const panelClass =
-  "absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-foreground/15 bg-slate-950 shadow-xl";
+  "absolute inset-x-0 top-full z-50 mt-1 max-h-[min(70dvh,28rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-foreground/15 bg-slate-950 shadow-xl";
 const searchClass =
   "w-full min-w-0 rounded-lg border border-foreground/15 bg-card py-2 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/35 focus:border-emerald-400/50";
+const nativeSelectClass =
+  "min-h-11 w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
+export const SEARCHABLE_SELECT_OPTION_THRESHOLD = 10;
+
+export function optionCountNeedsSearch(optionCount: number): boolean {
+  return optionCount > SEARCHABLE_SELECT_OPTION_THRESHOLD;
+}
 
 function useDismissOnOutsideClick(
   open: boolean,
@@ -38,6 +45,7 @@ export function SearchableSelect({
   placeholder,
   disabled = false,
   allowClear = true,
+  className = triggerClass,
 }: {
   id: string;
   label: string;
@@ -47,6 +55,7 @@ export function SearchableSelect({
   placeholder: string;
   disabled?: boolean;
   allowClear?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -70,7 +79,7 @@ export function SearchableSelect({
       <button
         id={id}
         type="button"
-        className={triggerClass}
+        className={className}
         disabled={disabled}
         aria-label={`${label}: ${selected?.label ?? placeholder}`}
         aria-haspopup="listbox"
@@ -105,7 +114,7 @@ export function SearchableSelect({
             id={`${id}-options`}
             role="listbox"
             aria-label={label}
-            className="max-h-[min(50vh,20rem)] overflow-y-auto overscroll-contain p-1"
+            className="max-h-[min(48dvh,18rem)] overflow-y-auto overscroll-contain p-1"
           >
             {allowClear && value && (
               <li role="none">
@@ -133,7 +142,7 @@ export function SearchableSelect({
                     onChange(option.id);
                     close();
                   }}
-                  className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-foreground transition hover:bg-white/10 aria-selected:bg-emerald-400/10 aria-selected:text-emerald-100"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-foreground transition hover:bg-white/10 aria-selected:bg-emerald-400/10 aria-selected:text-emerald-100"
                 >
                   <Check
                     className={`size-4 shrink-0 ${option.id === value ? "opacity-100" : "opacity-0"}`}
@@ -150,6 +159,61 @@ export function SearchableSelect({
         </div>
       )}
     </div>
+  );
+}
+
+export function AdaptiveSelect({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  placeholder,
+  disabled = false,
+  required = false,
+  className = nativeSelectClass,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: SearchOption[];
+  onChange: (value: string) => void;
+  placeholder: string;
+  disabled?: boolean;
+  required?: boolean;
+  className?: string;
+}) {
+  if (optionCountNeedsSearch(options.length)) {
+    return (
+      <SearchableSelect
+        id={id}
+        label={label}
+        value={value}
+        options={options}
+        onChange={onChange}
+        placeholder={placeholder}
+        disabled={disabled}
+        allowClear={!required}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <select
+      id={id}
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={className}
+      disabled={disabled}
+      required={required}
+    >
+      <option value="">{placeholder}</option>
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>{option.label}</option>
+      ))}
+    </select>
   );
 }
 

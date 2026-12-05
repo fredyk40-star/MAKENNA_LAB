@@ -147,7 +147,7 @@ function isSensitive(pathname) {
 
 function isCacheableAsset(pathname) {
   if (pathname.startsWith("/api/")) return false;
-  return /\.(?:png|jpe?g|webp|avif|svg|gif|ico|woff2?)$/i.test(pathname);
+  return /\.(?:png|jpe?g|webp|avif|svg|gif|ico|woff2?|mp3|wav|m4a|ogg)$/i.test(pathname);
 }
 
 function isPublicShell(pathname) {

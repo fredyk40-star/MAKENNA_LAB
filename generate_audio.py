@@ -11,7 +11,12 @@ WORDS = [
     "Mango", "Moon", "Nest", "Net", "Orange", "Owl", "Pencil", "Pig",
     "Queen", "Quilt", "Rabbit", "Rainbow", "Sun", "Star", "Tree", "Tiger",
     "Umbrella", "Uniform", "Van", "Violin", "Water", "Whale",
-    "Xylophone", "X-ray", "Yam", "Yo-yo", "Zebra", "Zipper"
+    "Xylophone", "X-ray", "Yam", "Yo-yo", "Zebra", "Zipper",
+    # KG Pronounce & Speak bank: single words and letter names. Keep this in
+    # sync with HOSTED_AUDIO_WORDS in src/lib/kg/pronounce-speak.ts.
+    "A", "B", "C", "G", "H", "I",
+    "Rat", "Pen", "Big", "Mat", "Ten", "Hen",
+    "The", "And", "Go", "You", "We",
 ]
 
 # Clear, friendly voice (you can also use "en-GB-SoniaNeural" for British English)

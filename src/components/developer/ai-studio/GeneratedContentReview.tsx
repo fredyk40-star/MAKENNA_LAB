@@ -5,6 +5,7 @@ import { CheckCircle2, ClipboardCheck, RefreshCw, RotateCcw, Save, Search, Send,
 
 import { Alert, Field, inputClass } from "@/components/auth/AuthFields";
 import { DeveloperCard, DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import {
   controlClass,
   formatDate,
@@ -525,20 +526,19 @@ export function GeneratedContentReview({
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <label className="min-w-0 flex-1 sm:min-w-[200px]">
                     <span className="mb-1.5 block text-xs font-medium text-foreground/70">Section *</span>
-                    <select
+                    <AdaptiveSelect
+                      id="generated-content-section"
+                      label="Section to regenerate"
                       value={section}
-                      onChange={(event) => setSection(event.target.value)}
+                      onChange={setSection}
+                      options={sections.map((key) => ({
+                        id: key,
+                        label: key.replace(/([A-Z])/g, " $1"),
+                      }))}
+                      placeholder={sections.length ? "Select a section…" : "No regeneratable sections"}
                       className={controlClass}
                       disabled={published || busy !== ""}
-                      aria-label="Section to regenerate"
-                    >
-                      <option value="">{sections.length ? "Select a section…" : "No regeneratable sections"}</option>
-                      {sections.map((key) => (
-                        <option key={key} value={key}>
-                          {key.replace(/([A-Z])/g, " $1")}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
                   <button
                     type="button"

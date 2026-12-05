@@ -74,6 +74,11 @@ import type {
 import { PARENT_CONSENT_VERSION } from "@/services/parent";
 import { notifyParentOfChildActivity } from "@/services/parent-notifications";
 import {
+  getUnreadPublishedContentCountsBySubject,
+  getUnreadPublishedContentIds,
+  markStudentContentNotificationsRead,
+} from "@/services/student-notifications";
+import {
   awardReward,
   evaluateBadges,
   evaluateDailyChallenges,
@@ -564,6 +569,11 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
     .from(lessonProgress)
     .where(eq(lessonProgress.childId, identity.id));
   const completed = new Set(progressRows.filter((row) => row.status === "completed").map((row) => row.lessonId));
+  const visibleContentKinds = [
+    ...(identity.permissions.lessonsEnabled ? ["lesson" as const] : []),
+    ...(identity.permissions.quizzesEnabled ? ["quiz" as const] : []),
+  ];
+  const unreadCounts = await getUnreadPublishedContentCountsBySubject(identity.id, ids, visibleContentKinds);
 
   return subjectRows.map((subject) => {
     const subjectLessons = lessonRows.filter((row) => row.subjectId === subject.id);
@@ -578,6 +588,7 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
       lessonCount: subjectLessons.length,
       completedLessons,
       progressPercent: subjectLessons.length ? Math.round((completedLessons / subjectLessons.length) * 100) : 0,
+      newContentCount: unreadCounts.get(subject.id) ?? 0,
     };
   });
 }
@@ -610,6 +621,7 @@ async function lessonList(identity: StudentIdentity, subjectId?: string): Promis
     .where(and(...conditions))
     .orderBy(asc(lessons.sortOrder));
 
+  const newIds = await getUnreadPublishedContentIds(identity.id, "lesson", rows.map((row) => row.id));
   return rows.map((row) => ({
     id: row.id,
     subjectId: row.subjectId,
@@ -621,6 +633,7 @@ async function lessonList(identity: StudentIdentity, subjectId?: string): Promis
     xpReward: row.xpReward,
     status: row.status,
     progressPercent: row.progressPercent,
+    isNew: newIds.has(row.id),
   }));
 }
 
@@ -651,6 +664,7 @@ async function quizList(identity: StudentIdentity, subjectId?: string): Promise<
     .where(and(...conditions))
     .orderBy(asc(quizzes.sortOrder));
 
+  const newIds = await getUnreadPublishedContentIds(identity.id, "quiz", rows.map((row) => row.id));
   return rows.map((row) => ({
     id: row.id,
     subjectId: row.subjectId,
@@ -662,6 +676,7 @@ async function quizList(identity: StudentIdentity, subjectId?: string): Promise<
     passingScore: row.passingScore,
     bestScore: row.bestScore === null ? null : Number(row.bestScore),
     attempts: Number(row.attempts),
+    isNew: newIds.has(row.id),
   }));
 }
 
@@ -672,6 +687,9 @@ async function achievementList(identity: StudentIdentity): Promise<AchievementIt
       title: achievements.title,
       description: achievements.description,
       iconName: achievements.iconName,
+      criteria: achievements.criteria,
+      rewardXp: achievements.rewardXp,
+      rewardStars: achievements.rewardStars,
       unlockedAt: studentAchievements.unlockedAt,
     })
     .from(achievements)
@@ -695,6 +713,9 @@ async function achievementList(identity: StudentIdentity): Promise<AchievementIt
     title: row.title,
     description: row.description,
     iconName: row.iconName,
+    criteria: row.criteria,
+    rewardXp: row.rewardXp,
+    rewardStars: row.rewardStars,
     unlockedAt: toIso(row.unlockedAt),
   }));
 }
@@ -841,6 +862,7 @@ export async function getStudentLesson(
   if (!found) {
     throw new AuthError("not_found", "Lesson not found.");
   }
+  await markStudentContentNotificationsRead(identity.id, "lesson", lessonId);
 
   const sectionRows = await db
     .select()
@@ -1048,6 +1070,7 @@ export async function getStudentQuiz(childId: string, quizId: string): Promise<Q
   if (!found) {
     throw new AuthError("not_found", "Quiz not found.");
   }
+  await markStudentContentNotificationsRead(identity.id, "quiz", quizId);
 
   const [quiz] = await db
     .select({

@@ -17,14 +17,15 @@ export const dynamic = "force-dynamic";
 
 function criteriaLabel(criteria: unknown): string {
   if (!criteria || typeof criteria !== "object") return "Keep learning to unlock this badge.";
-  const { type, threshold } = criteria as { type?: string; threshold?: number };
+  const { type, threshold, subjectName } = criteria as { type?: string; threshold?: number; subjectName?: string };
+  const prefix = subjectName ? `${subjectName}: ` : "";
   const labels: Record<string, string> = {
-    lesson_count: `Complete ${threshold ?? 1} lesson${threshold === 1 ? "" : "s"}`,
-    quiz_count: `Finish ${threshold ?? 1} assessments`,
+    lesson_count: `${prefix}complete ${threshold ?? 1} lesson${threshold === 1 ? "" : "s"}`,
+    quiz_count: `${prefix}finish ${threshold ?? 1} assessments`,
     game_count: `Play ${threshold ?? 1} games`,
     streak: `Reach a ${threshold ?? 1}-day streak`,
     xp_total: `Earn ${threshold ?? 1} XP`,
-    perfect_score: "Score 100% on an assessment",
+    perfect_score: `${prefix}score 100% on ${threshold ?? 1} assessment${threshold === 1 ? "" : "s"}`,
   };
   return labels[type ?? ""] ?? "Keep learning to unlock this badge.";
 }

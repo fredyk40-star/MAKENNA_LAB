@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { getJson, loadOptions, optionLabel } from "@/components/developer/ai-studio/api";
 import type { ApiError, OptionRecord } from "@/components/developer/ai-studio/types";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
@@ -53,16 +54,21 @@ function SelectField({
   disabled?: boolean;
   loading?: boolean;
 }) {
+  const id = useId();
   return (
-    <label className="block">
-      <span className={labelClass}>{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={inputClass} disabled={disabled}>
-        <option value="">{loading ? `Loading ${label.toLowerCase()}…` : `Select ${label.toLowerCase()}…`}</option>
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>{option.label}</option>
-        ))}
-      </select>
-    </label>
+    <div className="block">
+      <label htmlFor={id} className={labelClass}>{label}</label>
+      <AdaptiveSelect
+        id={id}
+        label={label}
+        value={value}
+        onChange={onChange}
+        options={options.map((option) => ({ id: option.id, label: option.label }))}
+        placeholder={loading ? `Loading ${label.toLowerCase()}…` : `Select ${label.toLowerCase()}…`}
+        className={inputClass}
+        disabled={disabled}
+      />
+    </div>
   );
 }
 

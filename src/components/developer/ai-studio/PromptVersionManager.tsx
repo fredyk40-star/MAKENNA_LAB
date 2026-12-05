@@ -5,6 +5,7 @@ import { Check, FileClock, Pencil, Plus, RefreshCw, X } from "lucide-react";
 
 import { Alert, Field, inputClass } from "@/components/auth/AuthFields";
 import { DeveloperCard, DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { controlClass, formatDate, getJson, messageFrom } from "./api";
 import type { AiPromptVersion, ApiError, AuthFetch, StudioConfig } from "./types";
 
@@ -186,19 +187,15 @@ export function PromptVersionManager({
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-foreground/50 sm:min-w-[220px]">
           <span className="shrink-0">Generator</span>
-          <select
+          <AdaptiveSelect
+            id="prompt-generator-filter"
+            label="Filter prompt versions by generator"
             value={generatorFilter}
-            onChange={(event) => setGeneratorFilter(event.target.value)}
+            onChange={setGeneratorFilter}
+            options={generatorKeys.map((key) => ({ id: key, label: key.replaceAll("_", " ") }))}
+            placeholder="All generators"
             className={`${controlClass} py-2`}
-            aria-label="Filter prompt versions by generator"
-          >
-            <option value="">All generators</option>
-            {generatorKeys.map((key) => (
-              <option key={key} value={key}>
-                {key.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         <button
           type="button"

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { Modal } from "@/components/shared/Modal";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { Pagination } from "@/lib/developer/dto";
@@ -212,6 +213,11 @@ export function StudentManager() {
   async function submitChild(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready || creating) return;
+    if (!form.classId) {
+      setFormErrors({ classId: "Choose a class." });
+      setMessage({ tone: "error", text: "Choose a class before creating the account." });
+      return;
+    }
     setCreating(true);
     setFormErrors({});
     const result = activeRequest
@@ -578,19 +584,19 @@ export function StudentManager() {
 
                 <label className="block space-y-2">
                   <span className="text-sm font-medium text-slate-200">Class</span>
-                  <select
+                  <AdaptiveSelect
+                    id="developer-student-class"
+                    label="Class"
                     value={form.classId}
-                    onChange={(event) => setForm({ ...form, classId: event.target.value })}
+                    onChange={(value) => setForm({ ...form, classId: value })}
+                    options={classes.map((schoolClass) => ({
+                      id: schoolClass.id,
+                      label: `${schoolClass.name}${schoolClass.levelName ? ` · ${schoolClass.levelName}` : ""}`,
+                    }))}
+                    placeholder="Choose a class…"
                     className="w-full rounded-xl border border-white/15 bg-[#10233d] px-4 py-3 text-sm text-white outline-none focus:border-slate-300"
                     required
-                  >
-                    <option value="">Choose a class…</option>
-                    {classes.map((schoolClass) => (
-                      <option key={schoolClass.id} value={schoolClass.id}>
-                        {schoolClass.name}{schoolClass.levelName ? ` · ${schoolClass.levelName}` : ""}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   {formErrors.classId && <span className="text-xs text-rose-300">{formErrors.classId}</span>}
                 </label>
 

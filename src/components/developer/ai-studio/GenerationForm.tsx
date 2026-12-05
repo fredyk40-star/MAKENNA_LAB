@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react";
 
 import { Alert, Field, inputClass } from "@/components/auth/AuthFields";
 import { DeveloperCard } from "@/components/developer/DeveloperCard";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { controlClass, loadOptions, messageFrom, optionLabel } from "./api";
 import type { AuthFetch, GenerationType, GenerationValues, OptionRecord, StudioConfig } from "./types";
 
@@ -93,21 +94,17 @@ function SelectField({
 }) {
   return (
     <Field label={`${label}${required ? " *" : ""}`} htmlFor={id} hint={hint}>
-      <select
+      <AdaptiveSelect
         id={id}
+        label={label}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
+        options={options.map((option) => ({ id: option.id, label: optionLabel(option) }))}
+        placeholder={loading ? "Loading…" : placeholder}
         className={controlClass}
         required={required}
         disabled={loading}
-      >
-        <option value="">{loading ? "Loading…" : placeholder}</option>
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {optionLabel(option)}
-          </option>
-        ))}
-      </select>
+      />
     </Field>
   );
 }

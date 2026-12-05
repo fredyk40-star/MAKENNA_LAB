@@ -16,8 +16,8 @@ export function isDuplicateKeyError(error: unknown): boolean {
   );
 }
 
-/** Stable event key for a published resource, e.g. `lesson:publish:<id>`. */
-export function publishEventKey(kind: string, id: string): string {
+/** Stable event key for a publish cycle, e.g. `lesson:publish:<id>:<version>`. */
+export function publishEventKey(kind: string, id: string, version?: string | number): string {
   const safeKind =
     kind
       .trim()
@@ -25,6 +25,10 @@ export function publishEventKey(kind: string, id: string): string {
       .replace(/[^a-z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 20) || "content";
-  const safeId = id.trim().slice(0, 120);
-  return `${safeKind}:publish:${safeId}`;
+  const safeVersion = version === undefined
+    ? ""
+    : `:${String(version).trim().replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 30)}`;
+  const maxIdLength = Math.min(120, 160 - safeKind.length - 9 - safeVersion.length);
+  const safeId = id.trim().slice(0, maxIdLength);
+  return `${safeKind}:publish:${safeId}${safeVersion}`;
 }

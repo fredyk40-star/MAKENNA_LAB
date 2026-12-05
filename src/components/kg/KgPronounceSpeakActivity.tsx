@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 
 import { StudentCard } from "@/components/student/StudentCard";
+import { speechRecognitionErrorMessage, useSpeechRecognition } from "@/hooks/use-speech-recognition";
+import { playAudio, type AudioPlayback } from "@/lib/audio/player";
 import type { KgLevelId } from "@/lib/kg/curriculum";
 import {
   evaluateSpokenAttempt,
@@ -13,42 +15,11 @@ import {
 } from "@/lib/kg/pronounce-speak";
 import { useReadAloud } from "@/lib/pwa/speech";
 import { AGE_GROUPS } from "@/lib/parent/age";
-import { speechLocale, type LanguageCode } from "@/lib/learning/language";
+import type { LanguageCode } from "@/lib/learning/language";
 import { personalize } from "@/lib/student/personalization";
 
 const PILL =
   "inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10 motion-reduce:transition-none";
-
-type SpeechAlternative = { transcript: string };
-type SpeechResult = { isFinal: boolean; 0: SpeechAlternative };
-type SpeechEvent = { resultIndex: number; results: { length: number; [index: number]: SpeechResult } };
-type SpeechErrorEvent = { error: string };
-type Recognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onresult: ((event: SpeechEvent) => void) | null;
-  onerror: ((event: SpeechErrorEvent) => void) | null;
-  onend: (() => void) | null;
-};
-type RecognitionCtor = new () => Recognition;
-
-function subscribeToSpeechSupport(): () => void {
-  return () => {};
-}
-
-function getSpeechSupport(): boolean {
-  if (typeof window === "undefined") return false;
-  const scope = window as unknown as {
-    SpeechRecognition?: RecognitionCtor;
-    webkitSpeechRecognition?: RecognitionCtor;
-  };
-  return Boolean(scope.SpeechRecognition ?? scope.webkitSpeechRecognition);
-}
 
 const FEEDBACK: Record<SpeakFeedback, string> = {
   match: "That sounded right! Well done.",
@@ -73,23 +44,23 @@ export function KgPronounceSpeakActivity({
   language: LanguageCode;
   backHref: string;
 }) {
-  const { supported: readAloudSupported, speakingId, speak, stop: stopReading } = useReadAloud(language);
+  const {
+    enabled: voiceEnabled,
+    supported: readAloudSupported,
+    speakingId,
+    voiceFallback,
+    speak,
+    stop: stopReading,
+  } = useReadAloud(language);
   const tone = personalize(AGE_GROUPS[levelId] ?? AGE_GROUPS.kg2!);
-  const recognitionRef = useRef<Recognition | null>(null);
   const stopReadingRef = useRef(stopReading);
-  const recognitionSupported = useSyncExternalStore(
-    subscribeToSpeechSupport,
-    getSpeechSupport,
-    () => false,
-  );
+  const audioRef = useRef<AudioPlayback | null>(null);
 
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
-  const [listening, setListening] = useState(false);
-  const [transcript, setTranscript] = useState<string | null>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const [feedback, setFeedback] = useState<SpeakFeedback | null>(null);
   const [selfReported, setSelfReported] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const steps = session.rounds.flatMap((round) =>
     round.items.map((item) => ({ ...item, instruction: round.instruction })),
@@ -97,6 +68,24 @@ export function KgPronounceSpeakActivity({
   const current = steps[index] ?? null;
   const complete = started && index >= steps.length;
   const speaking = speakingId === current?.id;
+  const playingSound = audioPlaying || speaking;
+
+  const {
+    supported: recognitionSupported,
+    listening,
+    transcript,
+    interimTranscript,
+    error: recognitionError,
+    start: startListening,
+    stop: stopListening,
+    reset: resetListening,
+  } = useSpeechRecognition({
+    language,
+    onResult: (spoken) => {
+      if (!current) return;
+      setFeedback(evaluateSpokenAttempt(spoken, current.spoken));
+    },
+  });
 
   useEffect(() => {
     stopReadingRef.current = stopReading;
@@ -104,90 +93,80 @@ export function KgPronounceSpeakActivity({
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.abort();
-      recognitionRef.current = null;
+      audioRef.current?.stop();
+      audioRef.current = null;
       stopReadingRef.current();
     };
   }, []);
 
-  const stopListening = useCallback(() => {
-    recognitionRef.current?.stop();
-    setListening(false);
-  }, []);
+  function stopAudio() {
+    audioRef.current?.stop();
+    audioRef.current = null;
+    setAudioPlaying(false);
+  }
+
+  function hearCurrent() {
+    if (!current || !voiceEnabled) return;
+    if (playingSound) {
+      stopReading();
+      stopAudio();
+      return;
+    }
+
+    stopReading();
+    if (!readAloudSupported && !current.audioUrl) return;
+
+    if (!current.audioUrl) {
+      speak(current.id, current.spoken);
+      return;
+    }
+
+    setAudioPlaying(true);
+    audioRef.current = playAudio(current.audioUrl, {
+      onEnd: () => {
+        audioRef.current = null;
+        setAudioPlaying(false);
+      },
+      onError: () => {
+        audioRef.current = null;
+        setAudioPlaying(false);
+        speak(current.id, current.spoken);
+      },
+    });
+  }
 
   function listen() {
-    const scope = window as unknown as {
-      SpeechRecognition?: RecognitionCtor;
-      webkitSpeechRecognition?: RecognitionCtor;
-    };
-    const Ctor = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
-    if (!Ctor || !current) return;
-
+    if (!recognitionSupported || !current) return;
     if (listening) {
       stopListening();
       return;
     }
 
     stopReading();
-    setTranscript(null);
     setFeedback(null);
     setSelfReported(false);
-    setError(null);
-
-    const recognition = new Ctor();
-    recognition.lang = speechLocale(language);
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      let heard = "";
-      for (let position = event.resultIndex; position < event.results.length; position += 1) {
-        const result = event.results[position];
-        if (result?.isFinal) heard += result[0]?.transcript ?? "";
-      }
-      const spoken = heard.trim();
-      if (!spoken) return;
-      setTranscript(spoken);
-      setFeedback(evaluateSpokenAttempt(spoken, current.spoken));
-    };
-    recognition.onerror = (event) => {
-      setListening(false);
-      setError(
-        event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? "The browser blocked the microphone. You can still say each word aloud and use the fallback button."
-          : "Listening is not working right now. You can still say each word aloud and use the fallback button.",
-      );
-    };
-    recognition.onend = () => setListening(false);
-    recognitionRef.current = recognition;
-    setListening(true);
-    try {
-      recognition.start();
-    } catch {
-      setListening(false);
-      setError("The microphone could not start. Use the fallback button after saying the word.");
-    }
+    startListening();
   }
 
   function next() {
     stopListening();
     stopReading();
-    setTranscript(null);
+    stopAudio();
+    resetListening();
     setFeedback(null);
     setSelfReported(false);
-    setError(null);
     setIndex((value) => value + 1);
   }
 
   function restart() {
     stopListening();
     stopReading();
+    stopAudio();
+    resetListening();
     setStarted(true);
     setIndex(0);
-    setTranscript(null);
     setFeedback(null);
     setSelfReported(false);
-    setError(null);
   }
 
   if (!started) {
@@ -287,13 +266,19 @@ export function KgPronounceSpeakActivity({
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
         <button
           type="button"
-          onClick={() => speak(current.id, current.spoken)}
-          disabled={!readAloudSupported}
-          aria-pressed={speaking}
+          onClick={hearCurrent}
+          disabled={!voiceEnabled || (!readAloudSupported && !current.audioUrl)}
+          aria-pressed={playingSound}
           className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sky-400/35 bg-sky-400/10 px-5 text-sm font-semibold text-sky-100 transition hover:bg-sky-400/15 disabled:opacity-40 motion-reduce:transition-none ${tone.buttonSize}`}
         >
-          {speaking ? <Square className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
-          {readAloudSupported ? (speaking ? "Stop sound" : "Hear the word") : "Sound not available"}
+          {playingSound ? <Square className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
+          {!voiceEnabled
+            ? "Sound off"
+            : playingSound
+              ? "Stop sound"
+              : readAloudSupported || current.audioUrl
+                ? "Hear the word"
+                : "Sound not available"}
         </button>
 
         {recognitionSupported && (
@@ -312,21 +297,31 @@ export function KgPronounceSpeakActivity({
         )}
       </div>
 
+      {voiceFallback && (
+        <p className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100" role="status">
+          This device has no voice for your language, so the model word is read in English.
+        </p>
+      )}
+
       {!recognitionSupported && (
         <p className="mt-4 rounded-xl border border-sky-400/25 bg-sky-400/10 p-3 text-sm text-sky-100" role="status">
           This browser cannot listen for speech. Say it aloud, then use the button below.
         </p>
       )}
 
-      {error && (
+      {recognitionError && (
         <p className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-100" role="alert">
-          {error}
+          {speechRecognitionErrorMessage(recognitionError)}
         </p>
       )}
 
-      {(transcript || feedback || selfReported) && (
+      {(transcript || interimTranscript || feedback || selfReported) && (
         <div className="mt-4 rounded-2xl border border-foreground/12 bg-foreground/5 p-4 text-center" role="status" aria-live="polite">
-          {transcript && <p className="text-sm text-foreground/70">I heard: “{transcript}”</p>}
+          {transcript ? (
+            <p className="text-sm text-foreground/70">I heard: “{interimTranscript || transcript}”</p>
+          ) : interimTranscript ? (
+            <p className="text-sm text-foreground/70">I am hearing: “{interimTranscript}…”</p>
+          ) : null}
           <p className="mt-1 text-sm font-semibold text-foreground">
             {selfReported ? "Keep practising — say it aloud once more." : feedback ? FEEDBACK[feedback] : ""}
           </p>
@@ -335,7 +330,7 @@ export function KgPronounceSpeakActivity({
       )}
 
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {(!recognitionSupported || error) && !selfReported && (
+        {(!recognitionSupported || recognitionError) && !selfReported && (
           <button type="button" onClick={() => setSelfReported(true)} className={PILL}>
             I said it
           </button>

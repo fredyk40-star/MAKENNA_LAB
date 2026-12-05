@@ -1,39 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import {
+  speechRecognitionErrorMessage,
+  useSpeechRecognition,
+} from "@/hooks/use-speech-recognition";
 import { normalizeMasteryAnswer } from "@/lib/child/letter-mastery";
-import { speechLocale } from "@/lib/learning/language";
-
-type SpeechAlternative = { transcript: string };
-type SpeechResult = { isFinal: boolean; 0: SpeechAlternative };
-type SpeechEvent = { resultIndex: number; results: { length: number; [index: number]: SpeechResult } };
-type SpeechErrorEvent = { error: string };
-type Recognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onresult: ((event: SpeechEvent) => void) | null;
-  onerror: ((event: SpeechErrorEvent) => void) | null;
-  onend: (() => void) | null;
-};
-type RecognitionConstructor = new () => Recognition;
-
-function subscribeSpeechSupport() {
-  return () => {};
-}
-
-function getSpeechSupportSnapshot() {
-  const scope = window as unknown as {
-    SpeechRecognition?: RecognitionConstructor;
-    webkitSpeechRecognition?: RecognitionConstructor;
-  };
-  return Boolean(scope.SpeechRecognition ?? scope.webkitSpeechRecognition);
-}
 
 export type VoiceVerification = {
   transcripts: string[];
@@ -49,15 +22,45 @@ export function VoicePracticeStep({
   language?: string;
   onVerified: (verification: VoiceVerification) => Promise<boolean>;
 }) {
-  const recognitionRef = useRef<Recognition | null>(null);
   const completedRef = useRef(false);
-  const supported = useSyncExternalStore(subscribeSpeechSupport, getSpeechSupportSnapshot, () => false);
-  const [listeningIndex, setListeningIndex] = useState<number | null>(null);
+  const activeIndexRef = useRef<number | null>(null);
   const [verified, setVerified] = useState<Record<number, string | "adult">>({});
-  const [error, setError] = useState<string | null>(null);
-  const [heard, setHeard] = useState<string | null>(null);
+  const verifiedRef = useRef(verified);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  const {
+    supported,
+    listening,
+    transcript,
+    interimTranscript,
+    error,
+    start,
+    reset,
+  } = useSpeechRecognition({
+    language,
+    onResult: (spoken) => {
+      const index = activeIndexRef.current;
+      if (index === null) return;
+
+      if (normalizeMasteryAnswer(spoken) !== normalizeMasteryAnswer(prompts[index]!.expected)) {
+        setLocalError("I heard something different. Listen to the example and try again.");
+        return;
+      }
+
+      setLocalError(null);
+      activeIndexRef.current = null;
+      setActiveIndex(null);
+      const next = { ...verifiedRef.current, [index]: spoken };
+      verifiedRef.current = next;
+      setVerified(next);
+      void finishIfReady(next);
+    },
+  });
+
+  useEffect(() => {
+    verifiedRef.current = verified;
+  }, [verified]);
 
   async function finishIfReady(next: Record<number, string | "adult">) {
     if (completedRef.current || prompts.some((_, index) => !next[index])) return;
@@ -71,64 +74,23 @@ export function VoicePracticeStep({
   }
 
   function listen(index: number) {
-    const scope = window as unknown as {
-      SpeechRecognition?: RecognitionConstructor;
-      webkitSpeechRecognition?: RecognitionConstructor;
-    };
-    const Constructor = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
-    if (!Constructor) return;
-
-    recognitionRef.current?.abort();
-    setError(null);
-    setHeard(null);
-    setListeningIndex(index);
-    const recognition = new Constructor();
-    recognition.lang = speechLocale(language);
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      const transcript = Array.from({ length: event.results.length }, (_, resultIndex) => {
-        const result = event.results[resultIndex];
-        return result?.isFinal ? result[0]?.transcript ?? "" : "";
-      }).join(" ").trim();
-      if (!transcript) return;
-      setHeard(transcript);
-      if (normalizeMasteryAnswer(transcript) !== normalizeMasteryAnswer(prompts[index]!.expected)) {
-        setError("I heard something different. Listen to the example and try again.");
-        return;
-      }
-
-      setError(null);
-      const next = { ...verified, [index]: transcript };
-      setVerified(next);
-      void finishIfReady(next);
-    };
-    recognition.onerror = (event) => {
-      setListeningIndex(null);
-      setError(
-        event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? "Microphone access was not allowed. An adult can confirm after hearing you say it."
-          : "Speech recognition is unavailable right now. An adult can confirm after hearing you say it.",
-      );
-    };
-    recognition.onend = () => setListeningIndex(null);
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-    } catch {
-      setListeningIndex(null);
-      setError("The microphone could not start. An adult can confirm after hearing you say it.");
-    }
+    if (!supported) return;
+    activeIndexRef.current = index;
+    setActiveIndex(index);
+    setLocalError(null);
+    reset();
+    start();
   }
 
   function confirmWithAdult(index: number) {
-    const next = { ...verified, [index]: "adult" as const };
+    const next = { ...verifiedRef.current, [index]: "adult" as const };
+    verifiedRef.current = next;
     setVerified(next);
     void finishIfReady(next);
   }
 
   const adultCanConfirm = !supported || Boolean(error);
+  const message = localError ?? (error ? speechRecognitionErrorMessage(error) : null);
 
   return (
     <div className="space-y-4">
@@ -150,10 +112,10 @@ export function VoicePracticeStep({
                 <button
                   type="button"
                   onClick={() => listen(index)}
-                  aria-pressed={listeningIndex === index}
+                  aria-pressed={listening && activeIndex === index}
                   className="min-h-11 rounded-full bg-primary px-4 font-bold text-white"
                 >
-                  {listeningIndex === index ? "Listening…" : "Tap to say it"}
+                  {listening && activeIndex === index ? "Listening…" : "Tap to say it"}
                 </button>
               )}
               {adultCanConfirm && (
@@ -169,8 +131,13 @@ export function VoicePracticeStep({
           )}
         </div>
       ))}
-      {heard && <p className="text-sm text-foreground/65" role="status">I heard: “{heard}”</p>}
-      {error && <p className="text-sm font-semibold text-amber-700" role="alert">{error}</p>}
+      {listening && interimTranscript && (
+        <p className="text-sm text-foreground/65" role="status">
+          I am hearing: “{interimTranscript}…”
+        </p>
+      )}
+      {transcript && <p className="text-sm text-foreground/65" role="status">I heard: “{transcript}”</p>}
+      {message && <p className="text-sm font-semibold text-amber-700" role="alert">{message}</p>}
     </div>
   );
 }

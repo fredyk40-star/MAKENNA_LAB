@@ -15,7 +15,26 @@ export type KgPronounceItem = {
   label: string;
   spoken: string;
   hint: string;
+  /** A reviewed recording, when one exists; otherwise the device voice reads it. */
+  audioUrl: string | null;
 };
+
+/**
+ * Single words and letter names that ship a recorded pronunciation in
+ * `public/audio`. Anything not listed falls back to on-device speech, so a
+ * missing recording never produces a broken button or a 404 on every tap.
+ */
+const HOSTED_AUDIO_WORDS = new Set([
+  "a", "b", "c", "g", "h", "i",
+  "sun", "map", "rat", "pen", "cat", "hat",
+  "dog", "big", "mat", "ten", "hen",
+  "the", "and", "go", "you", "we",
+]);
+
+export function pronounceAudioUrl(spoken: string): string | null {
+  const slug = spoken.trim().toLowerCase();
+  return HOSTED_AUDIO_WORDS.has(slug) ? `/audio/${slug}.mp3` : null;
+}
 
 export type KgPronounceRound = {
   id: string;
@@ -40,6 +59,7 @@ function round(id: string, instruction: string, items: readonly ItemInput[]): Kg
       label,
       spoken,
       hint,
+      audioUrl: pronounceAudioUrl(spoken),
     })),
   };
 }

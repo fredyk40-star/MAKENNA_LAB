@@ -4,6 +4,8 @@ import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
+import { publishedContentChildUrl } from "@/lib/notifications/publish";
+import { publishEventKey } from "@/lib/notifications/idempotency";
 import {
   contentStandards,
   curricula,
@@ -19,6 +21,7 @@ import { assertLessonStateEditAllowed as assertLessonStateEditAllowedCore } from
 import { buildValues, columnsOf, getCrudResource, mapRow, type CrudResource } from "@/lib/developer/registry";
 import type { ListResult, Pagination } from "@/lib/developer/dto";
 import { validateQuizTaxonomyForSubject } from "@/services/assessment";
+import { notifyPublishedContent, resolveAllParentAudience } from "@/services/content-notifications";
 
 type ListInput = {
   page: number;
@@ -41,6 +44,40 @@ function duplicateError(error: unknown): never {
     throw new AuthError("invalid_input", "A record with that code or key already exists.");
   }
   throw error;
+}
+
+async function notifyPublishedQuiz(id: string, version?: number): Promise<void> {
+  try {
+    const [quiz] = await db
+      .select({
+        title: quizzes.title,
+        minAge: quizzes.minAge,
+        maxAge: quizzes.maxAge,
+        subjectId: curriculumSubjects.subjectId,
+        subjectMinAge: subjects.minAge,
+        subjectMaxAge: subjects.maxAge,
+      })
+      .from(quizzes)
+      .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
+      .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+      .where(and(eq(quizzes.id, id), eq(subjects.isActive, true)))
+      .limit(1);
+    if (!quiz) return;
+    await notifyPublishedContent({
+      kind: "quiz",
+      contentTitle: quiz.title,
+      recipients: await resolveAllParentAudience(),
+      childUrl: publishedContentChildUrl("quiz", id),
+      subjectId: quiz.subjectId,
+      contentId: id,
+      minAge: Math.max(quiz.minAge, quiz.subjectMinAge),
+      maxAge: Math.min(quiz.maxAge, quiz.subjectMaxAge),
+      notifyParents: false,
+      eventKey: publishEventKey("quiz", id, version),
+    });
+  } catch (error) {
+    console.error("[content-notifications] quiz publish dispatch failed", error);
+  }
 }
 
 /**
@@ -348,7 +385,9 @@ export async function createCrudResource(
       .insert(resource.table)
       .values(values as never)
       .$returningId();
-    return getCrudResourceById(key, (inserted as { id: string }).id);
+    const id = (inserted as { id: string }).id;
+    if (key === "quizzes" && values.isPublished === true) await notifyPublishedQuiz(id);
+    return getCrudResourceById(key, id);
   } catch (error) {
     if (error instanceof AuthError) throw error;
     if (error instanceof Error && error.message.startsWith("Enter valid JSON")) {
@@ -369,16 +408,25 @@ export async function updateCrudResource(
   }
   const columns = columnsOf(resource);
   const values = buildValues(resource, input);
+  const [quizBefore] = key === "quizzes"
+    ? await db.select({ isPublished: quizzes.isPublished }).from(quizzes).where(eq(quizzes.id, id)).limit(1)
+    : [];
   await validateQuizTaxonomyValues(key, values, id);
   await assertLessonStateEditAllowed(key, values, id);
+  const publishVersion = key === "quizzes" && !quizBefore?.isPublished && values.isPublished === true
+    ? Date.now()
+    : undefined;
   if (columns.updatedAt) {
-    values.updatedAt = new Date();
+    values.updatedAt = publishVersion !== undefined ? new Date(publishVersion) : new Date();
   }
   try {
     await db
       .update(resource.table)
       .set(values as never)
       .where(eq(columns.id, id));
+    if (key === "quizzes" && quizBefore && !quizBefore.isPublished && values.isPublished === true) {
+      await notifyPublishedQuiz(id, publishVersion);
+    }
     return getCrudResourceById(key, id);
   } catch (error) {
     if (error instanceof AuthError) throw error;

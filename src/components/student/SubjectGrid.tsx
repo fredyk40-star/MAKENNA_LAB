@@ -38,7 +38,17 @@ export function SubjectGrid({
                     {subject.name.charAt(0)}
                   </span>
                   <div className="min-w-0">
-                    <h3 className="font-semibold text-foreground">{subject.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-foreground">{subject.name}</h3>
+                      {subject.newContentCount > 0 && (
+                        <span
+                          aria-label={`${subject.newContentCount} new lessons or quizzes`}
+                          className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200"
+                        >
+                          {subject.newContentCount} new
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-1 text-xs leading-relaxed text-foreground/50">{subject.description}</p>
                   </div>
                 </div>

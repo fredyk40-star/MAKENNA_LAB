@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Copy, Download, FileUp, Plus, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { loadOptions as loadDeveloperOptions, optionLabel } from "@/components/developer/ai-studio/api";
 import type { OptionRecord } from "@/components/developer/ai-studio/types";
@@ -514,18 +515,17 @@ export function QuizBuilder() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label>
           <span className={labelClass}>Curriculum subject *</span>
-          <select
+          <AdaptiveSelect
+            id="quiz-builder-curriculum-subject"
+            label="Curriculum subject"
             className={`mt-1.5 ${inputClass}`}
             value={form.curriculumSubjectId}
-            onChange={(event) => chooseCurriculumSubject(event.target.value)}
+            onChange={chooseCurriculumSubject}
+            options={subjectOptions.map((option) => ({ id: option.id, label: option.label }))}
+            placeholder={subjectsLoading ? "Loading curriculum subjects…" : "Select a curriculum subject"}
             disabled={subjectsLoading || subjectOptions.length === 0}
             required
-          >
-            <option value="">{subjectsLoading ? "Loading curriculum subjects…" : "Select a curriculum subject"}</option>
-            {subjectOptions.map((option) => (
-              <option key={option.id} value={option.id}>{option.label}</option>
-            ))}
-          </select>
+          />
           {subjectsError && (
             <span className="mt-1 block text-xs text-amber-300">
               {subjectsError}{" "}
@@ -537,20 +537,17 @@ export function QuizBuilder() {
         </label>
         <label>
           <span className={labelClass}>Curriculum strand / topic *</span>
-          <select
+          <AdaptiveSelect
+            id="quiz-builder-strand"
+            label="Curriculum strand or topic"
             className={`mt-1.5 ${inputClass}`}
             value={strandId}
-            onChange={(event) => chooseStrand(event.target.value)}
+            onChange={chooseStrand}
+            options={strands.map((option) => ({ id: option.id, label: topicOptionLabel(option) }))}
+            placeholder={strandsLoading ? "Loading curriculum topics…" : strands.length ? "Select a strand" : "No topics available"}
             disabled={!form.curriculumSubjectId || strandsLoading || strands.length === 0}
             required
-          >
-            <option value="">
-              {strandsLoading ? "Loading curriculum topics…" : strands.length ? "Select a strand" : "No topics available"}
-            </option>
-            {strands.map((option) => (
-              <option key={option.id} value={option.id}>{topicOptionLabel(option)}</option>
-            ))}
-          </select>
+          />
           {form.curriculumSubjectId && !strandsLoading && strands.length === 0 && !taxonomyError && (
             <span className="mt-1 block text-xs text-amber-300">
               Add a strand for this curriculum subject before creating its quiz.
@@ -559,40 +556,33 @@ export function QuizBuilder() {
         </label>
         <label>
           <span className={labelClass}>Sub-strand / topic</span>
-          <select
+          <AdaptiveSelect
+            id="quiz-builder-sub-strand"
+            label="Sub-strand or topic"
             className={`mt-1.5 ${inputClass}`}
             value={subStrandId}
-            onChange={(event) => chooseSubStrand(event.target.value)}
+            onChange={chooseSubStrand}
+            options={subStrands.map((option) => ({ id: option.id, label: topicOptionLabel(option) }))}
+            placeholder={subStrandsLoading ? "Loading sub-strands…" : subStrands.length ? "Select a more specific topic" : "No sub-strands available"}
             disabled={!strandId || subStrandsLoading || subStrands.length === 0}
-          >
-            <option value="">
-              {subStrandsLoading ? "Loading sub-strands…" : subStrands.length ? "Select a more specific topic" : "No sub-strands available"}
-            </option>
-            {subStrands.map((option) => (
-              <option key={option.id} value={option.id}>{topicOptionLabel(option)}</option>
-            ))}
-          </select>
+          />
         </label>
         <label>
           <span className={labelClass}>Curriculum indicator</span>
-          <select
+          <AdaptiveSelect
+            id="quiz-builder-indicator"
+            label="Curriculum indicator"
             className={`mt-1.5 ${inputClass}`}
             value={indicatorId}
-            onChange={(event) => {
-              const value = event.target.value;
+            onChange={(value) => {
               setIndicatorId(value);
               updateSuggestedTopic(indicators.find((option) => option.id === value), "indicator");
               setReviewedQuestionsMatch(false);
             }}
+            options={indicators.map((option) => ({ id: option.id, label: topicOptionLabel(option) }))}
+            placeholder={indicatorsLoading ? "Loading indicators…" : indicators.length ? "Select an indicator" : "No indicators available"}
             disabled={!subStrandId || indicatorsLoading || indicators.length === 0}
-          >
-            <option value="">
-              {indicatorsLoading ? "Loading indicators…" : indicators.length ? "Select an indicator" : "No indicators available"}
-            </option>
-            {indicators.map((option) => (
-              <option key={option.id} value={option.id}>{topicOptionLabel(option)}</option>
-            ))}
-          </select>
+          />
         </label>
         <label>
           <span className={labelClass}>Generated code</span>

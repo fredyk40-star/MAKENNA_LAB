@@ -34,6 +34,9 @@ export const studentNotifications = mysqlTable(
   {
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     childId: varchar("child_id", { length: 36 }).notNull(),
+    subjectId: varchar("subject_id", { length: 36 }),
+    contentId: varchar("content_id", { length: 36 }),
+    contentKind: varchar("content_kind", { length: 20 }),
     type: varchar("type", { length: 40 }).notNull(),
     title: varchar("title", { length: 150 }).notNull(),
     body: text("body"),
@@ -45,6 +48,8 @@ export const studentNotifications = mysqlTable(
     foreignKey({ columns: [table.childId], foreignColumns: [children.id] }).onDelete("cascade").onUpdate("cascade"),
     index("student_notifications_child_id_idx").on(table.childId),
     index("student_notifications_child_read_created_idx").on(table.childId, table.read, table.createdAt),
+    index("student_notifications_child_subject_read_idx").on(table.childId, table.subjectId, table.read),
+    index("student_notifications_child_content_read_idx").on(table.childId, table.contentKind, table.contentId, table.read),
   ],
 );
 

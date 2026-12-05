@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/auth/AuthFields";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { CertificateCanvas } from "@/components/shared/CertificateCanvas";
 import {
   CertificateMediaChips,
@@ -270,18 +271,15 @@ export function CertificateTemplateDesigner() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="certificate-template-select">Template</label>
-          <select
+          <AdaptiveSelect
             id="certificate-template-select"
+            label="Template"
             value={selectedId}
-            onChange={(event) => selectTemplate(event.target.value)}
-            className="rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
-          >
-            {templates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.title}
-              </option>
-            ))}
-          </select>
+            onChange={selectTemplate}
+            options={templates.map((template) => ({ id: template.id, label: template.title }))}
+            placeholder="Select a template…"
+            className="w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50 sm:w-auto"
+          />
           <button
             type="button"
             onClick={() => {

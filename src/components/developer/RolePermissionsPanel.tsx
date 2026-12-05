@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
+import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { ShieldCheck } from "lucide-react";
 
@@ -122,16 +123,15 @@ export function RolePermissionsPanel() {
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <label className="text-sm text-foreground/60" htmlFor="role-select">Role</label>
-        <select
+        <AdaptiveSelect
           id="role-select"
+          label="Role"
           value={roleId}
-          onChange={(event) => void selectRole(event.target.value)}
-          className="rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
-        >
-          {roles.map((role) => (
-            <option key={role.id} value={role.id}>{role.name} ({role.code})</option>
-          ))}
-        </select>
+          onChange={(value) => void selectRole(value)}
+          options={roles.map((role) => ({ id: role.id, label: `${role.name} (${role.code})` }))}
+          placeholder="Select a role…"
+          className="w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground sm:w-auto"
+        />
       </div>
 
       <div className="mt-5">

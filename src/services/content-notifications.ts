@@ -1,22 +1,26 @@
 import "server-only";
 
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or, type SQL } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
   children,
+  childCredentials,
   classes,
   lessonClasses,
   notificationEvents,
   notifications,
   parentProfiles,
+  parentConsents,
   roles,
   studentNotifications,
   userRoles,
   users,
 } from "@/lib/db/schema";
+import { hasCurrentParentConsent, PARENT_CONSENT_VERSION } from "@/lib/parent/consent";
 import {
   publishedContentCopy,
+  isContentNotificationEligible,
   type ContentAudience,
   type ContentKind,
 } from "@/lib/notifications/publish";
@@ -54,17 +58,59 @@ export async function getActiveParentUserIds(): Promise<string[]> {
 
 export async function resolveAllParentAudience(): Promise<AudienceRecipients> {
   const parentUserIds = await getActiveParentUserIds();
+  const childRows = await eligibleChildRows();
+  const childIds = childRows.map((row) => row.childId);
   return {
     audience: {
       scope: "all",
       classNames: [],
-      childCount: 0,
+      childCount: childIds.length,
       familyCount: parentUserIds.length,
     },
     classIds: [],
-    childIds: [],
+    childIds,
     parentUserIds,
   };
+}
+
+async function eligibleChildRows(classMatch?: SQL) {
+  const conditions = [
+    eq(children.status, "active"),
+    eq(users.status, "active"),
+    eq(parentConsents.consentVersion, PARENT_CONSENT_VERSION),
+  ];
+  if (classMatch) conditions.push(classMatch);
+  const rows = await db
+    .select({
+      childId: children.id,
+      parentUserId: parentProfiles.userId,
+      ageYears: children.ageYears,
+      lessonsEnabled: childCredentials.lessonsEnabled,
+      quizzesEnabled: childCredentials.quizzesEnabled,
+      consentStatus: parentConsents.status,
+      consentVersion: parentConsents.consentVersion,
+      consentPurposes: parentConsents.purposes,
+      consentPolicyHash: parentConsents.policyHash,
+      consentGrantedAt: parentConsents.grantedAt,
+      consentRevokedAt: parentConsents.revokedAt,
+    })
+    .from(children)
+    .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
+    .innerJoin(users, eq(users.id, parentProfiles.userId))
+    .innerJoin(childCredentials, eq(childCredentials.childId, children.id))
+    .innerJoin(parentConsents, eq(parentConsents.childId, children.id))
+    .where(and(...conditions));
+
+  return rows.filter((row) =>
+    hasCurrentParentConsent({
+      status: row.consentStatus,
+      version: row.consentVersion,
+      purposes: row.consentPurposes,
+      policyHash: row.consentPolicyHash,
+      grantedAt: row.consentGrantedAt,
+      revokedAt: row.consentRevokedAt,
+    }),
+  );
 }
 
 /**
@@ -89,21 +135,9 @@ export async function resolveClassAudience(rawClassIds: string[]): Promise<Audie
     ? or(inArray(children.classId, classIds), inArray(children.schoolClass, [...classNames, ...classCodes]))
     : or(inArray(children.classId, classIds), inArray(children.schoolClass, classNames));
 
-  const rows = await db
-    .select({
-      childId: children.id,
-      parentUserId: parentProfiles.userId,
-      parentStatus: users.status,
-    })
-    .from(children)
-    .innerJoin(parentProfiles, eq(parentProfiles.id, children.parentId))
-    .innerJoin(users, eq(users.id, parentProfiles.userId))
-    .where(and(eq(children.status, "active"), classMatch));
-
-  const childIds = [...new Set(rows.filter((row) => row.parentStatus === "active").map((row) => row.childId))];
-  const parentUserIds = [
-    ...new Set(rows.filter((row) => row.parentStatus === "active").map((row) => row.parentUserId)),
-  ];
+  const rows = await eligibleChildRows(classMatch);
+  const childIds = [...new Set(rows.map((row) => row.childId))];
+  const parentUserIds = [...new Set(rows.map((row) => row.parentUserId))];
 
   return {
     audience: {
@@ -149,6 +183,11 @@ export async function notifyPublishedContent(input: {
   contentTitle: string;
   recipients: AudienceRecipients;
   childUrl: string;
+  subjectId: string;
+  contentId: string;
+  minAge: number;
+  maxAge: number;
+  notifyParents?: boolean;
   /**
    * Stable key for this publish event, e.g. `lesson:publish:<id>`. When
    * supplied, a retried publish is a no-op: the unique `notification_events`
@@ -156,7 +195,42 @@ export async function notifyPublishedContent(input: {
    */
   eventKey?: string;
 }): Promise<ContentNotificationSummary> {
-  const { audience, parentUserIds, childIds } = input.recipients;
+  const { audience } = input.recipients;
+  const parentUserIds = input.notifyParents === false ? [] : input.recipients.parentUserIds;
+  let childIds: string[] = [];
+  try {
+    if (input.recipients.childIds.length > 0) {
+      const eligibleRows = await db
+        .select({
+          id: children.id,
+          ageYears: children.ageYears,
+          lessonsEnabled: childCredentials.lessonsEnabled,
+          quizzesEnabled: childCredentials.quizzesEnabled,
+        })
+        .from(children)
+        .innerJoin(childCredentials, eq(childCredentials.childId, children.id))
+        .where(
+          and(
+            eq(children.status, "active"),
+            inArray(children.id, input.recipients.childIds),
+          ),
+        );
+      const permission = input.kind === "quiz" ? "quizzesEnabled" : "lessonsEnabled";
+      childIds = eligibleRows
+        .filter((row) =>
+          isContentNotificationEligible({
+            ageYears: row.ageYears,
+            minAge: input.minAge,
+            maxAge: input.maxAge,
+            permissionEnabled: row[permission],
+          }),
+        )
+        .map((row) => row.id);
+    }
+  } catch (error) {
+    console.error("[content-notifications] recipient filtering failed", error);
+    return { scope: audience.scope, parentCount: 0, childCount: 0 };
+  }
   const summary: ContentNotificationSummary = {
     scope: audience.scope,
     parentCount: 0,
@@ -182,15 +256,15 @@ export async function notifyPublishedContent(input: {
     }
   }
 
-  try {
-    const copy = publishedContentCopy({
-      kind: input.kind,
-      contentTitle: input.contentTitle,
-      scope: audience.scope,
-      classNames: audience.classNames,
-    });
+  const copy = publishedContentCopy({
+    kind: input.kind,
+    contentTitle: input.contentTitle,
+    scope: audience.scope,
+    classNames: audience.classNames,
+  });
 
-    if (parentUserIds.length > 0) {
+  if (parentUserIds.length > 0) {
+    try {
       for (const batch of chunks(parentUserIds, 100)) {
         await db.insert(notifications).values(
           batch.map((userId) => ({
@@ -203,21 +277,28 @@ export async function notifyPublishedContent(input: {
         );
       }
       summary.parentCount = parentUserIds.length;
-      void sendPushToUsers(parentUserIds, {
-        title: copy.title,
-        body: copy.body,
-        url: "/parent/notifications",
-        tag: "content-published",
-        eventType: "content-published",
-      }).catch(() => undefined);
+    } catch (error) {
+      console.error("[content-notifications] parent inbox insert failed", error);
     }
+    void sendPushToUsers(parentUserIds, {
+      title: copy.title,
+      body: copy.body,
+      url: "/parent/notifications",
+      tag: "content-published",
+      eventType: "content-published",
+    }).catch((error) => console.error("[content-notifications] parent push failed", error));
+  }
 
-    if (childIds.length > 0) {
+  if (childIds.length > 0) {
+    try {
       for (const batch of chunks(childIds, 100)) {
         await db.insert(studentNotifications).values(
           batch.map((childId) => ({
             childId,
             type: "content-published",
+            subjectId: input.subjectId,
+            contentId: input.contentId,
+            contentKind: input.kind === "quiz" ? "quiz" : "lesson",
             title: copy.title,
             body: copy.body,
             read: false,
@@ -225,16 +306,16 @@ export async function notifyPublishedContent(input: {
         );
       }
       summary.childCount = childIds.length;
-      void sendPushToChildren(childIds, {
-        title: copy.title,
-        body: copy.body,
-        url: input.childUrl,
-        tag: "content-published",
-        eventType: "content-published",
-      }).catch(() => undefined);
+    } catch (error) {
+      console.error("[content-notifications] student inbox insert failed", error);
     }
-  } catch (error) {
-    console.error("[content-notifications] publish notification failed", error);
+    void sendPushToChildren(childIds, {
+      title: copy.title,
+      body: copy.body,
+      url: input.childUrl,
+      tag: "content-published",
+      eventType: "content-published",
+    }).catch((error) => console.error("[content-notifications] student push failed", error));
   }
 
   return summary;

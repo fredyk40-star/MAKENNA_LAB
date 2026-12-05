@@ -21,6 +21,7 @@ import {
   questions,
   quizAttempts,
   quizzes,
+  subjects,
   strands,
   subStrands,
   studentAnswers,
@@ -58,6 +59,9 @@ import {
 } from "@/services/rewards";
 import { notifyChild } from "@/services/student-notifications";
 import { notifyParentOfChildActivity } from "@/services/parent-notifications";
+import { publishedContentChildUrl } from "@/lib/notifications/publish";
+import { publishEventKey } from "@/lib/notifications/idempotency";
+import { notifyPublishedContent, resolveAllParentAudience } from "@/services/content-notifications";
 
 /**
  * Phase 11 assessment engine.
@@ -314,7 +318,7 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
 
   validateQuestionCollection(input.questions);
 
-  return db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     const [quiz] = await tx
       .insert(quizzes)
       .values({
@@ -344,6 +348,40 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
     await insertQuestionRows(tx, quiz.id, input.questions);
     return { id: quiz.id };
   });
+  if (input.isPublished) {
+    try {
+      const [publishedQuiz] = await db
+        .select({
+          subjectId: curriculumSubjects.subjectId,
+          minAge: quizzes.minAge,
+          maxAge: quizzes.maxAge,
+          subjectMinAge: subjects.minAge,
+          subjectMaxAge: subjects.maxAge,
+        })
+        .from(quizzes)
+        .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
+        .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+        .where(and(eq(quizzes.id, created.id), eq(subjects.isActive, true)))
+        .limit(1);
+      if (publishedQuiz) {
+        await notifyPublishedContent({
+          kind: "quiz",
+          contentTitle: input.title,
+          recipients: await resolveAllParentAudience(),
+          childUrl: publishedContentChildUrl("quiz", created.id),
+          subjectId: publishedQuiz.subjectId,
+          contentId: created.id,
+          minAge: Math.max(input.minAge, publishedQuiz.subjectMinAge),
+          maxAge: Math.min(input.maxAge, publishedQuiz.subjectMaxAge),
+          notifyParents: false,
+          eventKey: publishEventKey("quiz", created.id),
+        });
+      }
+    } catch (error) {
+      console.error("[content-notifications] quiz publish dispatch failed", error);
+    }
+  }
+  return created;
 }
 
 export async function getQuizTaxonomy(quizId: string) {

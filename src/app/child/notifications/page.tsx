@@ -31,7 +31,7 @@ export default async function ChildNotificationsPage() {
       <section className="rounded-2xl border border-card-border bg-card p-4">
         <h2 className="text-lg font-bold text-foreground">Push alerts</h2>
         <p className="mt-1 text-sm text-foreground/60">
-          Get notified when a new daily learning activity is ready, or when you earn a badge or finish a quiz.
+          Get notified about new lessons and quizzes, daily learning activities, badges, and quiz results.
         </p>
         <div className="mt-3">
           <PushNotificationToggle />

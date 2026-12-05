@@ -10,6 +10,23 @@ import { getStudentAchievements } from "@/services/student";
 export const metadata: Metadata = { title: "My achievements" };
 export const dynamic = "force-dynamic";
 
+function achievementGoal(criteria: Record<string, unknown> | null): string {
+  const type = typeof criteria?.type === "string" ? criteria.type : "";
+  const threshold = typeof criteria?.threshold === "number" ? criteria.threshold : 1;
+  const subject = typeof criteria?.subjectName === "string" ? `${criteria.subjectName}: ` : "";
+  const plural = threshold === 1 ? "" : "s";
+  switch (type) {
+    case "lesson_count":
+      return `${subject}complete ${threshold} lesson${plural}`;
+    case "quiz_count":
+      return `${subject}finish ${threshold} quiz${plural}`;
+    case "perfect_score":
+      return `${subject}earn ${threshold} perfect assessment score${plural}`;
+    default:
+      return "Keep learning to unlock this achievement.";
+  }
+}
+
 export default async function StudentAchievementsPage() {
   const identity = await requireStudentPageUser();
   const achievements = await getStudentAchievements(identity.id);
@@ -20,10 +37,10 @@ export default async function StudentAchievementsPage() {
       identity={identity}
       eyebrow="Milestones"
       title="My achievements"
-      description="Badges are earned by real learning activity — lessons, quizzes, games and stars."
+      description="Achievements are earned from real learning activity and clearly show which subject milestone to reach."
     >
       <StudentCard
-        title={`${unlocked} of ${achievements.length} badges unlocked`}
+        title={`${unlocked} of ${achievements.length} achievements unlocked`}
         description="Keep learning to fill your collection."
         icon={Award}
         tone="amber"
@@ -46,8 +63,10 @@ export default async function StudentAchievementsPage() {
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground">{achievement.title}</h3>
                       <p className="mt-1 text-xs leading-relaxed text-foreground/50">{achievement.description}</p>
+                      <p className="mt-2 text-xs text-foreground/60">{achievementGoal(achievement.criteria)}</p>
                     </div>
                   </div>
+                  <p className="mt-3 text-xs text-amber-100">+{achievement.rewardXp} XP · +{achievement.rewardStars} ★</p>
                   <p className={`mt-4 inline-flex items-center gap-1.5 text-xs ${earned ? "text-emerald-200" : "text-foreground/40"}`}>
                     {earned ? <CheckCircle2 className="size-3.5" aria-hidden /> : <LockKeyhole className="size-3.5" aria-hidden />}
                     {earned ? `Unlocked ${formatDate(achievement.unlockedAt)}` : "Not earned yet"}

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
@@ -72,11 +72,79 @@ export async function listStudentNotifications(childId: string, limit = 50): Pro
       title: row.title,
       body: row.body,
       read: row.read,
+      subjectId: row.subjectId,
+      contentId: row.contentId,
+      contentKind: row.contentKind,
       createdAt: row.createdAt.toISOString(),
     }));
   } catch {
     return [];
   }
+}
+
+export async function getUnreadPublishedContentIds(
+  childId: string,
+  contentKind: "lesson" | "quiz",
+  contentIds: string[],
+): Promise<Set<string>> {
+  if (contentIds.length === 0) return new Set();
+  const rows = await db
+    .select({ contentId: studentNotifications.contentId })
+    .from(studentNotifications)
+    .where(
+      and(
+        eq(studentNotifications.childId, childId),
+        eq(studentNotifications.type, "content-published"),
+        eq(studentNotifications.contentKind, contentKind),
+        eq(studentNotifications.read, false),
+        inArray(studentNotifications.contentId, contentIds),
+      ),
+    );
+  return new Set(rows.flatMap((row) => row.contentId ? [row.contentId] : []));
+}
+
+export async function getUnreadPublishedContentCountsBySubject(
+  childId: string,
+  subjectIds: string[],
+  contentKinds: Array<"lesson" | "quiz">,
+): Promise<Map<string, number>> {
+  if (subjectIds.length === 0 || contentKinds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      subjectId: studentNotifications.subjectId,
+      count: sql<number>`count(*)`,
+    })
+    .from(studentNotifications)
+    .where(
+      and(
+        eq(studentNotifications.childId, childId),
+        eq(studentNotifications.type, "content-published"),
+        eq(studentNotifications.read, false),
+        inArray(studentNotifications.contentKind, contentKinds),
+        inArray(studentNotifications.subjectId, subjectIds),
+      ),
+    )
+    .groupBy(studentNotifications.subjectId);
+  return new Map(rows.flatMap((row) => row.subjectId ? [[row.subjectId, Number(row.count)] as const] : []));
+}
+
+export async function markStudentContentNotificationsRead(
+  childId: string,
+  contentKind: "lesson" | "quiz",
+  contentId: string,
+): Promise<void> {
+  await db
+    .update(studentNotifications)
+    .set({ read: true, readAt: new Date() })
+    .where(
+      and(
+        eq(studentNotifications.childId, childId),
+        eq(studentNotifications.type, "content-published"),
+        eq(studentNotifications.contentKind, contentKind),
+        eq(studentNotifications.contentId, contentId),
+        eq(studentNotifications.read, false),
+      ),
+    );
 }
 
 export async function getStudentUnreadNotificationCount(childId: string): Promise<number> {

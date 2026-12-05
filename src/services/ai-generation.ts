@@ -1812,16 +1812,51 @@ export async function publishAiGeneratedContent(
   }
 
   let notification: ContentNotificationSummary | null = null;
-  if (options.notifyFamilies) {
-    const classId = optionalId(inputPayload.classId);
-    const recipients = classId ? await resolveClassAudience([classId]) : await resolveAllParentAudience();
-    notification = await notifyPublishedContent({
-      kind: contentKind,
-      contentTitle,
-      recipients,
-      childUrl: publishedContentChildUrl(contentKind, published.id),
-      eventKey: publishEventKey(contentKind, published.id),
-    });
+  try {
+    const [publishedContent] = published.type === "quiz"
+      ? await db
+          .select({
+            subjectId: curriculumSubjects.subjectId,
+            minAge: quizzes.minAge,
+            maxAge: quizzes.maxAge,
+            subjectMinAge: subjects.minAge,
+            subjectMaxAge: subjects.maxAge,
+          })
+          .from(quizzes)
+          .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
+          .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+          .where(and(eq(quizzes.id, published.id), eq(subjects.isActive, true)))
+          .limit(1)
+      : await db
+          .select({
+            subjectId: lessons.subjectId,
+            minAge: lessons.minAge,
+            maxAge: lessons.maxAge,
+            subjectMinAge: subjects.minAge,
+            subjectMaxAge: subjects.maxAge,
+          })
+          .from(lessons)
+          .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+          .where(and(eq(lessons.id, published.id), eq(subjects.isActive, true)))
+          .limit(1);
+    if (publishedContent) {
+      const classId = optionalId(inputPayload.classId);
+      const recipients = classId ? await resolveClassAudience([classId]) : await resolveAllParentAudience();
+      notification = await notifyPublishedContent({
+        kind: contentKind,
+        contentTitle,
+        recipients,
+        childUrl: publishedContentChildUrl(contentKind, published.id),
+        subjectId: publishedContent.subjectId,
+        contentId: published.id,
+        minAge: Math.max(publishedContent.minAge, publishedContent.subjectMinAge),
+        maxAge: Math.min(publishedContent.maxAge, publishedContent.subjectMaxAge),
+        notifyParents: options.notifyFamilies,
+        eventKey: publishEventKey(contentKind, published.id),
+      });
+    }
+  } catch (error) {
+    console.error("[content-notifications] AI publish dispatch failed", error);
   }
 
   const now = new Date();

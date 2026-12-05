@@ -4,6 +4,7 @@ import { KG_LEVELS } from "@/lib/kg/curriculum";
 import {
   buildPronounceSpeakSession,
   evaluateSpokenAttempt,
+  pronounceAudioUrl,
   pronounceSpeakTopicIndexes,
 } from "@/lib/kg/pronounce-speak";
 
@@ -46,6 +47,24 @@ describe("KG Pronounce & Speak sessions", () => {
         }
       }
     }
+  });
+});
+
+describe("hosted pronunciation audio", () => {
+  it("maps only reviewed single words to recordings", () => {
+    expect(pronounceAudioUrl("cat")).toBe("/audio/cat.mp3");
+    expect(pronounceAudioUrl(" I ")).toBe("/audio/i.mp3");
+    expect(pronounceAudioUrl("I see a cat")).toBeNull();
+    expect(pronounceAudioUrl("not-a-word")).toBeNull();
+  });
+
+  it("attaches an audio URL to matching session items", () => {
+    const items = pronounceSpeakTopicIndexes("kg2", "language-literacy").flatMap((index) =>
+      buildPronounceSpeakSession("kg2", "language-literacy", index)!.rounds.flatMap(
+        (round) => round.items,
+      ),
+    );
+    expect(items.some((item) => item.audioUrl === "/audio/cat.mp3")).toBe(true);
   });
 });
 
