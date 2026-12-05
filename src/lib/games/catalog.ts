@@ -14,6 +14,9 @@ export const GAME_ENGINES = [
   "science-challenge",
   "pattern-recognition",
   "coding-logic",
+  "choice-quiz",
+  "ordering",
+  "sorting",
 ] as const;
 
 export type GameEngine = (typeof GAME_ENGINES)[number];
@@ -28,6 +31,32 @@ export const GAME_TYPE_ENGINE: Record<string, GameEngine> = {
   science: "science-challenge",
   "critical-thinking": "pattern-recognition",
   programming: "coding-logic",
+
+  // Literacy pack
+  rhyme: "choice-quiz",
+  spelling: "choice-quiz",
+  opposites: "choice-quiz",
+  comprehension: "choice-quiz",
+
+  // Numeracy pack
+  counting: "choice-quiz",
+  compare: "choice-quiz",
+  fractions: "choice-quiz",
+  money: "choice-quiz",
+  "number-line": "choice-quiz",
+
+  // Science and critical-thinking pack
+  habitats: "sorting",
+  "living-nonliving": "sorting",
+  "science-true-false": "choice-quiz",
+  "odd-one-out": "choice-quiz",
+  analogy: "choice-quiz",
+  "story-order": "ordering",
+
+  // Programming pack
+  "boolean-logic": "choice-quiz",
+  "bug-hunt": "choice-quiz",
+  "command-sequence": "ordering",
 };
 
 export const DEFAULT_GAME_ENGINE: GameEngine = "maths-challenge";

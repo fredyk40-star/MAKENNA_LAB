@@ -1,4 +1,6 @@
-import type { GameEngine } from "./catalog";
+import { engineForGameType, type GameEngine } from "./catalog";
+import { generateContentPack } from "./content-packs";
+import { shuffled, type RandomFn } from "./random";
 
 /**
  * Pure game generation and grading helpers.
@@ -7,8 +9,10 @@ import type { GameEngine } from "./catalog";
  * tested. Randomness is injectable to keep tests deterministic.
  */
 
+export type { RandomFn };
+export { shuffled };
+
 export type AgeBand = "5-7" | "8-11" | "12-15";
-export type RandomFn = () => number;
 
 export type GeneratedItem = {
   itemId: string;
@@ -32,15 +36,6 @@ export function ageBand(ageYears: number): AgeBand {
   if (ageYears <= 7) return "5-7";
   if (ageYears <= 11) return "8-11";
   return "12-15";
-}
-
-export function shuffled<T>(items: T[], random: RandomFn = Math.random): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
-  }
-  return copy;
 }
 
 function normalise(value: string): string {
@@ -218,13 +213,28 @@ function cappedCount(count: number, band: AgeBand): number {
   return band === "5-7" ? Math.min(count, 4) : Math.min(count, 8);
 }
 
+export type GeneratePayloadOptions = {
+  engine: GameEngine;
+  count: number;
+  band: AgeBand;
+  /** Developer game type used to pick a content pack. */
+  gameType?: string;
+};
+
 export function generatePayload(
-  engine: GameEngine,
-  count: number,
-  band: AgeBand,
+  options: GeneratePayloadOptions,
   random: RandomFn = Math.random,
 ): GamePayload {
+  const { engine, count, band, gameType } = options;
   const capped = cappedCount(count, band);
+
+  // Content packs only apply when the record still plays its catalog engine;
+  // an explicit config.engine override falls through to that engine's content.
+  if (gameType && engineForGameType(gameType) === engine) {
+    const content = generateContentPack(gameType, capped, band, random);
+    if (content) return { engine, items: content };
+  }
+
   switch (engine) {
     case "word-matching":
       return { engine, items: wordItems(capped, band, random) };
@@ -236,6 +246,11 @@ export function generatePayload(
       return { engine, items: patternItems(capped, band, random) };
     case "coding-logic":
       return { engine, items: codingItems(capped, band, random) };
+    case "ordering":
+      return { engine, items: generateContentPack("story-order", capped, band, random) ?? [] };
+    case "sorting":
+      return { engine, items: generateContentPack("living-nonliving", capped, band, random) ?? [] };
+    case "choice-quiz":
     default:
       return { engine, items: mathsItems(capped, band, random) };
   }

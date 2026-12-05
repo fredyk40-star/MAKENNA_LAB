@@ -4,6 +4,7 @@ import {
   DEFAULT_GAME_ENGINE,
   GAME_ENGINES,
   GAME_TYPE_ENGINE,
+  GAME_TYPES,
   engineForGameType,
   isGameEngine,
   resolveGameEngine,
@@ -33,6 +34,24 @@ describe("game catalog", () => {
       ["science", "science-challenge"],
       ["critical-thinking", "pattern-recognition"],
       ["programming", "coding-logic"],
+      ["rhyme", "choice-quiz"],
+      ["spelling", "choice-quiz"],
+      ["opposites", "choice-quiz"],
+      ["comprehension", "choice-quiz"],
+      ["counting", "choice-quiz"],
+      ["compare", "choice-quiz"],
+      ["fractions", "choice-quiz"],
+      ["money", "choice-quiz"],
+      ["number-line", "choice-quiz"],
+      ["habitats", "sorting"],
+      ["living-nonliving", "sorting"],
+      ["science-true-false", "choice-quiz"],
+      ["odd-one-out", "choice-quiz"],
+      ["analogy", "choice-quiz"],
+      ["story-order", "ordering"],
+      ["boolean-logic", "choice-quiz"],
+      ["bug-hunt", "choice-quiz"],
+      ["command-sequence", "ordering"],
     ];
     for (const [gameType, engine] of cases) {
       expect(engineForGameType(gameType)).toBe(engine);
@@ -48,7 +67,9 @@ describe("game catalog", () => {
 
   it("recognises only known engines", () => {
     expect(isGameEngine("memory-cards")).toBe(true);
-    expect(isGameEngine("ordering")).toBe(false);
+    expect(isGameEngine("ordering")).toBe(true);
+    expect(isGameEngine("sorting")).toBe(true);
+    expect(isGameEngine("not-real")).toBe(false);
     expect(isGameEngine(undefined)).toBe(false);
   });
 
@@ -95,20 +116,20 @@ describe("game age bands", () => {
 
 describe("game payload generation", () => {
   it("is deterministic for a seeded random source", () => {
-    const first = generatePayload("maths-challenge", 6, "12-15", seeded(42));
-    const second = generatePayload("maths-challenge", 6, "12-15", seeded(42));
+    const first = generatePayload({ engine: "maths-challenge", count: 6, band: "12-15" }, seeded(42));
+    const second = generatePayload({ engine: "maths-challenge", count: 6, band: "12-15" }, seeded(42));
     expect(second).toEqual(first);
   });
 
   it("caps rounds for younger learners", () => {
-    expect(generatePayload("maths-challenge", 20, "5-7", seeded(1)).items).toHaveLength(4);
-    expect(generatePayload("maths-challenge", 20, "8-11", seeded(2)).items).toHaveLength(8);
-    expect(generatePayload("maths-challenge", 20, "12-15", seeded(3)).items).toHaveLength(8);
+    expect(generatePayload({ engine: "maths-challenge", count: 20, band: "5-7" }, seeded(1)).items).toHaveLength(4);
+    expect(generatePayload({ engine: "maths-challenge", count: 20, band: "8-11" }, seeded(2)).items).toHaveLength(8);
+    expect(generatePayload({ engine: "maths-challenge", count: 20, band: "12-15" }, seeded(3)).items).toHaveLength(8);
   });
 
   it("produces playable items for every engine", () => {
     for (const engine of GAME_ENGINES) {
-      const payload = generatePayload(engine, 6, "8-11", seeded(7));
+      const payload = generatePayload({ engine, count: 6, band: "8-11" }, seeded(7));
       expect(payload.engine).toBe(engine);
       expect(payload.items.length).toBeGreaterThan(0);
       for (const item of payload.items) {
@@ -121,7 +142,7 @@ describe("game payload generation", () => {
   });
 
   it("builds memory cards as matched pairs", () => {
-    const { items } = generatePayload("memory-cards", 20, "8-11", seeded(9));
+    const { items } = generatePayload({ engine: "memory-cards", count: 20, band: "8-11" }, seeded(9));
     expect(items).toHaveLength(12);
     const counts = new Map<string, number>();
     for (const item of items) {
@@ -134,7 +155,7 @@ describe("game payload generation", () => {
   });
 
   it("offers the correct answer among word-matching choices", () => {
-    const { items } = generatePayload("word-matching", 6, "12-15", seeded(11));
+    const { items } = generatePayload({ engine: "word-matching", count: 6, band: "12-15" }, seeded(11));
     for (const item of items) {
       expect(item.choices?.length).toBeGreaterThan(1);
       expect(item.choices).toContain(item.answer);
@@ -142,7 +163,72 @@ describe("game payload generation", () => {
   });
 
   it("keeps the youngest coding round short", () => {
-    expect(generatePayload("coding-logic", 8, "5-7", seeded(13)).items.length).toBeLessThanOrEqual(3);
+    expect(generatePayload({ engine: "coding-logic", count: 8, band: "5-7" }, seeded(13)).items.length).toBeLessThanOrEqual(3);
+  });
+
+  it("uses the content pack that matches the game type", () => {
+    const rhymes = generatePayload(
+      { engine: "choice-quiz", count: 6, band: "5-7", gameType: "rhyme" },
+      seeded(17),
+    );
+    expect(rhymes.engine).toBe("choice-quiz");
+    expect(rhymes.items[0]!.prompt).toMatch(/rhymes with/i);
+    for (const item of rhymes.items) expect(item.choices).toContain(item.answer);
+
+    const counting = generatePayload(
+      { engine: "choice-quiz", count: 6, band: "5-7", gameType: "counting" },
+      seeded(19),
+    );
+    for (const item of counting.items) expect(item.choices).toContain(item.answer);
+  });
+
+  it("builds ordering packs with shuffled tokens and an ordered answer", () => {
+    const { items } = generatePayload(
+      { engine: "ordering", count: 4, band: "8-11", gameType: "story-order" },
+      seeded(23),
+    );
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.ordered).toBe(true);
+      expect(Array.isArray(item.answer)).toBe(true);
+      expect([...item.choices!].sort()).toEqual([...(item.answer as string[])].sort());
+    }
+  });
+
+  it("builds sorting packs with bucket choices", () => {
+    const { items } = generatePayload(
+      { engine: "sorting", count: 6, band: "8-11", gameType: "habitats" },
+      seeded(29),
+    );
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.buckets?.length).toBeGreaterThan(1);
+      expect(item.buckets).toContain(item.answer);
+    }
+  });
+
+  it("falls back to the engine's own content when the game type is overridden", () => {
+    const { items } = generatePayload(
+      { engine: "maths-challenge", count: 4, band: "8-11", gameType: "rhyme" },
+      seeded(31),
+    );
+    for (const item of items) expect(item.answer).toMatch(/^\d+$/);
+  });
+
+  it("has content for every registered game type in every age band", () => {
+    for (const gameType of GAME_TYPES) {
+      const engine = engineForGameType(gameType);
+      for (const band of ["5-7", "8-11", "12-15"] as const) {
+        const { items } = generatePayload({ engine, count: 6, band, gameType }, seeded(37));
+        expect(items.length, `${gameType}/${band}`).toBeGreaterThan(0);
+        for (const item of items) {
+          expect(item.answer, `${gameType}/${band}`).toBeDefined();
+          if (engine === "choice-quiz") expect(item.choices?.length).toBeGreaterThan(1);
+          if (engine === "ordering") expect(item.ordered).toBe(true);
+          if (engine === "sorting") expect(item.buckets?.length).toBeGreaterThan(1);
+        }
+      }
+    }
   });
 });
 

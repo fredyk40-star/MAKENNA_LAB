@@ -63,7 +63,7 @@ export async function startGameSession(
   const band = ageBand(identity.ageYears);
   const engine = resolveGameEngine(game);
   const count = resolveQuestionCount(game);
-  const payload = generatePayload(engine, count, band);
+  const payload = generatePayload({ engine, count, band, gameType: game.gameType });
   const [session] = await db
     .insert(gameSessions)
     .values({
