@@ -97,6 +97,9 @@ async function buildSessionDto(sessionId: string, band: "5-7" | "8-11" | "12-15"
       prompt: item.prompt,
       choices: item.choices ? shuffled(item.choices) : undefined,
       image: item.image,
+      passage: item.passage,
+      buckets: item.buckets,
+      ordered: item.ordered,
     })),
     startedAt: session.createdAt.toISOString(),
   };
@@ -190,7 +193,11 @@ export async function submitGameSession(
       itemId: entry.item.itemId,
       prompt: entry.item.prompt,
       isCorrect: entry.isCorrect,
-      correctAnswer: Array.isArray(entry.item.answer) ? entry.item.image ?? entry.item.itemId : entry.item.answer,
+      correctAnswer: Array.isArray(entry.item.answer)
+        ? entry.item.ordered
+          ? entry.item.answer.join(" → ")
+          : entry.item.image ?? entry.item.itemId
+        : entry.item.answer,
       explanation: entry.explanation,
     })),
   };

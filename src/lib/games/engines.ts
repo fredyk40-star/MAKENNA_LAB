@@ -15,6 +15,12 @@ export type GeneratedItem = {
   prompt: string;
   choices?: string[];
   image?: string;
+  /** Short reading passage shown above a comprehension question. */
+  passage?: string;
+  /** Valid bucket labels for sorting games. */
+  buckets?: string[];
+  /** When true, array answers are compared in sequence. */
+  ordered?: boolean;
   answer: string | string[];
   pairId?: string;
   explanation: string;
@@ -253,9 +259,8 @@ export function parsePayload(value: unknown): GamePayload | null {
 /**
  * Grades one submitted item.
  *
- * Array answers are currently scored as an unordered set (used by memory
- * cards). Ordered sequences will be added with their own engine in a later
- * phase so existing sessions keep the same behaviour.
+ * Array answers are scored in sequence when `ordered` is set (word and step
+ * ordering) and as an unordered set otherwise (memory cards).
  */
 export function gradeItem(
   item: GeneratedItem,
@@ -264,7 +269,10 @@ export function gradeItem(
   if (Array.isArray(item.answer)) {
     const submitted = Array.isArray(response) ? response.map(String) : [];
     const isCorrect =
-      submitted.length === item.answer.length && submitted.every((value) => item.answer.includes(value));
+      submitted.length === item.answer.length &&
+      (item.ordered
+        ? submitted.every((value, index) => normalise(value) === normalise(item.answer[index]!))
+        : submitted.every((value) => item.answer.includes(value)));
     return { isCorrect, explanation: item.explanation };
   }
   const value = Array.isArray(response) ? response[0] : response;

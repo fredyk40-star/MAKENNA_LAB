@@ -11,6 +11,8 @@ import {
   type GameEngine,
 } from "@/lib/games/catalog";
 import { ageBand, generatePayload, gradeItem, parsePayload, shuffled, type GeneratedItem } from "@/lib/games/engines";
+import { isAnswerComplete } from "@/components/student/game-views/completion";
+import type { GameSessionItem } from "@/lib/student/dto";
 
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
@@ -165,6 +167,14 @@ describe("game grading", () => {
     expect(gradeItem(pair, ["c1"]).isCorrect).toBe(false);
     expect(gradeItem(pair, ["c1", "c3"]).isCorrect).toBe(false);
   });
+
+  it("compares ordered answers position by position", () => {
+    const sequence = item({ answer: ["first", "second", "third"], ordered: true });
+    expect(gradeItem(sequence, ["first", "second", "third"]).isCorrect).toBe(true);
+    expect(gradeItem(sequence, [" First ", "SECOND", "third."]).isCorrect).toBe(true);
+    expect(gradeItem(sequence, ["second", "first", "third"]).isCorrect).toBe(false);
+    expect(gradeItem(sequence, ["first", "second"]).isCorrect).toBe(false);
+  });
 });
 
 describe("payload parsing", () => {
@@ -178,6 +188,36 @@ describe("payload parsing", () => {
     expect(parsePayload(null)).toBeNull();
     expect(parsePayload("{ broken")).toBeNull();
     expect(parsePayload({ engine: "maths-challenge" })).toBeNull();
+  });
+});
+
+describe("answer completion", () => {
+  const sessionItem = (overrides: Partial<GameSessionItem> = {}): GameSessionItem => ({
+    itemId: "i1",
+    prompt: "Prompt",
+    ...overrides,
+  });
+
+  it("requires every ordering token to be placed", () => {
+    const ordering = sessionItem({ choices: ["a", "b"] });
+    expect(isAnswerComplete(ordering, "ordering", undefined)).toBe(false);
+    expect(isAnswerComplete(ordering, "ordering", [])).toBe(false);
+    expect(isAnswerComplete(ordering, "ordering", ["a"])).toBe(false);
+    expect(isAnswerComplete(ordering, "ordering", ["a", "b"])).toBe(true);
+    expect(isAnswerComplete(sessionItem(), "ordering", [])).toBe(false);
+  });
+
+  it("requires a sorting bucket", () => {
+    expect(isAnswerComplete(sessionItem({ buckets: ["plants", "animals"] }), "sorting", undefined)).toBe(false);
+    expect(isAnswerComplete(sessionItem({ buckets: ["plants", "animals"] }), "sorting", "")).toBe(false);
+    expect(isAnswerComplete(sessionItem({ buckets: ["plants", "animals"] }), "sorting", "plants")).toBe(true);
+  });
+
+  it("accepts choices, arrays and typed text for other engines", () => {
+    expect(isAnswerComplete(sessionItem(), "choice-quiz", "gravity")).toBe(true);
+    expect(isAnswerComplete(sessionItem(), "choice-quiz", "   ")).toBe(false);
+    expect(isAnswerComplete(sessionItem(), "memory-cards", ["c1", "c2"])).toBe(true);
+    expect(isAnswerComplete(sessionItem(), "memory-cards", [])).toBe(false);
   });
 });
 

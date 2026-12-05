@@ -316,6 +316,19 @@ export type QuizResult = {
   mode?: string;
 };
 
+export type GameSessionItem = {
+  itemId: string;
+  prompt: string;
+  choices?: string[];
+  image?: string;
+  /** Short reading passage shown above a comprehension question. */
+  passage?: string;
+  /** Valid bucket labels for sorting games. */
+  buckets?: string[];
+  /** When true, array answers are graded position by position. */
+  ordered?: boolean;
+};
+
 export type GameSessionDto = {
   sessionId: string;
   gameId: string;
@@ -324,7 +337,7 @@ export type GameSessionDto = {
   engine: string;
   ageBand: "5-7" | "8-11" | "12-15";
   timeLimitSeconds: number;
-  items: Array<{ itemId: string; prompt: string; choices?: string[]; image?: string }>;
+  items: GameSessionItem[];
   startedAt: string;
 };
 

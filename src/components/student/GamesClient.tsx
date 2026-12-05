@@ -6,15 +6,18 @@ import { useRouter } from "next/navigation";
 import { CloudUpload, Gamepad2, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { ChoiceView } from "@/components/student/game-views/ChoiceView";
+import { isAnswerComplete } from "@/components/student/game-views/completion";
+import { MemoryView } from "@/components/student/game-views/MemoryView";
+import { OrderingView } from "@/components/student/game-views/OrderingView";
+import { SortingView } from "@/components/student/game-views/SortingView";
+import type { AnswerMap, ResponseValue } from "@/components/student/game-views/types";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
 import type { GameItem, GameResultDto, GameSessionDto } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
-
-type ResponseValue = string | string[];
-type AnswerMap = Record<string, ResponseValue>;
 
 function elapsedSeconds(startedAt: string): number {
   return Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
@@ -35,6 +38,8 @@ const ENGINE_LABELS: Record<string, string> = {
   "science-challenge": "Science challenge",
   "pattern-recognition": "Pattern recognition",
   "coding-logic": "Coding logic",
+  ordering: "Ordering",
+  sorting: "Sorting",
 };
 
 export function GamesClient({
@@ -153,7 +158,17 @@ export function GamesClient({
     }
   }
 
+  function updateAnswer(itemId: string, value: ResponseValue) {
+    setAnswers((current) => ({ ...current, [itemId]: value }));
+  }
+
   const items = session?.items ?? [];
+  const instructions =
+    session?.engine === "ordering"
+      ? "Tap the pieces in the correct order."
+      : session?.engine === "sorting"
+        ? "Choose the bucket where each item belongs."
+        : tone.instructions;
 
   return (
     <div className="space-y-6">
@@ -281,71 +296,30 @@ export function GamesClient({
               </button>
             </div>
           ) : session.engine === "memory-cards" ? (
-            <>
-              <p className="mb-4 text-xs text-foreground/50">Turn over two cards and find each matching pair.</p>
-              <div className="grid max-w-md grid-cols-3 gap-3">
-                {items.map((item) => {
-                  const shown = flipped.includes(item.itemId) || matched.includes(item.itemId);
-                  return (
-                    <button
-                      key={item.itemId}
-                      type="button"
-                      onClick={() => flip(item.itemId)}
-                      disabled={shown || busy}
-                      aria-label={shown ? `Card: ${item.image}` : "Hidden card"}
-                      className={`flex aspect-square items-center justify-center rounded-2xl border text-3xl transition ${
-                        matched.includes(item.itemId)
-                          ? "border-emerald-400/40 bg-emerald-400/15"
-                          : shown
-                            ? "border-sky-400/40 bg-sky-400/15"
-                            : "border-foreground/15 bg-foreground/5 hover:border-foreground/35"
-                      }`}
-                    >
-                      {shown ? item.image : "?"}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
+            <MemoryView
+              items={items}
+              flipped={flipped}
+              matched={matched}
+              onFlip={flip}
+              disabled={busy}
+            />
           ) : (
             <>
-              <p className="mb-4 text-xs text-foreground/50">{tone.instructions}</p>
-              <div className="space-y-4">
-                {items.map((item, position) => (
-                  <div key={item.itemId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
-                    <p className="text-sm font-semibold text-foreground">{position + 1}. {item.prompt}</p>
-                    {item.choices?.length ? (
-                      <select
-                        value={typeof answers[item.itemId] === "string" ? (answers[item.itemId] as string) : ""}
-                        onChange={(event) =>
-                          setAnswers((current) => ({ ...current, [item.itemId]: event.target.value }))
-                        }
-                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
-                      >
-                        <option value="">Choose an answer…</option>
-                        {item.choices.map((choice) => (
-                          <option key={choice} value={choice}>{choice}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        value={typeof answers[item.itemId] === "string" ? (answers[item.itemId] as string) : ""}
-                        onChange={(event) =>
-                          setAnswers((current) => ({ ...current, [item.itemId]: event.target.value }))
-                        }
-                        placeholder="Type your answer"
-                        maxLength={1000}
-                        className="mt-3 w-full rounded-xl border border-foreground/15 bg-black/25 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
+              <p className="mb-4 text-xs text-foreground/50">{instructions}</p>
+              {session.engine === "ordering" ? (
+                <OrderingView items={items} answers={answers} onChange={updateAnswer} disabled={busy} />
+              ) : session.engine === "sorting" ? (
+                <SortingView items={items} answers={answers} onChange={updateAnswer} disabled={busy} />
+              ) : (
+                <ChoiceView items={items} answers={answers} onChange={updateAnswer} disabled={busy} />
+              )}
               <button
                 type="button"
                 onClick={() => void submit()}
-                disabled={busy || items.some((item) => !answers[item.itemId])}
+                disabled={
+                  busy ||
+                  items.some((item) => !isAnswerComplete(item, session.engine, answers[item.itemId]))
+                }
                 className={`mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
               >
                 <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish game"}
