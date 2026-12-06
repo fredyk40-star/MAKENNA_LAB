@@ -26,6 +26,7 @@ async function main() {
     theme_color: string;
     icons: Array<{ src: string; sizes: string; purpose?: string }>;
     shortcuts: Array<{ url: string }>;
+    screenshots: Array<{ src: string; sizes: string; type: string }>;
   };
 
   assert.equal(manifest.name, "MAKENNA LAB");
@@ -51,6 +52,15 @@ async function main() {
     assert.equal(metadata.format, "png");
   }
 
+  assert.ok(manifest.screenshots.length >= 2, "manifest must describe install screenshots");
+  for (const screenshot of manifest.screenshots) {
+    const [width, height] = screenshot.sizes.split("x").map(Number);
+    const metadata = await sharp(path.join(root, `public${screenshot.src}`)).metadata();
+    assert.equal(metadata.width, width, `${screenshot.src} width`);
+    assert.equal(metadata.height, height, `${screenshot.src} height`);
+    assert.equal(metadata.format, screenshot.type.replace("image/", ""));
+  }
+
   const sw = await read("public/sw.js");
   for (const required of [
     "isSensitive",
@@ -65,6 +75,11 @@ async function main() {
     'type: "CHILD_PACK_PROGRESS"',
     'const total = CHILD_PACK_ASSETS.length + 1',
     "x-makenna-offline-lesson",
+    "request.headers.has(\"range\")",
+    "CLEAR_CHILD_PAGES",
+    'url("./student/login")',
+    'pathname === "/student/login"',
+    'pathname === "/child/login"',
     'url("./offline")',
     'url("./contact")',
     'url("./child/abc-learning/read-along")',

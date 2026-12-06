@@ -10,6 +10,9 @@ type ServiceWorkerRegistrationWithPeriodicSync = ServiceWorkerRegistration & {
 
 let started = false;
 let refreshing = false;
+// A first install claims the page and fires `controllerchange`. Reloading then
+// would interrupt whatever the visitor is doing, so only updates reload.
+let hadController = false;
 
 async function checkForUpdate(): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
@@ -50,7 +53,11 @@ function handleUpdateReady(): void {
   if (refreshing) return;
   refreshing = true;
   window.dispatchEvent(new CustomEvent("makenna:pwa-update-ready"));
-  if (navigator.onLine && !sessionStorage.getItem("makenna:pwa-syncing")) {
+  if (
+    hadController &&
+    navigator.onLine &&
+    !sessionStorage.getItem("makenna:pwa-syncing")
+  ) {
     window.location.reload();
   }
 }
@@ -80,6 +87,7 @@ export async function registerPwa(): Promise<void> {
     return;
   }
 
+  hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange", handleUpdateReady);
   navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
     if (event.data?.type === "UPDATE_READY") handleUpdateReady();

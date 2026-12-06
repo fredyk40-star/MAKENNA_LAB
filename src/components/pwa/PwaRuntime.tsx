@@ -158,8 +158,11 @@ export function PwaRuntime() {
 
   async function syncNow() {
     setSyncing(true);
-    await syncPendingQueue();
-    setSyncing(false);
+    try {
+      await syncPendingQueue();
+    } finally {
+      setSyncing(false);
+    }
   }
 
   const showOffline = !online;

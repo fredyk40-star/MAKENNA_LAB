@@ -1427,20 +1427,28 @@ async function main() {
     assert.equal((await db.select().from(childSessions).where(eq(childSessions.tokenHash, hashToken(activityLogin.token)))).length, 0);
     console.log("✓ child logout revokes only the child session");
 
-    // 8. AI tutor DTO stays safe when Gemini is not configured; no external call is made.
+    // 8. The tutor remains available with built-in config defaults when a provider key exists.
     await updateChildPermissions(parent.id, young.id, {
       aiTutorEnabled: true,
       lessonsEnabled: true,
       quizzesEnabled: true,
       gamesEnabled: true,
     });
-    const previousGeminiKey = process.env.GEMINI_API_KEY;
+    const aiEnvironment = {
+      AI_PROVIDER: process.env.AI_PROVIDER,
+      GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+      GROQ_API_KEY: process.env.GROQ_API_KEY,
+      MAKENNA_AI_API_KEY: process.env.MAKENNA_AI_API_KEY,
+    };
     try {
+      delete process.env.AI_PROVIDER;
       delete process.env.GEMINI_API_KEY;
-      const tutor = await getStudentAiTutorData(young.id);
-      assert.equal(tutor.available, false);
-      assert.equal(tutor.conversation, null);
-      assertNoSecrets(tutor);
+      delete process.env.GROQ_API_KEY;
+      delete process.env.MAKENNA_AI_API_KEY;
+      const unconfiguredTutor = await getStudentAiTutorData(young.id);
+      assert.equal(unconfiguredTutor.available, false);
+      assert.equal(unconfiguredTutor.conversation, null);
+      assertNoSecrets(unconfiguredTutor);
       await assert.rejects(
         sendStudentAiMessage(young.id, { message: "Explain fractions." }),
         (error: unknown) => {
@@ -1450,9 +1458,19 @@ async function main() {
       );
       assert.equal((await db.select().from(aiConversations).where(eq(aiConversations.childId, young.id))).length, 0);
       console.log("✓ AI tutor reports unconfigured and never calls an external API");
+
+      process.env.AI_PROVIDER = "makenna";
+      process.env.MAKENNA_AI_API_KEY = "test-provider-configured-without-calling-it";
+      const configuredTutor = await getStudentAiTutorData(young.id);
+      assert.equal(configuredTutor.available, true);
+      assert.equal(typeof configuredTutor.modelName, "string");
+      assert.ok(configuredTutor.modelName);
+      console.log("✓ enabled child tutor is available with missing optional prompt/model rows");
     } finally {
-      if (previousGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
-      else process.env.GEMINI_API_KEY = previousGeminiKey;
+      for (const [key, value] of Object.entries(aiEnvironment)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
       await updateChildPermissions(parent.id, young.id, {
         aiTutorEnabled: permissionsBefore.aiTutorEnabled,
         lessonsEnabled: permissionsBefore.lessonsEnabled,

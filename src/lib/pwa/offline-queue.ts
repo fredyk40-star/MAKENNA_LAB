@@ -206,8 +206,9 @@ export async function syncPendingQueue(): Promise<SyncResult> {
   if (sessionStorage.getItem(SYNC_FLAG)) return result;
 
   sessionStorage.setItem(SYNC_FLAG, "1");
-  const database = await openDatabase();
+  let database: IDBDatabase | null = null;
   try {
+    database = await openDatabase();
     const pending = await listPendingSubmissions();
     const now = Date.now();
     for (const record of pending) {
@@ -302,7 +303,7 @@ export async function syncPendingQueue(): Promise<SyncResult> {
   } catch {
     result.failed += 1;
   } finally {
-    database.close();
+    database?.close();
     sessionStorage.removeItem(SYNC_FLAG);
     announce(result);
   }

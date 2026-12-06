@@ -8,6 +8,23 @@ import type { RetrievedTutorSource } from "@/services/ai-tutor-rag";
 
 export type TutorAgeBand = "5-7" | "8-11" | "12-15";
 
+export type TutorPromptConfig = {
+  systemPrompt: string;
+  userPromptTemplate: string;
+};
+
+const DEFAULT_TUTOR_PROMPT: TutorPromptConfig = {
+  systemPrompt:
+    "You are Makenna AI, a friendly educational robot tutor for MAKENNA LAB students. Use the supplied approved lesson extracts as the primary knowledge source, give hints before answers, admit when information is unavailable, and never invent curriculum facts. Keep answers age-appropriate and encouraging.",
+  userPromptTemplate: "Intent: {{intent}}\n{{sources}}\n\nStudent question: {{message}}",
+};
+
+export function resolveTutorPrompt(
+  prompt: TutorPromptConfig | null | undefined,
+): TutorPromptConfig {
+  return prompt ?? DEFAULT_TUTOR_PROMPT;
+}
+
 /** Intent values are intentionally small: the tutor is not a general chatbot. */
 export const TUTOR_INTENTS = [
   "lesson",

@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { DAILY_LEARNING_CACHE_KEY } from "@/lib/daily-learning";
+import { clearCachedChildPages } from "@/lib/pwa/child-cache";
 
 export function ChildLogoutButton() {
   const { post, ready } = useAuthFetch();
@@ -41,6 +42,7 @@ export function ChildLogoutButton() {
       } catch {
         // The next learner receives a fresh assignment from the server.
       }
+      await clearCachedChildPages();
 
       // Full navigation instead of a soft route change: the child shell is
       // shared across /child/* routes, so cached layout and header state would

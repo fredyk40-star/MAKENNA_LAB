@@ -8,6 +8,7 @@ import {
   buildTutorSystemPrompt,
   buildTutorUserPrompt,
   classifyTutorIntent,
+  resolveTutorPrompt,
   tutorAgeBand,
   TUTOR_QUICK_ACTIONS,
 } from "@/lib/ai/tutor-persona";
@@ -266,6 +267,32 @@ function checkIntentAndSafety(): void {
   console.log("✓ safety screening blocks unsafe requests and allows normal maths questions");
 }
 
+function checkPromptDefaults(): void {
+  const prompt = resolveTutorPrompt(null);
+  const systemPrompt = buildTutorSystemPrompt({
+    identity: simulatedIdentity(10),
+    sources: [],
+    intent: "lesson",
+    basePrompt: prompt.systemPrompt,
+  });
+  assertUniversalRules(systemPrompt, "built-in tutor prompt");
+
+  const userPrompt = buildTutorUserPrompt({
+    message: "Explain fractions.",
+    intent: "lesson",
+    sources: [],
+    template: prompt.userPromptTemplate,
+  });
+  assert.match(userPrompt, /Student question: Explain fractions\./);
+
+  const savedPrompt = {
+    systemPrompt: "Keep explanations extra brief.",
+    userPromptTemplate: "Question: {{message}}",
+  };
+  assert.deepEqual(resolveTutorPrompt(savedPrompt), savedPrompt);
+  console.log("✓ tutor uses safe built-in prompts when database prompts are missing and honors saved prompts");
+}
+
 async function checkApprovedLessonRetrieval(): Promise<void> {
   const messages = ["sharing fractions", "how plants grow", "coding a simple game"];
   for (const index of AGES.keys()) {
@@ -308,6 +335,7 @@ async function main(): Promise<void> {
   try {
     await checkPrompts();
     checkIntentAndSafety();
+    checkPromptDefaults();
     await checkApprovedLessonRetrieval();
     console.log("\nAI tutor service tests passed.");
   } catch (error) {

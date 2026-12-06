@@ -309,8 +309,8 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
       ) : !data.available && online ? (
         <div className="mt-5">
           <Alert tone="info">
-            {data.tutorName} isn&apos;t available yet. Ask your parent to turn on the tutor, or try again in a little
-            while.
+            {data.tutorName} is temporarily unavailable. Please try again later. If this keeps happening, ask your
+            parent or teacher for help.
           </Alert>
         </div>
       ) : (

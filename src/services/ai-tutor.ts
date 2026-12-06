@@ -23,6 +23,7 @@ import {
   classifyTutorIntent,
   IMMUTABLE_MODERATION_RULES,
   minimizeTutorText,
+  resolveTutorPrompt,
   TUTOR_QUICK_ACTIONS,
   tutorAgeBand,
 } from "@/lib/ai/tutor-persona";
@@ -192,15 +193,10 @@ function assertTutorConfigured(): void {
 }
 
 async function tutorConfiguration() {
-  const [prompt] = await db
+  const [savedPrompt] = await db
     .select()
     .from(aiPrompts)
     .where(eq(aiPrompts.code, "student_tutor_v1"))
-    .limit(1);
-  const [moderationPrompt] = await db
-    .select()
-    .from(aiPrompts)
-    .where(eq(aiPrompts.code, "student_tutor_moderation_v1"))
     .limit(1);
   const activeModels = await db
     .select()
@@ -210,7 +206,10 @@ async function tutorConfiguration() {
     .limit(5);
   const provider = resolveAiProvider();
   const model = activeModels.find((row) => row.provider === provider) ?? activeModels[0];
-  return { prompt, moderationPrompt, model };
+  return {
+    prompt: resolveTutorPrompt(savedPrompt),
+    modelName: resolveAiModelName(model?.modelName),
+  };
 }
 
 async function conversationMessages(conversationId: string): Promise<AiMessageDto[]> {
@@ -305,14 +304,14 @@ export async function getStudentAiTutorData(childId: string): Promise<StudentAiT
   const loaded = await loadStudent(childId);
   assertTutorPermission(loaded.identity);
   const config = await getTutorSettings();
-  const { prompt, moderationPrompt, model } = await tutorConfiguration();
+  const { modelName } = await tutorConfiguration();
   await purgeExpiredTutorConversations(childId);
   const conversation = await activeConversation(childId, loaded.parentUserId);
 
   return {
     identity: loaded.identity,
-    available: Boolean(prompt && moderationPrompt && model && isAiConfigured()),
-    modelName: model ? resolveAiModelName(model.modelName) : null,
+    available: isAiConfigured(),
+    modelName,
     conversation: conversation ? await conversationDto(conversation.id) : null,
     tutorName: "Makenna AI",
     ageBand: tutorAgeBand(loaded.identity.ageYears),
@@ -526,10 +525,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   assertTutorConfigured();
 
   const config = await getTutorSettings();
-  const { prompt, moderationPrompt, model } = await tutorConfiguration();
-  if (!prompt || !moderationPrompt || !model) {
-    throw new AuthError("not_configured", "Makenna AI is not set up yet. Please try again later.");
-  }
+  const { prompt, modelName } = await tutorConfiguration();
 
   await assertQuota(childId, loaded.parentUserId, config);
   await purgeExpiredTutorConversations(childId);
@@ -543,8 +539,6 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   const intent = classifyTutorIntent(input.message);
   const contentHash = tutorContentHash(childId, input.message, intent);
   const blockedInput = screenTutorSafety(input.message);
-  const modelName = resolveAiModelName(model.modelName);
-
   if (
     !conversation.startedNew &&
     (await recentlyReviewed(conversation.id, contentHash))

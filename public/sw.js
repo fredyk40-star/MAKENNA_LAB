@@ -28,6 +28,7 @@ const url = (path) => new URL(path, ROOT).toString();
 const PRECACHE = [
   url("./"),
   url("./login"),
+  url("./student/login"),
   url("./contact"),
   url("./offline"),
   url("./offline/lessons"),
@@ -154,6 +155,8 @@ function isPublicShell(pathname) {
   return (
     pathname === "/" ||
     pathname === "/login" ||
+    pathname === "/student/login" ||
+    pathname === "/child/login" ||
     pathname === "/contact" ||
     pathname === "/offline" ||
     pathname === "/offline/lessons" ||
@@ -168,9 +171,21 @@ async function cacheFirst(cacheName, request) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
+
+  // Media elements request byte ranges and receive 206 responses, which the
+  // Cache API refuses to store. Let those requests go straight to the network
+  // (or the browser's own media cache) instead of failing a valid clip.
+  if (request.headers.has("range")) return fetch(request);
+
   try {
     const response = await fetch(request);
-    if (response && response.ok) await cache.put(request, response.clone());
+    if (response && response.status === 200 && response.type === "basic") {
+      try {
+        await cache.put(request, response.clone());
+      } catch {
+        // A full disk or opaque response must not break playback or rendering.
+      }
+    }
     return response;
   } catch {
     if (cached) return cached;
@@ -303,6 +318,20 @@ async function clearLessonCache() {
   await caches.delete(LESSON_CACHE);
 }
 
+/** Removes authenticated child pages after sign-out; shared shell stays cached. */
+async function clearChildPages() {
+  const cache = await caches.open(SHELL_CACHE);
+  const requests = await cache.keys();
+  let removed = 0;
+  for (const request of requests) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/child/") && pathname !== "/child/login") {
+      if (await cache.delete(request)) removed++;
+    }
+  }
+  return removed;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -351,6 +380,8 @@ self.addEventListener("message", (event) => {
     work = prefetchAssets(message.assets);
   } else if (message.type === "CLEAR_LESSON_CACHE") {
     work = clearLessonCache();
+  } else if (message.type === "CLEAR_CHILD_PAGES") {
+    work = clearChildPages();
   } else if (message.type === "PREFETCH_CHILD_PACK") {
     work = prefetchChildPack(event.ports?.[0]);
   } else if (message.type === "CHILD_PACK_STATUS") {
