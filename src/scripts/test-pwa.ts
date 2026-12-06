@@ -78,6 +78,8 @@ async function main() {
     "request.headers.has(\"range\")",
     "CLEAR_CHILD_PAGES",
     'url("./student/login")',
+    'url("./student/login?pwa=1")',
+    'if (pathname === "/student/login") return false;',
     'pathname === "/student/login"',
     'pathname === "/child/login"',
     'url("./offline")',
@@ -113,6 +115,15 @@ async function main() {
     assert.ok(await exists(`public/images/${word}.png`), `offline pack image exists for ${word}`);
     assert.ok(await exists(`public/audio/${word}.mp3`), `offline pack audio exists for ${word}`);
   }
+
+  assert.ok(
+    (await read("src/lib/pwa/child-cache.ts")).includes("CLEAR_CHILD_PAGES"),
+    "child page cache must be cleared from the client on sign-out",
+  );
+  assert.ok(
+    (await read("src/components/child/ChildLogoutButton.tsx")).includes("clearCachedChildPages"),
+    "child sign-out must clear cached child pages",
+  );
 
   const queue = await read("src/lib/pwa/offline-queue.ts");
   for (const required of [

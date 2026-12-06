@@ -29,6 +29,7 @@ const PRECACHE = [
   url("./"),
   url("./login"),
   url("./student/login"),
+  url("./student/login?pwa=1"),
   url("./contact"),
   url("./offline"),
   url("./offline/lessons"),
@@ -132,6 +133,9 @@ async function prefetchAlphabetData() {
 }
 
 function isSensitive(pathname) {
+  // Student sign-in is public and part of the offline launch shell. Every
+  // other /student/ page remains private and is never intercepted.
+  if (pathname === "/student/login") return false;
   if (pathname.startsWith("/api/auth/")) return true;
   if (pathname.startsWith("/api/parent/")) return true;
   if (pathname.startsWith("/api/developer/")) return true;

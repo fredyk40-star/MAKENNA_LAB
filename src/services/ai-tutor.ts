@@ -27,6 +27,7 @@ import {
   TUTOR_QUICK_ACTIONS,
   tutorAgeBand,
 } from "@/lib/ai/tutor-persona";
+import { tutorFailureDiagnostic, type TutorFailureStage } from "@/lib/ai/tutor-diagnostics";
 import type {
   AiConversationDto,
   AiMessageDto,
@@ -390,6 +391,11 @@ async function logUsage(input: {
   });
 }
 
+function failureDiagnostic(stage: TutorFailureStage, error: unknown): string {
+  if (error instanceof AiProviderError) return tutorFailureDiagnostic(stage, error);
+  return tutorFailureDiagnostic(stage, {});
+}
+
 async function logSafetyEvent(input: {
   userId: string;
   conversationId: string;
@@ -413,6 +419,7 @@ async function logSafetyEvent(input: {
 }
 
 async function moderateAnswer(input: {
+  userId: string;
   answer: string;
   modelName: string;
 }): Promise<{
@@ -447,11 +454,27 @@ async function moderateAnswer(input: {
       responseSchema: TUTOR_MODERATION_JSON_SCHEMA,
     });
   } catch (error) {
+    await logUsage({
+      userId: input.userId,
+      modelName: error instanceof AiProviderError ? error.modelName ?? input.modelName : input.modelName,
+      success: false,
+      errorDetails: failureDiagnostic("moderation", error),
+    });
     if (error instanceof AiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
   const parsed = moderationOutputSchema.safeParse(result.data);
   if (!parsed.success) {
+    await logUsage({
+      userId: input.userId,
+      modelName: result.modelName,
+      usage: result.usage,
+      success: false,
+      errorDetails: tutorFailureDiagnostic("moderation", {
+        provider: result.provider,
+        details: "invalid_output",
+      }),
+    });
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
   // The model's free-text reasons and categories can echo a child's own words,
@@ -630,9 +653,9 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   } catch (error) {
     await logUsage({
       userId: loaded.parentUserId,
-      modelName,
+      modelName: error instanceof AiProviderError ? error.modelName ?? modelName : modelName,
       success: false,
-      errorDetails: error instanceof AiProviderError ? error.code : "provider_error",
+      errorDetails: failureDiagnostic("generation", error),
     });
     if (error instanceof AiProviderError && error.code === "too_many_attempts") throw error;
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
@@ -640,7 +663,16 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
 
   const parsed = tutorOutputSchema.safeParse(generation.data);
   if (!parsed.success) {
-    await logUsage({ userId: loaded.parentUserId, modelName, usage: generation.usage, success: false, errorDetails: "invalid_output" });
+    await logUsage({
+      userId: loaded.parentUserId,
+      modelName: generation.modelName,
+      usage: generation.usage,
+      success: false,
+      errorDetails: tutorFailureDiagnostic("generation", {
+        provider: generation.provider,
+        details: "invalid_output",
+      }),
+    });
     throw new AuthError("internal_error", PROVIDER_ERROR_MESSAGE);
   }
 
@@ -654,7 +686,11 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   }
   answer = redactSecrets(answer).slice(0, 5000);
 
-  const moderation = await moderateAnswer({ answer, modelName });
+  const moderation = await moderateAnswer({
+    userId: loaded.parentUserId,
+    answer,
+    modelName: generation.modelName,
+  });
   let safetyStatus = "clear";
   if (!moderation.safe) {
     answer = OUTPUT_BLOCKED_MESSAGE;
@@ -683,7 +719,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
       role: "assistant",
       content: answer,
       contentHash,
-      modelName,
+      modelName: generation.modelName,
       safetyStatus,
       intent,
       sources: usedSources.length ? usedSources : null,
@@ -697,7 +733,7 @@ export async function sendStudentAiMessage(childId: string, rawInput: unknown): 
   });
   await logUsage({
     userId: loaded.parentUserId,
-    modelName,
+    modelName: generation.modelName,
     usage: {
       inputTokens: generation.usage.inputTokens + moderation.usage.inputTokens,
       outputTokens: generation.usage.outputTokens + moderation.usage.outputTokens,

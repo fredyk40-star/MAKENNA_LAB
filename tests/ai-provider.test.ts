@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import {
   AiProviderError,
+  generateAiJson,
   generateGeminiJson,
   generateMakennaAiJson,
   resolveAiModelName,
@@ -112,6 +113,72 @@ describe("Makenna AI in-house provider", () => {
     ).rejects.toMatchObject<Partial<AiProviderError>>({
       code: "not_configured",
       message: expect.stringContaining("MAKENNA_AI_API_KEY"),
+    });
+  });
+
+  describe("AI provider fallback", () => {
+    const request = {
+      modelName: "makenna-tutor-1b",
+      systemInstruction: "Return JSON.",
+      prompt: "Respond with JSON.",
+    };
+
+    it("falls back from a retryable Makenna failure to a configured provider", async () => {
+      vi.stubEnv("AI_PROVIDER", "makenna");
+      vi.stubEnv("MAKENNA_AI_API_KEY", "makenna-primary-key");
+      vi.stubEnv("GROQ_API_KEY", "gsk-groq-backup-key");
+      vi.stubEnv("GROQ_MODEL", "");
+      vi.stubEnv("GEMINI_API_KEY", "");
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(new Response("upstream private body", { status: 503 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({
+          choices: [{ message: { content: "{\"ok\":true}" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 4, completion_tokens: 3, total_tokens: 7 },
+        })));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const result = await generateAiJson<{ ok: boolean }>(request);
+
+      expect(result.data).toEqual({ ok: true });
+      expect(result.provider).toBe("groq");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/makenna/chat/completions");
+      expect(String(fetchMock.mock.calls[1]?.[0])).toContain("api.groq.com");
+      const [, fallbackInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(JSON.parse(String(fallbackInit.body)).model).toBe("openai/gpt-oss-120b");
+    });
+
+    it("does not fall back for permanent errors and attributes safe diagnostics", async () => {
+      vi.stubEnv("AI_PROVIDER", "makenna");
+      vi.stubEnv("MAKENNA_AI_API_KEY", "makenna-primary-key");
+      vi.stubEnv("GROQ_API_KEY", "gsk-groq-backup-key");
+      vi.stubEnv("GEMINI_API_KEY", "");
+      const fetchMock = vi.fn().mockResolvedValue(new Response("private provider body", { status: 404 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(generateAiJson(request)).rejects.toMatchObject<Partial<AiProviderError>>({
+        provider: "makenna",
+        modelName: "makenna-tutor-1b",
+        status: 404,
+        details: "http_404",
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not use a backup with a mismatched credential", async () => {
+      vi.stubEnv("AI_PROVIDER", "makenna");
+      vi.stubEnv("MAKENNA_AI_API_KEY", "makenna-primary-key");
+      vi.stubEnv("GROQ_API_KEY", "AIza-this-is-not-a-groq-key");
+      vi.stubEnv("GEMINI_API_KEY", "");
+      const fetchMock = vi.fn().mockResolvedValue(new Response("upstream private body", { status: 503 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(generateAiJson(request)).rejects.toMatchObject<Partial<AiProviderError>>({
+        provider: "makenna",
+        status: 503,
+        details: "http_503",
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 });

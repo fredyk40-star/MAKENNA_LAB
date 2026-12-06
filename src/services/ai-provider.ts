@@ -90,20 +90,28 @@ export type AiJsonRequest = {
 export type GeminiJsonRequest = AiJsonRequest;
 
 export class AiProviderError extends AuthError {
+  override readonly code: "provider_error" | "too_many_attempts";
   readonly retryable: boolean;
   readonly status: number | null;
   readonly details: string | null;
+  readonly provider: AiProviderName | null;
+  readonly modelName: string | null;
 
   constructor(code: "provider_error" | "too_many_attempts", message: string, options: {
     retryable?: boolean;
     status?: number | null;
     details?: string | null;
+    provider?: AiProviderName | null;
+    modelName?: string | null;
   } = {}) {
     super(code, message);
     this.name = "AiProviderError";
+    this.code = code;
     this.retryable = options.retryable ?? false;
     this.status = options.status ?? null;
     this.details = options.details ?? null;
+    this.provider = options.provider ?? null;
+    this.modelName = options.modelName ?? null;
   }
 }
 
@@ -231,8 +239,7 @@ export function assertAiConfigured(): void {
  * back to the provider's env override or default. Deprecated Gemini models are
  * redirected so saved database settings do not keep calling retired models.
  */
-export function resolveAiModelName(configuredModelName?: string | null): string {
-  const provider = resolveAiProvider();
+function resolveAiModelNameForProvider(provider: AiProviderName, configuredModelName?: string | null): string {
   const configured = configuredModelName?.trim() ?? "";
   const looksGemini = /^gemini/i.test(configured);
   const compatible = configured && (provider === "gemini" ? looksGemini : !looksGemini);
@@ -248,6 +255,10 @@ export function resolveAiModelName(configuredModelName?: string | null): string 
   if (!envModel) return DEFAULT_MODELS[provider];
   if (provider === "gemini") return normalizeGeminiModelName(envModel);
   return envModel;
+}
+
+export function resolveAiModelName(configuredModelName?: string | null): string {
+  return resolveAiModelNameForProvider(resolveAiProvider(), configuredModelName);
 }
 
 /** Redacts any configured provider key from text before it is logged or stored. */
@@ -628,33 +639,73 @@ export async function generateMakennaAiJson<T = Record<string, unknown>>(
   };
 }
 
+function hasUsableProviderKey(provider: AiProviderName): boolean {
+  const key = providerKey(provider);
+  return Boolean(key) && !keyIssueFor(provider, key);
+}
+
+const FALLBACK_PROVIDER_ORDER: Record<AiProviderName, AiProviderName[]> = {
+  gemini: ["groq", "makenna"],
+  groq: ["gemini", "makenna"],
+  makenna: ["groq", "gemini"],
+};
+
+async function generateForProvider<T>(
+  provider: AiProviderName,
+  request: AiJsonRequest,
+  useRequestedModel = true,
+): Promise<AiJsonResult<T>> {
+  const providerRequest = {
+    ...request,
+    modelName: resolveAiModelNameForProvider(provider, useRequestedModel ? request.modelName : null),
+  };
+  try {
+    if (provider === "makenna") return await generateMakennaAiJson<T>(providerRequest);
+    if (provider === "groq") return await generateGroqJson<T>(providerRequest);
+    return await generateGeminiJson<T>(providerRequest);
+  } catch (error) {
+    if (!(error instanceof AiProviderError) || error.provider === provider) throw error;
+    throw new AiProviderError(error.code, error.message, {
+      retryable: error.retryable,
+      status: error.status,
+      details: error.details,
+      provider,
+      modelName: providerRequest.modelName,
+    });
+  }
+}
+
 /**
- * Provider-agnostic entry point. Free tiers hit daily caps, so when the active
- * provider is rate limited or unavailable the student or job falls back to the
- * other configured backend instead of failing outright.
+ * Provider-agnostic entry point. Retryable outages and rate limits may use
+ * another explicitly configured provider; permanent configuration/request
+ * errors never trigger a provider switch.
  */
 export async function generateAiJson<T = Record<string, unknown>>(
   request: AiJsonRequest,
 ): Promise<AiJsonResult<T>> {
   const provider = resolveAiProvider();
-  if (provider === "makenna") {
-    return generateMakennaAiJson<T>({ ...request, modelName: resolveAiModelName(request.modelName) });
+  let primaryError: AiProviderError;
+  try {
+    return await generateForProvider<T>(provider, request);
+  } catch (error) {
+    if (!(error instanceof AiProviderError) || !(error.retryable || error.code === "too_many_attempts")) {
+      throw error;
+    }
+    primaryError = error;
   }
-  if (provider === "groq") {
+
+  const fallbacks = FALLBACK_PROVIDER_ORDER[provider].filter(
+    (candidate) => hasUsableProviderKey(candidate),
+  );
+  let lastError: AiProviderError | null = null;
+  for (const fallback of fallbacks) {
     try {
-      return await generateGroqJson<T>({ ...request, modelName: resolveAiModelName(request.modelName) });
+      return await generateForProvider<T>(fallback, request, false);
     } catch (error) {
-      const eligible =
-        error instanceof AiProviderError &&
-        isGeminiConfigured() &&
-        !keyIssueFor("gemini", process.env.GEMINI_API_KEY) &&
-        (error.code === "too_many_attempts" || error.retryable);
-      if (!eligible) throw error;
-      return generateGeminiJson<T>({
-        ...request,
-        modelName: process.env.GEMINI_MODEL?.trim() || DEFAULT_MODELS.gemini,
-      });
+      if (!(error instanceof AiProviderError)) throw error;
+      lastError = error;
+      if (!(error.retryable || error.code === "too_many_attempts")) throw error;
     }
   }
-  return generateGeminiJson<T>({ ...request, modelName: resolveAiModelName(request.modelName) });
+  throw lastError ?? primaryError;
 }
