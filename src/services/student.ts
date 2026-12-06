@@ -27,9 +27,9 @@ import {
   classes,
   curricula,
   dailyChallenges,
+  educationLevels,
   gameScores,
   games,
-  lessonClasses,
   lessonCurriculumMappings,
   lessonExercises,
   lessonObjectives,
@@ -72,6 +72,12 @@ import type {
   SubjectListItem,
 } from "@/lib/student/dto";
 import { PARENT_CONSENT_VERSION } from "@/services/parent";
+import {
+  lessonClassTargetCondition,
+  studentDifficultyCap,
+  subjectEducationLevelCondition,
+  visibleQuizCondition,
+} from "@/lib/student/visibility";
 import { notifyParentOfChildActivity } from "@/services/parent-notifications";
 import {
   getUnreadPublishedContentCountsBySubject,
@@ -121,6 +127,7 @@ type IdentityRow = {
   avatarId: string;
   schoolClass: string;
   classId: string | null;
+  educationLevelId: string | null;
   learningInterests: string | null;
   childStatus: string;
   parentUserId: string;
@@ -165,33 +172,15 @@ function ageCondition(minAgeColumn: SQLWrapper, maxAgeColumn: SQLWrapper, age: n
  * available by age, subject and curriculum access.
  */
 export function visibleLessonCondition(identity: StudentIdentity, subjectIds?: string[]): SQL {
-  const classAccess = sql`(
-    not exists (select 1 from ${lessonClasses} as lc where lc.lesson_id = ${lessons.id})
-    or exists (
-      select 1
-      from ${lessonClasses} as lc
-      inner join ${classes} as c on c.id = lc.class_id
-      where lc.lesson_id = ${lessons.id}
-        and (lower(c.name) = lower(${identity.schoolClass}) or lower(c.code) = lower(${identity.schoolClass}))
-    )
-  )`;
-  // Difficulty bands follow the student's age-group learning level without
-  // gating new learners behind XP they have not had a chance to earn yet.
-  const maxDifficulty =
-    identity.ageGroup.code === "little_explorers"
-      ? 2
-      : identity.ageGroup.code === "young_discoverers"
-        ? 3
-        : 5;
-
   const conditions: SQL[] = [
     eq(lessons.status, "published"),
     eq(lessons.isPublished, true),
     eq(subjects.isActive, true),
     eq(curricula.status, "published"),
     ageCondition(lessons.minAge, lessons.maxAge, identity.ageYears)!,
-    lte(lessons.difficulty, maxDifficulty),
-    classAccess,
+    lte(lessons.difficulty, studentDifficultyCap(identity)),
+    lessonClassTargetCondition(identity),
+    subjectEducationLevelCondition(identity),
   ];
   if (subjectIds) {
     conditions.push(inArray(lessons.subjectId, subjectIds));
@@ -233,6 +222,7 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
       avatarId: children.avatarId,
       schoolClass: children.schoolClass,
       classId: children.classId,
+      educationLevelId: educationLevels.id,
       learningInterests: children.learningInterests,
       childStatus: children.status,
       parentUserId: parentProfiles.userId,
@@ -256,6 +246,8 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
     .innerJoin(users, eq(users.id, parentProfiles.userId))
     .innerJoin(userRoles, eq(userRoles.userId, parentProfiles.userId))
     .innerJoin(roles, eq(roles.id, userRoles.roleId))
+    .leftJoin(classes, eq(classes.id, children.classId))
+    .leftJoin(educationLevels, eq(educationLevels.id, classes.educationLevelId))
     .leftJoin(
       parentConsents,
       and(
@@ -327,6 +319,8 @@ function validateStudentRow(
     ageGroup,
     avatarId: row.avatarId,
     schoolClass: row.schoolClass,
+    classId: row.classId,
+    educationLevelId: row.educationLevelId,
     learningInterests: parseInterests(row.learningInterests),
     consentVersion: PARENT_CONSENT_VERSION,
     permissions: {
@@ -552,6 +546,7 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
       and(
         eq(subjects.isActive, true),
         ageCondition(subjects.minAge, subjects.maxAge, identity.ageYears),
+        subjectEducationLevelCondition(identity),
       ),
     )
     .orderBy(asc(subjects.displayOrder));
@@ -638,11 +633,7 @@ async function lessonList(identity: StudentIdentity, subjectId?: string): Promis
 }
 
 async function quizList(identity: StudentIdentity, subjectId?: string): Promise<QuizListItem[]> {
-  const conditions = [
-    eq(quizzes.isPublished, true),
-    ageCondition(quizzes.minAge, quizzes.maxAge, identity.ageYears),
-    eq(subjects.isActive, true),
-  ];
+  const conditions = [visibleQuizCondition(identity)];
   if (subjectId) conditions.push(eq(subjects.id, subjectId));
 
   const rows = await db
@@ -661,6 +652,7 @@ async function quizList(identity: StudentIdentity, subjectId?: string): Promise<
     .from(quizzes)
     .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
     .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+    .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
     .where(and(...conditions))
     .orderBy(asc(quizzes.sortOrder));
 

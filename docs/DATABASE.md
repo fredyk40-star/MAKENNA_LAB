@@ -124,6 +124,12 @@ nullable columns until official Ghana curriculum documentation is onboarded.
 **No unofficial Ghana curriculum indicator codes are invented** during seeding
 or schema creation.
 
+The broad strands seeded for subjects in `MAKENNA LAB Core Curriculum` are
+platform-internal learning categories, with provenance explicitly marked
+non-official. They are not NaCCA/GES strands and do not imply official
+curriculum alignment. Official curriculum records and references remain
+separate.
+
 ## Current status
 
 - Drizzle schema for all requested domains: **created** (56 tables).

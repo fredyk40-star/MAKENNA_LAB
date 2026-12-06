@@ -1,7 +1,7 @@
 import { boolean, double, foreignKey, index, int, json, mysqlTable, text, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
 import { children } from "./parent-child";
-import { curriculumSubjects } from "./curriculum";
+import { classes, curriculumSubjects } from "./curriculum";
 
 /**
  * ASSESSMENT DOMAIN
@@ -39,6 +39,22 @@ export const quizzes = mysqlTable(
   (table) => [
     unique("quizzes_subject_code_unique").on(table.curriculumSubjectId, table.code),
     foreignKey({ columns: [table.curriculumSubjectId], foreignColumns: [curriculumSubjects.id] }).onDelete("cascade").onUpdate("cascade"),
+  ],
+);
+
+export const quizClasses = mysqlTable(
+  "quiz_classes",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    quizId: varchar("quiz_id", { length: 36 }).notNull(),
+    classId: varchar("class_id", { length: 36 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("quiz_classes_unique").on(table.quizId, table.classId),
+    foreignKey({ columns: [table.quizId], foreignColumns: [quizzes.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ columns: [table.classId], foreignColumns: [classes.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("quiz_classes_class_idx").on(table.classId),
   ],
 );
 

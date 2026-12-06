@@ -13,13 +13,17 @@ import { normaliseAnswer } from "@/lib/assessment/normalize";
 import { AuthError } from "@/lib/auth/errors";
 import { db } from "@/lib/db";
 import {
+  children,
+  classes,
   contentStandards,
+  curricula,
   curriculumSubjects,
   curriculumIndicators,
   questionMatches,
   questionOptions,
   questions,
   quizAttempts,
+  quizClasses,
   quizzes,
   subjects,
   strands,
@@ -27,6 +31,7 @@ import {
   studentAnswers,
 } from "@/lib/db/schema";
 import { assertPermission, assertVisible } from "@/lib/student/access";
+import { visibleQuizCondition } from "@/lib/student/visibility";
 import type {
   CertificateItem,
   QuestionResultDto,
@@ -287,6 +292,43 @@ export async function validateQuizTaxonomyForSubject(
   return resolveQuizTopic(curriculumSubjectId, topicId, topicType);
 }
 
+export async function getQuizClassTargets(quizId: string): Promise<{ quizId: string; classIds: string[] }> {
+  const [quiz] = await db.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.id, quizId)).limit(1);
+  if (!quiz) throw new AuthError("not_found", "Quiz not found.");
+  const targets = await db
+    .select({ classId: quizClasses.classId })
+    .from(quizClasses)
+    .where(eq(quizClasses.quizId, quizId));
+  return { quizId, classIds: targets.map((target) => target.classId) };
+}
+
+export async function updateQuizClassTargets(
+  quizId: string,
+  requestedClassIds: string[],
+): Promise<{ quizId: string; classIds: string[] }> {
+  const [quiz] = await db.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.id, quizId)).limit(1);
+  if (!quiz) throw new AuthError("not_found", "Quiz not found.");
+
+  const classIds = [...new Set(requestedClassIds)];
+  if (classIds.length > 0) {
+    const foundClasses = await db
+      .select({ id: classes.id })
+      .from(classes)
+      .where(inArray(classes.id, classIds));
+    if (foundClasses.length !== classIds.length) {
+      throw new AuthError("invalid_input", "Select school classes that exist.");
+    }
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.delete(quizClasses).where(eq(quizClasses.quizId, quizId));
+    if (classIds.length > 0) {
+      await tx.insert(quizClasses).values(classIds.map((classId) => ({ quizId, classId })));
+    }
+  });
+  return { quizId, classIds };
+}
+
 /** Developer-authored quiz with fully validated question configuration. */
 export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput): Promise<{ id: string }> {
   if (input.minAge > input.maxAge) {
@@ -314,6 +356,17 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
     .limit(1);
   if (existing) {
     throw new AuthError("invalid_input", "A quiz with that code already exists for this curriculum subject.");
+  }
+
+  const classIds = [...new Set(input.classIds)];
+  if (classIds.length > 0) {
+    const foundClasses = await db
+      .select({ id: classes.id })
+      .from(classes)
+      .where(inArray(classes.id, classIds));
+    if (foundClasses.length !== classIds.length) {
+      throw new AuthError("invalid_input", "Select school classes that exist.");
+    }
   }
 
   validateQuestionCollection(input.questions);
@@ -346,6 +399,9 @@ export async function createQuizWithQuestions(input: ValidatedQuizBuilderInput):
       .$returningId();
 
     await insertQuestionRows(tx, quiz.id, input.questions);
+    if (classIds.length > 0) {
+      await tx.insert(quizClasses).values(classIds.map((classId) => ({ quizId: quiz.id, classId })));
+    }
     return { id: quiz.id };
   });
   if (input.isPublished) {
@@ -597,6 +653,72 @@ export async function replaceQuizQuestions(
 }
 
 /**
+ * Permanently removes recorded attempts for a quiz, optionally for one child.
+ *
+ * Deleting attempts frees the maximum-attempt allowance and unlocks question
+ * editing. XP, badges and certificates already earned are left intact and are
+ * deduplicated by reference key, so they are not awarded again.
+ */
+export async function resetQuizAttempts(
+  quizId: string,
+  childId?: string,
+): Promise<{
+  quizId: string;
+  childId: string | null;
+  attemptsDeleted: number;
+  answersDeleted: number;
+}> {
+  const [quiz] = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(eq(quizzes.id, quizId))
+    .limit(1);
+  if (!quiz) throw new AuthError("not_found", "Assessment not found.");
+
+  const scopedChildId = childId ?? null;
+  if (scopedChildId) {
+    const [child] = await db
+      .select({ id: children.id })
+      .from(children)
+      .where(eq(children.id, scopedChildId))
+      .limit(1);
+    if (!child) throw new AuthError("not_found", "Student not found.");
+  }
+
+  return db.transaction(async (tx) => {
+    const scope = scopedChildId
+      ? and(eq(quizAttempts.quizId, quizId), eq(quizAttempts.childId, scopedChildId))
+      : eq(quizAttempts.quizId, quizId);
+    const attemptRows = await tx
+      .select({ id: quizAttempts.id })
+      .from(quizAttempts)
+      .where(scope);
+    const attemptIds = attemptRows.map((row) => row.id);
+    if (attemptIds.length === 0) {
+      return {
+        quizId,
+        childId: scopedChildId,
+        attemptsDeleted: 0,
+        answersDeleted: 0,
+      };
+    }
+
+    const [answerCount] = await tx
+      .select({ value: sqlCount() })
+      .from(studentAnswers)
+      .where(inArray(studentAnswers.quizAttemptId, attemptIds));
+    await tx.delete(quizAttempts).where(inArray(quizAttempts.id, attemptIds));
+
+    return {
+      quizId,
+      childId: scopedChildId,
+      attemptsDeleted: attemptIds.length,
+      answersDeleted: Number(answerCount?.value ?? 0),
+    };
+  });
+}
+
+/**
  * Copies a quiz and its questions into a fresh, unpublished draft. This is the
  * escape hatch when a quiz can no longer be edited because it has attempts.
  */
@@ -726,6 +848,16 @@ export async function startQuizAttempt(
   input: QuizStartInput,
 ): Promise<QuizAttemptDto> {
   assertPermission(identity, "quizzesEnabled");
+  const [visibleQuiz] = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
+    .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+    .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
+    .where(and(eq(quizzes.id, quizId), visibleQuizCondition(identity)))
+    .limit(1);
+  if (!visibleQuiz) throw new AuthError("not_found", "Assessment not found.");
+
   const quiz = await quizById(quizId);
   if (!quiz || !quiz.isPublished) throw new AuthError("not_found", "Assessment not found.");
   assertVisible(identity, quiz.minAge, quiz.maxAge);

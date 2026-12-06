@@ -142,6 +142,7 @@ export const quizBuilderSchema = z.object({
   cooldownMinutes: z.number().int().min(0).max(1440).default(0),
   isPublished: z.boolean().default(true),
   sortOrder: z.number().int().min(0).default(0),
+  classIds: z.array(z.string().trim().min(1).max(36)).max(100).default([]),
   questions: quizQuestionsSchema,
 });
 export type QuizBuilderInput = z.infer<typeof quizBuilderSchema>;
@@ -157,6 +158,16 @@ export const quizTaxonomyUpdateSchema = z
     curriculumTopicId: z.string().trim().min(1).max(36),
     curriculumTopicType: z.enum(QUIZ_CURRICULUM_TOPIC_TYPES),
   });
+
+export const quizClassTargetsSchema = z.object({
+  classIds: z.array(z.string().trim().min(1).max(36)).max(100),
+});
+
+/** Scope for deleting recorded attempts; omit `childId` to reset every learner. */
+export const quizAttemptResetSchema = z.object({
+  childId: z.string().trim().min(1).max(36).optional(),
+});
+export type QuizAttemptResetInput = z.infer<typeof quizAttemptResetSchema>;
 export type QuizTaxonomyUpdateInput = z.infer<typeof quizTaxonomyUpdateSchema>;
 
 /** Replacement question set for the developer question editor. */

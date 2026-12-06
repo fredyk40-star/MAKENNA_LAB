@@ -41,6 +41,7 @@ Every route has server-side loading and error UI. Navigation is a desktop sideba
 
 - three age groups (5–7, 8–11, 12–15);
 - subjects, lessons with sections, quizzes with questions/options;
+- broad, explicitly non-official MAKENNA LAB strands for the six core subjects;
 - games, achievements and daily challenges;
 - the student tutor prompt and Gemini model configuration.
 

@@ -335,15 +335,19 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
 
       {!canEdit && (
         <Alert tone="error">
-          This quiz already has recorded attempts, so its questions are locked. Create a corrected quiz in the Quiz
-          builder instead; existing attempts keep their original questions and answers.
+          This quiz already has recorded attempts, so its questions are locked. You can{" "}
+          <Link href="/developer/quizzes#quiz-attempt-reset" className="font-semibold underline">
+            reset the quiz attempts
+          </Link>{" "}
+          to unlock editing, or duplicate the quiz into a corrected copy. Existing attempts keep their original
+          questions and answers until they are reset.
         </Alert>
       )}
       {!canEdit && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.04] p-4">
           <p className="text-sm text-foreground/60">
-            This quiz already has recorded attempts, so its questions are locked. You can still copy it into a fresh
-            unpublished quiz and edit that instead.
+            This quiz already has recorded attempts, so its questions are locked. Reset its attempts to start
+            fresh, or copy it into a new unpublished quiz and edit that instead.
           </p>
           <button
             type="button"

@@ -112,6 +112,23 @@ export const curriculumSubjects = mysqlTable(
   ],
 );
 
+export const subjectEducationLevels = mysqlTable(
+  "subject_education_levels",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    subjectId: varchar("subject_id", { length: 36 }).notNull(),
+    educationLevelId: varchar("education_level_id", { length: 36 }).notNull(),
+    isAvailable: boolean("is_available").notNull().default(true),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("subject_education_levels_unique").on(table.subjectId, table.educationLevelId),
+    foreignKey({ columns: [table.subjectId], foreignColumns: [subjects.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ name: "subject_edu_levels_level_fk", columns: [table.educationLevelId], foreignColumns: [educationLevels.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("subject_education_levels_level_idx").on(table.educationLevelId),
+  ],
+);
+
 export const strands = mysqlTable(
   "strands",
   {

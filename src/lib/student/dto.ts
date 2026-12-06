@@ -22,6 +22,8 @@ export type StudentIdentity = {
   ageGroup: AgeGroup;
   avatarId: string;
   schoolClass: string;
+  classId: string | null;
+  educationLevelId: string | null;
   learningInterests: string[];
   consentVersion: string;
   permissions: StudentPermissions;

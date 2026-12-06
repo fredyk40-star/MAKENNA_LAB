@@ -13,10 +13,10 @@ export * from "./school";
 
 import { adminPermissions, emailVerifications, loginAttempts, passwordResets, roles, sessions, userRoles, users } from "./identity";
 import { childAccountRequests, childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentProfiles } from "./parent-child";
-import { ageGroups, classes, contentStandards, curricula, curriculumImports, curriculumIndicators, curriculumSubjects, educationLevels, learningObjectives, strands, subStrands, subjects } from "./curriculum";
+import { ageGroups, classes, contentStandards, curricula, curriculumImports, curriculumIndicators, curriculumSubjects, educationLevels, learningObjectives, strands, subStrands, subjectEducationLevels, subjects } from "./curriculum";
 import { lessonClasses, lessonCurriculumMap, lessonCurriculumMappings, lessonExercises, lessonObjectives, lessonProgress, lessonResources, lessonReviews, lessonSections, lessons } from "./learning";
 import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiTutorSettings, aiUsageLogs } from "./ai";
-import { quizzes, questions, questionMatches, questionOptions, quizAttempts, studentAnswers } from "./assessment";
+import { quizzes, questions, questionMatches, questionOptions, quizAttempts, quizClasses, studentAnswers } from "./assessment";
 import { achievements, badges, certificateTemplates, certificates, childDailyLearningAssignments, dailyChallengeClaims, dailyChallenges, dailyLearningActivities, gameQuestions, gameScores, gameSessions, games, rewardRules, studentAchievements, studentBadges, studentLevels, studentStreaks, xpTransactions } from "./gamification";
 import { announcements, auditLogs, clientEvents, consentReceipts, dataDeletionRequests, deletionCompletions, featureFlags, notificationEvents, notificationPreferences, notifications, pushOutbox, pushSubscriptions, rateLimitBuckets, studentNotifications, systemSettings } from "./administration";
 import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAssets, rolePermissions, superAdminMfa } from "./developer";
@@ -47,6 +47,7 @@ export const schema = {
   ageGroups,
   subjects,
   curriculumSubjects,
+  subjectEducationLevels,
   strands,
   subStrands,
   contentStandards,
@@ -72,6 +73,7 @@ export const schema = {
   aiSafetyEvents,
   aiTutorSettings,
   quizzes,
+  quizClasses,
   questions,
   questionOptions,
   questionMatches,

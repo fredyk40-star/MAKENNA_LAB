@@ -6,6 +6,7 @@ import { kgMatchSortSeedQuizzes } from "@/lib/kg/match-sort";
 import { kgMiniQuizSeedQuizzes } from "@/lib/kg/mini-quiz";
 import { engineForGameType } from "@/lib/games/catalog";
 import { buildGamificationCatalog } from "@/lib/gamification/catalog";
+import { buildCoreCurriculumStrandRows } from "@/lib/db/core-curriculum-strands";
 
 import { db } from "./index";
 import {
@@ -16,6 +17,7 @@ import {
   curricula,
   curriculumSubjects,
   dailyChallenges,
+  educationLevels,
   games,
   lessonCurriculumMap,
   lessonSections,
@@ -24,7 +26,9 @@ import {
   questionOptions,
   questions,
   quizzes,
+  strands,
   subjects,
+  subjectEducationLevels,
   achievements,
   badges,
   rewardRules,
@@ -512,6 +516,8 @@ export async function seedStudentCatalog(): Promise<void> {
       curriculumId: "curriculum-makenna-core",
       subjectId: `subject-${subject.code}`,
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(strands).values(buildCoreCurriculumStrandRows())
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     await tx.insert(lessons).values(LESSONS.map((lesson, index) => ({
       id: lessonId(lesson.subject, lesson.age),
@@ -1052,6 +1058,20 @@ export async function seedGamificationCatalog(): Promise<void> {
       curriculumId: "curriculum-makenna-core",
       subjectId: `subject-${subject.code}`,
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(strands).values(buildCoreCurriculumStrandRows())
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    const levels = await tx.select({ id: educationLevels.id }).from(educationLevels);
+    if (levels.length > 0) {
+      await tx.insert(subjectEducationLevels).values(
+        SUBJECTS.flatMap((subject) =>
+          levels.map((level) => ({
+            subjectId: `subject-${subject.code}`,
+            educationLevelId: level.id,
+            isAvailable: true,
+          })),
+        ),
+      ).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }
   });
 
   const coreSubjects = await db

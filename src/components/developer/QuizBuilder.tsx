@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Copy, Download, FileUp, Plus, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
-import { AdaptiveSelect } from "@/components/developer/SearchableSelect";
+import { AdaptiveSelect, SearchableMultiSelect } from "@/components/developer/SearchableSelect";
 import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
 import { loadOptions as loadDeveloperOptions, optionLabel } from "@/components/developer/ai-studio/api";
 import type { OptionRecord } from "@/components/developer/ai-studio/types";
@@ -19,6 +19,10 @@ import {
   type QuizDraftValidation,
   type QuizCsvQuestionType,
 } from "@/lib/developer/quiz-csv";
+import {
+  QUIZ_BUILDER_NUMBER_FIELDS,
+  parseQuizBuilderNumbers,
+} from "@/lib/developer/quiz-builder-form";
 
 const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
@@ -131,6 +135,8 @@ export function QuizBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string } | null>(null);
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const [classes, setClasses] = useState<OptionRecord[]>([]);
   const [subjectOptions, setSubjectOptions] = useState<
     Array<{ id: string; label: string; name: string; code: string }>
   >([]);
@@ -153,12 +159,14 @@ export function QuizBuilder() {
     let active = true;
     async function loadOptions() {
       try {
-        const [curriculumSubjectsList, subjectsList, curriculaList] = await Promise.all([
+        const [curriculumSubjectsList, subjectsList, curriculaList, classRows] = await Promise.all([
           loadDeveloperOptions("/api/developer/curriculumSubjects"),
           loadDeveloperOptions("/api/developer/subjects"),
           loadDeveloperOptions("/api/developer/curriculum"),
+          loadDeveloperOptions("/api/developer/classes"),
         ]);
         if (!active) return;
+        setClasses(classRows);
         const subjectRows = new Map(subjectsList.map((row) => [row.id, row]));
         const curriculumNames = new Map(curriculaList.map((row) => [row.id, optionLabel(row)]));
         const options = curriculumSubjectsList.flatMap((row) => {
@@ -418,6 +426,12 @@ export function QuizBuilder() {
   }
 
   async function submit() {
+    const numeric = parseQuizBuilderNumbers(form);
+    if (!numeric.ok) {
+      setFieldErrors(numeric.errors);
+      setError("Fix the highlighted assessment settings before creating the assessment.");
+      return;
+    }
     if (!selectedSubject || !topicReady || !selectedTopic) {
       setError("Select a curriculum subject and the most specific available topic or indicator.");
       return;
@@ -439,18 +453,11 @@ export function QuizBuilder() {
     try {
       const data = await post("/api/developer/quizzes/builder", {
         ...form,
-        timeLimitSeconds: Number(form.timeLimitSeconds),
-        passingScore: Number(form.passingScore),
-        xpReward: Number(form.xpReward),
-        difficulty: Number(form.difficulty),
-        minAge: Number(form.minAge),
-        maxAge: Number(form.maxAge),
-        sortOrder: Number(form.sortOrder),
-        maxAttempts: Number(form.maxAttempts),
-        cooldownMinutes: Number(form.cooldownMinutes),
+        ...numeric.values,
         curriculumTopicId: selectedTopic.id,
         curriculumTopicType: selectedTopic.type,
         topic: selectedTopic.value,
+        classIds,
         questions: questionResult.questions,
       });
       if (!data.ok) {
@@ -611,24 +618,26 @@ export function QuizBuilder() {
             required
           />
         </label>
-        {([
-          ["timeLimitSeconds", "Time limit (seconds)"],
-          ["passingScore", "Passing score (%)"],
-          ["xpReward", "XP reward"],
-          ["difficulty", "Difficulty"],
-          ["minAge", "Minimum age"],
-          ["maxAge", "Maximum age"],
-          ["sortOrder", "Sort order"],
-          ["maxAttempts", "Maximum attempts (0 = unlimited)"],
-          ["cooldownMinutes", "Cooldown (minutes)"],
-        ] as Array<[keyof typeof form, string]>).map(([key, label]) => (
-          <label key={key}>
-            <span className={labelClass}>{label}</span>
+        {QUIZ_BUILDER_NUMBER_FIELDS.map((field) => (
+          <label key={field.name}>
+            <span className={labelClass}>{field.label}</span>
             <input
               className={`mt-1.5 ${inputClass}`}
-              value={String(form[key])}
-              onChange={(event) => set(key, event.target.value)}
+              type="number"
+              inputMode={field.integer ? "numeric" : "decimal"}
+              min={field.min}
+              max={field.max}
+              step={field.step}
+              placeholder={field.allowBlank ? "No limit" : undefined}
+              value={form[field.name]}
+              aria-invalid={Boolean(fieldErrors[field.name])}
+              onChange={(event) => set(field.name, event.target.value)}
             />
+            {fieldErrors[field.name] ? (
+              <span className="mt-1 block text-xs text-rose-300">{fieldErrors[field.name]}</span>
+            ) : (
+              <span className="mt-1 block text-xs text-foreground/40">{field.hint}</span>
+            )}
           </label>
         ))}
         <label className="sm:col-span-2 xl:col-span-3">
@@ -662,6 +671,23 @@ export function QuizBuilder() {
             {label}
           </label>
         ))}
+      </div>
+
+      <div className="space-y-2 rounded-xl border border-foreground/10 p-4">
+        <div>
+          <span className={labelClass}>School classes (optional)</span>
+          <p className="mt-1 text-xs text-foreground/45">
+            Students must match a selected class and the quiz age range. Leave empty for age-based access.
+          </p>
+        </div>
+        <SearchableMultiSelect
+          id="quiz-builder-school-classes"
+          label="School classes"
+          values={classIds}
+          onChange={setClassIds}
+          options={classes.map((schoolClass) => ({ id: schoolClass.id, label: optionLabel(schoolClass) }))}
+          placeholder="Select school classes"
+        />
       </div>
 
       {taxonomyError && <Alert tone="error">{taxonomyError}</Alert>}

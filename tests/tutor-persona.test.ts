@@ -23,6 +23,8 @@ function identity(ageYears: number): StudentIdentity {
     ageGroup: { code: "little_explorers", name: "Little Explorers", description: "Ages 5–7", emoji: "🧸" },
     avatarId: "robot",
     schoolClass: "JHS 1A",
+    classId: null,
+    educationLevelId: null,
     learningInterests: ["mathematics"],
     consentVersion: "v1",
     permissions: { lessonsEnabled: true, quizzesEnabled: true, gamesEnabled: true, aiTutorEnabled: true },

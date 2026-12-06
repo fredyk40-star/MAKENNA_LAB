@@ -57,6 +57,8 @@ function simulatedIdentity(ageYears: number): StudentIdentity {
     ageGroup: ageGroupForAge(ageYears),
     avatarId: "emerald",
     schoolClass: ageYears <= 7 ? "Basic 2" : ageYears <= 11 ? "Basic 5" : "JHS 1",
+    classId: null,
+    educationLevelId: null,
     learningInterests: ["maths"],
     consentVersion: "1.0",
     permissions: {
