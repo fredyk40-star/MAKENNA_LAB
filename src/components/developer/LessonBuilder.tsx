@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Copy, FileUp, Plus, RotateCcw, Trash2, Wand2 } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
@@ -11,6 +11,16 @@ import type { OptionRecord } from "@/components/developer/ai-studio/types";
 import { SearchableMultiSelect, SearchableSelect } from "@/components/developer/SearchableSelect";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { nextCodeFromPattern } from "@/lib/developer/code-suggestions";
+import {
+  LESSON_BUILDER_NUMBER_FIELDS,
+  LESSON_DRAFT_PROMPT_EXAMPLE,
+  lines,
+  nextSectionPosition,
+  parseLessonBuilderNumbers,
+  parseLessonDraftJson,
+  type LessonDraft,
+  type LessonBuilderNumberKey,
+} from "@/lib/developer/lesson-form";
 
 type Option = { id: string; name: string; label: string };
 type ObjectiveRow = {
@@ -27,13 +37,16 @@ type MappingRow = {
   learningObjectiveId: string;
   sourceReference: string;
 };
+type ResourceType = "image" | "audio" | "video" | "pdf" | "text";
+type ResourceRow = { type: ResourceType; url: string; title: string };
+type ExerciseRow = { prompt: string; expectedAnswer: string };
 type SectionRow = {
   position: number;
   title: string;
   content: string;
   examples: string;
-  resources: string;
-  exercises: string;
+  resources: ResourceRow[];
+  exercises: ExerciseRow[];
 };
 
 const emptyObjective: ObjectiveRow = {
@@ -50,16 +63,20 @@ const emptyMapping: MappingRow = {
   learningObjectiveId: "",
   sourceReference: "",
 };
+const emptyResource = (): ResourceRow => ({ type: "text", url: "", title: "" });
+const emptyExercise = (): ExerciseRow => ({ prompt: "", expectedAnswer: "" });
 const emptySection = (position: number): SectionRow => ({
   position,
   title: "",
   content: "",
   examples: "",
-  resources: "",
-  exercises: "",
+  resources: [],
+  exercises: [],
 });
 
-const RESOURCE_TYPES = new Set(["image", "audio", "video", "pdf", "text"]);
+const RESOURCE_TYPES: ResourceType[] = ["image", "audio", "video", "pdf", "text"];
+
+const DRAFT_STORAGE_KEY = "makenna:lesson-builder-draft:v1";
 
 type ErrorFields = Record<string, string>;
 
@@ -78,9 +95,23 @@ type TaxonomyOption = {
   subjectId?: string | null;
 };
 
-function lines(value: string): string[] {
-  return value.split("\n").map((line) => line.trim()).filter(Boolean);
-}
+type BuilderSnapshot = {
+  code: string;
+  codeMode: "pick" | "custom";
+  title: string;
+  description: string;
+  subjectId: string;
+  classIds: string[];
+  minAge: string;
+  maxAge: string;
+  difficulty: string;
+  estimatedMinutes: string;
+  xpReward: string;
+  sortOrder: string;
+  objectives: ObjectiveRow[];
+  mappings: MappingRow[];
+  sections: SectionRow[];
+};
 
 function curriculumBand(curriculum: OptionRecord | undefined): string {
   const identity = `${curriculum?.code ?? ""} ${curriculum?.name ?? ""}`.toLocaleLowerCase();
@@ -99,6 +130,10 @@ function validResourceUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function resourceType(value: unknown): ResourceType {
+  return RESOURCE_TYPES.includes(value as ResourceType) ? (value as ResourceType) : "text";
 }
 
 /** Mirrors the server schema so common mistakes are shown before the POST. */
@@ -139,14 +174,91 @@ function validatePayload(payload: Record<string, unknown>): ErrorFields {
   return errors;
 }
 
+function snapshotHasWork(snapshot: BuilderSnapshot): boolean {
+  return Boolean(
+    snapshot.title.trim() ||
+    snapshot.code.trim() ||
+    snapshot.description.trim() ||
+    snapshot.subjectId ||
+    snapshot.classIds.length ||
+    snapshot.sections.some((section) =>
+      section.title.trim() ||
+      section.content.trim() ||
+      section.examples.trim() ||
+      section.resources.some((resource) => resource.url.trim()) ||
+      section.exercises.some((exercise) => exercise.prompt.trim()),
+    ) ||
+    snapshot.objectives.some((objective) => objective.description.trim()) ||
+    snapshot.mappings.some((mapping) => mapping.curriculumSubjectId.trim()),
+  );
+}
+
+function readSnapshot(snapshot: BuilderSnapshot): BuilderSnapshot {
+  return {
+    code: typeof snapshot.code === "string" ? snapshot.code : "",
+    codeMode: snapshot.codeMode === "custom" ? "custom" : "pick",
+    title: typeof snapshot.title === "string" ? snapshot.title : "",
+    description: typeof snapshot.description === "string" ? snapshot.description : "",
+    subjectId: typeof snapshot.subjectId === "string" ? snapshot.subjectId : "",
+    classIds: Array.isArray(snapshot.classIds) ? snapshot.classIds.filter((id): id is string => typeof id === "string") : [],
+    minAge: typeof snapshot.minAge === "string" ? snapshot.minAge : "5",
+    maxAge: typeof snapshot.maxAge === "string" ? snapshot.maxAge : "15",
+    difficulty: typeof snapshot.difficulty === "string" ? snapshot.difficulty : "1",
+    estimatedMinutes: typeof snapshot.estimatedMinutes === "string" ? snapshot.estimatedMinutes : "15",
+    xpReward: typeof snapshot.xpReward === "string" ? snapshot.xpReward : "20",
+    sortOrder: typeof snapshot.sortOrder === "string" ? snapshot.sortOrder : "0",
+    objectives: Array.isArray(snapshot.objectives)
+      ? snapshot.objectives.map((row) => ({
+          description: typeof row?.description === "string" ? row.description : "",
+          curriculumIndicatorId: typeof row?.curriculumIndicatorId === "string" ? row.curriculumIndicatorId : "",
+          learningObjectiveId: typeof row?.learningObjectiveId === "string" ? row.learningObjectiveId : "",
+        }))
+      : [{ ...emptyObjective }],
+    mappings: Array.isArray(snapshot.mappings)
+      ? snapshot.mappings.map((row) => ({
+          curriculumSubjectId: typeof row?.curriculumSubjectId === "string" ? row.curriculumSubjectId : "",
+          strandId: typeof row?.strandId === "string" ? row.strandId : "",
+          subStrandId: typeof row?.subStrandId === "string" ? row.subStrandId : "",
+          contentStandardId: typeof row?.contentStandardId === "string" ? row.contentStandardId : "",
+          curriculumIndicatorId: typeof row?.curriculumIndicatorId === "string" ? row.curriculumIndicatorId : "",
+          learningObjectiveId: typeof row?.learningObjectiveId === "string" ? row.learningObjectiveId : "",
+          sourceReference: typeof row?.sourceReference === "string" ? row.sourceReference : "",
+        }))
+      : [],
+    sections: Array.isArray(snapshot.sections) && snapshot.sections.length
+      ? snapshot.sections.map((row, index) => ({
+          position: Number.isInteger(row?.position) ? Number(row.position) : index + 1,
+          title: typeof row?.title === "string" ? row.title : "",
+          content: typeof row?.content === "string" ? row.content : "",
+          examples: typeof row?.examples === "string" ? row.examples : "",
+          resources: Array.isArray(row?.resources)
+            ? row.resources.map((resource) => ({
+                type: resourceType(resource?.type),
+                url: typeof resource?.url === "string" ? resource.url : "",
+                title: typeof resource?.title === "string" ? resource.title : "",
+              }))
+            : [],
+          exercises: Array.isArray(row?.exercises)
+            ? row.exercises.map((exercise) => ({
+                prompt: typeof exercise?.prompt === "string" ? exercise.prompt : "",
+                expectedAnswer: typeof exercise?.expectedAnswer === "string" ? exercise.expectedAnswer : "",
+              }))
+            : [],
+        }))
+      : [emptySection(1)],
+  };
+}
+
 const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
 const labelClass = "block text-xs font-semibold uppercase tracking-widest text-foreground/45";
+const hintClass = "text-[11px] font-normal normal-case tracking-normal text-foreground/35";
 
 export function LessonBuilder() {
   const { post, ready, csrfError } = useAuthFetch();
   const [subjects, setSubjects] = useState<Option[]>([]);
   const [classes, setClasses] = useState<Option[]>([]);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [codeMode, setCodeMode] = useState<"pick" | "custom">("pick");
   const [recentCodes, setRecentCodes] = useState<string[]>([]);
@@ -169,6 +281,13 @@ export function LessonBuilder() {
   const [error, setError] = useState<string | null>(null);
   const [errorFields, setErrorFields] = useState<ErrorFields>({});
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [restoredDraft, setRestoredDraft] = useState(false);
+  const [aiNotes, setAiNotes] = useState("");
+  const [aiSectionCount, setAiSectionCount] = useState("3");
+  const [draftJson, setDraftJson] = useState("");
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const [taxonomy, setTaxonomy] = useState<{
     curriculumSubjects: TaxonomyOption[];
@@ -193,7 +312,7 @@ export function LessonBuilder() {
     void (async () => {
       setTaxonomyLoading(true);
       try {
-        const [curriculumSubjects, strands, subStrands, contentStandards, indicators, learningObjectives, subjects, curricula] = await Promise.all([
+        const [curriculumSubjects, strands, subStrands, contentStandards, indicators, learningObjectives, subjectRows, curricula] = await Promise.all([
           loadDeveloperOptions("/api/developer/curriculumSubjects"),
           loadDeveloperOptions("/api/developer/strands"),
           loadDeveloperOptions("/api/developer/subStrands"),
@@ -203,7 +322,7 @@ export function LessonBuilder() {
           loadDeveloperOptions("/api/developer/subjects"),
           loadDeveloperOptions("/api/developer/curriculum"),
         ]);
-        const subjectRows = new Map(subjects.map((subject) => [subject.id, subject]));
+        const subjectsById = new Map(subjectRows.map((subject) => [subject.id, subject]));
         const curriculaById = new Map(curricula.map((curriculum) => [curriculum.id, curriculum]));
         const toOption = (item: OptionRecord): TaxonomyOption => ({
           id: item.id,
@@ -217,7 +336,7 @@ export function LessonBuilder() {
           curriculumIndicatorId: item.curriculumIndicatorId ?? null,
         });
         const curriculumSubjectOptions = curriculumSubjects.map((row) => {
-          const subject = subjectRows.get(row.subjectId ?? "");
+          const subject = subjectsById.get(row.subjectId ?? "");
           const name = subject ? optionLabel(subject) : row.id;
           const curriculum = row.curriculumId ? curriculaById.get(row.curriculumId) : undefined;
           const band = curriculumBand(curriculum);
@@ -250,7 +369,7 @@ export function LessonBuilder() {
     return () => {
       cancelled = true;
     };
-  }, [subjects]);
+  }, []);
 
   const loadOptions = useCallback(async () => {
     try {
@@ -272,14 +391,129 @@ export function LessonBuilder() {
         name: optionLabel(schoolClass),
         label: optionLabel(schoolClass),
       })));
+      setOptionsError(null);
     } catch {
-      // The form still works with manually entered IDs when lookups fail.
+      setOptionsError("Subjects and school classes could not be loaded. Refresh before choosing a subject.");
     }
   }, []);
 
   useEffect(() => {
     queueMicrotask(() => void loadOptions());
   }, [loadOptions]);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      try {
+        const stored = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (stored) {
+          const parsed: unknown = JSON.parse(stored);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            const snapshot = readSnapshot(parsed as BuilderSnapshot);
+            if (snapshotHasWork(snapshot)) {
+              setCode(snapshot.code);
+              setCodeMode(snapshot.codeMode);
+              setTitle(snapshot.title);
+              setDescription(snapshot.description);
+              setSubjectId(snapshot.subjectId);
+              setClassIds(snapshot.classIds);
+              setMinAge(snapshot.minAge);
+              setMaxAge(snapshot.maxAge);
+              setDifficulty(snapshot.difficulty);
+              setEstimatedMinutes(snapshot.estimatedMinutes);
+              setXpReward(snapshot.xpReward);
+              setSortOrder(snapshot.sortOrder);
+              setObjectives(snapshot.objectives);
+              setMappings(snapshot.mappings);
+              setSections(snapshot.sections);
+              setRestoredDraft(true);
+            }
+          }
+        }
+      } catch {
+        // A corrupt local draft must never block authoring.
+      }
+      if (!cancelled) setHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const snapshot = useMemo<BuilderSnapshot>(() => ({
+    code,
+    codeMode,
+    title,
+    description,
+    subjectId,
+    classIds,
+    minAge,
+    maxAge,
+    difficulty,
+    estimatedMinutes,
+    xpReward,
+    sortOrder,
+    objectives,
+    mappings,
+    sections,
+  }), [
+    code, codeMode, title, description, subjectId, classIds, minAge, maxAge,
+    difficulty, estimatedMinutes, xpReward, sortOrder, objectives, mappings, sections,
+  ]);
+  const hasWork = useMemo(() => snapshotHasWork(snapshot), [snapshot]);
+
+  useEffect(() => {
+    if (!hydrated || createdId) return;
+    const timer = window.setTimeout(() => {
+      try {
+        if (snapshotHasWork(snapshot)) {
+          window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+        } else {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        }
+      } catch {
+        // Storage may be unavailable (private mode); authoring still works.
+      }
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, createdId, snapshot]);
+
+  useEffect(() => {
+    if (!hydrated || createdId || !hasWork) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [hydrated, createdId, hasWork]);
+
+  function clearDraft() {
+    setCode("");
+    setCodeMode("pick");
+    setTitle("");
+    setDescription("");
+    setSubjectId("");
+    setClassIds([]);
+    setMinAge("5");
+    setMaxAge("15");
+    setDifficulty("1");
+    setEstimatedMinutes("15");
+    setXpReward("20");
+    setSortOrder("0");
+    setObjectives([{ ...emptyObjective }]);
+    setMappings([]);
+    setSections([emptySection(1)]);
+    setError(null);
+    setErrorFields({});
+    setCreatedId(null);
+    setRestoredDraft(false);
+    try {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // Ignore storage failures.
+    }
+  }
 
   function changeSubject(value: string) {
     setSubjectId(value);
@@ -345,19 +579,62 @@ export function LessonBuilder() {
     setSections((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
   }
 
-  function buildPayload(): Record<string, unknown> {
+  function removeSection(index: number) {
+    setSections((rows) => rows.filter((_, rowIndex) => rowIndex !== index).map((row, rowIndex) => ({
+      ...row,
+      position: rowIndex + 1,
+    })));
+  }
+
+  function updateResource(sectionIndex: number, resourceIndex: number, patch: Partial<ResourceRow>) {
+    setSections((rows) => rows.map((row, rowIndex) => rowIndex === sectionIndex
+      ? { ...row, resources: row.resources.map((resource, itemIndex) => itemIndex === resourceIndex ? { ...resource, ...patch } : resource) }
+      : row));
+  }
+
+  function addResource(sectionIndex: number) {
+    setSections((rows) => rows.map((row, rowIndex) => rowIndex === sectionIndex
+      ? { ...row, resources: [...row.resources, emptyResource()] }
+      : row));
+  }
+
+  function removeResource(sectionIndex: number, resourceIndex: number) {
+    setSections((rows) => rows.map((row, rowIndex) => rowIndex === sectionIndex
+      ? { ...row, resources: row.resources.filter((_, itemIndex) => itemIndex !== resourceIndex) }
+      : row));
+  }
+
+  function updateExercise(sectionIndex: number, exerciseIndex: number, patch: Partial<ExerciseRow>) {
+    setSections((rows) => rows.map((row, rowIndex) => rowIndex === sectionIndex
+      ? { ...row, exercises: row.exercises.map((exercise, itemIndex) => itemIndex === exerciseIndex ? { ...exercise, ...patch } : exercise) }
+      : row));
+  }
+
+  function addExercise(sectionIndex: number) {
+    setSections((rows) => rows.map((row, rowIndex) => rowIndex === sectionIndex
+      ? { ...row, exercises: [...row.exercises, emptyExercise()] }
+      : row));
+  }
+
+  function removeExercise(sectionIndex: number, exerciseIndex: number) {
+    setSections((rows) => rows.map((row, rowIndex) => rowIndex === sectionIndex
+      ? { ...row, exercises: row.exercises.filter((_, itemIndex) => itemIndex !== exerciseIndex) }
+      : row));
+  }
+
+  function buildPayload(numbers: Record<LessonBuilderNumberKey, number>): Record<string, unknown> {
     return {
       code: code.trim(),
       title: title.trim(),
       description: description.trim() || undefined,
       subjectId,
       classIds,
-      minAge: Number(minAge),
-      maxAge: Number(maxAge),
-      difficulty: Number(difficulty),
-      estimatedMinutes: Number(estimatedMinutes),
-      xpReward: Number(xpReward),
-      sortOrder: Number(sortOrder),
+      minAge: numbers.minAge,
+      maxAge: numbers.maxAge,
+      difficulty: numbers.difficulty,
+      estimatedMinutes: numbers.estimatedMinutes,
+      xpReward: numbers.xpReward,
+      sortOrder: numbers.sortOrder,
       objectives: objectives
         .filter((row) => row.description.trim())
         .map((row) => ({
@@ -378,32 +655,118 @@ export function LessonBuilder() {
         })),
       sections: sections
         .filter((row) => row.title.trim())
-        .map((row, index) => ({
-          position: Number(row.position) || index + 1,
+        .map((row) => ({
+          position: Number(row.position) || 1,
           title: row.title.trim(),
           content: row.content.trim() || undefined,
           examples: lines(row.examples),
-          resources: lines(row.resources)
-            .map((line) => {
-              const [type = "", url = "", ...titleParts] = line.split("|").map((part) => part.trim());
-              return { type, url, title: titleParts.join("|") || undefined };
-            })
-            .filter((resource) => RESOURCE_TYPES.has(resource.type) && resource.url.length > 0),
-          exercises: lines(row.exercises)
-            .map((line) => {
-              const [prompt = "", ...answerParts] = line.split("|").map((part) => part.trim());
-              return { prompt, expectedAnswer: answerParts.join("|") || undefined };
-            })
-            .filter((exercise) => exercise.prompt.length > 0),
+          resources: row.resources
+            .filter((resource) => resource.url.trim())
+            .map((resource) => ({
+              type: resource.type,
+              url: resource.url.trim(),
+              title: resource.title.trim() || undefined,
+            })),
+          exercises: row.exercises
+            .filter((exercise) => exercise.prompt.trim())
+            .map((exercise) => ({
+              prompt: exercise.prompt.trim(),
+              expectedAnswer: exercise.expectedAnswer.trim() || undefined,
+            })),
         })),
     };
+  }
+
+  function applyDraft(draft: LessonDraft) {
+    if (draft.code) {
+      setCode(draft.code);
+      setCodeMode("custom");
+    }
+    setTitle(draft.title);
+    if (draft.description !== undefined) setDescription(draft.description);
+    if (draft.minAge !== undefined) setMinAge(String(draft.minAge));
+    if (draft.maxAge !== undefined) setMaxAge(String(draft.maxAge));
+    if (draft.difficulty !== undefined) setDifficulty(String(draft.difficulty));
+    if (draft.estimatedMinutes !== undefined) setEstimatedMinutes(String(draft.estimatedMinutes));
+    if (draft.xpReward !== undefined) setXpReward(String(draft.xpReward));
+    if (draft.sortOrder !== undefined) setSortOrder(String(draft.sortOrder));
+    setSections(draft.sections.map((section) => ({
+      position: section.position,
+      title: section.title,
+      content: section.content ?? "",
+      examples: section.examples.join("\n"),
+      resources: section.resources.map((resource) => ({
+        type: resource.type,
+        url: resource.url,
+        title: resource.title ?? "",
+      })),
+      exercises: section.exercises.map((exercise) => ({
+        prompt: exercise.prompt,
+        expectedAnswer: exercise.expectedAnswer ?? "",
+      })),
+    })));
+    setError(null);
+    setErrorFields({});
+    setDraftNotice(
+      `Loaded "${draft.title}" with ${draft.sections.length} section${draft.sections.length === 1 ? "" : "s"}. Choose a subject, review the fields, then create the draft.`,
+    );
+  }
+
+  function loadDraftJson() {
+    const result = parseLessonDraftJson(draftJson);
+    if (!result.ok) {
+      setDraftError(result.error);
+      setDraftNotice(null);
+      return;
+    }
+    setDraftError(null);
+    applyDraft(result.draft);
+    setDraftJson("");
+  }
+
+  async function copyAiPrompt() {
+    const count = Math.min(10, Math.max(1, Number(aiSectionCount) || 3));
+    const prompt = [
+      "You are drafting a MAKENNA LAB lesson for children.",
+      "Return ONLY a JSON object, with no markdown fences or commentary, using this shape:",
+      LESSON_DRAFT_PROMPT_EXAMPLE,
+      "",
+      `Create ${count} section${count === 1 ? "" : "s"} with age-appropriate content, at least one example and one exercise per section where sensible.`,
+      "Resources must be optional; never invent unsafe links. Allowed resource types: image, audio, video, pdf, text.",
+      "",
+      "Lesson brief:",
+      aiNotes.trim() || "A short foundational lesson appropriate for the selected age band.",
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setDraftError(null);
+      setDraftNotice("AI drafting prompt copied. Paste it into your AI tool, then paste the JSON response below.");
+    } catch {
+      setDraftError("The prompt could not be copied. Allow clipboard access or copy it from the preview.");
+    }
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!ready || submittingRef.current || busy) return;
 
-    const payload = buildPayload();
+    const parsedNumbers = parseLessonBuilderNumbers({
+      minAge,
+      maxAge,
+      difficulty,
+      estimatedMinutes,
+      xpReward,
+      sortOrder,
+    });
+    if (!parsedNumbers.ok) {
+      setError("Fix the highlighted number fields before creating the lesson.");
+      setErrorFields(parsedNumbers.errors);
+      setCreatedId(null);
+      return;
+    }
+
+    const payload = buildPayload(parsedNumbers.values);
     const problems = validatePayload(payload);
     mappings.forEach((mapping, index) => {
       if (!mapping.curriculumSubjectId.trim()) {
@@ -431,6 +794,12 @@ export function LessonBuilder() {
       }
       const lesson = response.lesson as { id?: string } | undefined;
       setCreatedId(lesson?.id ?? "created");
+      setRestoredDraft(false);
+      try {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // Ignore storage failures.
+      }
     } finally {
       submittingRef.current = false;
       setBusy(false);
@@ -440,6 +809,21 @@ export function LessonBuilder() {
   return (
     <div className="space-y-5">
       <DeveloperCsrfNotice csrfError={csrfError} />
+      {optionsError && <Alert tone="error">{optionsError}</Alert>}
+      {restoredDraft && !createdId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-400/5 p-4">
+          <p className="text-sm text-sky-100">
+            An unfinished lesson draft was restored from this browser. Submitting clears it automatically.
+          </p>
+          <button
+            type="button"
+            onClick={clearDraft}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 px-3 py-2 text-xs font-medium text-sky-100"
+          >
+            <RotateCcw className="size-3.5" aria-hidden /> Discard draft
+          </button>
+        </div>
+      )}
 
       <form onSubmit={submit} className="space-y-5">
         <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
@@ -453,8 +837,9 @@ export function LessonBuilder() {
                 value={subjectId}
                 onChange={changeSubject}
                 options={subjects.map((subject) => ({ id: subject.id, label: subject.label }))}
-                placeholder="Select a subject"
+                placeholder={optionsError ? "Subjects unavailable" : "Select a subject"}
               />
+              {errorFields.subjectId && <span className="text-xs text-rose-300">{errorFields.subjectId}</span>}
             </div>
             <div className="space-y-1">
               <span className={labelClass}>Code</span>
@@ -497,11 +882,13 @@ export function LessonBuilder() {
                 Pick a recent pattern and MAKENNA will generate an unused code, or type your own.
               </span>
               {codesError && <span className="text-xs text-amber-300">{codesError}</span>}
+              {errorFields.code && <span className="text-xs text-rose-300">{errorFields.code}</span>}
             </div>
           </div>
           <label className="block space-y-1">
             <span className={labelClass}>Title</span>
             <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} placeholder="Understanding fractions" className={inputClass} />
+            {errorFields.title && <span className="text-xs text-rose-300">{errorFields.title}</span>}
           </label>
           <label className="block space-y-1">
             <span className={labelClass}>Description</span>
@@ -520,13 +907,111 @@ export function LessonBuilder() {
             <span className="text-xs text-foreground/40">Leave empty to make the lesson available by age only.</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className="space-y-1"><span className={labelClass}>Min age</span><input type="number" min={3} max={18} value={minAge} onChange={(event) => setMinAge(event.target.value)} className={inputClass} /></label>
-            <label className="space-y-1"><span className={labelClass}>Max age</span><input type="number" min={3} max={18} value={maxAge} onChange={(event) => setMaxAge(event.target.value)} className={inputClass} /></label>
-            <label className="space-y-1"><span className={labelClass}>Difficulty</span><input type="number" min={1} max={5} value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className={inputClass} /></label>
-            <label className="space-y-1"><span className={labelClass}>Minutes</span><input type="number" min={1} max={240} value={estimatedMinutes} onChange={(event) => setEstimatedMinutes(event.target.value)} className={inputClass} /></label>
-            <label className="space-y-1"><span className={labelClass}>XP reward</span><input type="number" min={0} max={500} value={xpReward} onChange={(event) => setXpReward(event.target.value)} className={inputClass} /></label>
-            <label className="space-y-1"><span className={labelClass}>Sort order</span><input type="number" min={0} max={10000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className={inputClass} /></label>
+            <label className="space-y-1">
+              <span className={labelClass}>Min age <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.minAge.hint})</span></span>
+              <input type="number" min={3} max={18} value={minAge} onChange={(event) => setMinAge(event.target.value)} className={inputClass} />
+              {errorFields.minAge && <span className="text-xs text-rose-300">{errorFields.minAge}</span>}
+            </label>
+            <label className="space-y-1">
+              <span className={labelClass}>Max age <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.maxAge.hint})</span></span>
+              <input type="number" min={3} max={18} value={maxAge} onChange={(event) => setMaxAge(event.target.value)} className={inputClass} />
+              {errorFields.maxAge && <span className="text-xs text-rose-300">{errorFields.maxAge}</span>}
+            </label>
+            <label className="space-y-1">
+              <span className={labelClass}>Difficulty <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.difficulty.hint})</span></span>
+              <input type="number" min={1} max={5} value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className={inputClass} />
+              {errorFields.difficulty && <span className="text-xs text-rose-300">{errorFields.difficulty}</span>}
+            </label>
+            <label className="space-y-1">
+              <span className={labelClass}>Minutes <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.estimatedMinutes.hint})</span></span>
+              <input type="number" min={1} max={240} value={estimatedMinutes} onChange={(event) => setEstimatedMinutes(event.target.value)} className={inputClass} />
+              {errorFields.estimatedMinutes && <span className="text-xs text-rose-300">{errorFields.estimatedMinutes}</span>}
+            </label>
+            <label className="space-y-1">
+              <span className={labelClass}>XP reward <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.xpReward.hint})</span></span>
+              <input type="number" min={0} max={500} value={xpReward} onChange={(event) => setXpReward(event.target.value)} className={inputClass} />
+              {errorFields.xpReward && <span className="text-xs text-rose-300">{errorFields.xpReward}</span>}
+            </label>
+            <label className="space-y-1">
+              <span className={labelClass}>Sort order <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.sortOrder.hint})</span></span>
+              <input type="number" min={0} max={10000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className={inputClass} />
+              {errorFields.sortOrder && <span className="text-xs text-rose-300">{errorFields.sortOrder}</span>}
+            </label>
           </div>
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-indigo-400/20 bg-indigo-400/[0.04] p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Draft with AI or JSON</h2>
+              <p className="mt-1 text-sm text-foreground/55">
+                Copy a structured prompt into your AI tool, then paste its JSON reply here. Nothing is created until
+                you review the fields and submit; the server validates every section again.
+              </p>
+            </div>
+            <span className="rounded-full border border-indigo-400/25 bg-indigo-400/10 px-3 py-1.5 text-xs text-indigo-100">
+              Optional
+            </span>
+          </div>
+          {draftError && <Alert tone="error">{draftError}</Alert>}
+          {draftNotice && <Alert tone="success">{draftNotice}</Alert>}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_10rem] lg:items-end">
+            <label className="block space-y-1">
+              <span className={labelClass}>Your request or source material for the AI</span>
+              <textarea
+                value={aiNotes}
+                onChange={(event) => setAiNotes(event.target.value)}
+                rows={3}
+                placeholder="Describe the learning goals, age band, lesson notes, desired difficulty, and anything the AI should emphasize."
+                className={inputClass}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className={labelClass}>Sections</span>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={aiSectionCount}
+                onChange={(event) => setAiSectionCount(event.target.value)}
+                className={inputClass}
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void copyAiPrompt()}
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-400/10 px-4 py-2.5 text-sm font-medium text-indigo-100"
+            >
+              <Copy className="size-4" aria-hidden /> Copy AI drafting prompt
+            </button>
+            <details className="rounded-xl border border-foreground/12 bg-foreground/[0.03] px-3 py-2 text-xs text-foreground/55">
+              <summary className="cursor-pointer select-none">Preview the prompt and accepted JSON rules</summary>
+              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-foreground/55">
+                {LESSON_DRAFT_PROMPT_EXAMPLE}
+              </pre>
+            </details>
+          </div>
+          <label className="block space-y-1">
+            <span className={labelClass}>Lesson draft JSON</span>
+            <textarea
+              value={draftJson}
+              onChange={(event) => setDraftJson(event.target.value)}
+              rows={7}
+              placeholder='Paste the AI-generated JSON object here, for example { "title": "…", "sections": [...] }.'
+              className={`${inputClass} font-mono text-xs`}
+              aria-label="Lesson draft JSON"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={loadDraftJson}
+            disabled={!draftJson.trim()}
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
+          >
+            <FileUp className="size-4" aria-hidden /> Validate and load draft
+          </button>
         </section>
 
         <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
@@ -691,27 +1176,132 @@ export function LessonBuilder() {
             <div>
               <h2 className="text-lg font-semibold text-foreground">Sections</h2>
               <p className="text-xs text-foreground/45">
-                Examples are one per line. Resources use <code>type|url|title</code>. Exercises use <code>prompt|expected answer</code>.
+                Add examples, links and exercises as separate rows. Examples are one per line.
               </p>
             </div>
-            <button type="button" onClick={() => setSections((rows) => [...rows, emptySection(rows.length + 1)])} className="inline-flex items-center gap-1 rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/70">
+            <button type="button" onClick={() => setSections((rows) => [...rows, emptySection(nextSectionPosition(rows))])} className="inline-flex items-center gap-1 rounded-lg border border-foreground/15 px-3 py-2 text-xs text-foreground/70">
               <Plus className="size-3.5" aria-hidden /> Add
             </button>
           </div>
           {sections.map((section, index) => (
-            <div key={index} className="space-y-3 rounded-xl border border-foreground/10 bg-card p-4">
+            <div key={index} className="space-y-4 rounded-xl border border-foreground/10 bg-card p-4">
               <div className="grid gap-3 sm:grid-cols-3">
-                <input type="number" min={1} value={section.position} onChange={(event) => updateSection(index, { position: Number(event.target.value) })} className={inputClass} aria-label="Section position" />
-                <input value={section.title} onChange={(event) => updateSection(index, { title: event.target.value })} placeholder="Section title" className={`${inputClass} sm:col-span-2`} />
+                <label className="space-y-1">
+                  <span className={labelClass}>Position</span>
+                  <input type="number" min={1} max={500} value={section.position} onChange={(event) => updateSection(index, { position: Number(event.target.value) })} className={inputClass} aria-label="Section position" />
+                </label>
+                <label className="space-y-1 sm:col-span-2">
+                  <span className={labelClass}>Section title</span>
+                  <input value={section.title} onChange={(event) => updateSection(index, { title: event.target.value })} placeholder="Section title" className={inputClass} />
+                </label>
               </div>
-              <textarea value={section.content} onChange={(event) => updateSection(index, { content: event.target.value })} placeholder="Section content" rows={4} className={inputClass} />
-              <div className="grid gap-3 lg:grid-cols-3">
-                <label className="space-y-1"><span className={labelClass}>Examples</span><textarea value={section.examples} onChange={(event) => updateSection(index, { examples: event.target.value })} rows={4} className={inputClass} /></label>
-                <label className="space-y-1"><span className={labelClass}>Resources</span><textarea value={section.resources} onChange={(event) => updateSection(index, { resources: event.target.value })} rows={4} className={inputClass} /></label>
-                <label className="space-y-1"><span className={labelClass}>Exercises</span><textarea value={section.exercises} onChange={(event) => updateSection(index, { exercises: event.target.value })} rows={4} className={inputClass} /></label>
+              {errorFields[`sections.${index}.position`] && <p className="text-xs text-rose-300">{errorFields[`sections.${index}.position`]}</p>}
+              <label className="block space-y-1">
+                <span className={labelClass}>Content</span>
+                <textarea value={section.content} onChange={(event) => updateSection(index, { content: event.target.value })} placeholder="Section content" rows={4} className={inputClass} />
+              </label>
+              <label className="block space-y-1">
+                <span className={labelClass}>Examples (one per line)</span>
+                <textarea value={section.examples} onChange={(event) => updateSection(index, { examples: event.target.value })} rows={3} className={inputClass} />
+              </label>
+
+              <div className="space-y-2 rounded-xl border border-foreground/10 bg-foreground/[0.02] p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className={labelClass}>Resources</span>
+                  <button type="button" onClick={() => addResource(index)} className="inline-flex items-center gap-1 text-xs text-emerald-200">
+                    <Plus className="size-3.5" aria-hidden /> Add resource
+                  </button>
+                </div>
+                {section.resources.length === 0 ? (
+                  <p className="text-xs text-foreground/40">No links or files attached.</p>
+                ) : section.resources.map((resource, resourceIndex) => (
+                  <div key={resourceIndex} className="grid gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">Type</span>
+                      <select
+                        value={resource.type}
+                        onChange={(event) => updateResource(index, resourceIndex, { type: resourceType(event.target.value) })}
+                        className={inputClass}
+                      >
+                        {RESOURCE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">URL</span>
+                      <input
+                        value={resource.url}
+                        onChange={(event) => updateResource(index, resourceIndex, { url: event.target.value })}
+                        placeholder="https://… or /internal/path"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">Title (optional)</span>
+                      <input
+                        value={resource.title}
+                        onChange={(event) => updateResource(index, resourceIndex, { title: event.target.value })}
+                        placeholder="Resource title"
+                        className={inputClass}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="Remove resource"
+                      onClick={() => removeResource(index, resourceIndex)}
+                      className="mb-0.5 rounded-lg border border-foreground/15 p-2.5 text-foreground/50 hover:border-rose-400/40 hover:text-rose-200"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                    {errorFields[`sections.${index}.resources.${resourceIndex}.url`] && (
+                      <p className="text-xs text-rose-300 sm:col-span-4">{errorFields[`sections.${index}.resources.${resourceIndex}.url`]}</p>
+                    )}
+                  </div>
+                ))}
               </div>
+
+              <div className="space-y-2 rounded-xl border border-foreground/10 bg-foreground/[0.02] p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className={labelClass}>Exercises</span>
+                  <button type="button" onClick={() => addExercise(index)} className="inline-flex items-center gap-1 text-xs text-emerald-200">
+                    <Plus className="size-3.5" aria-hidden /> Add exercise
+                  </button>
+                </div>
+                {section.exercises.length === 0 ? (
+                  <p className="text-xs text-foreground/40">No practice questions yet.</p>
+                ) : section.exercises.map((exercise, exerciseIndex) => (
+                  <div key={exerciseIndex} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">Prompt</span>
+                      <input
+                        value={exercise.prompt}
+                        onChange={(event) => updateExercise(index, exerciseIndex, { prompt: event.target.value })}
+                        placeholder="Practice question"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">Expected answer (optional)</span>
+                      <input
+                        value={exercise.expectedAnswer}
+                        onChange={(event) => updateExercise(index, exerciseIndex, { expectedAnswer: event.target.value })}
+                        placeholder="Answer"
+                        className={inputClass}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="Remove exercise"
+                      onClick={() => removeExercise(index, exerciseIndex)}
+                      className="mb-0.5 rounded-lg border border-foreground/15 p-2.5 text-foreground/50 hover:border-rose-400/40 hover:text-rose-200"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
               {sections.length > 1 && (
-                <button type="button" onClick={() => setSections((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300">
+                <button type="button" onClick={() => removeSection(index)} className="inline-flex items-center gap-1 text-xs text-rose-300">
                   <Trash2 className="size-3.5" aria-hidden /> Remove section
                 </button>
               )}
@@ -735,13 +1325,27 @@ export function LessonBuilder() {
           </Alert>
         )}
 
-        <button
-          type="submit"
-          disabled={!ready || busy}
-          className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/20 disabled:opacity-40"
-        >
-          {busy ? "Creating…" : "Create draft lesson"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={!ready || busy}
+            className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+          >
+            {busy ? "Creating…" : "Create draft lesson"}
+          </button>
+          {hasWork && !createdId && (
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-foreground/15 px-4 py-2.5 text-sm text-foreground/65"
+            >
+              <RotateCcw className="size-4" aria-hidden /> Clear form and saved draft
+            </button>
+          )}
+          <span className="inline-flex items-center gap-1 text-xs text-foreground/40">
+            <Wand2 className="size-3.5" aria-hidden /> Drafts autosave in this browser until you submit.
+          </span>
+        </div>
       </form>
     </div>
   );

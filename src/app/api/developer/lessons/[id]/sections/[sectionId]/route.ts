@@ -17,6 +17,12 @@ const paramsSchema = z.object({
   sectionId: z.string().min(1).max(80),
 });
 
+const resourceSchema = z.object({
+  type: z.enum(["image", "audio", "video", "pdf", "text"]),
+  url: z.string().trim().min(1).max(2000),
+  title: z.string().trim().max(200).optional(),
+});
+
 const sectionSchema = z.object({
   position: z.number().int().min(0).max(1000),
   title: z.string().trim().min(1).max(200),
@@ -32,6 +38,7 @@ const sectionSchema = z.object({
     .max(20)
     .optional(),
   resourceUrls: z.array(z.string().trim().max(300)).max(20).optional(),
+  resources: z.array(resourceSchema).max(20).optional(),
 });
 
 export async function PATCH(request: Request, { params }: Context) {

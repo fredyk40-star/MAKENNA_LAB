@@ -34,7 +34,11 @@ import {
   dataDeletionRequests,
   deletionCompletions,
   featureFlags,
+  lessonClasses,
+  lessonCurriculumMap,
+  lessonCurriculumMappings,
   lessonExercises,
+  lessonObjectives,
   lessonProgress,
   lessonResources,
   lessonSections,
@@ -298,6 +302,8 @@ export type LessonSectionInput = {
   exercises?: Array<{ prompt: string; expectedAnswer?: string }>;
   /** Serving URLs returned by createResourceAsset; may also appear in content. */
   resourceUrls?: string[];
+  /** Full resource rows, used by the section editor to preserve external links. */
+  resources?: Array<{ type: string; url: string; title?: string }>;
 };
 
 export type LessonSectionDto = {
@@ -310,6 +316,30 @@ export type LessonSectionDto = {
   resources: Array<{ id: string; type: string; url: string; title: string | null }>;
   exercises: Array<{ id: string; position: number; prompt: string; expectedAnswer: string | null }>;
   createdAt: Date;
+};
+
+export type LessonReadinessCheck = {
+  key: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+  required: boolean;
+};
+
+export type LessonReadinessDto = {
+  ready: boolean;
+  checks: LessonReadinessCheck[];
+};
+
+export type DuplicateLessonDto = {
+  id: string;
+  code: string;
+  title: string;
+  sectionCount: number;
+  objectiveCount: number;
+  mappingCount: number;
+  resourceCount: number;
+  exerciseCount: number;
 };
 
 export type ResourceAssetDto = {
@@ -1593,6 +1623,23 @@ async function syncLessonSectionResources(
   );
 }
 
+/** Replaces a section's resources with explicit developer-authored rows. */
+async function syncLessonSectionResourceRows(
+  sectionId: string,
+  resources: Array<{ type: string; url: string; title?: string }> | undefined,
+): Promise<void> {
+  await db.delete(lessonResources).where(eq(lessonResources.lessonSectionId, sectionId));
+  if (!resources?.length) return;
+  await db.insert(lessonResources).values(
+    resources.slice(0, 20).map((resource) => ({
+      lessonSectionId: sectionId,
+      type: resource.type,
+      url: resource.url,
+      title: resource.title?.trim() || null,
+    })),
+  );
+}
+
 /** Exercises are stored per lesson and linked back to their section. */
 export async function syncLessonSectionExercises(
   sectionId: string,
@@ -1681,29 +1728,65 @@ export async function listLessonSections(lessonId: string): Promise<LessonSectio
   return Promise.all(rows.map((row) => getLessonSectionDto(row.id)));
 }
 
+/** Assigns gap-free 1..n positions, keeping the current visual order. */
+async function resequenceLessonSections(lessonId: string): Promise<void> {
+  const rows = await db
+    .select({ id: lessonSections.id, position: lessonSections.position })
+    .from(lessonSections)
+    .where(eq(lessonSections.lessonId, lessonId))
+    .orderBy(asc(lessonSections.position), asc(lessonSections.id));
+  await db.transaction(async (tx) => {
+    for (const [index, row] of rows.entries()) {
+      const position = index + 1;
+      if (row.position !== position) {
+        await tx.update(lessonSections).set({ position }).where(eq(lessonSections.id, row.id));
+      }
+    }
+  });
+}
+
 export async function createLessonSection(
   lessonId: string,
   input: LessonSectionInput,
   context: DeveloperContext,
 ): Promise<LessonSectionDto> {
   await requireLesson(lessonId);
+
+  let position = Math.max(1, input.position);
+  const [collision] = await db
+    .select({ id: lessonSections.id })
+    .from(lessonSections)
+    .where(and(eq(lessonSections.lessonId, lessonId), eq(lessonSections.position, position)))
+    .limit(1);
+  if (collision) {
+    const [highest] = await db
+      .select({ position: sql<number>`max(${lessonSections.position})` })
+      .from(lessonSections)
+      .where(eq(lessonSections.lessonId, lessonId));
+    position = Math.max(1, Number(highest?.position ?? 0) + 1);
+  }
+
   const [inserted] = await db
     .insert(lessonSections)
     .values({
       lessonId,
-      position: input.position,
+      position,
       title: input.title,
       content: input.content ?? null,
       examples: input.examples?.length ? JSON.stringify(input.examples) : null,
     })
     .$returningId();
   const sectionId = inserted.id;
-  await syncLessonSectionResources(sectionId, input.resourceUrls, input.content);
+  if (input.resources !== undefined) {
+    await syncLessonSectionResourceRows(sectionId, input.resources);
+  } else {
+    await syncLessonSectionResources(sectionId, input.resourceUrls, input.content);
+  }
   await syncLessonSectionExercises(sectionId, lessonId, input.exercises);
   await recordAdminAudit(context, "developer.lesson.section.create", "lesson_section", sectionId, {
     lessonId,
     title: input.title,
-    position: input.position,
+    position,
   });
   return getLessonSectionDto(sectionId);
 }
@@ -1714,27 +1797,52 @@ export async function updateLessonSection(
   context: DeveloperContext,
 ): Promise<LessonSectionDto> {
   const [existing] = await db
-    .select({ id: lessonSections.id, lessonId: lessonSections.lessonId })
+    .select({ id: lessonSections.id, lessonId: lessonSections.lessonId, position: lessonSections.position })
     .from(lessonSections)
     .where(eq(lessonSections.id, sectionId))
     .limit(1);
   if (!existing) notFound("Lesson section");
 
-  await db
-    .update(lessonSections)
-    .set({
-      position: input.position,
-      title: input.title,
-      content: input.content ?? null,
-      examples: input.examples?.length ? JSON.stringify(input.examples) : null,
-    })
-    .where(eq(lessonSections.id, sectionId));
-  await syncLessonSectionResources(sectionId, input.resourceUrls, input.content, true);
+  const position = Math.max(1, input.position);
+  await db.transaction(async (tx) => {
+    if (position !== existing.position) {
+      const [occupant] = await tx
+        .select({ id: lessonSections.id })
+        .from(lessonSections)
+        .where(and(
+          eq(lessonSections.lessonId, existing.lessonId),
+          eq(lessonSections.position, position),
+        ))
+        .limit(1);
+      if (occupant && occupant.id !== sectionId) {
+        await tx
+          .update(lessonSections)
+          .set({ position: existing.position })
+          .where(eq(lessonSections.id, occupant.id));
+      }
+    }
+    await tx
+      .update(lessonSections)
+      .set({
+        position,
+        title: input.title,
+        content: input.content ?? null,
+        examples: input.examples?.length ? JSON.stringify(input.examples) : null,
+      })
+      .where(eq(lessonSections.id, sectionId));
+  });
+
+  if (input.resources !== undefined) {
+    await syncLessonSectionResourceRows(sectionId, input.resources);
+  } else {
+    await syncLessonSectionResources(sectionId, input.resourceUrls, input.content, true);
+  }
   await syncLessonSectionExercises(sectionId, existing.lessonId, input.exercises);
+  await resequenceLessonSections(existing.lessonId);
   await recordAdminAudit(context, "developer.lesson.section.update", "lesson_section", sectionId, {
     lessonId: existing.lessonId,
     title: input.title,
-    position: input.position,
+    position,
   });
   return getLessonSectionDto(sectionId);
 }
@@ -1751,10 +1859,387 @@ export async function deleteLessonSection(
   if (!existing) notFound("Lesson section");
 
   await db.delete(lessonSections).where(eq(lessonSections.id, sectionId));
+  await resequenceLessonSections(existing.lessonId);
   await recordAdminAudit(context, "developer.lesson.section.delete", "lesson_section", sectionId, {
     lessonId: existing.lessonId,
   });
   return { ok: true };
+}
+
+/** Swaps a section with its neighbour and returns the refreshed list. */
+export async function moveLessonSection(
+  lessonId: string,
+  sectionId: string,
+  direction: "up" | "down",
+  context: DeveloperContext,
+): Promise<LessonSectionDto[]> {
+  await requireLesson(lessonId);
+  await resequenceLessonSections(lessonId);
+
+  const rows = await db
+    .select({ id: lessonSections.id, position: lessonSections.position })
+    .from(lessonSections)
+    .where(eq(lessonSections.lessonId, lessonId))
+    .orderBy(asc(lessonSections.position), asc(lessonSections.id));
+  const index = rows.findIndex((row) => row.id === sectionId);
+  if (index < 0) notFound("Lesson section");
+
+  const targetIndex = direction === "up" ? index - 1 : index + 1;
+  if (targetIndex >= 0 && targetIndex < rows.length) {
+    const current = rows[index];
+    const neighbour = rows[targetIndex];
+    await db.transaction(async (tx) => {
+      await tx.update(lessonSections).set({ position: neighbour.position }).where(eq(lessonSections.id, current.id));
+      await tx.update(lessonSections).set({ position: current.position }).where(eq(lessonSections.id, neighbour.id));
+    });
+    await recordAdminAudit(context, "developer.lesson.section.reorder", "lesson_section", sectionId, {
+      lessonId,
+      direction,
+      position: neighbour.position,
+    });
+  }
+
+  return listLessonSections(lessonId);
+}
+
+/**
+ * Publish-readiness checklist for the lesson manager. Required checks block
+ * submission; optional checks surface useful context without stopping an
+ * internal lesson (which may legitimately have no official curriculum mapping).
+ */
+export async function getLessonReadiness(lessonId: string): Promise<LessonReadinessDto> {
+  const [lesson] = await db
+    .select({
+      id: lessons.id,
+      title: lessons.title,
+      code: lessons.code,
+      status: lessons.status,
+      isPublished: lessons.isPublished,
+      minAge: lessons.minAge,
+      maxAge: lessons.maxAge,
+      subjectName: subjects.name,
+      subjectIsActive: subjects.isActive,
+      subjectMinAge: subjects.minAge,
+      subjectMaxAge: subjects.maxAge,
+    })
+    .from(lessons)
+    .leftJoin(subjects, eq(subjects.id, lessons.subjectId))
+    .where(eq(lessons.id, lessonId))
+    .limit(1);
+  if (!lesson) notFound("Lesson");
+
+  const [sectionRows, objectiveRows, mappingRows, classRows] = await Promise.all([
+    db
+      .select({ id: lessonSections.id, title: lessonSections.title, content: lessonSections.content })
+      .from(lessonSections)
+      .where(eq(lessonSections.lessonId, lessonId))
+      .orderBy(asc(lessonSections.position), asc(lessonSections.id)),
+    db.select({ id: lessonObjectives.id }).from(lessonObjectives).where(eq(lessonObjectives.lessonId, lessonId)),
+    db
+      .select({ id: lessonCurriculumMappings.id })
+      .from(lessonCurriculumMappings)
+      .where(eq(lessonCurriculumMappings.lessonId, lessonId)),
+    db.select({ id: lessonClasses.id }).from(lessonClasses).where(eq(lessonClasses.lessonId, lessonId)),
+  ]);
+
+  const ageOverlapsSubject =
+    lesson.subjectMinAge === null ||
+    lesson.subjectMaxAge === null ||
+    (lesson.maxAge >= lesson.subjectMinAge && lesson.minAge <= lesson.subjectMaxAge);
+  const ageValid = lesson.minAge >= 3 && lesson.maxAge <= 18 && lesson.minAge <= lesson.maxAge && ageOverlapsSubject;
+  const hasContent = sectionRows.some((section) => Boolean(section.content?.trim()));
+  const hasCurriculum = objectiveRows.length > 0 || mappingRows.length > 0;
+
+  const checks: LessonReadinessCheck[] = [
+    {
+      key: "subject",
+      label: "Subject is active",
+      passed: Boolean(lesson.subjectIsActive),
+      detail: lesson.subjectIsActive
+        ? `${lesson.subjectName ?? "Subject"} is active.`
+        : "Activate the subject before learners can see this lesson.",
+      required: true,
+    },
+    {
+      key: "metadata",
+      label: "Core details are complete",
+      passed: Boolean(lesson.title.trim() && lesson.code.trim()),
+      detail: lesson.title.trim() && lesson.code.trim()
+        ? "Title and code are set."
+        : "Add a title and code.",
+      required: true,
+    },
+    {
+      key: "age",
+      label: "Age band is valid",
+      passed: ageValid,
+      detail: ageValid
+        ? `${lesson.minAge}–${lesson.maxAge} fits the subject age band.`
+        : "The lesson age band must be 3–18, in order, and overlap the subject age band.",
+      required: true,
+    },
+    {
+      key: "sections",
+      label: "At least one section",
+      passed: sectionRows.length > 0,
+      detail: sectionRows.length > 0
+        ? `${sectionRows.length} section${sectionRows.length === 1 ? "" : "s"} ready.`
+        : "Add the first lesson section.",
+      required: true,
+    },
+    {
+      key: "content",
+      label: "A section has content",
+      passed: hasContent,
+      detail: hasContent
+        ? "Learners will see written content."
+        : "Write content for at least one section.",
+      required: true,
+    },
+    {
+      key: "curriculum",
+      label: "Objectives or curriculum mapping",
+      passed: hasCurriculum,
+      detail: hasCurriculum
+        ? `${objectiveRows.length} objective${objectiveRows.length === 1 ? "" : "s"} and ${mappingRows.length} mapping${mappingRows.length === 1 ? "" : "s"}.`
+        : "Optional for internal lessons, but recommended for curriculum reporting.",
+      required: false,
+    },
+    {
+      key: "classes",
+      label: "Class targeting",
+      passed: true,
+      detail: classRows.length
+        ? `Targets ${classRows.length} school class${classRows.length === 1 ? "" : "es"}.`
+        : "Available by age band only (no class restriction).",
+      required: false,
+    },
+    {
+      key: "state",
+      label: "Review state",
+      passed: true,
+      detail: `${lesson.status.replaceAll("_", " ")}${lesson.isPublished ? " and published" : ""}.`,
+      required: false,
+    },
+  ];
+
+  return {
+    ready: checks.filter((check) => check.required).every((check) => check.passed),
+    checks,
+  };
+}
+
+type LessonTranslationCopy = Record<
+  string,
+  {
+    title?: string;
+    description?: string | null;
+    sections?: Record<string, { title?: string; content?: string | null }>;
+  }
+>;
+
+export async function duplicateLessonForDeveloper(
+  lessonId: string,
+  context: DeveloperContext,
+): Promise<DuplicateLessonDto> {
+  const [lesson] = await db.select().from(lessons).where(eq(lessons.id, lessonId)).limit(1);
+  if (!lesson) notFound("Lesson");
+
+  const [classRows, objectiveRows, mappingRows, legacyMappingRows, sectionRows] = await Promise.all([
+    db.select({ classId: lessonClasses.classId }).from(lessonClasses).where(eq(lessonClasses.lessonId, lessonId)),
+    db
+      .select({
+        curriculumIndicatorId: lessonObjectives.curriculumIndicatorId,
+        learningObjectiveId: lessonObjectives.learningObjectiveId,
+        position: lessonObjectives.position,
+        description: lessonObjectives.description,
+      })
+      .from(lessonObjectives)
+      .where(eq(lessonObjectives.lessonId, lessonId))
+      .orderBy(asc(lessonObjectives.position)),
+    db
+      .select({
+        curriculumId: lessonCurriculumMappings.curriculumId,
+        curriculumSubjectId: lessonCurriculumMappings.curriculumSubjectId,
+        strandId: lessonCurriculumMappings.strandId,
+        subStrandId: lessonCurriculumMappings.subStrandId,
+        contentStandardId: lessonCurriculumMappings.contentStandardId,
+        curriculumIndicatorId: lessonCurriculumMappings.curriculumIndicatorId,
+        learningObjectiveId: lessonCurriculumMappings.learningObjectiveId,
+        sourceReference: lessonCurriculumMappings.sourceReference,
+      })
+      .from(lessonCurriculumMappings)
+      .where(eq(lessonCurriculumMappings.lessonId, lessonId)),
+    db
+      .select({ curriculumSubjectId: lessonCurriculumMap.curriculumSubjectId })
+      .from(lessonCurriculumMap)
+      .where(eq(lessonCurriculumMap.lessonId, lessonId)),
+    db
+      .select()
+      .from(lessonSections)
+      .where(eq(lessonSections.lessonId, lessonId))
+      .orderBy(asc(lessonSections.position), asc(lessonSections.id)),
+  ]);
+
+  const sectionIds = sectionRows.map((section) => section.id);
+  const [resourceRows, exerciseRows] = sectionIds.length
+    ? await Promise.all([
+        db
+          .select()
+          .from(lessonResources)
+          .where(inArray(lessonResources.lessonSectionId, sectionIds))
+          .orderBy(asc(lessonResources.createdAt), asc(lessonResources.id)),
+        db
+          .select()
+          .from(lessonExercises)
+          .where(eq(lessonExercises.lessonId, lessonId))
+          .orderBy(asc(lessonExercises.position), asc(lessonExercises.id)),
+      ])
+    : [[], []];
+
+  const baseCode = lesson.code.replace(/-copy(?:-\d+)?$/, "").slice(0, 45) || "lesson";
+  let code = `${baseCode}-copy`;
+  let counter = 2;
+  while (true) {
+    const [existing] = await db
+      .select({ id: lessons.id })
+      .from(lessons)
+      .where(and(eq(lessons.subjectId, lesson.subjectId), eq(lessons.code, code)))
+      .limit(1);
+    if (!existing) break;
+    const suffix = `-copy-${counter++}`;
+    code = `${baseCode.slice(0, 60 - suffix.length)}${suffix}`;
+  }
+
+  const title = `${lesson.title} (copy)`.slice(0, 200);
+  const sectionIdMap = new Map<string, string>();
+  let newLessonId = "";
+
+  await db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(lessons)
+      .values({
+        subjectId: lesson.subjectId,
+        code,
+        title,
+        description: lesson.description,
+        translations: null,
+        difficulty: lesson.difficulty,
+        estimatedMinutes: lesson.estimatedMinutes,
+        isPublished: false,
+        sortOrder: lesson.sortOrder,
+        minAge: lesson.minAge,
+        maxAge: lesson.maxAge,
+        xpReward: lesson.xpReward,
+        status: "draft",
+      })
+      .$returningId();
+    newLessonId = inserted.id;
+
+    if (classRows.length) {
+      await tx.insert(lessonClasses).values(
+        classRows.map((row) => ({ lessonId: newLessonId, classId: row.classId })),
+      );
+    }
+    if (objectiveRows.length) {
+      await tx.insert(lessonObjectives).values(
+        objectiveRows.map((row, index) => ({
+          lessonId: newLessonId,
+          curriculumIndicatorId: row.curriculumIndicatorId,
+          learningObjectiveId: row.learningObjectiveId,
+          position: index + 1,
+          description: row.description,
+        })),
+      );
+    }
+    if (mappingRows.length) {
+      await tx.insert(lessonCurriculumMappings).values(
+        mappingRows.map((row) => ({ lessonId: newLessonId, ...row })),
+      );
+    }
+    if (legacyMappingRows.length) {
+      await tx.insert(lessonCurriculumMap).values(
+        legacyMappingRows.map((row) => ({ lessonId: newLessonId, curriculumSubjectId: row.curriculumSubjectId })),
+      );
+    }
+
+    for (const section of sectionRows) {
+      const [sectionInserted] = await tx
+        .insert(lessonSections)
+        .values({
+          lessonId: newLessonId,
+          position: section.position,
+          title: section.title,
+          content: section.content,
+          examples: section.examples,
+        })
+        .$returningId();
+      sectionIdMap.set(section.id, sectionInserted.id);
+
+      const resources = resourceRows.filter((row) => row.lessonSectionId === section.id);
+      if (resources.length) {
+        await tx.insert(lessonResources).values(
+          resources.map((row) => ({
+            lessonSectionId: sectionInserted.id,
+            type: row.type,
+            url: row.url,
+            title: row.title,
+          })),
+        );
+      }
+      const exercises = exerciseRows.filter((row) => row.sectionId === section.id);
+      if (exercises.length) {
+        await tx.insert(lessonExercises).values(
+          exercises.map((row, index) => ({
+            lessonId: newLessonId,
+            sectionId: sectionInserted.id,
+            position: index + 1,
+            prompt: row.prompt,
+            expectedAnswer: row.expectedAnswer,
+          })),
+        );
+      }
+    }
+
+    const translations = lesson.translations as LessonTranslationCopy | null;
+    if (translations && Object.keys(translations).length) {
+      const remapped: LessonTranslationCopy = {};
+      for (const [language, copy] of Object.entries(translations)) {
+        remapped[language] = {
+          ...copy,
+          ...(copy.sections
+            ? {
+                sections: Object.fromEntries(
+                  Object.entries(copy.sections)
+                    .filter(([oldId]) => sectionIdMap.has(oldId))
+                    .map(([oldId, value]) => [sectionIdMap.get(oldId)!, value]),
+                ),
+              }
+            : {}),
+        };
+      }
+      await tx.update(lessons).set({ translations: remapped }).where(eq(lessons.id, newLessonId));
+    }
+  });
+
+  await recordAdminAudit(context, "developer.lesson.duplicate", "lesson", newLessonId, {
+    sourceLessonId: lessonId,
+    code,
+    sectionCount: sectionRows.length,
+    objectiveCount: objectiveRows.length,
+    mappingCount: mappingRows.length,
+  });
+
+  return {
+    id: newLessonId,
+    code,
+    title,
+    sectionCount: sectionRows.length,
+    objectiveCount: objectiveRows.length,
+    mappingCount: mappingRows.length,
+    resourceCount: resourceRows.length,
+    exerciseCount: exerciseRows.length,
+  };
 }
 
 /**
