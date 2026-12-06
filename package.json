@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/lib/db/migrate.ts && node --conditions=react-server --import tsx src/scripts/migrate-alphabet.ts && node --conditions=react-server --import tsx src/scripts/migrate-child-requests.ts",
     "db:seed": "tsx src/lib/db/seed.ts",
+    "db:seed:lessons": "tsx src/scripts/seed-expanded-lessons.ts",
     "db:seed:ai": "tsx src/scripts/seed-ai-prompts.ts",
     "db:seed:gamification": "node --conditions=react-server --import tsx src/scripts/seed-gamification-catalog.ts",
     "db:import:daily-learning": "tsx src/scripts/import-daily-learning-catalog.ts",

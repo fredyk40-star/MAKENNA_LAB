@@ -157,8 +157,13 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
     for (const field of config.fields) {
       const value = form[field.name] ?? initialValue(field);
       if (field.type === "boolean") result[field.name] = Boolean(value);
-      else if (field.type === "number") result[field.name] = value === "" ? 0 : Number(value);
-      else result[field.name] = value;
+      else if (field.type === "number") {
+        // Leave a blank optional number out of the payload so schema defaults
+        // apply on create and the stored value is untouched on edit. Sending 0
+        // would fail minimums such as age 3 or a 30-second time limit.
+        if (String(value).trim() === "") continue;
+        result[field.name] = Number(value);
+      } else result[field.name] = value;
     }
     return result;
   }

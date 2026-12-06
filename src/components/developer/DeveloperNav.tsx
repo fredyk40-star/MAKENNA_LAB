@@ -6,11 +6,13 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   Award,
+  BadgeCheck,
   BarChart3,
   Bell,
   BookOpen,
   Bot,
   ClipboardCheck,
+  Coins,
   Gamepad2,
   Gauge,
   GraduationCap,
@@ -37,6 +39,8 @@ import { cn } from "@/lib/utils";
 
 const icons: Record<string, LucideIcon> = {
   Activity,
+  BadgeCheck,
+  Coins,
   LayoutDashboard,
   Users,
   GraduationCap,

@@ -9,6 +9,7 @@ import { buildGamificationCatalog } from "@/lib/gamification/catalog";
 import { buildCoreCurriculumStrandRows } from "@/lib/db/core-curriculum-strands";
 
 import { seedAiPrompts } from "./ai-prompts";
+import { seedExpandedSubjectLessons } from "./expanded-lessons";
 
 import { db } from "./index";
 import {
@@ -937,6 +938,8 @@ export async function seedStudentCatalog(): Promise<void> {
   await seedAiPrompts();
 
   await seedGamificationCatalog();
+
+  await seedExpandedSubjectLessons();
 }
 
 export async function seedGamificationCatalog(): Promise<void> {

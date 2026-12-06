@@ -147,7 +147,7 @@ async function request(
   method: "POST" | "PATCH" | "DELETE" = "POST",
   extraHeaders: Record<string, string> = {},
 ): Promise<Response> {
-  const headers: Record<string, string> = { ...extraHeaders };
+  const headers: Record<string, string> = { Origin: base, ...extraHeaders };
   if (jar?.header()) headers.Cookie = jar.header();
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
@@ -162,7 +162,7 @@ async function request(
 async function uploadFile(jar: Jar, csrfToken: string, fileName: string, contents: string): Promise<Response> {
   const form = new FormData();
   form.set("file", new Blob([contents], { type: "text/plain" }), fileName);
-  const headers: Record<string, string> = { "X-CSRF-Token": csrfToken };
+  const headers: Record<string, string> = { Origin: base, "X-CSRF-Token": csrfToken };
   if (jar.header()) headers.Cookie = jar.header();
   return fetch(`${base}/api/developer/resources`, {
     method: "POST",

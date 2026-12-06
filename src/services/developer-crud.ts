@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { publishedContentChildUrl } from "@/lib/notifications/publish";
 import { publishEventKey } from "@/lib/notifications/idempotency";
 import {
+  aiModelConfigs,
   contentStandards,
   curricula,
   curriculumIndicators,
@@ -407,6 +408,30 @@ export async function updateCrudResource(
     throw new AuthError("unauthorized", "This catalogue is read-only.");
   }
   const columns = columnsOf(resource);
+  if (key === "aiModels" && typeof input.config === "string" && input.config.includes("[redacted]")) {
+    // The catalogue masks secret-looking config values on read. Put the stored
+    // values back before saving so an untouched edit never overwrites them.
+    const [current] = await db
+      .select({ config: aiModelConfigs.config })
+      .from(aiModelConfigs)
+      .where(eq(aiModelConfigs.id, id))
+      .limit(1);
+    if (current) {
+      try {
+        const incoming = JSON.parse(input.config) as Record<string, unknown>;
+        const existing = (current.config ?? {}) as Record<string, unknown>;
+        const merged = { ...incoming };
+        for (const [field, value] of Object.entries(incoming)) {
+          if (value === "[redacted]" && existing[field] !== undefined) {
+            merged[field] = existing[field];
+          }
+        }
+        input = { ...input, config: JSON.stringify(merged) };
+      } catch {
+        // Leave malformed JSON to the schema so the developer sees the error.
+      }
+    }
+  }
   const values = buildValues(resource, input);
   const [quizBefore] = key === "quizzes"
     ? await db.select({ isPublished: quizzes.isPublished }).from(quizzes).where(eq(quizzes.id, id)).limit(1)

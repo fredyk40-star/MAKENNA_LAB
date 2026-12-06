@@ -14,8 +14,8 @@ export function DeveloperNotesButton() {
   const [selection, setSelection] = useState<{ pathname: string; id: string } | null>(null);
 
   const current: DeveloperNote | undefined = developerNotes
-    .filter((note) => pathname === note.href || pathname.startsWith(`${note.href}/`))
-    .sort((left, right) => right.href.length - left.href.length)[0];
+    .filter((note) => Boolean(note.href) && (pathname === note.href || pathname.startsWith(`${note.href}/`)))
+    .sort((left, right) => (right.href?.length ?? 0) - (left.href?.length ?? 0))[0];
   const active: DeveloperNote | undefined =
     (selection?.pathname === pathname
       ? developerNotes.find((note) => note.id === selection.id)
@@ -97,13 +97,15 @@ export function DeveloperNotesButton() {
                       <h3 className="text-lg font-semibold text-foreground">{active.label}</h3>
                       <p className="mt-1 text-sm leading-relaxed text-foreground/65">{active.summary}</p>
                     </div>
-                    <Link
-                      href={active.href}
-                      onClick={() => setOpen(false)}
-                      className="shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-200 transition hover:border-emerald-400/50"
-                    >
-                      Open page
-                    </Link>
+                    {active.href && (
+                      <Link
+                        href={active.href}
+                        onClick={() => setOpen(false)}
+                        className="shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-200 transition hover:border-emerald-400/50"
+                      >
+                        Open page
+                      </Link>
+                    )}
                   </div>
 
                   <section className="mt-5">

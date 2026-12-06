@@ -8,7 +8,8 @@ export type DeveloperNoteExample = {
 export type DeveloperNote = {
   id: string;
   label: string;
-  href: string;
+  /** Omit for reference-only notes that have no dedicated page. */
+  href?: string;
   summary: string;
   steps: string[];
   notes: string[];
@@ -649,7 +650,6 @@ Active: checked`,
   {
     id: "child-daily-learning",
     label: "Child learning streaks",
-    href: "/developer/notes",
     summary:
       "Assign one age-appropriate activity per day across the child learning worlds and import reviewed activities into the 100,000-activity journey.",
     steps: [

@@ -480,7 +480,7 @@ export function LessonManager() {
       setMessage({ tone: "error", text: result.error?.message ?? "Unable to update lesson status." });
       return;
     }
-    const notification = result.notification as { familiesNotified?: number } | undefined;
+    const notification = (result.lesson as { notification?: { familiesNotified?: number } } | undefined)?.notification;
     setMessage({
       tone: "success",
       text: `Lesson moved to ${action.replaceAll("_", " ")}.${
