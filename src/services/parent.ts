@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 
 import { revokeAllChildSessions } from "@/lib/auth/child-session";
 import { AuthError } from "@/lib/auth/errors";
@@ -238,6 +238,14 @@ export async function requireOwnedChild(userId: string, childId: string): Promis
   return { ...row, language: values?.language, leaderboardOptIn: values?.leaderboardOptIn };
 }
 
+/** Optional narrowing shared by the parent progress and report reads. */
+export type ParentReportOptions = {
+  /** Restrict to a single owned child. A foreign id yields no rows. */
+  childId?: string | null;
+  /** Only include activity at or after this instant. */
+  since?: Date | null;
+};
+
 async function ownedChildIds(userId: string): Promise<string[]> {
   const parentId = await requireParentProfileId(userId);
   const rows = await db
@@ -245,6 +253,14 @@ async function ownedChildIds(userId: string): Promise<string[]> {
     .from(children)
     .where(eq(children.parentId, parentId));
   return rows.map((row) => row.id);
+}
+
+/** Owned child ids narrowed by an optional child and period filter. */
+async function scopedChildIds(userId: string, options: ParentReportOptions): Promise<string[]> {
+  const childIds = await ownedChildIds(userId);
+  const requested = options.childId?.trim();
+  if (!requested) return childIds;
+  return childIds.includes(requested) ? [requested] : [];
 }
 
 type ChildPreferenceValues = { language?: string; leaderboardOptIn?: boolean };
@@ -1215,8 +1231,11 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   };
 }
 
-export async function getProgressData(userId: string): Promise<ProgressRow[]> {
-  const childIds = await ownedChildIds(userId);
+export async function getProgressData(
+  userId: string,
+  options: ParentReportOptions = {},
+): Promise<ProgressRow[]> {
+  const childIds = await scopedChildIds(userId, options);
   if (childIds.length === 0) return [];
   const rows = await db
     .select({
@@ -1231,7 +1250,11 @@ export async function getProgressData(userId: string): Promise<ProgressRow[]> {
     .from(lessonProgress)
     .innerJoin(children, eq(children.id, lessonProgress.childId))
     .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
-    .where(inArray(lessonProgress.childId, childIds))
+    .where(
+      options.since
+        ? and(inArray(lessonProgress.childId, childIds), gte(lessonProgress.updatedAt, options.since))
+        : inArray(lessonProgress.childId, childIds),
+    )
     .orderBy(desc(lessonProgress.updatedAt))
     .limit(100);
 
@@ -1246,8 +1269,11 @@ export async function getProgressData(userId: string): Promise<ProgressRow[]> {
   }));
 }
 
-export async function getReportsData(userId: string): Promise<ReportRow[]> {
-  const childIds = await ownedChildIds(userId);
+export async function getReportsData(
+  userId: string,
+  options: ParentReportOptions = {},
+): Promise<ReportRow[]> {
+  const childIds = await scopedChildIds(userId, options);
   if (childIds.length === 0) return [];
 
   const attemptRows = await db
@@ -1263,7 +1289,11 @@ export async function getReportsData(userId: string): Promise<ReportRow[]> {
     .from(quizAttempts)
     .innerJoin(children, eq(children.id, quizAttempts.childId))
     .innerJoin(quizzes, eq(quizzes.id, quizAttempts.quizId))
-    .where(inArray(quizAttempts.childId, childIds))
+    .where(
+      options.since
+        ? and(inArray(quizAttempts.childId, childIds), gte(quizAttempts.completedAt, options.since))
+        : inArray(quizAttempts.childId, childIds),
+    )
     .orderBy(desc(quizAttempts.completedAt))
     .limit(100);
 
@@ -1322,8 +1352,11 @@ function parseStoredResult(value: unknown): StoredQuizResult {
  * results, badges, certificates, XP and streaks. All data is derived from
  * server-authored activity; parents cannot influence scores or rewards.
  */
-export async function getLearningReportData(userId: string): Promise<ParentLearningInsight[]> {
-  const childIds = await ownedChildIds(userId);
+export async function getLearningReportData(
+  userId: string,
+  options: ParentReportOptions = {},
+): Promise<ParentLearningInsight[]> {
+  const childIds = await scopedChildIds(userId, options);
   if (childIds.length === 0) return [];
 
   const childRows = await db
@@ -1367,7 +1400,13 @@ export async function getLearningReportData(userId: string): Promise<ParentLearn
       })
       .from(quizAttempts)
       .innerJoin(quizzes, eq(quizzes.id, quizAttempts.quizId))
-      .where(and(inArray(quizAttempts.childId, childIds), eq(quizAttempts.status, "completed")))
+      .where(
+        and(
+          inArray(quizAttempts.childId, childIds),
+          eq(quizAttempts.status, "completed"),
+          options.since ? gte(quizAttempts.completedAt, options.since) : undefined,
+        ),
+      )
       .orderBy(desc(quizAttempts.completedAt))
       .limit(100),
   ]);

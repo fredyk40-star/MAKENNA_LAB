@@ -12,7 +12,7 @@ export * from "./developer";
 export * from "./school";
 
 import { adminPermissions, emailVerifications, loginAttempts, passwordResets, roles, sessions, userRoles, users } from "./identity";
-import { childAccountRequests, childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentProfiles } from "./parent-child";
+import { childAccountRequests, childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentDigestSends, parentProfiles } from "./parent-child";
 import { ageGroups, classes, contentStandards, curricula, curriculumImports, curriculumIndicators, curriculumSubjects, educationLevels, learningObjectives, strands, subStrands, subjectEducationLevels, subjects } from "./curriculum";
 import { lessonClasses, lessonCurriculumMap, lessonCurriculumMappings, lessonExercises, lessonObjectives, lessonProgress, lessonResources, lessonReviews, lessonSections, lessons } from "./learning";
 import { aiConversations, aiGeneratedContent, aiGenerationJobs, aiMessages, aiModelConfigs, aiPrompts, aiSafetyEvents, aiTutorSettings, aiUsageLogs } from "./ai";
@@ -20,7 +20,7 @@ import { quizzes, questions, questionMatches, questionOptions, quizAttempts, qui
 import { achievements, badges, certificateTemplates, certificates, childDailyLearningAssignments, dailyChallengeClaims, dailyChallenges, dailyLearningActivities, gameQuestions, gameScores, gameSessions, games, rewardRules, studentAchievements, studentBadges, studentLevels, studentStreaks, xpTransactions } from "./gamification";
 import { announcements, auditLogs, clientEvents, consentReceipts, dataDeletionRequests, deletionCompletions, featureFlags, notificationEvents, notificationPreferences, notifications, pushOutbox, pushSubscriptions, rateLimitBuckets, studentNotifications, systemSettings } from "./administration";
 import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAssets, rolePermissions, superAdminMfa } from "./developer";
-import { classAssignments, teacherClassLinks } from "./school";
+import { classAssignments, classQuizAssignments, teacherClassLinks } from "./school";
 import { numberActivityProgress } from "./numbers";
 
 export const schema = {
@@ -40,6 +40,7 @@ export const schema = {
   parentConsents,
   childPreferences,
   childSettings,
+  parentDigestSends,
   curricula,
   curriculumImports,
   educationLevels,
@@ -120,5 +121,6 @@ export const schema = {
   clientEvents,
   teacherClassLinks,
   classAssignments,
+  classQuizAssignments,
   numberActivityProgress,
 };

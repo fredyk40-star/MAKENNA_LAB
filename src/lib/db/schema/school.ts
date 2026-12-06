@@ -1,5 +1,6 @@
 import { date, foreignKey, index, mysqlTable, timestamp, unique, varchar } from "drizzle-orm/mysql-core";
 
+import { quizzes } from "./assessment";
 import { classes } from "./curriculum";
 import { users } from "./identity";
 import { lessons } from "./learning";
@@ -50,5 +51,27 @@ export const classAssignments = mysqlTable(
   ],
 );
 
+/** A quiz a teacher has set for a whole class, with an optional deadline. */
+export const classQuizAssignments = mysqlTable(
+  "class_quiz_assignments",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    classId: varchar("class_id", { length: 36 }).notNull(),
+    quizId: varchar("quiz_id", { length: 36 }).notNull(),
+    assignedBy: varchar("assigned_by", { length: 36 }).notNull(),
+    note: varchar("note", { length: 200 }),
+    dueAt: date("due_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("class_quiz_assignments_class_quiz_unique").on(table.classId, table.quizId),
+    foreignKey({ name: "class_quiz_assignments_class_fk", columns: [table.classId], foreignColumns: [classes.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ name: "class_quiz_assignments_quiz_fk", columns: [table.quizId], foreignColumns: [quizzes.id] }).onDelete("cascade").onUpdate("cascade"),
+    foreignKey({ name: "class_quiz_assignments_teacher_fk", columns: [table.assignedBy], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
+    index("class_quiz_assignments_class_idx").on(table.classId),
+  ],
+);
+
 export type ClassAssignmentRow = typeof classAssignments.$inferSelect;
+export type ClassQuizAssignmentRow = typeof classQuizAssignments.$inferSelect;
 export type TeacherClassLinkRow = typeof teacherClassLinks.$inferSelect;

@@ -192,6 +192,26 @@ export const childPreferences = mysqlTable(
   ],
 );
 
+/**
+ * One row per parent per ISO week. The unique key keeps the weekly progress
+ * digest idempotent, so a retried cron run never emails a parent twice.
+ */
+export const parentDigestSends = mysqlTable(
+  "parent_digest_sends",
+  {
+    id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    userId: varchar("user_id", { length: 36 }).notNull(),
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    delivered: boolean("delivered").notNull().default(false),
+    transport: varchar("transport", { length: 20 }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("parent_digest_sends_user_week_unique").on(table.userId, table.weekStart),
+    foreignKey({ name: "parent_digest_sends_user_fk", columns: [table.userId], foreignColumns: [users.id] }).onDelete("cascade").onUpdate("cascade"),
+  ],
+);
+
 export const childSettings = mysqlTable(
   "child_settings",
   {

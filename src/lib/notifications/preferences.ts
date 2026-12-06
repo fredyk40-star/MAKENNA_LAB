@@ -14,7 +14,8 @@ export type NotificationEventType =
   | "badge"
   | "daily-challenge"
   | "ai-tutor"
-  | "announcement";
+  | "announcement"
+  | "weekly-digest";
 
 export type NotificationEventDefinition = {
   type: NotificationEventType;
@@ -57,6 +58,11 @@ export const NOTIFICATION_EVENT_TYPES: readonly NotificationEventDefinition[] = 
     type: "announcement",
     label: "Announcements",
     description: "Important messages from the MAKENNA LAB team.",
+  },
+  {
+    type: "weekly-digest",
+    label: "Weekly summary email",
+    description: "A Monday email summarising each child's activity for the past week.",
   },
 ] as const;
 

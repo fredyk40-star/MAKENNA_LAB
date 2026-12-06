@@ -770,6 +770,25 @@ Metadata (JSON): {"source":"manual","note":"Backfilled by developer"}`,
     ],
   },
   {
+    id: "content-coverage",
+    label: "Content coverage",
+    href: "/developer/content-coverage",
+    summary:
+      "See which subjects and education levels have published lessons and quizzes, and where the gaps are.",
+    steps: [
+      "Open Content coverage to load the per-subject and per-level published-content totals.",
+      "Read the summary cards for the number of lessons, quizzes, subjects with content and subjects without.",
+      "Find a subject row and compare the Kindergarten, Primary and JHS columns for missing levels.",
+      "Use the lesson and quiz links on a subject row to open that catalogue and add the missing content.",
+    ],
+    notes: [
+      "Counts include published lessons and quizzes only; drafts are ignored.",
+      "Levels are non-overlapping age bands, so a lesson is attributed to exactly one band.",
+      "Subjects with zero published content are listed separately so you can spot empty imports.",
+      "This page is read-only; it never changes content or taxonomy.",
+    ],
+  },
+  {
     id: "analytics",
     label: "Analytics",
     href: "/developer/analytics",

@@ -8,6 +8,7 @@ import { Curriculum } from "@/components/shared/sections/Curriculum";
 import { HowItWorks } from "@/components/shared/sections/HowItWorks";
 import { AILab } from "@/components/shared/sections/AILab";
 import { ParentBenefits } from "@/components/shared/sections/ParentBenefits";
+import { TrustSafety } from "@/components/shared/sections/TrustSafety";
 import { Features } from "@/components/shared/sections/Features";
 import { FAQ } from "@/components/shared/sections/FAQ";
 import { CTASection } from "@/components/shared/sections/CTASection";
@@ -25,6 +26,7 @@ export default function Home() {
         <HowItWorks />
         <AILab />
         <ParentBenefits />
+        <TrustSafety />
         <Features />
         <FAQ />
         <CTASection />

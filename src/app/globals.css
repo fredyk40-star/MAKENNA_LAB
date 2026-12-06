@@ -324,6 +324,41 @@ button:not(:disabled):active::after,
   }
 }
 
+/* Parent progress and reports: black-on-white paper output for "Download PDF". */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body:has(.print-sheet) {
+    background: #ffffff !important;
+  }
+
+  .print-sheet {
+    color: #111111 !important;
+  }
+
+  .print-sheet * {
+    color: #111111 !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: #d4d4d8 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .print-sheet .print-fill {
+    background-color: #111111 !important;
+  }
+
+  .print-sheet li,
+  .print-sheet tr {
+    break-inside: avoid;
+  }
+}
+
 /* Child Portal Design System animations and utilities */
 @keyframes fade-in-up {
   0% { opacity: 0; transform: translateY(16px); }

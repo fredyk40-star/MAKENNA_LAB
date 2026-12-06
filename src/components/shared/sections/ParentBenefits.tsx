@@ -1,24 +1,24 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { ShieldCheck, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
 const BENEFITS = [
   {
     icon: ShieldCheck,
-    title: "Safe, parent-managed",
-    text: "Parents control screen time, content and spending of learning time.",
+    title: "Safe, parent-managed accounts",
+    text: "Parents create child profiles with a username and PIN. Learning access is tied to consent and age-appropriate content.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Controls that fit your family",
+    text: "Turn lessons, quizzes, games, or the AI tutor on or off for each child from the parent side.",
   },
   {
     icon: TrendingUp,
-    title: "Progress insights",
-    text: "Reports show skills mastered, strengths and next steps.",
-  },
-  {
-    icon: Users,
-    title: "Family learning",
-    text: "Shared activities that turn family time into learning time.",
+    title: "Progress you can see",
+    text: "Track completed lessons, quiz scores, XP, streaks, and earned certificates as your child learns.",
   },
 ];
 
@@ -29,7 +29,7 @@ export function ParentBenefits() {
         <SectionHeading
           eyebrow="Parent Benefits"
           title="Everything you need to guide learning"
-          description="Tools that keep parents informed without hovering over every click."
+          description="Tools that keep parents informed and in control without hovering over every click."
         />
 
         <div className="mt-16 grid gap-6 md:grid-cols-3">

@@ -1,13 +1,25 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Star, Medal, Award } from "lucide-react";
+import { Award, Flame, Star } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
 const FEATURES = [
-  { icon: Star, title: "XP rewards", text: "Children earn XP for every experiment and lesson." },
-  { icon: Medal, title: "Badge gallery", text: "Milestones unlock playful badges and avatars." },
-  { icon: Award, title: "Certificates", text: "Celebrate mastery with printable certificates." },
+  {
+    icon: Star,
+    title: "XP and progress",
+    text: "Children earn XP for completing lessons and learning activities, with clear progress they can see.",
+  },
+  {
+    icon: Flame,
+    title: "Streaks and challenges",
+    text: "Daily goals and learning streaks keep children coming back and building steady habits.",
+  },
+  {
+    icon: Award,
+    title: "Certificates worth keeping",
+    text: "Earn printable certificates with the child’s name, achievement, date, and a verification code.",
+  },
 ];
 
 export function Features() {
@@ -16,8 +28,8 @@ export function Features() {
       <div className="mx-auto max-w-7xl">
         <SectionHeading
           eyebrow="Achievements"
-          title="XP, badges and certificates"
-          description="Learning is rewarded — play is celebrated."
+          title="Motivation built into learning"
+          description="Every lesson can move a child forward — with progress, rewards, and milestones parents can trust."
         />
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">

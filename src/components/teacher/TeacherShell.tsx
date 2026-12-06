@@ -52,6 +52,9 @@ export function TeacherShell({
                 <Link href="/teacher/dashboard" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
                   My classes
                 </Link>
+                <Link href="/teacher/analytics" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
+                  Analytics
+                </Link>
                 <button
                   type="button"
                   onClick={() => void signOut()}

@@ -240,6 +240,79 @@ export async function sendChildPinResetEmail(
   });
 }
 
+export type WeeklyDigestChild = {
+  name: string;
+  lessonsCompleted: number;
+  quizzesTaken: number;
+  averageQuizScore: number | null;
+  xpEarned: number;
+  streak: number;
+};
+
+/** Monday summary of each child's last seven days of learning. */
+export async function sendParentWeeklyDigestEmail(input: {
+  to: string;
+  parentName: string;
+  weekLabel: string;
+  children: WeeklyDigestChild[];
+}): Promise<SendResult> {
+  const link = `${getEmailAppUrl()}/parent/reports`;
+  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+  const rows = input.children
+    .map((child) => {
+      const facts = [
+        plural(child.lessonsCompleted, "lesson"),
+        plural(child.quizzesTaken, "quiz"),
+        child.averageQuizScore === null ? null : `${child.averageQuizScore}% average score`,
+        `${child.xpEarned} XP earned`,
+        child.streak > 0 ? `${child.streak}-day streak` : null,
+      ]
+        .filter((fact): fact is string => Boolean(fact))
+        .join(" · ");
+      return `
+        <tr>
+          <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12);vertical-align:top;">
+            <strong>${escapeHtml(child.name)}</strong>
+          </td>
+          <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12);text-align:right;font-size:13px;color:rgba(245,242,255,.78);">
+            ${escapeHtml(facts)}
+          </td>
+        </tr>`;
+    })
+    .join("");
+
+  const body = `
+    <p style="color:rgba(245,242,255,.75);line-height:1.6;">Here is how ${input.children.length === 1 ? "your child" : "your children"} learned in the week starting ${escapeHtml(input.weekLabel)}.</p>
+    <table style="width:100%;margin-top:8px;border-collapse:collapse;color:#f5f2ff;font-size:14px;">${rows}</table>
+    <p style="margin-top:20px;"><a href="${link}" style="display:inline-block;border-radius:999px;background:linear-gradient(90deg,#10b981,#4f46e5);padding:12px 24px;color:#fff;text-decoration:none;font-weight:600;">Open full reports</a></p>`;
+
+  const text = [
+    `MAKENNA LAB weekly summary — week starting ${input.weekLabel}`,
+    ...input.children.map(
+      (child) =>
+        `${child.name}: ${plural(child.lessonsCompleted, "lesson")}, ${plural(child.quizzesTaken, "quiz")}, ${child.averageQuizScore === null ? "no quiz score" : `${child.averageQuizScore}% average`}, ${child.xpEarned} XP, ${child.streak}-day streak`,
+    ),
+    `Full reports: ${link}`,
+  ].join("\n");
+
+  return send({
+    to: input.to,
+    subject: "Your MAKENNA LAB week in review",
+    html: `
+  <div style="background:#050816;padding:32px;font-family:system-ui,sans-serif;color:#f5f2ff;">
+    <div style="max-width:560px;margin:auto;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:32px;background:rgba(255,255,255,.05);">
+      <p style="letter-spacing:.18em;font-size:12px;color:#6ee7b7;font-weight:700;">MAKENNA LAB</p>
+      <h1 style="font-size:24px;margin:16px 0;">Hi ${escapeHtml(input.parentName)}, here is the week</h1>
+      ${body}
+      <p style="margin-top:24px;font-size:12px;color:rgba(245,242,255,.5);">You receive this weekly summary because you have a MAKENNA LAB parent account. You can turn it off under Settings → Notifications.</p>
+    </div>
+  </div>`,
+    text,
+    devLink: link,
+  });
+}
+
 export async function sendAdminSetupEmail(
   to: string,
   fullName: string,

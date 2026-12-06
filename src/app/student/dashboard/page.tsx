@@ -6,17 +6,20 @@ import { TeacherAssignmentsCard } from "@/components/student/TeacherAssignmentsC
 import { StudentShell } from "@/components/student/StudentShell";
 import { requireStudentPageUser } from "@/lib/student/page";
 import { getStudentDashboard } from "@/services/student";
-import { listStudentClassAssignments } from "@/services/teacher";
+import { listStudentClassAssignments, listStudentQuizAssignments } from "@/services/teacher";
 
 export const metadata: Metadata = { title: "Student dashboard" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentDashboardPage() {
   const identity = await requireStudentPageUser();
-  const [data, assignments] = await Promise.all([
+  const [data, assignments, quizAssignments] = await Promise.all([
     getStudentDashboard(identity.id),
     identity.permissions.lessonsEnabled
       ? listStudentClassAssignments(identity.id)
+      : Promise.resolve([]),
+    identity.permissions.quizzesEnabled
+      ? listStudentQuizAssignments(identity.id)
       : Promise.resolve([]),
   ]);
 
@@ -35,7 +38,7 @@ export default async function StudentDashboardPage() {
     >
       <ChildWelcomeVoice childId={identity.id} firstName={identity.firstName} />
       <StudentDashboardOverview data={data} />
-      <TeacherAssignmentsCard assignments={assignments} />
+      <TeacherAssignmentsCard assignments={assignments} quizAssignments={quizAssignments} />
     </StudentShell>
   );
 }

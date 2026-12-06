@@ -1,26 +1,26 @@
 "use client";
 
 import { motion } from "motion/react";
-import { MousePointerClick, FlaskConical, Trophy } from "lucide-react";
+import { BookOpenCheck, MousePointerClick, Trophy } from "lucide-react";
 
 const STEPS = [
   {
     icon: MousePointerClick,
     step: "01",
-    title: "Create profiles",
-    text: "Parents create child profiles with a friendly username and PIN.",
+    title: "Create child profiles",
+    text: "Parents create a child profile and get a friendly username and PIN for safe sign-in.",
   },
   {
-    icon: FlaskConical,
+    icon: BookOpenCheck,
     step: "02",
-    title: "Explore the lab",
-    text: "Children run experiments, solve puzzles and play learning games.",
+    title: "Learn, practice, check",
+    text: "Children follow age-matched lessons with examples and quick checks, then practice with quizzes and games.",
   },
   {
     icon: Trophy,
     step: "03",
-    title: "Earn rewards",
-    text: "XP, badges and certificates celebrate every discovery.",
+    title: "See progress and earn milestones",
+    text: "XP, streaks, and printable certificates show real progress that parents can follow.",
   },
 ];
 

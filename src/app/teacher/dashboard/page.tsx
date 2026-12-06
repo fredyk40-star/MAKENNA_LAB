@@ -8,6 +8,7 @@ import { requireTeacherPageUser } from "@/lib/teacher/context";
 import {
   getTeacherClassroom,
   listAssignableLessons,
+  listAssignableQuizzes,
   listTeacherClasses,
 } from "@/services/teacher";
 
@@ -20,11 +21,12 @@ export default async function TeacherDashboardPage() {
 
   const rooms = await Promise.all(
     classes.map(async (classroom) => {
-      const [detail, lessons] = await Promise.all([
+      const [detail, lessons, quizzes] = await Promise.all([
         getTeacherClassroom(user.id, classroom.id),
         listAssignableLessons(classroom.id),
+        listAssignableQuizzes(classroom.id),
       ]);
-      return { classroom, detail, lessons };
+      return { classroom, detail, lessons, quizzes };
     }),
   );
 
@@ -43,7 +45,7 @@ export default async function TeacherDashboardPage() {
           </p>
         </div>
       ) : (
-        rooms.map(({ classroom, detail, lessons }) => (
+        rooms.map(({ classroom, detail, lessons, quizzes }) => (
           <section
             key={classroom.id}
             className="rounded-2xl border border-foreground/12 bg-foreground/5 p-5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-6"
@@ -119,6 +121,8 @@ export default async function TeacherDashboardPage() {
                 classId={classroom.id}
                 assignments={detail.assignments}
                 lessons={lessons}
+                quizzes={quizzes}
+                quizAssignments={detail.quizAssignments}
               />
             </div>
           </section>
