@@ -28,8 +28,10 @@ export type SpeakOptions = {
   locale?: string;
   rate?: number;
   pitch?: number;
+  volume?: number;
   onStart?: () => void;
   onEnd?: () => void;
+  onError?: (error: string) => void;
 };
 
 const SERVER_SNAPSHOT: SpeechSnapshot = { supported: false, enabled: true, speakingId: null };
@@ -40,6 +42,7 @@ let voices: SpeechSynthesisVoice[] = [];
 let activeId: string | null = null;
 let session = 0;
 let utteranceRef: SpeechSynthesisUtterance | null = null;
+let startTimerRef: number | null = null;
 const listeners = new Set<() => void>();
 
 function synth(): SpeechSynthesis | null {
@@ -143,25 +146,35 @@ export function speak(text: string, options: SpeakOptions = {}): boolean {
   const chunks = splitSpeechText(text);
   if (chunks.length === 0) return false;
 
-  stopSpeaking();
+  const installed = getInstalledVoices();
+  const { locale } = resolveSpeechLocale(options.locale ?? "en-GB", installed);
+  const voice = pickVoice(locale, installed);
+  if (!voice) return false;
+
+  const replaceActiveSpeech = activeId !== null || engine.speaking || engine.pending;
+  if (replaceActiveSpeech) stopSpeaking();
   const currentSession = session;
   const id = options.id ?? text.slice(0, 80);
   activeId = id;
   refresh();
 
-  const installed = getInstalledVoices();
-  const { locale } = resolveSpeechLocale(options.locale ?? "en-GB", installed);
-  const voice = pickVoice(locale, installed);
   const rate = applySpeechRate(options.rate ?? 0.9, getSpeechPreferencesSnapshot().rate);
-  let started = false;
   let index = 0;
+  let started = false;
 
-  const finish = () => {
+  const clearStartTimer = () => {
+    if (startTimerRef === null) return;
+    window.clearTimeout(startTimerRef);
+    startTimerRef = null;
+  };
+
+  const finish = (completed = true) => {
     if (session !== currentSession || activeId !== id) return;
+    clearStartTimer();
     utteranceRef = null;
     activeId = null;
     refresh();
-    options.onEnd?.();
+    if (completed) options.onEnd?.();
   };
 
   const speakNext = () => {
@@ -173,34 +186,61 @@ export function speak(text: string, options: SpeakOptions = {}): boolean {
 
     const chunk = chunks[index]!;
     const utterance = new SpeechSynthesisUtterance(chunk);
-    utterance.lang = voice?.lang ?? locale;
-    if (voice) utterance.voice = voice as SpeechSynthesisVoice;
+    utterance.lang = voice.lang;
+    utterance.voice = voice as SpeechSynthesisVoice;
     utterance.rate = rate;
     utterance.pitch = options.pitch ?? 1.02;
+    utterance.volume = Math.min(1, Math.max(0, options.volume ?? 1));
     utterance.onend = () => {
+      clearStartTimer();
       index += 1;
       speakNext();
     };
+    utterance.onstart = () => {
+      started = true;
+      clearStartTimer();
+      options.onStart?.();
+    };
     utterance.onerror = (event) => {
       if (session !== currentSession) return;
-      if (event.error === "interrupted" || event.error === "canceled") return;
-      finish();
+      if (event.error === "interrupted" || event.error === "canceled") {
+        finish(false);
+        return;
+      }
+      options.onError?.(event.error || "unknown");
+      finish(false);
     };
 
     // Hold a reference: Chrome can garbage-collect an in-flight utterance and
     // then never fires `onend`.
     utteranceRef = utterance;
-    if (!started) {
-      started = true;
-      options.onStart?.();
+    if (index === 0 && !started) {
+      startTimerRef = window.setTimeout(() => {
+        startTimerRef = null;
+        if (session !== currentSession || activeId !== id || started) return;
+        options.onError?.("start_timeout");
+        finish(false);
+      }, 8_000);
     }
-    engine.speak(utterance);
+    try {
+      if (engine.paused) engine.resume();
+      engine.speak(utterance);
+    } catch {
+      options.onError?.("synthesis-failed");
+      finish(false);
+    }
   };
 
-  // Some browsers ignore `speak()` issued in the same task as `cancel()`.
-  window.setTimeout(() => {
-    if (session === currentSession && activeId === id) speakNext();
-  }, 0);
+  if (replaceActiveSpeech) {
+    // Some browsers ignore `speak()` issued in the same task as `cancel()`.
+    window.setTimeout(() => {
+      if (session === currentSession && activeId === id) speakNext();
+    }, 0);
+  } else {
+    // Start synchronously from the user's click; some mobile browsers require
+    // speech synthesis to remain within the user-activation task.
+    speakNext();
+  }
 
   return true;
 }
@@ -208,8 +248,14 @@ export function speak(text: string, options: SpeakOptions = {}): boolean {
 /** Stops the current utterance, or only if `id` owns it. */
 export function stopSpeaking(id?: string): void {
   if (id !== undefined && activeId !== id) return;
-  session += 1;
   const engine = synth();
+  const hasSpeech = activeId !== null || Boolean(engine?.speaking || engine?.pending);
+  if (!hasSpeech) return;
+  session += 1;
+  if (startTimerRef !== null && typeof window !== "undefined") {
+    window.clearTimeout(startTimerRef);
+    startTimerRef = null;
+  }
   if (engine) engine.cancel();
   // Drop the keep-alive reference only after cancelling the utterance.
   if (utteranceRef) utteranceRef = null;
@@ -220,6 +266,6 @@ export function stopSpeaking(id?: string): void {
 }
 
 /** Backwards-compatible one-shot used by games and lesson coaching. */
-export function speakText(text: string): void {
-  speak(text, { locale: "en-GB", rate: 0.85 });
+export function speakText(text: string): boolean {
+  return speak(text, { locale: "en-GB", rate: 0.85 });
 }

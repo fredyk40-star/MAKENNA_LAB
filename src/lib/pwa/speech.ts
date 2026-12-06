@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { speechLocale } from "@/lib/learning/language";
-import { getInstalledVoices, isSpeechSupported } from "@/lib/speech/engine";
+import { getInstalledVoices, isSpeechSupported, type SpeakOptions } from "@/lib/speech/engine";
 import { resolveSpeechLocale } from "@/lib/speech/voices";
 import { useSpeech } from "@/hooks/use-speech";
 
 /**
  * On-device read-aloud. Uses the Web Speech API so it works offline and needs
- * no audio hosting or network call. Unsupported browsers (or children who have
- * turned voice guidance off) simply hide the control. Long text is queued in
- * short utterances by the shared engine, which also picks the closest installed
- * voice for the child's language.
+ * no app audio hosting or network call. Only local device voices are eligible.
+ * Unsupported browsers (or children who have turned voice guidance off)
+ * simply hide the control. Long text is queued in short utterances by the
+ * shared engine, which picks the closest installed local voice.
  */
 
 export { isSpeechSupported };
@@ -22,25 +22,31 @@ export function useReadAloud(language: unknown) {
   const lastIdRef = useRef<string | null>(null);
   const locale = speechLocale(language);
   const [voiceFallback, setVoiceFallback] = useState(false);
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [voicesReady, setVoicesReady] = useState(false);
 
   // Warn only after voices have loaded, so the note never flashes on devices
   // that do have the requested language.
   useEffect(() => {
     if (!isSpeechSupported()) return;
-    const update = () => {
+    const update = (eventReceived = false) => {
       const voices = getInstalledVoices();
-      setVoiceFallback(voices.length > 0 && resolveSpeechLocale(locale, voices).usedFallback);
+      const resolution = resolveSpeechLocale(locale, voices);
+      setVoiceFallback(resolution.usedFallback);
+      setVoiceAvailable(resolution.available);
+      if (eventReceived || voices.length > 0) setVoicesReady(true);
     };
     update();
     const engine = window.speechSynthesis;
-    engine.addEventListener("voiceschanged", update);
-    return () => engine.removeEventListener("voiceschanged", update);
+    const onVoicesChanged = () => update(true);
+    engine.addEventListener("voiceschanged", onVoicesChanged);
+    return () => engine.removeEventListener("voiceschanged", onVoicesChanged);
   }, [locale]);
 
   const speak = useCallback(
-    (id: string, text: string) => {
+    (id: string, text: string, options: Omit<SpeakOptions, "id" | "locale"> = {}) => {
       lastIdRef.current = id;
-      return speakWithEngine(id, text, { locale });
+      return speakWithEngine(id, text, { ...options, locale });
     },
     [locale, speakWithEngine],
   );
@@ -55,5 +61,14 @@ export function useReadAloud(language: unknown) {
     [stop],
   );
 
-  return { supported: supported && enabled, enabled, speakingId, voiceFallback, speak, stop };
+  return {
+    supported: supported && enabled,
+    enabled,
+    speakingId,
+    voiceFallback,
+    voiceAvailable,
+    voicesReady,
+    speak,
+    stop,
+  };
 }

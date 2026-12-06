@@ -152,6 +152,7 @@ export function StoryReader({
     progress,
     wordIndex,
     source: narrationSource,
+    speechUnavailable,
     start: startNarration,
     stop: stopNarration,
     setMuted: setNarrationMuted,
@@ -597,6 +598,11 @@ export function StoryReader({
       />
 
       {message && <p role="status" aria-live="polite" className="text-sm font-semibold text-primary">{message}</p>}
+      {speechUnavailable && (
+        <p role="status" aria-live="polite" className="text-sm font-semibold text-amber-200">
+          This device has no local English voice available. Install a speech voice in device settings; the story can still continue.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-card-border pt-4">
         <button

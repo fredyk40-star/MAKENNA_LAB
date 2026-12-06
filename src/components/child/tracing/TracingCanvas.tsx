@@ -12,6 +12,7 @@ import {
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import { isChildSfxMuted, playChildFeedback } from "@/lib/child-feedback";
+import { speak } from "@/lib/speech/engine";
 import { cn } from "@/lib/utils";
 
 import { COLOR_PALETTES, DEFAULT_COLOR, DEFAULT_PALETTE } from "./palettes";
@@ -219,20 +220,10 @@ export const TracingCanvas = forwardRef<TracingCanvasHandle, Props>(function Tra
   const canRedo = redoCount > 0;
 
   const announce = useCallback((message: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     // Quiet mode should also silence automatic tool announcements. The explicit
     // "Hear" buttons still speak because the child asked for them directly.
     if (isChildSfxMuted()) return;
-    try {
-      const utterance = new SpeechSynthesisUtterance(message);
-      utterance.lang = "en-GB";
-      utterance.rate = 0.95;
-      utterance.volume = 0.85;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      // ignore
-    }
+    speak(message, { locale: "en-GB", rate: 0.95, volume: 0.85 });
   }, []);
 
   const syncFromRefs = useCallback(() => {

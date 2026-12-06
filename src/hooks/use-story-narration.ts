@@ -54,6 +54,7 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
   const [progress, setProgress] = useState(0);
   const [wordIndex, setWordIndex] = useState<number | null>(null);
   const [source, setSource] = useState<StoryNarrationSource | null>(null);
+  const [speechUnavailable, setSpeechUnavailable] = useState(false);
 
   const sessionRef = useRef(0);
   const wordsRef = useRef<string[]>([]);
@@ -119,7 +120,11 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
         }
       }
 
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      if (
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+      ) {
         window.speechSynthesis.cancel();
       }
 
@@ -186,10 +191,20 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
       const synth =
         typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
       if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
+        setSpeechUnavailable(true);
         runTimer(session, totalMs, progressRef.current);
         return;
       }
 
+      const chunks = splitSpeechText(text);
+      const voice = pickVoice("en-GB", getInstalledVoices());
+      if (!voice) {
+        setSpeechUnavailable(true);
+        runTimer(session, totalMs, progressRef.current);
+        return;
+      }
+
+      setSpeechUnavailable(false);
       setSource("speech");
       boundaryRef.current = false;
       const startedAt = performance.now();
@@ -211,8 +226,6 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
         finish();
       }, Math.round(totalMs * 1.5) + 3_000);
 
-      const chunks = splitSpeechText(text);
-      const voice = pickVoice("en-GB", getInstalledVoices());
       const rate = applySpeechRate(0.85, getSpeechPreferencesSnapshot().rate);
       let chunkIndex = 0;
       let wordOffset = 0;
@@ -229,8 +242,8 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
         const chunk = chunks[chunkIndex]!;
         const startWord = wordOffset;
         const utterance = new SpeechSynthesisUtterance(chunk);
-        utterance.lang = voice?.lang ?? "en-GB";
-        if (voice) utterance.voice = voice as SpeechSynthesisVoice;
+        utterance.lang = voice.lang;
+        utterance.voice = voice as SpeechSynthesisVoice;
         utterance.rate = rate;
         utterance.pitch = 1.03;
         utterance.onboundary = (event) => {
@@ -254,7 +267,7 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
         synth.speak(utterance);
       };
 
-      synth.cancel();
+      if (synth.speaking || synth.pending) synth.cancel();
       speakChunk();
     },
     [clearPlaybackTimers, finish, reportProgress, runTimer],
@@ -306,6 +319,7 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
   const start = useCallback(
     (text: string, audioUrl?: string, options: StartOptions = {}) => {
       stopInternal(true);
+      setSpeechUnavailable(false);
 
       const session = sessionRef.current;
       completedRef.current = false;
@@ -350,5 +364,5 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
 
   useEffect(() => () => stopInternal(false), [stopInternal]);
 
-  return { progress, wordIndex, source, start, stop, setMuted };
+  return { progress, wordIndex, source, speechUnavailable, start, stop, setMuted };
 }

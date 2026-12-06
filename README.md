@@ -153,7 +153,9 @@ python -m venv .venv
 ```
 
 The generator uses gTTS for British-English narration. The Story Reader falls back to
-the browser's speech synthesis if an MP3 cannot be played.
+the browser's speech synthesis with a locally installed device voice if an MP3
+cannot be played. Narration text is not sent to a hosted text-to-speech service;
+when no local voice is installed, the reader uses timed progression instead.
 
 Story Time adds a hands-free narrated carousel: **Play Story** slides each page in,
 narrates it (MP3, then speech synthesis, then a timed fallback), highlights words as

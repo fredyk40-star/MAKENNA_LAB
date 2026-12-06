@@ -24,6 +24,12 @@ describe("voice selection", () => {
     expect(bestVoiceFor("en-GB", [NETWORK, BRITISH])).toBe(BRITISH);
   });
 
+  it("uses the device-default voice when multiple local voices match", () => {
+    const alternate: SpeechVoiceLike = { name: "Alternate", lang: "en-GB", localService: true };
+    const preferred: SpeechVoiceLike = { name: "Preferred", lang: "en-GB", localService: true, default: true };
+    expect(pickVoice("en-GB", [alternate, preferred])).toBe(preferred);
+  });
+
   it("matches a language without a region", () => {
     expect(bestVoiceFor("en", [AMERICAN, BRITISH])?.lang).toMatch(/^en-/);
   });
@@ -32,6 +38,10 @@ describe("voice selection", () => {
     expect(pickVoice("ak-GH", [AMERICAN, BRITISH])).toBe(BRITISH);
     expect(pickVoice("ak-GH", [])).toBeNull();
   });
+
+  it("never selects a network voice for private on-device read-aloud", () => {
+    expect(pickVoice("en-GB", [NETWORK])).toBeNull();
+  });
 });
 
 describe("locale resolution", () => {
@@ -39,10 +49,12 @@ describe("locale resolution", () => {
     expect(resolveSpeechLocale("ak-GH", [AKAN, BRITISH])).toEqual({
       locale: "ak-GH",
       usedFallback: false,
+      available: true,
     });
     expect(resolveSpeechLocale("en-GB", [BRITISH])).toEqual({
       locale: "en-GB",
       usedFallback: false,
+      available: true,
     });
   });
 
@@ -50,15 +62,21 @@ describe("locale resolution", () => {
     expect(resolveSpeechLocale("ak-GH", [BRITISH])).toEqual({
       locale: "en-GB",
       usedFallback: true,
+      available: true,
     });
     expect(resolveSpeechLocale("gaa-GH", [AMERICAN])).toEqual({
       locale: "en-US",
       usedFallback: true,
+      available: true,
     });
   });
 
   it("does not claim a fallback before voices have loaded", () => {
-    expect(resolveSpeechLocale("dag-GH", [])).toEqual({ locale: "dag-GH", usedFallback: false });
+    expect(resolveSpeechLocale("dag-GH", [])).toEqual({
+      locale: "dag-GH",
+      usedFallback: false,
+      available: false,
+    });
   });
 });
 

@@ -2,10 +2,8 @@
  * Device voice selection.
  *
  * `utterance.lang` alone does not guarantee that a browser uses a matching
- * voice: many devices silently fall back to their default voice, which reads
- * Twi or Ga text with English pronunciation. These helpers pick the closest
- * installed voice and report when a locale had to fall back to English so the
- * UI can be honest about it.
+ * voice. These helpers select only local device voices, prefer an exact
+ * language match, and report when the device must fall back to English.
  */
 
 export type SpeechVoiceLike = {
@@ -19,6 +17,8 @@ export type SpeechLocaleResolution = {
   locale: string;
   /** True when no voice exists for the requested locale and English is used. */
   usedFallback: boolean;
+  /** False when the device has no installed local voice to use. */
+  available: boolean;
 };
 
 const ENGLISH_FALLBACK = "en-GB";
@@ -46,8 +46,8 @@ export function bestVoiceFor(locale: string, voices: readonly SpeechVoiceLike[])
   for (const voice of voices) {
     const rank = matchRank(voice, locale);
     if (rank < 0) continue;
-    // Exact locale beats a same-language regional voice; local beats network;
-    // the browser default wins ties.
+    // Exact locale beats a same-language regional voice; local voices beat
+    // network voices, and the device default wins ties within each group.
     const score = rank * 100 + (voice.localService ? 0 : 10) + (voice.default ? 0 : 1);
     if (score < bestScore) {
       best = voice;
@@ -58,10 +58,11 @@ export function bestVoiceFor(locale: string, voices: readonly SpeechVoiceLike[])
 }
 
 export function pickVoice(locale: string, voices: readonly SpeechVoiceLike[]): SpeechVoiceLike | null {
+  const localVoices = voices.filter((voice) => voice.localService === true);
   return (
-    bestVoiceFor(locale, voices) ??
-    bestVoiceFor(ENGLISH_FALLBACK, voices) ??
-    bestVoiceFor("en", voices) ??
+    bestVoiceFor(locale, localVoices) ??
+    bestVoiceFor(ENGLISH_FALLBACK, localVoices) ??
+    bestVoiceFor("en", localVoices) ??
     null
   );
 }
@@ -75,15 +76,16 @@ export function resolveSpeechLocale(
   locale: string,
   voices: readonly SpeechVoiceLike[],
 ): SpeechLocaleResolution {
-  if (voices.length === 0) return { locale, usedFallback: false };
+  const localVoices = voices.filter((voice) => voice.localService === true);
+  if (localVoices.length === 0) return { locale, usedFallback: false, available: false };
 
-  const direct = bestVoiceFor(locale, voices);
-  if (direct) return { locale: direct.lang, usedFallback: false };
+  const direct = bestVoiceFor(locale, localVoices);
+  if (direct) return { locale: direct.lang, usedFallback: false, available: true };
 
-  const english = bestVoiceFor(ENGLISH_FALLBACK, voices) ?? bestVoiceFor("en", voices);
-  if (english) return { locale: english.lang, usedFallback: true };
+  const english = bestVoiceFor(ENGLISH_FALLBACK, localVoices) ?? bestVoiceFor("en", localVoices);
+  if (english) return { locale: english.lang, usedFallback: true, available: true };
 
-  return { locale, usedFallback: false };
+  return { locale, usedFallback: false, available: false };
 }
 
 export function voiceLabel(voice: SpeechVoiceLike): string {

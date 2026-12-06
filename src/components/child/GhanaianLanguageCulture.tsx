@@ -24,7 +24,7 @@ const SYMBOLS_PER_PAGE = 8;
 
 export function GhanaianLanguageCulture() {
   const [language, setLanguage] = useState<(typeof GHANAIAN_LANGUAGE_CODES)[number]>("twi");
-  const { supported, speakingId, voiceFallback, speak, stop } = useReadAloud(language);
+  const { supported, speakingId, voiceFallback, voiceAvailable, voicesReady, speak, stop } = useReadAloud(language);
   const languageOption = languageFor(language);
 
   // 10,000-entry Akan cultural symbols archive state
@@ -83,6 +83,11 @@ export function GhanaianLanguageCulture() {
             spelling above is still {languageOption.label}.
           </p>
         )}
+        {voicesReady && !voiceAvailable && (
+          <p className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-xs text-amber-100" role="status">
+            No offline voice is installed on this device. Add a speech voice in device settings to hear these words.
+          </p>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Choose a Ghanaian language">
           {GHANAIAN_LANGUAGE_CODES.map((code) => {
@@ -120,7 +125,7 @@ export function GhanaianLanguageCulture() {
                 </p>
                 <button
                   type="button"
-                  disabled={!supported}
+                  disabled={!supported || (voicesReady && !voiceAvailable)}
                   onClick={() => speak(id, phrase.local)}
                   aria-label={`${isSpeaking ? "Stop" : "Listen to"} ${phrase.local} in ${languageOption.label}`}
                   className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"

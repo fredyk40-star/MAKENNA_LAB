@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { speakText } from "@/components/child/SpeakButton";
 import { READ_ALONG_SENTENCES, type ReadAlongLevel } from "@/constants/sentences";
+import { getInstalledVoices } from "@/lib/speech/engine";
+import { pickVoice } from "@/lib/speech/voices";
 
 const LEVELS = [...new Set(READ_ALONG_SENTENCES.map((sentence) => sentence.level))];
 
@@ -36,7 +38,11 @@ export function KaraokeReader() {
       clearTimeout(singleWordTimerRef.current);
       singleWordTimerRef.current = null;
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+    ) {
       window.speechSynthesis.cancel();
     }
     setIsReading(false);
@@ -48,7 +54,11 @@ export function KaraokeReader() {
       readSessionRef.current += 1;
       if (fallbackTimerRef.current !== null) clearInterval(fallbackTimerRef.current);
       if (singleWordTimerRef.current !== null) clearTimeout(singleWordTimerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      if (
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+      ) {
         window.speechSynthesis.cancel();
       }
     },
@@ -74,6 +84,11 @@ export function KaraokeReader() {
 
     stopReading();
     setReaderMessage("");
+    const voice = pickVoice("en-GB", getInstalledVoices());
+    if (!voice) {
+      setReaderMessage("No offline English voice is installed. Install a device voice to read aloud.");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(current.text);
     const sessionId = readSessionRef.current;
     const wordInterval = slowMode ? 620 : 440;
@@ -81,7 +96,8 @@ export function KaraokeReader() {
     let lastBoundaryAt = Date.now();
     let fallbackIndex = 0;
 
-    utterance.lang = "en-GB";
+    utterance.lang = voice.lang;
+    utterance.voice = voice as SpeechSynthesisVoice;
     utterance.rate = slowMode ? 0.72 : 0.92;
     setIsReading(true);
     setActiveWordIndex(0);
@@ -131,7 +147,11 @@ export function KaraokeReader() {
     stopReading();
     setReaderMessage("");
     setActiveWordIndex(index);
-    speakText(rawWord.replace(/[.,!?]/g, ""));
+    if (!speakText(rawWord.replace(/[.,!?]/g, ""))) {
+      setActiveWordIndex(null);
+      setReaderMessage("No offline English voice is installed. Install a device voice to read aloud.");
+      return;
+    }
     singleWordTimerRef.current = window.setTimeout(() => {
       setActiveWordIndex(null);
       singleWordTimerRef.current = null;
