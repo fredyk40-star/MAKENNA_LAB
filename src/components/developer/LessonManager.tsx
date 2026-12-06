@@ -1,17 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  Copy,
-  Eye,
-  Languages,
-  ListChecks,
-  Pencil,
-  Trash2,
-} from "lucide-react";
-
+import { ArrowDown, ArrowUp, Copy, Eye, Languages, ListChecks, Pencil, Trash2, Wand2 } from "lucide-react";
+import { loadOptions as loadDeveloperOptions, optionLabel } from "@/components/developer/ai-studio/api";
+import type { OptionRecord } from "@/components/developer/ai-studio/types";
 import { Alert } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
@@ -100,6 +92,10 @@ export function LessonManager() {
   const [readinessLoading, setReadinessLoading] = useState(false);
   const [canManageWorkflow, setCanManageWorkflow] = useState<boolean | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [subjectOptions, setSubjectOptions] = useState<OptionRecord[]>([]);
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
+  const [generatingLessons, setGeneratingLessons] = useState(false);
+  const [generateMessage, setGenerateMessage] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [position, setPosition] = useState("1");
@@ -496,6 +492,52 @@ export function LessonManager() {
     setRefreshKey((value) => value + 1);
   }
 
+  const loadSubjectOptions = useCallback(async () => {
+    try {
+      setSubjectOptions(await loadDeveloperOptions("/api/developer/subjects"));
+    } catch {
+      setGenerateMessage("The subject taxonomy could not be loaded. Refresh and try again.");
+    }
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => void loadSubjectOptions());
+  }, [loadSubjectOptions]);
+
+  function toggleSubject(subjectId: string) {
+    setSelectedSubjectIds((rows) => {
+      if (rows.includes(subjectId)) return rows.filter((row) => row !== subjectId);
+      if (rows.length >= 20) {
+        setGenerateMessage("Select at most 20 subjects for a bulk generation run.");
+        return rows;
+      }
+      return [...rows, subjectId];
+    });
+  }
+
+  async function generateAiLessons(all = false) {
+    if (!all && selectedSubjectIds.length === 0) {
+      setGenerateMessage("Select at least one subject or choose generate for all.");
+      return;
+    }
+    if (generatingLessons) return;
+
+    setGeneratingLessons(true);
+    setGenerateMessage(null);
+    const response = await post("/api/developer/lessons/generate/bulk", all ? { all: true } : { subjectIds: selectedSubjectIds });
+    setGeneratingLessons(false);
+    if (!response.ok) {
+      setGenerateMessage(response.error?.message ?? "Bulk AI lesson generation failed.");
+      return;
+    }
+    const results = (response.results ?? []) as Array<{ subjectId: string; jobId: string; status: string }>;
+    const completed = results.filter((result) => result.status === "completed");
+    const failed = results.filter((result) => result.status !== "completed");
+    setGenerateMessage(
+      `Started AI lesson generation for ${results.length} subject${results.length === 1 ? "" : "s"} (${completed.length} completed, ${failed.length} failed). Generated drafts then go through review before publish.`,
+    );
+  }
+
   function actionDisabledReason(action: WorkflowAction): string | null {
     if (canManageWorkflow === false) return "Only verified super administrators can change lesson state.";
     if (!currentStatus) return "Select a lesson first.";
@@ -511,6 +553,73 @@ export function LessonManager() {
   return (
     <div className="space-y-6">
       <ResourceManager config={resourceConfigs.lessons} />
+
+      <section className="rounded-3xl border border-indigo-400/20 bg-indigo-400/5 p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-400/10 text-indigo-200">
+            <Wand2 className="size-4" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-foreground">AI bulk lesson generation</h2>
+            <p className="text-sm text-foreground/55">
+              Generate one AI lesson draft per selected subject across the curriculum taxonomy.
+            </p>
+          </div>
+        </div>
+        {generateMessage && (
+          <div className="mt-4">
+            <Alert tone={generateMessage.startsWith("Started") ? "success" : "error"}>{generateMessage}</Alert>
+          </div>
+        )}
+        <div className="mt-4 max-h-72 overflow-y-auto rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-3">
+          {subjectOptions.length === 0 ? (
+            <p className="text-sm text-foreground/50">Subject list unavailable. Refresh to load the taxonomy subjects.</p>
+          ) : (
+            <div className="space-y-1">
+              {subjectOptions.map((subject) => {
+                const checked = selectedSubjectIds.includes(subject.id);
+                return (
+                  <label key={subject.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-foreground/70 hover:bg-foreground/5">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-indigo-400"
+                      checked={checked}
+                      onChange={() => toggleSubject(subject.id)}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-foreground/85">{optionLabel(subject)}</span>
+                      {subject.description ? (
+                        <span className="block truncate text-[11px] text-foreground/40">{subject.description}</span>
+                      ) : null}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={generatingLessons}
+            onClick={() => void generateAiLessons(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40"
+          >
+            <Wand2 className="size-4" aria-hidden /> Generate for all subjects
+          </button>
+          <button
+            type="button"
+            disabled={selectedSubjectIds.length === 0 || generatingLessons}
+            onClick={() => void generateAiLessons(false)}
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-400/10 px-4 py-2.5 text-sm font-semibold text-indigo-100 disabled:opacity-40"
+          >
+            <Wand2 className="size-4" aria-hidden /> Generate for selected subjects
+          </button>
+          <span className="text-xs text-foreground/45">
+            {selectedSubjectIds.length}/20 subjects selected.
+          </span>
+        </div>
+      </section>
 
       <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5 backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-3">

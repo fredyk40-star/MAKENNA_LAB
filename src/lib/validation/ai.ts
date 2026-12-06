@@ -52,8 +52,8 @@ export const lessonOutputSchema = z.object({
   revisionQuestions: z
     .array(z.object({ prompt: text(3, 1000), answer: text(1, 2000) }))
     .min(2)
-    .max(15),
-  quizQuestions: z.array(generatedQuestionSchema).min(2).max(15),
+    .max(30),
+  quizQuestions: z.array(generatedQuestionSchema).min(2).max(30),
 });
 
 export const quizOutputSchema = z
@@ -136,6 +136,17 @@ export const generationRequestSchema = z.object({
 });
 
 export type GenerationRequest = z.infer<typeof generationRequestSchema>;
+
+/**
+ * Bulk lesson generation request: one AI lesson draft per selected subject.
+ * The service turns each subject into a generation job (lesson, default topic
+ * from the subject name) and processes it through the normal AI pipeline.
+ */
+export const bulkGenerateLessonsSchema = z.object({
+  subjectIds: z.array(z.string().trim().min(1).max(36)).min(1).max(20).optional(),
+  all: z.boolean().optional(),
+});
+export type BulkGenerateLessonsInput = z.infer<typeof bulkGenerateLessonsSchema>;
 
 export const promptCreateSchema = z.object({
   name: text(2, 120),

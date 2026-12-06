@@ -54,6 +54,7 @@ import {
   promptVersionSchema,
   quizOutputSchema,
   regenerateSectionSchema,
+  type BulkGenerateLessonsInput,
   type GenerationRequest,
   type RegenerateSection,
 } from "@/lib/validation/ai";
@@ -186,9 +187,9 @@ const lessonJsonSchema: GeminiResponseSchema = {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { prompt: str, answer: str }, required: ["prompt", "answer"] },
       minItems: 2,
-      maxItems: 15,
+      maxItems: 30,
     },
-    quizQuestions: { type: "ARRAY", items: questionJsonSchema, minItems: 2, maxItems: 15 },
+    quizQuestions: { type: "ARRAY", items: questionJsonSchema, minItems: 2, maxItems: 30 },
   },
   required: [
     "title",
@@ -328,6 +329,12 @@ export type AiJobDto = {
   updatedAt: Date;
   payload: Record<string, unknown>;
   duplicate?: boolean;
+};
+
+export type BulkLessonGenerationResult = {
+  subjectId: string;
+  jobId: string;
+  status: string;
 };
 
 export type AiGeneratedContentDto = {
@@ -798,6 +805,49 @@ export async function enqueueAiGeneration(
 
   const [row] = await db.select().from(aiGenerationJobs).where(eq(aiGenerationJobs.id, insertedId)).limit(1);
   return toJobDto(row!);
+}
+
+/**
+ * Bulk AI lesson generation: creates and processes one lesson generation job
+ * per subject so a taxonomy sweep can produce AI drafts for each subject.
+ */
+export async function generateBulkLessons(context: DeveloperContext, input: BulkGenerateLessonsInput): Promise<{ results: BulkLessonGenerationResult[] }> {
+  const subjectIds = input.all
+    ? (await db.select({ id: subjects.id }).from(subjects).orderBy(asc(subjects.name)).limit(20)).map((row) => row.id)
+    : input.subjectIds ?? [];
+  const results: BulkLessonGenerationResult[] = [];
+
+  for (const subjectId of subjectIds) {
+    const [subject] = await db
+      .select({ id: subjects.id, name: subjects.name })
+      .from(subjects)
+      .where(eq(subjects.id, subjectId))
+      .limit(1);
+    if (!subject) {
+      results.push({ subjectId, jobId: "", status: "subject_not_found" });
+      continue;
+    }
+
+    const [ageGroup] = await db.select({ id: ageGroups.id }).from(ageGroups).orderBy(ageGroups.id).limit(1);
+    if (!ageGroup) {
+      results.push({ subjectId, jobId: "", status: "age_group_missing" });
+      continue;
+    }
+
+    const job = await enqueueAiGeneration(context, {
+      type: "lesson",
+      ageGroupId: ageGroup.id,
+      subjectId,
+      topic: `${subject.name} (AI lesson)`.slice(0, 200),
+      difficulty: 1,
+      durationMinutes: 30,
+      notes: "Bulk AI lesson generation.",
+    });
+    const processed = await processAiGenerationJob(job.id);
+    results.push({ subjectId, jobId: job.id, status: processed?.status ?? "unknown" });
+  }
+
+  return { results };
 }
 
 function templateValues(input: GenerationRequest, reference: Awaited<ReturnType<typeof buildRequestContext>>) {
