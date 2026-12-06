@@ -437,7 +437,7 @@ export function CertificateTemplateDesigner() {
               />
               Issue this certificate automatically after a quiz
             </label>
-            {awardRule && (
+            {awardRule?.event === "quiz" && (
               <label className="mt-3 block">
                 <span className="mb-1.5 block text-sm font-medium text-foreground/80">Minimum score %</span>
                 <input
@@ -456,9 +456,14 @@ export function CertificateTemplateDesigner() {
               </label>
             )}
             <p className="mt-2 text-xs text-muted-foreground">{describeCertificateAwardRule(awardRule)}</p>
-            {awardRule && (
+            {awardRule?.event === "quiz" && (
               <p className="mt-1 text-xs text-muted-foreground">
                 When several templates match a quiz, the highest score threshold wins.
+              </p>
+            )}
+            {awardRule && awardRule.event !== "quiz" && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                This rule is configured outside the quiz designer (for example lesson milestones).
               </p>
             )}
           </div>

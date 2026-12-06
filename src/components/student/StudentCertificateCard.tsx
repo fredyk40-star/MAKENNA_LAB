@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FileBadge, Printer, X } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, FileBadge, Printer, X } from "lucide-react";
 
 import { CertificateCanvas } from "@/components/shared/CertificateCanvas";
 import { CertificateMediaChips } from "@/components/shared/CertificateMedia";
@@ -35,13 +36,21 @@ export function StudentCertificateCard({ certificate }: { certificate: StudentCe
           <FileBadge className="size-4 text-amber-200" aria-hidden />
           <span>Issued {issued}</span>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded-lg border border-amber-400/30 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-400/10"
-        >
-          View
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/student/certificates/${certificate.id}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:text-foreground"
+          >
+            <ExternalLink className="size-3.5" aria-hidden /> Open
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="rounded-lg border border-amber-400/30 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-400/10"
+          >
+            View
+          </button>
+        </div>
       </div>
 
       {open && (

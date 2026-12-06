@@ -197,6 +197,13 @@
       "when": 1796520604628,
       "tag": "0027_core_curriculum_internal_strands",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1796569769009,
+      "tag": "0028_public_jocasta",
+      "breakpoints": true
     }
   ]
 }

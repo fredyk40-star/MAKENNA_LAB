@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, CheckCircle2, Clock3, Download, Loader2, Sparkles } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, Download, Lightbulb, Loader2, PencilLine, Sparkles, Target } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { ProgressMorphButton } from "@/components/shared/ProgressMorphButton";
@@ -373,58 +373,93 @@ export function LessonClient({
           </p>
         </StudentCard>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {lesson.sections.map((section) => (
-            <StudentCard
-              key={section.id}
-              title={section.title}
-              tone="default"
-              action={
-                <ReadAloudButton
-                  id={`section-${section.id}`}
-                  text={[section.title, section.content ?? "", ...section.examples].filter(Boolean).join(". ")}
-                  language={language}
-                  label="Read section"
-                />
-              }
-            >
-              <p className="text-sm leading-relaxed text-foreground/75">{section.content}</p>
-              {section.examples.length > 0 && (
-                <div className="mt-4 border-t border-foreground/10 pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Examples</p>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground/70">
-                    {section.examples.map((example, index) => (
-                      <li key={`${section.id}-example-${index}`}>{example}</li>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/55">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-100">
+              <BookOpen className="size-3.5" aria-hidden /> Learn
+            </span>
+            <span className="text-foreground/30" aria-hidden>→</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-100">
+              <Lightbulb className="size-3.5" aria-hidden /> See
+            </span>
+            <span className="text-foreground/30" aria-hidden>→</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-amber-100">
+              <PencilLine className="size-3.5" aria-hidden /> Try
+            </span>
+            <span className="text-foreground/30" aria-hidden>→</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100">
+              <Target className="size-3.5" aria-hidden /> Check
+            </span>
+          </div>
+
+          {lesson.sections.map((section, index) => {
+            const hasExercises = section.exercises.length > 0;
+            const isPractice = hasExercises || /practice|try|check|your turn/i.test(section.title);
+            const tone = hasExercises ? "violet" : index === 0 ? "sky" : "default";
+            const stepLabel = `Step ${index + 1} of ${lesson.sections.length}`;
+            return (
+              <StudentCard
+                key={section.id}
+                title={section.title}
+                description={stepLabel}
+                icon={hasExercises ? PencilLine : index === 0 ? BookOpen : Lightbulb}
+                tone={tone}
+                action={
+                  <ReadAloudButton
+                    id={`section-${section.id}`}
+                    text={[section.title, section.content ?? "", ...section.examples].filter(Boolean).join(". ")}
+                    language={language}
+                    label="Read section"
+                  />
+                }
+              >
+                <p className="text-sm leading-relaxed text-foreground/75">{section.content}</p>
+
+                {section.examples.length > 0 && (
+                  <div className={`mt-4 rounded-2xl border p-4 ${isPractice ? "border-amber-400/20 bg-amber-400/5" : "border-foreground/10 bg-foreground/[0.03]"}`}>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">
+                      {isPractice ? "Example / tip" : "Example"}
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground/70">
+                      {section.examples.map((example, exampleIndex) => (
+                        <li key={`${section.id}-example-${exampleIndex}`}>{example}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {section.exercises.length > 0 && (
+                  <div className="mt-4 rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4">
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-100">
+                      <PencilLine className="size-3.5" aria-hidden />
+                      {section.exercises.length > 1 ? "Try these questions" : "Try it now"}
+                    </p>
+                    <p className="mt-1 text-xs text-foreground/55">Type your answer, then finish the lesson to check it.</p>
+                    <ol className="mt-3 space-y-3 text-sm text-foreground/75">
+                      {section.exercises.map(renderExercise)}
+                    </ol>
+                  </div>
+                )}
+
+                {section.resources.length > 0 && (
+                  <ul className="mt-4 space-y-2 border-t border-foreground/10 pt-4">
+                    {section.resources.map((resource) => (
+                      <li key={resource.id}>
+                        <a
+                          href={resource.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sm text-emerald-300 hover:underline"
+                        >
+                          {resource.title ?? resource.type}
+                        </a>
+                      </li>
                     ))}
                   </ul>
-                </div>
-              )}
-              {section.exercises.length > 0 && (
-                <div className="mt-4 border-t border-foreground/10 pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">Try it</p>
-                  <ol className="mt-2 space-y-2 text-sm text-foreground/75">
-                    {section.exercises.map(renderExercise)}
-                  </ol>
-                </div>
-              )}
-              {section.resources.length > 0 && (
-                <ul className="mt-4 space-y-2 border-t border-foreground/10 pt-4">
-                  {section.resources.map((resource) => (
-                    <li key={resource.id}>
-                      <a
-                        href={resource.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm text-emerald-300 hover:underline"
-                      >
-                        {resource.title ?? resource.type}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </StudentCard>
-          ))}
+                )}
+              </StudentCard>
+            );
+          })}
         </div>
       )}
 

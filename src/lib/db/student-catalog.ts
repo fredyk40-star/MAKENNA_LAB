@@ -10,6 +10,7 @@ import { buildCoreCurriculumStrandRows } from "@/lib/db/core-curriculum-strands"
 
 import { seedAiPrompts } from "./ai-prompts";
 import { seedExpandedSubjectLessons } from "./expanded-lessons";
+import { seedJhsRmePilot } from "./jhs-rme";
 
 import { db } from "./index";
 import {
@@ -98,6 +99,47 @@ const SUBJECTS = [
     description: "Communities, maps, history, citizenship and the wider world.",
   },
 ] as const;
+
+/**
+ * Ghana-aligned learning-area name and default availability for each subject
+ * at each education level. `null` display fields fall back to the subject row.
+ * The developer panel can override these values after seeding.
+ */
+const SUBJECT_LEVEL_PROFILES: Record<
+  string,
+  Record<string, { available: boolean; displayName: string; description: string }>
+> = {
+  mathematics: {
+    kindergarten: { available: true, displayName: "Numeracy", description: "Counting, sorting, shapes and number play for KG learners." },
+    primary: { available: true, displayName: "Mathematics", description: "Numbers, patterns and problem solving for Primary learners." },
+    jhs: { available: true, displayName: "Mathematics", description: "Number, algebra, geometry and reasoning for JHS learners." },
+  },
+  "science-stem": {
+    kindergarten: { available: true, displayName: "Our World", description: "Plants, animals, weather and materials to notice and explore." },
+    primary: { available: true, displayName: "Science & STEM", description: "Explore the natural world, technology and scientific thinking." },
+    jhs: { available: true, displayName: "Integrated Science", description: "Matter, life, energy and investigation for JHS learners." },
+  },
+  "language-literacy": {
+    kindergarten: { available: true, displayName: "Language & Literacy", description: "Sounds, stories, speaking and early writing for KG learners." },
+    primary: { available: true, displayName: "Language & Literacy", description: "Phonics, reading, writing and confident communication." },
+    jhs: { available: true, displayName: "English Language", description: "Comprehension, composition and confident communication." },
+  },
+  "creative-arts": {
+    kindergarten: { available: true, displayName: "Creative Arts", description: "Colour, shape, making and imaginative play for KG learners." },
+    primary: { available: true, displayName: "Creative Arts", description: "Colour, shape, design, drama and creative expression." },
+    jhs: { available: true, displayName: "Creative Arts & Design", description: "Visual arts, performance and design thinking for JHS learners." },
+  },
+  "music-rhythm": {
+    kindergarten: { available: true, displayName: "Music & Movement", description: "Beat, singing and moving to rhythms for KG learners." },
+    primary: { available: true, displayName: "Music", description: "Beat, melody, listening and music-making activities." },
+    jhs: { available: true, displayName: "Music & Performance", description: "Rhythm, ensemble and performance skills for JHS learners." },
+  },
+  "social-studies": {
+    kindergarten: { available: true, displayName: "Our Community", description: "Family, helpers, safety and the world around you." },
+    primary: { available: true, displayName: "Social Studies", description: "Communities, maps, history, citizenship and the wider world." },
+    jhs: { available: true, displayName: "Social Studies", description: "Ghanaian society, geography, history and citizenship for JHS learners." },
+  },
+};
 
 type LessonSeed = {
   subject: string;
@@ -505,9 +547,14 @@ export async function seedStudentCatalog(): Promise<void> {
       iconName: subject.icon,
       color: subject.color,
       isActive: true,
-      minAge: 5,
+      minAge: 4,
       maxAge: 15,
-    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }))).onDuplicateKeyUpdate({
+      set: {
+        minAge: sql`values(min_age)`,
+        maxAge: sql`values(max_age)`,
+      },
+    });
 
     await tx.insert(curriculumSubjects).values(SUBJECTS.map((subject) => ({
       id: `curriculum-subject-${subject.code}`,
@@ -940,6 +987,7 @@ export async function seedStudentCatalog(): Promise<void> {
   await seedGamificationCatalog();
 
   await seedExpandedSubjectLessons();
+  await seedJhsRmePilot();
 }
 
 export async function seedGamificationCatalog(): Promise<void> {
@@ -964,9 +1012,14 @@ export async function seedGamificationCatalog(): Promise<void> {
       iconName: subject.icon,
       color: subject.color,
       isActive: true,
-      minAge: 5,
+      minAge: 4,
       maxAge: 15,
-    }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }))).onDuplicateKeyUpdate({
+      set: {
+        minAge: sql`values(min_age)`,
+        maxAge: sql`values(max_age)`,
+      },
+    });
     await tx.insert(curriculumSubjects).values(SUBJECTS.map((subject) => ({
       id: `curriculum-subject-${subject.code}`,
       curriculumId: "curriculum-makenna-core",
@@ -974,17 +1027,31 @@ export async function seedGamificationCatalog(): Promise<void> {
     }))).onDuplicateKeyUpdate({ set: { id: sql`id` } });
     await tx.insert(strands).values(buildCoreCurriculumStrandRows())
       .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-    const levels = await tx.select({ id: educationLevels.id }).from(educationLevels);
+    const levels = await tx
+      .select({ id: educationLevels.id, code: educationLevels.code })
+      .from(educationLevels);
     if (levels.length > 0) {
       await tx.insert(subjectEducationLevels).values(
         SUBJECTS.flatMap((subject) =>
-          levels.map((level) => ({
-            subjectId: `subject-${subject.code}`,
-            educationLevelId: level.id,
-            isAvailable: true,
-          })),
+          levels.map((level) => {
+            const profile = SUBJECT_LEVEL_PROFILES[subject.code]?.[level.code];
+            return {
+              subjectId: `subject-${subject.code}`,
+              educationLevelId: level.id,
+              isAvailable: profile?.available ?? true,
+              displayName: profile?.displayName ?? null,
+              description: profile?.description ?? null,
+            };
+          }),
         ),
-      ).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+      ).onDuplicateKeyUpdate({
+        // Apply the defaults once, then leave developer edits alone on re-seed.
+        set: {
+          isAvailable: sql`case when display_name is null then values(is_available) else is_available end`,
+          displayName: sql`coalesce(display_name, values(display_name))`,
+          description: sql`coalesce(description, values(description))`,
+        },
+      });
     }
   });
 

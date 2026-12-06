@@ -39,8 +39,8 @@ const AGE_BANDS: readonly AgeBand[] = [
   {
     code: "little_explorers",
     shortKey: "le",
-    label: "Little Explorers (Ages 5–7)",
-    minAge: 5,
+    label: "Little Explorers (Ages 4–7)",
+    minAge: 4,
     maxAge: 7,
     difficulty: 1,
     estimatedMinutes: 10,
@@ -632,7 +632,7 @@ export function buildExpandedLessonsCatalog(): GeneratedExpandedLesson[] {
             exercise: {
               id: exId,
               lessonId: lid,
-              sectionId: secIds[3],
+              sectionId: secIds[2],
               position: 1,
               prompt: `${stage.checkLabel}: ${topic.exercisePrompt}`,
               expectedAnswer: topic.expectedAnswer,
@@ -641,7 +641,7 @@ export function buildExpandedLessonsCatalog(): GeneratedExpandedLesson[] {
               id: `${exId.slice(0, -1)}2`,
               lessonId: lid,
               sectionId: secIds[3],
-              position: 2,
+              position: 1,
               prompt: `${stage.secondCheckLabel}: ${secondCheck.prompt}`,
               expectedAnswer: secondCheck.answer,
             },
@@ -694,28 +694,20 @@ function buildStageNarrative(
 ) {
   const flavor = SUBJECT_FLAVOR[subjectCode];
   const focus = topic.topic.toLowerCase();
-  const practice = topic.practiceTask.replace(/[.!?]+$/, "");
-  const goal = `I can ${stage.objectiveVerb} ${focus}${stage.objectiveSuffix} and give a reason for my thinking.`;
+  const goal = `I can ${stage.objectiveVerb} ${focus}${stage.objectiveSuffix}.`;
 
-  const lens: Record<StageKey, string> = {
-    explore: `In this exploration, look for ${focus} in the example and name what you notice.`,
-    guided: `In guided practice, break ${focus} into small steps and check each step.`,
-    everyday: `In everyday life, ${focus} helps you ${practice.toLowerCase()}.`,
-    mastery: `In the mastery check, explain why ${focus} works without help.`,
+  const learnLine: Record<StageKey, string> = {
+    explore: `Look at the example and spot ${focus}.`,
+    guided: `Learn the steps for ${focus}, then try one yourself.`,
+    everyday: `See how ${focus} helps in everyday life.`,
+    mastery: `Show what you know about ${focus}.`,
   };
 
-  const stageBody: Record<StageKey, string> = {
-    explore: `Look carefully at the example: ${ageExample}. Ask yourself: What do I notice? What changes? What stays the same? ${topic.practiceTask} Point to the part of the example that shows ${focus}.`,
-    guided: `Follow these steps. Step 1: Read the big idea aloud. Step 2: Copy the example (${ageExample}). Step 3: ${topic.practiceTask} Step 4: Compare your answer with the example. If the two do not match, find the step that went wrong and try again.`,
-    everyday: `${flavor.setting} ${topic.practiceTask} Use the example (${ageExample}) to help you. Talk about how ${focus} makes the everyday task easier, safer or fairer.`,
-    mastery: `Review: ${topic.concept} Now work without help. ${topic.practiceTask} Use the example (${ageExample}) to check your reasoning, then explain your answer in one or two sentences.`,
-  };
-
-  const challenge: Record<StageKey, string> = {
-    explore: `Draw or build one more example of ${focus} using ${flavor.materials}.`,
-    guided: `Teach the step you found hardest to a partner, then swap and check each other's work.`,
-    everyday: `Find one more place at home or in your community where ${focus} is useful.`,
-    mastery: `Write your own question about ${topic.topic} and answer it without looking at the example.`,
+  const tryPrompt: Record<StageKey, string> = {
+    explore: `Try this now: ${topic.practiceTask} Use the example to help you.`,
+    guided: `Try this now: ${topic.practiceTask} Follow the steps, then check your answer.`,
+    everyday: `Try this now: ${topic.practiceTask} Think about ${flavor.setting.toLowerCase()}`,
+    mastery: `Try this now: ${topic.practiceTask} Do it on your own, then check your answer.`,
   };
 
   return {
@@ -723,24 +715,24 @@ function buildStageNarrative(
     misconception: flavor.misconception,
     sections: [
       {
-        title: "Learning goal",
-        content: `${goal} Success looks like this: I can use ${flavor.materials} to show ${focus}, and I can answer a check question about it.`,
-        examples: goal,
+        title: "Learn",
+        content: `${learnLine[stage.key]} ${topic.concept}`,
+        examples: `${goal} Example: ${ageExample}.`,
       },
       {
-        title: "Big idea",
-        content: `${lens[stage.key]} ${topic.concept} Example for ${band.label}: ${ageExample}.`,
-        examples: ageExample,
+        title: "See an example",
+        content: `Example (${band.label}): ${ageExample}`,
+        examples: `Watch for this: ${flavor.misconception}`,
       },
       {
-        title: stage.reviewTitle,
-        content: stageBody[stage.key],
-        examples: topic.practiceTask,
+        title: "Guided practice",
+        content: `${tryPrompt[stage.key]}`,
+        examples: `Tip: Use ${flavor.materials} if you need to.`,
       },
       {
-        title: stage.turnTitle,
-        content: `Your turn: ${topic.practiceTask} Challenge: ${challenge[stage.key]} Then answer the check question to earn ${band.xpReward + stage.xpBonus} XP.`,
-        examples: challenge[stage.key],
+        title: "Quick check",
+        content: `You are ready. Answer the check questions below to finish this lesson and earn ${band.xpReward + stage.xpBonus} XP.`,
+        examples: `Remember: ${goal}`,
       },
     ],
   };

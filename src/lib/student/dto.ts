@@ -212,6 +212,20 @@ export type StudentCertificateView = CertificateItem & {
   design: CertificateDesign;
 };
 
+export type CertificateOpportunityDto = {
+  templateId: string;
+  code: string;
+  title: string;
+  description: string | null;
+  howToEarn: string;
+  progressLabel: string;
+  progressPercent: number;
+  earned: boolean;
+  earnedCertificateId: string | null;
+  earnedAt: string | null;
+  certificateCode: string | null;
+};
+
 export type TutorSourceDto = {
   id: string;
   lessonId: string;

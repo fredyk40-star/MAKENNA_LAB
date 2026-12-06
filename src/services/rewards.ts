@@ -832,7 +832,7 @@ export async function issueCertificateForQuiz(input: {
   if (!template) return null;
 
   const rule = parseCertificateAwardRule(template.criteria);
-  const referenceKey = rule?.requirePerfect
+  const referenceKey = rule?.event === "quiz" && rule.requirePerfect
     ? `perfect:${input.childId}:${input.quizId}`
     : `quiz-mastery:${input.childId}:${input.quizId}`;
 
@@ -842,6 +842,79 @@ export async function issueCertificateForQuiz(input: {
     title: input.title,
     metadata: { quizId: input.quizId, score: input.score, ...input.metadata },
   });
+}
+
+/**
+ * Issues lesson-milestone certificates (lesson_count / subject_completion).
+ * Called after a lesson is completed. Dedupe is enforced by referenceKey.
+ */
+export async function issueCertificatesForLessonCompletion(input: {
+  childId: string;
+  subjectId: string;
+  subjectName: string;
+}): Promise<Array<{ code: string; title: string; issuedAt: string }>> {
+  const templates = await db
+    .select()
+    .from(certificateTemplates)
+    .where(eq(certificateTemplates.isActive, true));
+  if (templates.length === 0) return [];
+
+  const [completedRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(lessonProgress)
+    .where(and(eq(lessonProgress.childId, input.childId), eq(lessonProgress.status, "completed")));
+  const completedLessons = Number(completedRow?.count ?? 0);
+
+  const [subjectTotalRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(lessons)
+    .where(and(eq(lessons.subjectId, input.subjectId), eq(lessons.status, "published"), eq(lessons.isPublished, true)));
+  const subjectTotal = Number(subjectTotalRow?.count ?? 0);
+
+  const [subjectCompletedRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(lessonProgress)
+    .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
+    .where(
+      and(
+        eq(lessonProgress.childId, input.childId),
+        eq(lessonProgress.status, "completed"),
+        eq(lessons.subjectId, input.subjectId),
+        eq(lessons.status, "published"),
+        eq(lessons.isPublished, true),
+      ),
+    );
+  const subjectCompletedCount = Number(subjectCompletedRow?.count ?? 0);
+  const subjectCompleted = subjectTotal > 0 && subjectCompletedCount >= subjectTotal;
+
+  const issued: Array<{ code: string; title: string; issuedAt: string }> = [];
+
+  for (const template of templates) {
+    const rule = parseCertificateAwardRule(template.criteria);
+    if (!rule) continue;
+
+    if (rule.event === "lesson_count" && completedLessons >= rule.minLessons) {
+      const cert = await insertCertificate(template, {
+        childId: input.childId,
+        referenceKey: `lesson-count:${input.childId}:${template.id}`,
+        title: template.title,
+        metadata: { completedLessons, minLessons: rule.minLessons },
+      });
+      issued.push(cert);
+    }
+
+    if (rule.event === "subject_completion" && subjectCompleted) {
+      const cert = await insertCertificate(template, {
+        childId: input.childId,
+        referenceKey: `subject-complete:${input.childId}:${input.subjectId}:${template.id}`,
+        title: `${input.subjectName} completion`,
+        metadata: { subjectId: input.subjectId, subjectName: input.subjectName, completedLessons: subjectCompletedCount, totalLessons: subjectTotal },
+      });
+      issued.push(cert);
+    }
+  }
+
+  return issued;
 }
 
 /** Claims a daily challenge reward at most once per child/challenge/day. */

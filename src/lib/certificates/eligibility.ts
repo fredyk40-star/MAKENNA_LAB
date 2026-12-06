@@ -13,16 +13,34 @@
  * template stays manual until its rule is set in the certificate designer.
  */
 
-export type CertificateAwardRule = {
-  event: "quiz";
-  minScore: number;
-  requirePerfect: boolean;
-};
+export type CertificateAwardRule =
+  | {
+      event: "quiz";
+      minScore: number;
+      requirePerfect: boolean;
+    }
+  | {
+      event: "lesson_count";
+      minLessons: number;
+    }
+  | {
+      event: "subject_completion";
+    };
 
-export type CertificateAwardEvent = {
-  kind: "quiz";
-  score: number;
-};
+export type CertificateAwardEvent =
+  | {
+      kind: "quiz";
+      score: number;
+    }
+  | {
+      kind: "lesson_count";
+      completedLessons: number;
+    }
+  | {
+      kind: "subject_completion";
+      subjectId: string;
+      subjectName?: string;
+    };
 
 const LEGACY_SCORE = 90;
 
@@ -50,6 +68,12 @@ function toScore(value: unknown): number | null {
   return Math.min(100, Math.max(0, Math.round(score)));
 }
 
+function toCount(value: unknown): number | null {
+  const count = typeof value === "string" ? Number(value) : value;
+  if (typeof count !== "number" || !Number.isFinite(count)) return null;
+  return Math.max(1, Math.round(count));
+}
+
 /** Reads the auto-award rule from a template's stored criteria. */
 export function parseCertificateAwardRule(criteria: unknown): CertificateAwardRule | null {
   const source = readCriteria(criteria);
@@ -58,9 +82,19 @@ export function parseCertificateAwardRule(criteria: unknown): CertificateAwardRu
   if (issue && typeof issue === "object" && !Array.isArray(issue)) {
     const record = issue as Record<string, unknown>;
     const event = record.event ?? record.on;
-    if (event !== "quiz") return null;
-    const minScore = toScore(record.minScore) ?? 0;
-    return { event: "quiz", minScore, requirePerfect: minScore >= 100 };
+    if (event === "quiz") {
+      const minScore = toScore(record.minScore) ?? 0;
+      return { event: "quiz", minScore, requirePerfect: minScore >= 100 };
+    }
+    if (event === "lesson_count") {
+      const minLessons = toCount(record.minLessons ?? record.count ?? record.lessons);
+      if (minLessons) return { event: "lesson_count", minLessons };
+      return null;
+    }
+    if (event === "subject_completion") {
+      return { event: "subject_completion" };
+    }
+    return null;
   }
 
   const type = typeof source.type === "string" ? source.type : "";
@@ -69,20 +103,41 @@ export function parseCertificateAwardRule(criteria: unknown): CertificateAwardRu
     const minScore = toScore(source.score) ?? LEGACY_SCORE;
     return { event: "quiz", minScore, requirePerfect: minScore >= 100 };
   }
+  if (type === "lesson_count" || type === "lessons_completed") {
+    const minLessons = toCount(source.lessons ?? source.count ?? source.minLessons);
+    if (minLessons) return { event: "lesson_count", minLessons };
+  }
+  if (type === "subject_completion" || type === "subject_complete") {
+    return { event: "subject_completion" };
+  }
   return null;
 }
 
-/** Perfect-only rules need a full score; every other rule uses a threshold. */
+/** Whether an event satisfies a rule. */
 export function certificateAwardRuleMatches(rule: CertificateAwardRule, event: CertificateAwardEvent): boolean {
-  if (event.kind !== rule.event) return false;
-  if (!Number.isFinite(event.score)) return false;
-  if (rule.requirePerfect) return event.score >= 100;
-  return event.score >= rule.minScore;
+  if (rule.event === "quiz") {
+    if (event.kind !== "quiz" || !Number.isFinite(event.score)) return false;
+    if (rule.requirePerfect) return event.score >= 100;
+    return event.score >= rule.minScore;
+  }
+  if (rule.event === "lesson_count") {
+    return event.kind === "lesson_count" && event.completedLessons >= rule.minLessons;
+  }
+  if (rule.event === "subject_completion") {
+    return event.kind === "subject_completion";
+  }
+  return false;
+}
+
+function ruleSpecificity(rule: CertificateAwardRule): number {
+  if (rule.event === "quiz") return rule.minScore;
+  if (rule.event === "lesson_count") return rule.minLessons;
+  return 1000;
 }
 
 /**
- * Picks the most specific matching template: the highest threshold wins, then
- * display order, then code. Only templates the engine can evaluate take part.
+ * Picks the most specific matching template: highest threshold/specificity wins,
+ * then display order, then code.
  */
 export function pickCertificateTemplate<
   T extends { code: string; displayOrder?: number | null; criteria: unknown },
@@ -94,7 +149,8 @@ export function pickCertificateTemplate<
     });
 
   matches.sort((a, b) => {
-    if (a.rule.minScore !== b.rule.minScore) return b.rule.minScore - a.rule.minScore;
+    const spec = ruleSpecificity(b.rule) - ruleSpecificity(a.rule);
+    if (spec !== 0) return spec;
     const orderA = a.template.displayOrder ?? 0;
     const orderB = b.template.displayOrder ?? 0;
     if (orderA !== orderB) return orderA - orderB;
@@ -110,8 +166,7 @@ export function withCertificateAwardRule(
   rule: CertificateAwardRule | null,
 ): Record<string, unknown> {
   const next = { ...readCriteria(criteria) };
-  // `type`, `score` and `lessons` are the legacy rule fields; the issue object
-  // supersedes them so clearing the rule really stops automatic issuing.
+  // legacy rule fields; the issue object supersedes them.
   delete next.type;
   delete next.score;
   delete next.lessons;
@@ -119,13 +174,25 @@ export function withCertificateAwardRule(
     delete next.issue;
     return next;
   }
-  next.issue = { event: rule.event, minScore: rule.minScore };
+  if (rule.event === "quiz") {
+    next.issue = { event: rule.event, minScore: rule.minScore };
+  } else if (rule.event === "lesson_count") {
+    next.issue = { event: rule.event, minLessons: rule.minLessons };
+  } else {
+    next.issue = { event: rule.event };
+  }
   return next;
 }
 
-/** Short human sentence for the developer designer. */
+/** Short human sentence for the developer designer / student UI. */
 export function describeCertificateAwardRule(rule: CertificateAwardRule | null): string {
-  if (!rule) return "No automatic award. Issue this certificate manually.";
-  if (rule.requirePerfect) return "Awarded automatically for a perfect 100% quiz score.";
-  return `Awarded automatically when a quiz score is ${rule.minScore}% or higher.`;
+  if (!rule) return "No automatic award. This certificate is issued manually.";
+  if (rule.event === "quiz") {
+    if (rule.requirePerfect) return "Awarded automatically for a perfect 100% quiz score.";
+    return `Awarded automatically when a quiz score is ${rule.minScore}% or higher.`;
+  }
+  if (rule.event === "lesson_count") {
+    return `Awarded automatically when you complete ${rule.minLessons} lesson${rule.minLessons === 1 ? "" : "s"}.`;
+  }
+  return "Awarded automatically when you complete all lessons in a subject.";
 }

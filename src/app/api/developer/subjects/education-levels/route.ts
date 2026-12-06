@@ -10,9 +10,18 @@ import { listSubjectEducationLevels, updateSubjectEducationLevels } from "@/serv
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const profileSchema = z.object({
+  displayName: z.string().max(120).nullable().optional(),
+  description: z.string().max(2000).nullable().optional(),
+  displayOrder: z.number().int().min(0).max(1000).nullable().optional(),
+  iconName: z.string().max(60).nullable().optional(),
+  color: z.string().max(30).nullable().optional(),
+});
+
 const updateSchema = z.object({
   subjectId: z.string().trim().min(1).max(36),
   educationLevelIds: z.array(z.string().trim().min(1).max(36)).max(20),
+  profiles: z.record(z.string().trim().min(1).max(36), profileSchema).optional(),
 });
 
 export async function GET(request: Request) {
@@ -38,9 +47,11 @@ export async function PATCH(request: Request) {
     const result = await updateSubjectEducationLevels(
       parsed.data.subjectId,
       parsed.data.educationLevelIds,
+      parsed.data.profiles ?? {},
     );
     await recordAdminAudit(context, "developer.subject.education_levels.update", "subject", result.subjectId, {
       educationLevelIds: result.educationLevelIds,
+      profiles: Object.keys(parsed.data.profiles ?? {}),
     });
     return NextResponse.json({ ok: true, result });
   } catch (error) {

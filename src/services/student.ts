@@ -16,6 +16,7 @@ import {
 } from "@/lib/parent/policy";
 import { isKgPlacement } from "@/lib/kg/curriculum";
 import { certificateAssetPublicUrl, parseCertificateDesign } from "@/lib/certificates/design";
+import { describeCertificateAwardRule, parseCertificateAwardRule } from "@/lib/certificates/eligibility";
 import { db } from "@/lib/db";
 import {
   achievements,
@@ -45,6 +46,7 @@ import {
   quizzes,
   studentAchievements,
   studentLevels,
+  subjectEducationLevels,
   subjects,
   curriculumSubjects,
   users,
@@ -91,6 +93,7 @@ import {
   getLevelSnapshot,
   touchStreak,
   unlockLegacyAchievement,
+  issueCertificatesForLessonCompletion,
 } from "@/services/rewards";
 import {
   startQuizAttempt,
@@ -128,6 +131,7 @@ type IdentityRow = {
   schoolClass: string;
   classId: string | null;
   educationLevelId: string | null;
+  educationLevelCode: string | null;
   learningInterests: string | null;
   childStatus: string;
   parentUserId: string;
@@ -223,6 +227,7 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
       schoolClass: children.schoolClass,
       classId: children.classId,
       educationLevelId: educationLevels.id,
+      educationLevelCode: educationLevels.code,
       learningInterests: children.learningInterests,
       childStatus: children.status,
       parentUserId: parentProfiles.userId,
@@ -265,10 +270,29 @@ export async function loadStudent(childId: string): Promise<LoadedStudent> {
   return validateStudentRow(row, await getEligibilityPolicy());
 }
 
-function validateStudentRow(
+/**
+ * Learners with a class inherit that class's education level. Learners without
+ * one fall back to the level that matches their age, so level-scoped subject
+ * availability also applies to them instead of silently showing everything.
+ */
+async function resolveEducationLevelId(
+  levelId: string | null,
+  age: number,
+): Promise<string | null> {
+  if (levelId) return levelId;
+  const code = age <= 5 ? "kindergarten" : age <= 11 ? "primary" : "jhs";
+  const [level] = await db
+    .select({ id: educationLevels.id })
+    .from(educationLevels)
+    .where(eq(educationLevels.code, code))
+    .limit(1);
+  return level?.id ?? null;
+}
+
+async function validateStudentRow(
   row: IdentityRow,
   policy: EligibilityPolicy,
-): LoadedStudent {
+): Promise<LoadedStudent> {
   if (row.childStatus !== "active") {
     throw new AuthError("unauthorized", "This learning profile is paused. Ask your parent to resume it.");
   }
@@ -310,6 +334,7 @@ function validateStudentRow(
   }
 
   const ageGroup = AGE_GROUPS[row.ageGroupCode] ?? ageGroupForAge(age);
+  const educationLevelId = await resolveEducationLevelId(row.educationLevelId, age);
   const identity: StudentIdentity = {
     id: row.id,
     firstName: row.firstName,
@@ -320,7 +345,7 @@ function validateStudentRow(
     avatarId: row.avatarId,
     schoolClass: row.schoolClass,
     classId: row.classId,
-    educationLevelId: row.educationLevelId,
+    educationLevelId,
     learningInterests: parseInterests(row.learningInterests),
     consentVersion: PARENT_CONSENT_VERSION,
     permissions: {
@@ -553,39 +578,86 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
   if (subjectRows.length === 0) return [];
 
   const ids = subjectRows.map((row) => row.id);
-  const lessonRows = await db
-    .select({ id: lessons.id, subjectId: lessons.subjectId })
-    .from(lessons)
-    .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
-    .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
-    .where(visibleLessonCondition(identity, ids));
-  const progressRows = await db
-    .select({ lessonId: lessonProgress.lessonId, status: lessonProgress.status })
-    .from(lessonProgress)
-    .where(eq(lessonProgress.childId, identity.id));
+  const [lessonRows, profileRows, quizRows, progressRows] = await Promise.all([
+    db
+      .select({ id: lessons.id, subjectId: lessons.subjectId })
+      .from(lessons)
+      .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+      .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
+      .where(visibleLessonCondition(identity, ids)),
+    identity.educationLevelId
+      ? db
+          .select({
+            subjectId: subjectEducationLevels.subjectId,
+            displayName: subjectEducationLevels.displayName,
+            description: subjectEducationLevels.description,
+            displayOrder: subjectEducationLevels.displayOrder,
+            iconName: subjectEducationLevels.iconName,
+            color: subjectEducationLevels.color,
+          })
+          .from(subjectEducationLevels)
+          .where(and(
+            eq(subjectEducationLevels.educationLevelId, identity.educationLevelId),
+            inArray(subjectEducationLevels.subjectId, ids),
+          ))
+      : Promise.resolve([]),
+    identity.permissions.quizzesEnabled
+      ? db
+          .select({ subjectId: subjects.id })
+          .from(quizzes)
+          .innerJoin(curriculumSubjects, eq(curriculumSubjects.id, quizzes.curriculumSubjectId))
+          .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+          .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
+          .where(and(visibleQuizCondition(identity), inArray(subjects.id, ids)))
+      : Promise.resolve([]),
+    db
+      .select({ lessonId: lessonProgress.lessonId, status: lessonProgress.status })
+      .from(lessonProgress)
+      .where(eq(lessonProgress.childId, identity.id)),
+  ]);
   const completed = new Set(progressRows.filter((row) => row.status === "completed").map((row) => row.lessonId));
+  const profileBySubject = new Map(profileRows.map((row) => [row.subjectId, row]));
+  const quizCounts = new Map<string, number>();
+  for (const row of quizRows) {
+    quizCounts.set(row.subjectId, (quizCounts.get(row.subjectId) ?? 0) + 1);
+  }
   const visibleContentKinds = [
     ...(identity.permissions.lessonsEnabled ? ["lesson" as const] : []),
     ...(identity.permissions.quizzesEnabled ? ["quiz" as const] : []),
   ];
   const unreadCounts = await getUnreadPublishedContentCountsBySubject(identity.id, ids, visibleContentKinds);
-
-  return subjectRows.map((subject) => {
-    const subjectLessons = lessonRows.filter((row) => row.subjectId === subject.id);
-    const completedLessons = subjectLessons.filter((row) => completed.has(row.id)).length;
-    return {
-      id: subject.id,
-      code: subject.code,
-      name: subject.name,
-      description: subject.description,
-      iconName: subject.iconName,
-      color: subject.color,
-      lessonCount: subjectLessons.length,
-      completedLessons,
-      progressPercent: subjectLessons.length ? Math.round((completedLessons / subjectLessons.length) * 100) : 0,
-      newContentCount: unreadCounts.get(subject.id) ?? 0,
-    };
+  const anyContentEnabled = identity.permissions.lessonsEnabled || identity.permissions.quizzesEnabled;
+  const orderedSubjects = [...subjectRows].sort((a, b) => {
+    const orderA = profileBySubject.get(a.id)?.displayOrder ?? a.displayOrder;
+    const orderB = profileBySubject.get(b.id)?.displayOrder ?? b.displayOrder;
+    return orderA - orderB;
   });
+
+  return orderedSubjects
+    .flatMap((subject) => {
+      const subjectLessons = lessonRows.filter((row) => row.subjectId === subject.id);
+      const quizCount = quizCounts.get(subject.id) ?? 0;
+      const hasVisibleContent =
+        (identity.permissions.lessonsEnabled && subjectLessons.length > 0)
+        || (identity.permissions.quizzesEnabled && quizCount > 0);
+      // Never show a subject card that opens onto an empty page for this learner.
+      if (anyContentEnabled && !hasVisibleContent) return [];
+
+      const profile = profileBySubject.get(subject.id);
+      const completedLessons = subjectLessons.filter((row) => completed.has(row.id)).length;
+      return [{
+        id: subject.id,
+        code: subject.code,
+        name: profile?.displayName ?? subject.name,
+        description: profile?.description ?? subject.description,
+        iconName: profile?.iconName ?? subject.iconName,
+        color: profile?.color ?? subject.color,
+        lessonCount: subjectLessons.length,
+        completedLessons,
+        progressPercent: subjectLessons.length ? Math.round((completedLessons / subjectLessons.length) * 100) : 0,
+        newContentCount: unreadCounts.get(subject.id) ?? 0,
+      }];
+    });
 }
 
 async function lessonList(identity: StudentIdentity, subjectId?: string): Promise<LessonListItem[]> {
@@ -1032,6 +1104,15 @@ export async function completeLesson(
     await awardCompletedDailyChallenges(identity, "lesson");
     await touchStreak(childId);
     await evaluateBadges(childId, identity.ageYears);
+    try {
+      await issueCertificatesForLessonCompletion({
+        childId,
+        subjectId: lesson.subjectId,
+        subjectName: lesson.subjectName,
+      });
+    } catch (error) {
+      console.error("[certificates] lesson milestone issuance failed", error);
+    }
     void notifyParentOfChildActivity({
       childId,
       type: "lesson",
@@ -1174,6 +1255,28 @@ export async function getStudentAchievements(childId: string): Promise<Achieveme
   return achievementList(identity);
 }
 
+function mapCertificateRow(
+  row: typeof certificates.$inferSelect,
+  designs: Map<string, ReturnType<typeof parseCertificateDesign>>,
+  recipient: string,
+): StudentCertificateView {
+  const design = parseCertificateDesign(null);
+  const stored = row.templateId ? designs.get(row.templateId) : undefined;
+  const resolved = stored ?? design;
+  return {
+    id: row.id,
+    code: row.code,
+    title: row.title,
+    issuedAt: row.issuedAt.toISOString(),
+    recipient,
+    design: {
+      ...resolved,
+      logoUrl: certificateAssetPublicUrl(resolved.logoUrl),
+      media: resolved.media.map((item) => ({ ...item, url: certificateAssetPublicUrl(item.url) })),
+    },
+  };
+}
+
 export async function getStudentCertificates(childId: string): Promise<StudentCertificateView[]> {
   const identity = await getStudentIdentity(childId);
   const rows = await db
@@ -1182,7 +1285,6 @@ export async function getStudentCertificates(childId: string): Promise<StudentCe
     .where(eq(certificates.childId, identity.id))
     .orderBy(desc(certificates.issuedAt));
 
-  // Certificate designs live on the template, so one extra read covers the page.
   const templates = rows.some((row) => row.templateId)
     ? await db
         .select({ id: certificateTemplates.id, criteria: certificateTemplates.criteria })
@@ -1191,21 +1293,129 @@ export async function getStudentCertificates(childId: string): Promise<StudentCe
   const designs = new Map(templates.map((template) => [template.id, parseCertificateDesign(template.criteria)]));
   const recipient = [identity.firstName, identity.lastName].filter(Boolean).join(" ");
 
-  return rows.map((row) => {
-    const design = parseCertificateDesign(null);
-    const stored = row.templateId ? designs.get(row.templateId) : undefined;
-    const resolved = stored ?? design;
+  return rows.map((row) => mapCertificateRow(row, designs, recipient));
+}
+
+export async function getStudentCertificate(childId: string, certificateId: string): Promise<StudentCertificateView> {
+  const identity = await getStudentIdentity(childId);
+  const [row] = await db
+    .select()
+    .from(certificates)
+    .where(and(eq(certificates.childId, identity.id), eq(certificates.id, certificateId)))
+    .limit(1);
+  if (!row) {
+    throw new AuthError("not_found", "Certificate not found.");
+  }
+
+  const templates = row.templateId
+    ? await db
+        .select({ id: certificateTemplates.id, criteria: certificateTemplates.criteria })
+        .from(certificateTemplates)
+        .where(eq(certificateTemplates.id, row.templateId))
+    : [];
+  const designs = new Map(templates.map((template) => [template.id, parseCertificateDesign(template.criteria)]));
+  const recipient = [identity.firstName, identity.lastName].filter(Boolean).join(" ");
+  return mapCertificateRow(row, designs, recipient);
+}
+
+export async function getStudentCertificateOpportunities(childId: string): Promise<import("@/lib/student/dto").CertificateOpportunityDto[]> {
+  const identity = await getStudentIdentity(childId);
+
+  const [templates, earnedRows, completedLessonsRow, totalBySubjectRows, completedBySubjectRows, bestQuizRow] = await Promise.all([
+    db.select().from(certificateTemplates).where(eq(certificateTemplates.isActive, true)).orderBy(asc(certificateTemplates.displayOrder), asc(certificateTemplates.title)),
+    db.select().from(certificates).where(eq(certificates.childId, identity.id)),
+    db.select({ count: sql<number>`count(*)` }).from(lessonProgress)
+      .where(and(eq(lessonProgress.childId, identity.id), eq(lessonProgress.status, "completed"))),
+    db.select({ subjectId: lessons.subjectId, count: sql<number>`count(*)` }).from(lessons)
+      .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+      .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
+      .where(and(eq(lessons.status, "published"), eq(lessons.isPublished, true), eq(subjects.isActive, true), eq(curricula.status, "published")))
+      .groupBy(lessons.subjectId),
+    db.select({ subjectId: lessons.subjectId, count: sql<number>`count(*)` }).from(lessonProgress)
+      .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
+      .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+      .innerJoin(curricula, eq(curricula.id, subjects.curriculumId))
+      .where(and(
+        eq(lessonProgress.childId, identity.id),
+        eq(lessonProgress.status, "completed"),
+        eq(lessons.status, "published"),
+        eq(lessons.isPublished, true),
+        eq(subjects.isActive, true),
+        eq(curricula.status, "published"),
+      ))
+      .groupBy(lessons.subjectId),
+    db.select({ best: sql<number>`max(${quizAttempts.score})` }).from(quizAttempts)
+      .where(and(eq(quizAttempts.childId, identity.id), eq(quizAttempts.status, "completed"))),
+  ]);
+
+  const completedLessons = Number(completedLessonsRow[0]?.count ?? 0);
+  const bestQuizScore = Number(bestQuizRow[0]?.best ?? 0);
+
+  const completedBySubject = new Map(completedBySubjectRows.map((r) => [r.subjectId, Number(r.count ?? 0)]));
+  let bestSubjectPercent = 0;
+  for (const row of totalBySubjectRows) {
+    const total = Number(row.count ?? 0);
+    if (total <= 0) continue;
+    const done = completedBySubject.get(row.subjectId) ?? 0;
+    const pct = Math.min(100, Math.round((done / total) * 100));
+    if (pct > bestSubjectPercent) bestSubjectPercent = pct;
+  }
+  const hasCompletedSubject = totalBySubjectRows.some((row) => {
+    const total = Number(row.count ?? 0);
+    return total > 0 && (completedBySubject.get(row.subjectId) ?? 0) >= total;
+  });
+
+  return templates.map((template) => {
+    const rule = parseCertificateAwardRule(template.criteria);
+    const howToEarn = describeCertificateAwardRule(rule);
+
+    let progressPercent = 0;
+    let progressLabel = "Manual award";
+    let earned = false;
+
+    if (!rule) {
+      progressLabel = "Issued by your teacher/admin";
+      progressPercent = 0;
+    } else if (rule.event === "quiz") {
+      progressPercent = rule.requirePerfect
+        ? (bestQuizScore >= 100 ? 100 : Math.min(99, bestQuizScore))
+        : Math.min(100, Math.round((Math.min(bestQuizScore, rule.minScore) / rule.minScore) * 100));
+      progressLabel = rule.requirePerfect
+        ? (bestQuizScore >= 100 ? "Perfect score achieved" : `Best quiz score: ${bestQuizScore}% (need 100%)`)
+        : `Best quiz score: ${bestQuizScore}% / ${rule.minScore}% needed`;
+      earned = rule.requirePerfect ? bestQuizScore >= 100 : bestQuizScore >= rule.minScore;
+    } else if (rule.event === "lesson_count") {
+      progressPercent = Math.min(100, Math.round((Math.min(completedLessons, rule.minLessons) / rule.minLessons) * 100));
+      progressLabel = `${Math.min(completedLessons, rule.minLessons)} / ${rule.minLessons} lessons completed`;
+      earned = completedLessons >= rule.minLessons;
+    } else if (rule.event === "subject_completion") {
+      progressPercent = hasCompletedSubject ? 100 : bestSubjectPercent;
+      progressLabel = hasCompletedSubject ? "A subject is fully completed" : `Best subject progress: ${bestSubjectPercent}%`;
+      earned = hasCompletedSubject;
+    }
+
+    // mark earned if we actually have an issued certificate for this template
+    const earnedCert = earnedRows.find((row) => row.templateId === template.id) ?? null;
+    if (earnedCert) {
+      earned = true;
+      progressPercent = 100;
+      if (rule?.event === "subject_completion") progressLabel = "Subject completed";
+      if (rule?.event === "lesson_count") progressLabel = `${rule.minLessons} / ${rule.minLessons} lessons completed`;
+      if (rule?.event === "quiz") progressLabel = progressLabel.includes("achieved") ? progressLabel : `Earned · ${progressLabel}`;
+    }
+
     return {
-      id: row.id,
-      code: row.code,
-      title: row.title,
-      issuedAt: row.issuedAt.toISOString(),
-      recipient,
-      design: {
-        ...resolved,
-        logoUrl: certificateAssetPublicUrl(resolved.logoUrl),
-        media: resolved.media.map((item) => ({ ...item, url: certificateAssetPublicUrl(item.url) })),
-      },
+      templateId: template.id,
+      code: template.code,
+      title: template.title,
+      description: template.description,
+      howToEarn,
+      progressLabel,
+      progressPercent,
+      earned,
+      earnedCertificateId: earnedCert?.id ?? null,
+      earnedAt: earnedCert?.issuedAt.toISOString() ?? null,
+      certificateCode: earnedCert?.code ?? null,
     };
   });
 }

@@ -119,6 +119,14 @@ export const subjectEducationLevels = mysqlTable(
     subjectId: varchar("subject_id", { length: 36 }).notNull(),
     educationLevelId: varchar("education_level_id", { length: 36 }).notNull(),
     isAvailable: boolean("is_available").notNull().default(true),
+    /** Level-specific learning-area name, e.g. "Numeracy" for KG mathematics. */
+    displayName: varchar("display_name", { length: 120 }),
+    /** Level-specific description shown on the student subject card. */
+    description: text("description"),
+    /** Level-specific ordering; falls back to the subject's displayOrder. */
+    displayOrder: int("display_order"),
+    iconName: varchar("icon_name", { length: 60 }),
+    color: varchar("color", { length: 30 }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [

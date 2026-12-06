@@ -43,7 +43,7 @@ describe("Expanded subject lessons catalog", () => {
       expect(entry.lesson.code.length).toBeLessThanOrEqual(60);
       expect(entry.lesson.isPublished).toBe(true);
       expect(entry.lesson.status).toBe("published");
-      expect(entry.lesson.minAge).toBeGreaterThanOrEqual(5);
+      expect(entry.lesson.minAge).toBeGreaterThanOrEqual(4);
       expect(entry.lesson.maxAge).toBeLessThanOrEqual(15);
 
       expect(ids.has(entry.lesson.id)).toBe(false);
@@ -54,25 +54,29 @@ describe("Expanded subject lessons catalog", () => {
       subjectCodes.add(scKey);
 
       expect(entry.sections).toHaveLength(4);
-      expect(entry.sections[0].title).toBe("Learning goal");
-      expect(entry.sections[1].title).toBe("Big idea");
+      expect(entry.sections.map((section) => section.title)).toEqual([
+        "Learn",
+        "See an example",
+        "Guided practice",
+        "Quick check",
+      ]);
       expect(entry.sections.map((section) => section.position)).toEqual([1, 2, 3, 4]);
       for (const section of entry.sections) {
         expect(section.lessonId).toBe(entry.lesson.id);
-        expect(section.content.length).toBeGreaterThan(60);
+        expect(section.content.length).toBeGreaterThan(40);
       }
 
       expect(entry.exercise.prompt.length).toBeGreaterThan(5);
       expect(entry.exercise.expectedAnswer.length).toBeGreaterThan(0);
       expect(entry.exercise.lessonId).toBe(entry.lesson.id);
-      expect(entry.exercise.sectionId).toBe(entry.sections[3].id);
+      expect(entry.exercise.sectionId).toBe(entry.sections[2].id);
       expect(entry.exercise.position).toBe(1);
 
       expect(entry.exercise2.prompt.length).toBeGreaterThan(5);
       expect(entry.exercise2.expectedAnswer.length).toBeGreaterThan(0);
       expect(entry.exercise2.lessonId).toBe(entry.lesson.id);
       expect(entry.exercise2.sectionId).toBe(entry.sections[3].id);
-      expect(entry.exercise2.position).toBe(2);
+      expect(entry.exercise2.position).toBe(1);
       expect(entry.exercise2.prompt).not.toBe(entry.exercise.prompt);
 
       for (const exercise of [entry.exercise, entry.exercise2]) {
