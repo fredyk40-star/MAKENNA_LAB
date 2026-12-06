@@ -31,8 +31,9 @@ describe("Expanded subject lessons catalog", () => {
     expect(catalog.length).toBeGreaterThan(3000);
   });
 
-  it("keeps lesson IDs, codes, sections, exercises, and curriculum maps unique and valid", () => {
+  it("keeps lesson IDs, codes, sections, exercises, and curriculum maps unique and valid", { timeout: 20000 }, () => {
     const ids = new Set<string>();
+    const exerciseIds = new Set<string>();
     const objectiveIds = new Set<string>();
     const mappingIds = new Set<string>();
     const subjectCodes = new Set<string>();
@@ -65,6 +66,19 @@ describe("Expanded subject lessons catalog", () => {
       expect(entry.exercise.expectedAnswer.length).toBeGreaterThan(0);
       expect(entry.exercise.lessonId).toBe(entry.lesson.id);
       expect(entry.exercise.sectionId).toBe(entry.sections[3].id);
+      expect(entry.exercise.position).toBe(1);
+
+      expect(entry.exercise2.prompt.length).toBeGreaterThan(5);
+      expect(entry.exercise2.expectedAnswer.length).toBeGreaterThan(0);
+      expect(entry.exercise2.lessonId).toBe(entry.lesson.id);
+      expect(entry.exercise2.sectionId).toBe(entry.sections[3].id);
+      expect(entry.exercise2.position).toBe(2);
+      expect(entry.exercise2.prompt).not.toBe(entry.exercise.prompt);
+
+      for (const exercise of [entry.exercise, entry.exercise2]) {
+        expect(exerciseIds.has(exercise.id)).toBe(false);
+        exerciseIds.add(exercise.id);
+      }
 
       expect(entry.curriculumMap.lessonId).toBe(entry.lesson.id);
 

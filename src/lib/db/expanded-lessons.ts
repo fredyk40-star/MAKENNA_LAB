@@ -4,6 +4,7 @@ import {
   CORE_CURRICULUM_STRANDS,
   CORE_CURRICULUM_STRAND_SOURCE,
 } from "@/lib/db/core-curriculum-strands";
+import { SECOND_CHECKS } from "@/lib/db/expanded-lesson-second-checks";
 
 import { db } from "./index";
 import {
@@ -399,6 +400,7 @@ const STAGE_DEFINITIONS: ReadonlyArray<{
   objectiveVerb: string;
   objectiveSuffix: string;
   checkLabel: string;
+  secondCheckLabel: string;
   reviewTitle: string;
   turnTitle: string;
   xpBonus: number;
@@ -410,6 +412,7 @@ const STAGE_DEFINITIONS: ReadonlyArray<{
     objectiveVerb: "notice and explain",
     objectiveSuffix: "",
     checkLabel: "Explore check",
+    secondCheckLabel: "Look again",
     reviewTitle: "Notice and wonder",
     turnTitle: "Show what you notice",
     xpBonus: 0,
@@ -421,6 +424,7 @@ const STAGE_DEFINITIONS: ReadonlyArray<{
     objectiveVerb: "work step by step through",
     objectiveSuffix: "",
     checkLabel: "Guided check",
+    secondCheckLabel: "Extra step check",
     reviewTitle: "Step by step",
     turnTitle: "Guided practice",
     xpBonus: 2,
@@ -432,6 +436,7 @@ const STAGE_DEFINITIONS: ReadonlyArray<{
     objectiveVerb: "use",
     objectiveSuffix: " in an everyday situation",
     checkLabel: "Everyday check",
+    secondCheckLabel: "Everyday check 2",
     reviewTitle: "Everyday Ghana connection",
     turnTitle: "Everyday challenge",
     xpBonus: 4,
@@ -443,6 +448,7 @@ const STAGE_DEFINITIONS: ReadonlyArray<{
     objectiveVerb: "explain and apply",
     objectiveSuffix: " independently",
     checkLabel: "Mastery check",
+    secondCheckLabel: "Independent check",
     reviewTitle: "Mastery review",
     turnTitle: "Mastery challenge",
     xpBonus: 5,
@@ -524,6 +530,14 @@ export type GeneratedExpandedLesson = {
     prompt: string;
     expectedAnswer: string;
   };
+  exercise2: {
+    id: string;
+    lessonId: string;
+    sectionId: string;
+    position: number;
+    prompt: string;
+    expectedAnswer: string;
+  };
   objective: {
     id: string;
     lessonId: string;
@@ -561,6 +575,7 @@ export function buildExpandedLessonsCatalog(): GeneratedExpandedLesson[] {
     const shortKey = SUBJECT_SHORT_KEY[subjectCode];
     const strandKey = SUBJECT_STRAND_KEY[subjectCode];
     const subjectStrands = CORE_CURRICULUM_STRANDS.find((s) => s.subjectCode === subjectCode)?.strands ?? [];
+    const secondChecks = SECOND_CHECKS[subjectCode];
     let counter = 1;
 
     for (const topic of topics) {
@@ -585,6 +600,10 @@ export function buildExpandedLessonsCatalog(): GeneratedExpandedLesson[] {
           const objectiveId = `lox-${shortKey}-${numStr}`;
           const code = `${subjectCode}-x-${numStr}`; // max 25 chars (fits varchar(60))
           const narrative = buildStageNarrative(stage, topic, band, ageExample, subjectCode);
+          const secondCheck = secondChecks[topic.topic];
+          if (!secondCheck) {
+            throw new Error(`Missing second graded check for "${subjectCode}: ${topic.topic}"`);
+          }
 
           result.push({
             lesson: {
@@ -617,6 +636,14 @@ export function buildExpandedLessonsCatalog(): GeneratedExpandedLesson[] {
               position: 1,
               prompt: `${stage.checkLabel}: ${topic.exercisePrompt}`,
               expectedAnswer: topic.expectedAnswer,
+            },
+            exercise2: {
+              id: `${exId.slice(0, -1)}2`,
+              lessonId: lid,
+              sectionId: secIds[3],
+              position: 2,
+              prompt: `${stage.secondCheckLabel}: ${secondCheck.prompt}`,
+              expectedAnswer: secondCheck.answer,
             },
             objective: {
               id: objectiveId,
@@ -727,6 +754,36 @@ function chunkArray<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
+function isTransientConnectionError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
+    const code = (current as { code?: string }).code;
+    if (code === "ECONNRESET" || code === "PROTOCOL_CONNECTION_LOST" || code === "ETIMEDOUT" || code === "EPIPE") {
+      return true;
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+async function withRetry<T>(label: string, fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (!isTransientConnectionError(error) || attempt === attempts) {
+        throw error;
+      }
+      const delayMs = attempt * 1000;
+      console.warn(`[seed] ${label} failed with a transient connection error (attempt ${attempt}/${attempts}); retrying in ${delayMs}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError;
+}
+
 /**
  * Idempotently seeds all 3,096 expanded subject lessons (516 per subject) in batches
  * so TiDB/MySQL handles the full catalog quickly without hitting packet limits.
@@ -745,83 +802,97 @@ export async function seedExpandedSubjectLessons(): Promise<{
   const generated = buildExpandedLessonsCatalog();
   const lessonRows = generated.map((g) => g.lesson);
   const sectionRows = generated.flatMap((g) => g.sections);
-  const exerciseRows = generated.map((g) => g.exercise);
+  const exerciseRows = generated.flatMap((g) => [g.exercise, g.exercise2]);
   const objectiveRows = generated.map((g) => g.objective);
   const mapRows = generated.map((g) => g.curriculumMap);
   const fullMapRows = generated.map((g) => g.fullMap);
 
-  for (const batch of chunkArray(lessonRows, 200)) {
-    await db
-      .insert(lessons)
-      .values(batch)
-      .onDuplicateKeyUpdate({
-        set: {
-          title: sql`values(title)`,
-          description: sql`values(description)`,
-          difficulty: sql`values(difficulty)`,
-          estimatedMinutes: sql`values(estimated_minutes)`,
-          status: sql`values(status)`,
-          isPublished: sql`values(is_published)`,
-          sortOrder: sql`values(sort_order)`,
-          minAge: sql`values(min_age)`,
-          maxAge: sql`values(max_age)`,
-          xpReward: sql`values(xp_reward)`,
-        },
-      });
+  // Smaller batches keep each statement/packet well under TiDB/MySQL limits and
+  // avoid connection resets (ECONNRESET) on text-heavy rows.
+  for (const batch of chunkArray(lessonRows, 100)) {
+    await withRetry("lessons batch", () =>
+      db
+        .insert(lessons)
+        .values(batch)
+        .onDuplicateKeyUpdate({
+          set: {
+            title: sql`values(title)`,
+            description: sql`values(description)`,
+            difficulty: sql`values(difficulty)`,
+            estimatedMinutes: sql`values(estimated_minutes)`,
+            status: sql`values(status)`,
+            isPublished: sql`values(is_published)`,
+            sortOrder: sql`values(sort_order)`,
+            minAge: sql`values(min_age)`,
+            maxAge: sql`values(max_age)`,
+            xpReward: sql`values(xp_reward)`,
+          },
+        }),
+    );
   }
 
-  for (const batch of chunkArray(mapRows, 200)) {
-    await db
-      .insert(lessonCurriculumMap)
-      .values(batch)
-      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  for (const batch of chunkArray(mapRows, 100)) {
+    await withRetry("lesson curriculum map batch", () =>
+      db
+        .insert(lessonCurriculumMap)
+        .values(batch)
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } }),
+    );
   }
 
-  for (const batch of chunkArray(fullMapRows, 200)) {
-    await db
-      .insert(lessonCurriculumMappings)
-      .values(batch)
-      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  for (const batch of chunkArray(fullMapRows, 100)) {
+    await withRetry("lesson curriculum mappings batch", () =>
+      db
+        .insert(lessonCurriculumMappings)
+        .values(batch)
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } }),
+    );
   }
 
-  for (const batch of chunkArray(objectiveRows, 250)) {
-    await db
-      .insert(lessonObjectives)
-      .values(batch)
-      .onDuplicateKeyUpdate({
-        set: {
-          position: sql`values(position)`,
-          description: sql`values(description)`,
-        },
-      });
+  for (const batch of chunkArray(objectiveRows, 100)) {
+    await withRetry("lesson objectives batch", () =>
+      db
+        .insert(lessonObjectives)
+        .values(batch)
+        .onDuplicateKeyUpdate({
+          set: {
+            position: sql`values(position)`,
+            description: sql`values(description)`,
+          },
+        }),
+    );
   }
 
-  for (const batch of chunkArray(sectionRows, 250)) {
-    await db
-      .insert(lessonSections)
-      .values(batch)
-      .onDuplicateKeyUpdate({
-        set: {
-          position: sql`values(position)`,
-          title: sql`values(title)`,
-          content: sql`values(content)`,
-          examples: sql`values(examples)`,
-        },
-      });
+  for (const batch of chunkArray(sectionRows, 50)) {
+    await withRetry("lesson sections batch", () =>
+      db
+        .insert(lessonSections)
+        .values(batch)
+        .onDuplicateKeyUpdate({
+          set: {
+            position: sql`values(position)`,
+            title: sql`values(title)`,
+            content: sql`values(content)`,
+            examples: sql`values(examples)`,
+          },
+        }),
+    );
   }
 
-  for (const batch of chunkArray(exerciseRows, 250)) {
-    await db
-      .insert(lessonExercises)
-      .values(batch)
-      .onDuplicateKeyUpdate({
-        set: {
-          sectionId: sql`values(section_id)`,
-          position: sql`values(position)`,
-          prompt: sql`values(prompt)`,
-          expectedAnswer: sql`values(expected_answer)`,
-        },
-      });
+  for (const batch of chunkArray(exerciseRows, 50)) {
+    await withRetry("lesson exercises batch", () =>
+      db
+        .insert(lessonExercises)
+        .values(batch)
+        .onDuplicateKeyUpdate({
+          set: {
+            sectionId: sql`values(section_id)`,
+            position: sql`values(position)`,
+            prompt: sql`values(prompt)`,
+            expectedAnswer: sql`values(expected_answer)`,
+          },
+        }),
+    );
   }
 
   return {
