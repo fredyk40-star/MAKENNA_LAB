@@ -3,9 +3,7 @@ import {
   Award,
   BookOpen,
   Bot,
-  CheckCircle2,
   Clock3,
-  Gamepad2,
   Rocket,
   Sparkles,
   Star,
@@ -98,139 +96,50 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
         <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-300" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        <div className="lg:col-span-2">
-          <StudentCard
-            title="My subjects"
-            description="Pick a subject and keep your learning streak going."
-            icon={BookOpen}
-            action={
-              <Link href="/student/subjects" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">
-                See all
-              </Link>
-            }
-          >
-            {data.subjects.length === 0 ? (
-              <EmptyState icon={BookOpen}>No subjects are available for your learning profile yet. Check back soon.</EmptyState>
-            ) : (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {data.subjects.slice(0, 6).map((subject) => (
-                  <li key={subject.id}>
-                    <Link
-                      href={`/student/subjects/${subject.id}`}
-                      className={`block rounded-xl border p-4 transition hover:border-foreground/30 hover:bg-foreground/5 ${tone.buttonSize}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="flex size-10 items-center justify-center rounded-xl bg-foreground/10 text-lg font-bold text-emerald-200">
-                          {(subject.name ?? "?").charAt(0)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-foreground">{subject.name}</p>
-                          <p className="text-xs text-foreground/45">{subject.completedLessons}/{subject.lessonCount} lessons</p>
-                        </div>
-                        <span className="ml-auto text-xs font-bold text-emerald-300">{subject.progressPercent}%</span>
-                      </div>
-                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                        <div className="h-full rounded-full bg-emerald-400" style={{ width: `${subject.progressPercent}%` }} />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </StudentCard>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+        <Link href="/student/subjects" className="group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/10">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-300"><BookOpen className="size-5" aria-hidden /></span>
+            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+          </div>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">My subjects</h3>
+          <p className="mt-1 text-sm text-foreground/55">Pick a subject and keep your learning streak going.</p>
+          <p className="mt-4 text-xs font-semibold text-sky-200">{data.subjects.length} subject{data.subjects.length === 1 ? "" : "s"} available</p>
+        </Link>
 
-        <StudentCard title="Daily challenges" description="Small missions, real rewards." icon={Target} tone="violet">
-          {data.dailyChallenges.length === 0 ? (
-            <EmptyState>No challenges are set for your age group yet.</EmptyState>
-          ) : (
-            <ul className="space-y-3">
-              {data.dailyChallenges.map((challenge) => (
-                <li key={challenge.id} className="rounded-xl border border-foreground/10 bg-black/20 p-3">
-                  <div className="flex items-start gap-2">
-                    <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${challenge.completed ? "bg-emerald-400/20 text-emerald-300" : "bg-foreground/10 text-foreground/50"}`}>
-                      {challenge.completed ? <CheckCircle2 className="size-4" aria-hidden /> : <Target className="size-3.5" aria-hidden />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">{challenge.title}</p>
-                      <p className="text-xs text-foreground/45">{challenge.progress}/{challenge.targetValue} · +{challenge.rewardXp} XP · +{challenge.rewardStars} ★</p>
-                      {!challenge.completed && (
-                        <Link
-                          href={challenge.type === "game" ? "/student/games" : "/student/subjects"}
-                          className="mt-2 inline-flex text-xs font-semibold text-emerald-300 hover:underline"
-                        >
-                          Find an activity →
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </StudentCard>
-      </div>
+        <Link href="/student/challenges" className="group block rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5 transition hover:-translate-y-0.5 hover:border-violet-400/35 hover:bg-violet-400/10">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-violet-400/15 text-violet-300"><Target className="size-5" aria-hidden /></span>
+            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+          </div>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">Daily challenges</h3>
+          <p className="mt-1 text-sm text-foreground/55">Small missions, real rewards.</p>
+          <p className="mt-4 text-xs font-semibold text-violet-200">
+            {data.dailyChallenges.filter((c) => c.completed).length}/{data.dailyChallenges.length} completed
+          </p>
+        </Link>
 
-      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <StudentCard
-          title="Continue learning"
-          description="Jump back into your latest lessons."
-          icon={Clock3}
-          tone="sky"
-        >
-          {data.continueLearning.length === 0 ? (
-            <EmptyState icon={BookOpen}>
-              {identity.permissions.lessonsEnabled
-                ? "No lessons started yet. Choose a subject to begin."
-                : "Lessons are currently paused by your parent."}
-            </EmptyState>
-          ) : (
-            <ul className="space-y-3">
-              {data.continueLearning.map((lesson) => (
-                <li key={lesson.id}>
-                  <Link href={`/student/lessons/${lesson.id}`} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300"><BookOpen className="size-4" aria-hidden /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
-                      <p className="text-xs text-foreground/45">{lesson.subjectName} · {lesson.xpReward} XP</p>
-                    </div>
-                    <span className="shrink-0 text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </StudentCard>
+        <Link href="/student/continue" className="group block rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5 transition hover:-translate-y-0.5 hover:border-cyan-400/35 hover:bg-cyan-400/10">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300"><Clock3 className="size-5" aria-hidden /></span>
+            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+          </div>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">Continue learning</h3>
+          <p className="mt-1 text-sm text-foreground/55">Jump back into your latest lessons.</p>
+          <p className="mt-4 truncate text-xs font-semibold text-cyan-200">
+            {data.continueLearning[0] ? `Next: ${data.continueLearning[0].title}` : "No lesson in progress yet"}
+          </p>
+        </Link>
 
-        <StudentCard title="Recommended for you" description={`Chosen for ${identity.ageGroup.name}.`} icon={Sparkles} tone="amber">
-          {data.recommendations.length === 0 ? (
-            <EmptyState>More recommendations will appear as you learn.</EmptyState>
-          ) : (
-            <ul className="space-y-3">
-              {data.recommendations.map((item) => {
-                const href = item.type === "lesson"
-                  ? `/student/lessons/${item.id}`
-                  : item.type === "quiz"
-                    ? `/student/quizzes/${item.id}`
-                    : `/student/games?game=${encodeURIComponent(item.id)}`;
-                const Icon = item.type === "quiz" ? Target : item.type === "game" ? Gamepad2 : BookOpen;
-                return (
-                  <li key={`${item.type}-${item.id}`}>
-                    <Link href={href} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300"><Icon className="size-4" aria-hidden /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
-                        <p className="text-xs text-foreground/45">{item.reason}</p>
-                      </div>
-                      <span className="shrink-0 text-[10px] uppercase tracking-wider text-foreground/35">{item.type}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </StudentCard>
+        <Link href="/student/recommended" className="group block rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 transition hover:-translate-y-0.5 hover:border-amber-400/35 hover:bg-amber-400/10">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300"><Sparkles className="size-5" aria-hidden /></span>
+            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+          </div>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">Recommended for you</h3>
+          <p className="mt-1 text-sm text-foreground/55">{`Chosen for ${identity.ageGroup.name}.`}</p>
+          <p className="mt-4 text-xs font-semibold text-amber-200">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
+        </Link>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
