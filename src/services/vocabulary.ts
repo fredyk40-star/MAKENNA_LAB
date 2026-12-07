@@ -99,7 +99,8 @@ function mapWord(row: typeof vocabularyWords.$inferSelect, learned = false): Voc
 
 export async function ensureVocabularySeeded(): Promise<void> {
   const [row] = await db.select({ value: sql<number>`count(*)` }).from(vocabularyWords);
-  if (Number(row?.value ?? 0) > 0) return;
+  const count = Number(row?.value ?? 0);
+  if (count >= STARTER_WORDS.length) return;
   for (const w of STARTER_WORDS) {
     await db.insert(vocabularyWords).values({
       word: w.word,
@@ -117,7 +118,7 @@ export async function ensureVocabularySeeded(): Promise<void> {
       audioUrl: w.audioUrl,
       source: w.source,
       isActive: true,
-    }).onDuplicateKeyUpdate({ set: { definition: w.definition, updatedAt: new Date() } });
+    }).onDuplicateKeyUpdate({ set: { definition: w.definition, exampleSentence: w.exampleSentence, pronunciation: w.pronunciation, usageTip: w.usageTip, synonyms: w.synonyms, category: w.category, difficultyLevel: w.difficultyLevel, emoji: w.emoji, source: w.source, isActive: true, updatedAt: new Date() } });
   }
 }
 

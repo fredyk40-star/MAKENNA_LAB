@@ -3,6 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { BookA, CheckCircle2, Search, Sparkles, Volume2 } from "lucide-react";
 
+import { useAuthFetch } from "@/hooks/use-auth-fetch";
+
 type Word = {
   id: string;
   word: string;
@@ -35,6 +37,7 @@ export function VocabularyClient({
   const [learned, setLearned] = useState<Set<string>>(new Set(initialWords.filter((w) => w.isLearned).map((w) => w.id)));
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  const { post } = useAuthFetch();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -58,14 +61,9 @@ export function VocabularyClient({
   function markLearned(wordId: string) {
     startTransition(async () => {
       setMessage(null);
-      const res = await fetch("/api/student/vocabulary/learn", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ wordId }),
-      });
-      if (!res.ok) {
-        setMessage("Could not save progress. Try again.");
+      const result = await post("/api/student/vocabulary/learn", { wordId });
+      if (!result.ok) {
+        setMessage(result.error?.message ?? "Could not save progress. Try again.");
         return;
       }
       setLearned((prev) => new Set([...prev, wordId]));
