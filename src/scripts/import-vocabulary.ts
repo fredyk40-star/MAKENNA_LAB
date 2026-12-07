@@ -2,6 +2,7 @@ import "dotenv/config";
 
 import fs from "node:fs";
 import readline from "node:readline";
+import zlib from "node:zlib";
 import mysql from "mysql2/promise";
 
 type AnyObj = Record<string, unknown>;
@@ -110,9 +111,6 @@ async function main() {
   if (!dbUrl) throw new Error("DATABASE_URL is missing");
 
   const conn = await mysql.createConnection({ uri: dbUrl, ssl: { rejectUnauthorized: true } });
-  const input = fs.createReadStream(file, { encoding: "utf8" });
-  const rl = readline.createInterface({ input, crlfDelay: Infinity });
-
   let read = 0;
   let mapped = 0;
   let inserted = 0;
@@ -149,23 +147,57 @@ async function main() {
     inserted += (res as { affectedRows?: number }).affectedRows ?? rows.length;
   }
 
-  for await (const line of rl) {
-    if (!line.trim()) continue;
-    read += 1;
-    if (read > limit) break;
-    let obj: AnyObj;
-    try { obj = JSON.parse(line) as AnyObj; } catch { skipped += 1; continue; }
+  async function handleObject(obj: AnyObj) {
     if (sourceOverride && !obj.source) obj.source = sourceOverride;
     const rows = mapKaikki(obj);
-    if (rows.length === 0) { skipped += 1; continue; }
+    if (rows.length === 0) { skipped += 1; return; }
     for (const row of rows) {
       mapped += 1;
       batch.push(row);
       if (batch.length >= batchSize) await flush();
     }
-    if (read % 10000 === 0) console.log(`read=${read} mapped=${mapped} inserted=${inserted} skipped=${skipped}`);
   }
-  await flush();
+
+  const isJsonMap = file.endsWith(".json") && !file.endsWith(".jsonl");
+  if (isJsonMap) {
+    const rawText = fs.readFileSync(file, "utf8");
+    const parsed = JSON.parse(rawText) as unknown;
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        read += 1; if (read > limit) break;
+        if (item && typeof item === "object") await handleObject(item as AnyObj);
+        else skipped += 1;
+        if (read % 10000 === 0) console.log(`read=${read} mapped=${mapped} inserted=${inserted} skipped=${skipped}`);
+      }
+    } else if (parsed && typeof parsed === "object") {
+      for (const [word, def] of Object.entries(parsed as Record<string, unknown>)) {
+        read += 1; if (read > limit) break;
+        if (typeof def === "string") {
+          await handleObject({ word, definition: def, source: sourceOverride ?? "webster", part_of_speech: "general" });
+        } else if (def && typeof def === "object") {
+          await handleObject({ word, ...(def as AnyObj), source: sourceOverride ?? (def as AnyObj).source ?? "import" });
+        } else {
+          skipped += 1;
+        }
+        if (read % 10000 === 0) console.log(`read=${read} mapped=${mapped} inserted=${inserted} skipped=${skipped}`);
+      }
+    }
+    await flush();
+  } else {
+    const raw = fs.createReadStream(file);
+    const input = file.endsWith(".gz") ? raw.pipe(zlib.createGunzip()) : raw;
+    const rl = readline.createInterface({ input: input as NodeJS.ReadableStream, crlfDelay: Infinity });
+    for await (const line of rl) {
+      if (!line.trim()) continue;
+      read += 1;
+      if (read > limit) break;
+      let obj: AnyObj;
+      try { obj = JSON.parse(line) as AnyObj; } catch { skipped += 1; continue; }
+      await handleObject(obj);
+      if (read % 10000 === 0) console.log(`read=${read} mapped=${mapped} inserted=${inserted} skipped=${skipped}`);
+    }
+    await flush();
+  }
 
   const [countRows] = await conn.execute("SELECT COUNT(*) as c FROM vocabulary_words");
   const total = (countRows as Array<{ c: number }>)[0]?.c ?? 0;

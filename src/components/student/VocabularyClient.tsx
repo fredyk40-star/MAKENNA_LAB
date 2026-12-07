@@ -73,15 +73,15 @@ export function VocabularyClient({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
         <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-200">Word of the day</p>
-          <p className="mt-2 text-xl font-bold text-foreground">{wordOfDay ? `${wordOfDay.emoji ?? "📘"} ${wordOfDay.word}` : "Coming soon"}</p>
+          <p className="mt-2 text-lg font-bold text-foreground sm:text-xl">{wordOfDay ? `${wordOfDay.emoji ?? "📘"} ${wordOfDay.word}` : "Coming soon"}</p>
           <p className="mt-1 text-sm text-foreground/60">A new word every day, also sent to your notifications.</p>
         </div>
         <div className="rounded-2xl border border-sky-400/20 bg-sky-400/5 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-sky-200">Words learned</p>
-          <p className="mt-2 text-xl font-bold text-foreground">{learned.size} / {total}</p>
+          <p className="mt-2 text-lg font-bold text-foreground sm:text-xl">{learned.size} / {total}</p>
           <p className="mt-1 text-sm text-foreground/60">Mark words as learned as you go.</p>
         </div>
         <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
@@ -90,7 +90,7 @@ export function VocabularyClient({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <div className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" />
