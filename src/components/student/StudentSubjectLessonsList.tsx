@@ -129,7 +129,7 @@ export function StudentSubjectLessonsList({
                   </p>
                 </div>
                 {lesson.isNew && (
-                  <span className="rounded-full bg-amber-400/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-200">
+                  <span className="rounded-full bg-rose-500/20 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/30">
                     New
                   </span>
                 )}

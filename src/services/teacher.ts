@@ -509,6 +509,7 @@ export type StudentQuizAssignment = {
   quizTitle: string;
   note: string | null;
   dueAt: string | null;
+  createdAt: string;
   status: "not_started" | "in_progress" | "completed";
   score: number | null;
 };
@@ -529,6 +530,7 @@ export async function listStudentQuizAssignments(childId: string): Promise<Stude
       quizTitle: quizzes.title,
       note: classQuizAssignments.note,
       dueAt: classQuizAssignments.dueAt,
+      createdAt: classQuizAssignments.createdAt,
       status: quizAttempts.status,
       score: quizAttempts.score,
       completedAt: quizAttempts.completedAt,
@@ -569,6 +571,7 @@ export async function listStudentQuizAssignments(childId: string): Promise<Stude
       quizTitle: row.quizTitle,
       note: row.note,
       dueAt: row.dueAt ?? null,
+      createdAt: row.createdAt.toISOString(),
       status: best?.status === "completed" ? "completed" : best ? "in_progress" : "not_started",
       score: best?.status === "completed" ? Math.round(best.score ?? 0) : null,
     });
