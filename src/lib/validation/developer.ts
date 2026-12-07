@@ -80,6 +80,45 @@ export const developerChildCreateSchema = z.object({
 });
 export type DeveloperChildCreateInput = z.infer<typeof developerChildCreateSchema>;
 
+export const developerManagedUserCreateSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(255)
+      .pipe(z.email({ error: "Enter a valid email address." })),
+    roleCodes: z
+      .array(z.string().trim().min(1).max(100).regex(/^[a-z0-9._-]+$/))
+      .min(1)
+      .max(20),
+    classIds: z.array(z.string().trim().min(1).max(80)).max(100).default([]),
+    password: z.string().max(128).optional(),
+    confirmPassword: z.string().max(128).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const roles = new Set(data.roleCodes);
+    const superAdminOnly = roles.size === 1 && roles.has("super_admin");
+    if (superAdminOnly) return;
+    if (!data.password) {
+      ctx.addIssue({ code: "custom", path: ["password"], message: "Password is required for this account type." });
+      return;
+    }
+    const parsed = passwordRules.safeParse(data.password);
+    if (!parsed.success) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: parsed.error.issues[0]?.message ?? "Choose a stronger password.",
+      });
+    }
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({ code: "custom", path: ["confirmPassword"], message: "Passwords do not match." });
+    }
+  });
+export type DeveloperManagedUserCreateInput = z.infer<typeof developerManagedUserCreateSchema>;
+
 /** Developer-adjusted child details when approving a parent request. */
 export const developerChildRequestApproveSchema = developerChildCreateSchema.pick({
   fullName: true,

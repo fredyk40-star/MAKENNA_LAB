@@ -22,7 +22,9 @@ export const lessonCompleteSchema = z.object({
   progressPercent: z.number().int().min(1).max(100).default(100),
   exerciseAnswers: z.array(
     z.object({
-      exerciseId: z.string().uuid(),
+      // Lesson exercise IDs are varchar(36): seeded catalog lessons use
+      // readable keys (ex-art-059-1), so they are not always UUIDs.
+      exerciseId: z.string().trim().min(1).max(36),
       response: z.string().trim().max(2000),
     }),
   ).max(500).default([]).superRefine((answers, context) => {

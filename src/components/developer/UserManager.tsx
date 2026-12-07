@@ -21,10 +21,13 @@ type UserRow = {
 };
 type Detail = UserRow & Record<string, unknown>;
 type RoleOption = { id: string; code: string; name: string };
+type ClassOption = { id: string; code: string; name: string };
 type Message = { tone: "success" | "error"; text: string } | null;
 
+const CREATABLE_ROLES = new Set(["super_admin", "admin", "teacher", "parent"]);
+
 export function UserManager() {
-  const { patch, ready, csrfError } = useAuthFetch();
+  const { post, patch, ready, csrfError } = useAuthFetch();
   const [items, setItems] = useState<UserRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
   const [search, setSearch] = useState("");
@@ -41,6 +44,22 @@ export function UserManager() {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [rolesSaving, setRolesSaving] = useState(false);
   const [rolesMessage, setRolesMessage] = useState<Message>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createMessage, setCreateMessage] = useState<Message>(null);
+  const [classOptions, setClassOptions] = useState<ClassOption[]>([]);
+  const [createForm, setCreateForm] = useState({
+    fullName: "",
+    email: "",
+    roleCodes: ["teacher"] as string[],
+    classIds: [] as string[],
+    password: "",
+    confirmPassword: "",
+  });
+
+  const createRoles = roleOptions.filter((r) => CREATABLE_ROLES.has(r.code));
+  const isSuperAdminOnly = createForm.roleCodes.length === 1 && createForm.roleCodes[0] === "super_admin";
+  const needsTeacherClass = createForm.roleCodes.includes("teacher");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -84,7 +103,7 @@ export function UserManager() {
   }, [load]);
 
   useEffect(() => {
-    if (!detail) return;
+    if (!detail && !createOpen) return;
     let active = true;
     fetch("/api/developer/roles?pageSize=100", { credentials: "include", cache: "no-store" })
       .then(async (response) => {
@@ -112,7 +131,24 @@ export function UserManager() {
     return () => {
       active = false;
     };
-  }, [detail]);
+  }, [detail, createOpen]);
+
+  useEffect(() => {
+    if (!createOpen) return;
+    let active = true;
+    fetch("/api/developer/classes?pageSize=100", { credentials: "include", cache: "no-store" })
+      .then(async (response) => {
+        const data = (await response.json()) as { ok?: boolean; items?: ClassOption[] };
+        if (!active) return;
+        if (response.ok && data.ok !== false && data.items) setClassOptions(data.items);
+      })
+      .catch(() => {
+        if (active) setClassOptions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [createOpen]);
 
   async function openDetail(id: string) {
     setMessage(null);
@@ -196,6 +232,56 @@ export function UserManager() {
     await load();
   }
 
+  function toggleCreateRole(code: string) {
+    setCreateForm((current) => {
+      const has = current.roleCodes.includes(code);
+      let next = has ? current.roleCodes.filter((r) => r !== code) : [...current.roleCodes, code];
+      if (code === "super_admin" && !has) next = ["super_admin"];
+      if (code !== "super_admin" && next.includes("super_admin")) next = next.filter((r) => r !== "super_admin");
+      return { ...current, roleCodes: next };
+    });
+  }
+
+  function toggleCreateClass(id: string) {
+    setCreateForm((current) => ({
+      ...current,
+      classIds: current.classIds.includes(id) ? current.classIds.filter((v) => v !== id) : [...current.classIds, id],
+    }));
+  }
+
+  async function createManagedUser() {
+    if (!ready || createBusy) return;
+    setCreateBusy(true);
+    setCreateMessage(null);
+    const isSuperAdminOnly = createForm.roleCodes.length === 1 && createForm.roleCodes[0] === "super_admin";
+    const payload: Record<string, unknown> = {
+      fullName: createForm.fullName.trim(),
+      email: createForm.email.trim(),
+      roleCodes: createForm.roleCodes,
+      classIds: createForm.classIds,
+    };
+    if (!isSuperAdminOnly) {
+      payload.password = createForm.password;
+      payload.confirmPassword = createForm.confirmPassword;
+    }
+    const result = await post("/api/developer/users", payload);
+    setCreateBusy(false);
+    if (!result.ok) {
+      setCreateMessage({ tone: "error", text: result.error?.message ?? "Unable to create account." });
+      return;
+    }
+    const user = (result.data as { user?: { email?: string; setupLinkSent?: boolean; emailDelivered?: boolean } })?.user;
+    const note = user?.setupLinkSent
+      ? user.emailDelivered
+        ? `Super admin account created for ${user.email ?? "the user"}. A one-time setup email was sent.`
+        : `Super admin account created for ${user.email ?? "the user"}, but the setup email could not be delivered.`
+      : `Account created for ${user?.email ?? "the user"}.`;
+    setMessage({ tone: "success", text: note });
+    setCreateOpen(false);
+    setCreateForm({ fullName: "", email: "", roleCodes: ["teacher"], classIds: [], password: "", confirmPassword: "" });
+    await load();
+  }
+
   const rolesDirty = detail
     ? [...selectedRoles].sort().join("|") !== [...(detail.roles ?? [])].sort().join("|")
     : false;
@@ -203,6 +289,20 @@ export function UserManager() {
   return (
     <div className="space-y-5">
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-foreground/80">Accounts & access</p>
+          <p className="text-xs text-foreground/45">Create staff/admin accounts and assign roles without CLI scripts.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { setCreateMessage(null); setCreateOpen(true); }}
+          className="inline-flex items-center justify-center rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-foreground"
+        >
+          Create account
+        </button>
+      </div>
       <DeveloperCsrfNotice csrfError={csrfError} />
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
@@ -286,6 +386,99 @@ export function UserManager() {
             <button type="button" disabled={page >= pagination.totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-foreground/15 px-3 py-2 disabled:opacity-40">Next</button>
           </div>
         </div>
+      )}
+
+      {createOpen && (
+      <Modal onClose={() => { if (!createBusy) setCreateOpen(false); }}>
+        <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">Create account</h2>
+              <p className="text-sm text-foreground/50">Provision a developer-managed staff or administrator account.</p>
+            </div>
+            <button type="button" onClick={() => setCreateOpen(false)} disabled={createBusy} aria-label="Close" className="rounded-lg border border-foreground/15 p-2 text-foreground/60 disabled:opacity-40"><X className="size-4" aria-hidden /></button>
+          </div>
+
+          {createMessage && <Alert tone={createMessage.tone}>{createMessage.text}</Alert>}
+          <p className="mt-4 text-xs text-foreground/50">
+            Super admin accounts receive a one-time setup email for password and authenticator enrolment. Teacher, admin and parent accounts are created active with the password you set.
+          </p>
+
+          <div className="mt-5 space-y-4">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-foreground/60">Full name</span>
+              <input value={createForm.fullName} onChange={(event) => setCreateForm((current) => ({ ...current, fullName: event.target.value }))} className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-foreground/60">Email</span>
+              <input type="email" value={createForm.email} onChange={(event) => setCreateForm((current) => ({ ...current, email: event.target.value }))} className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none" />
+            </label>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-foreground/60">Roles</p>
+              {roleOptionsError ? (
+                <Alert tone="error">{roleOptionsError}</Alert>
+              ) : createRoles.length === 0 ? (
+                <p className="text-xs text-foreground/45">No creatable roles loaded.</p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {createRoles.map((role) => {
+                    const checked = createForm.roleCodes.includes(role.code);
+                    return (
+                      <label key={role.code} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition ${checked ? 'border-emerald-400/30 bg-emerald-400/10' : 'border-foreground/10 bg-foreground/[0.03] hover:border-foreground/25'}`}>
+                        <input type="checkbox" checked={checked} onChange={() => toggleCreateRole(role.code)} className="mt-0.5 size-4 shrink-0 rounded border-foreground/30 accent-emerald-400" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-foreground/85">{role.name}</span>
+                          <span className="block truncate font-mono text-[10px] text-foreground/40">{role.code}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="mt-2 text-[11px] text-foreground/40">Super admin accounts cannot be combined with other roles and use the secure setup link.</p>
+            </div>
+
+            {needsTeacherClass && (
+              <div>
+                <p className="mb-2 text-xs font-medium text-foreground/60">Teacher classes</p>
+                {classOptions.length === 0 ? (
+                  <p className="text-xs text-foreground/45">No classes loaded yet. Create classes first, then assign the teacher.</p>
+                ) : (
+                  <div className="max-h-40 space-y-2 overflow-y-auto rounded-xl border border-foreground/10 p-3">
+                    {classOptions.map((schoolClass) => (
+                      <label key={schoolClass.id} className="flex items-center gap-2 text-xs text-foreground/75">
+                        <input type="checkbox" checked={createForm.classIds.includes(schoolClass.id)} onChange={() => toggleCreateClass(schoolClass.id)} className="size-3.5" />
+                        <span>{schoolClass.name} <span className="text-foreground/40">({schoolClass.code})</span></span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!isSuperAdminOnly && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-foreground/60">Password</span>
+                  <input type="password" value={createForm.password} onChange={(event) => setCreateForm((current) => ({ ...current, password: event.target.value }))} className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none" autoComplete="new-password" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-foreground/60">Confirm password</span>
+                  <input type="password" value={createForm.confirmPassword} onChange={(event) => setCreateForm((current) => ({ ...current, confirmPassword: event.target.value }))} className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none" autoComplete="new-password" />
+                </label>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setCreateOpen(false)} disabled={createBusy} className="rounded-lg border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/70 disabled:opacity-40">Cancel</button>
+              <button type="button" onClick={() => void createManagedUser()} disabled={!ready || createBusy || createForm.roleCodes.length === 0 || (needsTeacherClass && createForm.classIds.length === 0)} className="rounded-lg bg-linear-to-r from-emerald-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-foreground disabled:opacity-40">
+                {createBusy ? 'Creating...' : isSuperAdminOnly ? 'Create & send setup link' : 'Create account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Modal>
       )}
 
       {detail && (

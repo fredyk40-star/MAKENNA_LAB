@@ -44,6 +44,7 @@ const suffix = Date.now().toString(36);
 const secret = randomBytes(8).toString("hex");
 const topic = `Local fractions with Ghanaian market examples ${suffix}`;
 const originalKey = process.env.GEMINI_API_KEY;
+const originalProvider = process.env.AI_PROVIDER;
 
 const createdJobIds: string[] = [];
 const createdContentIds: string[] = [];
@@ -71,6 +72,8 @@ async function cleanup(): Promise<void> {
   }
   if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
   else process.env.GEMINI_API_KEY = originalKey;
+  if (originalProvider === undefined) delete process.env.AI_PROVIDER;
+  else process.env.AI_PROVIDER = originalProvider;
 }
 
 const validLessonContent = {
@@ -132,7 +135,10 @@ async function main(): Promise<void> {
     ageGroupId = age.id;
 
     // 1. Missing key produces a clear configuration error and stores no job.
+    // Force Gemini so the check is meaningful even when AI_PROVIDER selects
+    // another configured provider in this environment.
     const previousKey = process.env.GEMINI_API_KEY;
+    process.env.AI_PROVIDER = "gemini";
     delete process.env.GEMINI_API_KEY;
     assert.throws(
       () => assertGeminiConfigured(),
@@ -157,6 +163,8 @@ async function main(): Promise<void> {
       .limit(1);
     assert.equal(noJob, undefined, "Missing-key generation created a job");
     if (previousKey !== undefined) process.env.GEMINI_API_KEY = previousKey;
+    if (originalProvider !== undefined) process.env.AI_PROVIDER = originalProvider;
+    else delete process.env.AI_PROVIDER;
     console.log("✓ missing Gemini key fails clearly without fake content");
 
     // 2. Prompt version lifecycle.
@@ -259,9 +267,10 @@ async function main(): Promise<void> {
     console.log("✓ generated drafts can be edited with Zod validation");
 
     // 6. Approval and publishing create real catalog records.
+    // Editing reset moderation to pending; publishing requires a passed verdict.
     await db
       .update(aiGeneratedContent)
-      .set({ reviewStatus: "approved" })
+      .set({ reviewStatus: "approved", safetyStatus: "safe" })
       .where(eq(aiGeneratedContent.id, draftContent.id));
     const published = await publishAiGeneratedContent(context, draftContent.id);
     assert.equal(published.publishedRefType, "lesson", "Publishing did not create a lesson");

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { del, get, put } from "@vercel/blob";
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
@@ -21,6 +21,7 @@ import { sendPushToUsers } from "@/services/push";
 import {
   achievements,
   adminPermissions,
+  adminSetupTokens,
   aiConversations,
   aiGeneratedContent,
   aiGenerationJobs,
@@ -31,6 +32,7 @@ import {
   childCredentials,
   childSessions,
   children,
+  classes,
   dataDeletionRequests,
   deletionCompletions,
   featureFlags,
@@ -55,9 +57,12 @@ import {
   studentLevels,
   subjects,
   systemSettings,
+  teacherClassLinks,
   userRoles,
   users,
 } from "@/lib/db/schema";
+import { generateToken, hashPassword, hashToken, isCompromisedPassword } from "@/lib/security/password";
+import { sendAdminSetupEmail } from "@/services/email";
 import { recordAdminAudit } from "@/lib/developer/audit";
 import type { DeveloperContext, ListResult, Pagination } from "@/lib/developer/dto";
 
@@ -1100,6 +1105,179 @@ export async function setDeveloperUserStatus(
     ...(reason ? { reason } : {}),
   });
   return getDeveloperUser(id);
+}
+
+const MANAGED_ROLE_CODES = new Set(["super_admin", "admin", "teacher", "parent", "child"]);
+
+export type ManagedUserCreateResult = {
+  id: string;
+  email: string;
+  fullName: string;
+  status: string;
+  roles: string[];
+  emailDelivered?: boolean;
+  setupLinkSent?: boolean;
+};
+
+export async function createDeveloperManagedUser(
+  input: {
+    fullName: string;
+    email: string;
+    roleCodes: string[];
+    classIds?: string[];
+    password?: string;
+  },
+  context: DeveloperContext,
+): Promise<ManagedUserCreateResult> {
+  const email = input.email.trim().toLowerCase();
+  const fullName = input.fullName.trim();
+  const roleCodes = [...new Set(input.roleCodes.map((r) => r.trim()))].sort();
+  const classIds = [...new Set((input.classIds ?? []).map((id) => id.trim()).filter(Boolean))];
+
+  if (!email || !fullName) invalid("Email and full name are required.");
+  if (roleCodes.length === 0) invalid("Select at least one role.");
+  for (const code of roleCodes) {
+    if (!MANAGED_ROLE_CODES.has(code)) invalid(`Unsupported role: ${code}.`);
+  }
+  // Keep account types unambiguous in this UI.
+  if (roleCodes.includes("super_admin") && roleCodes.length > 1) {
+    invalid("Super admin accounts cannot be combined with other roles.");
+  }
+  if (roleCodes.includes("child")) {
+    invalid("Child accounts are created through student/child flows, not this form.");
+  }
+  if (roleCodes.includes("teacher") && classIds.length === 0) {
+    invalid("Select at least one class for a teacher account.");
+  }
+
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  if (existing) {
+    throw new AuthError("email_taken", "An account with this email already exists.");
+  }
+
+  const selectedRoles = await db
+    .select({ id: roles.id, code: roles.code })
+    .from(roles)
+    .where(inArray(roles.code, roleCodes));
+  if (selectedRoles.length !== roleCodes.length) {
+    invalid("One or more selected roles do not exist. Run seed and try again.");
+  }
+
+  let selectedClasses: Array<{ id: string; name: string; code: string }> = [];
+  if (classIds.length > 0) {
+    selectedClasses = await db
+      .select({ id: classes.id, name: classes.name, code: classes.code })
+      .from(classes)
+      .where(inArray(classes.id, classIds));
+    if (selectedClasses.length !== classIds.length) {
+      invalid("One or more selected classes do not exist.");
+    }
+  }
+
+  const isSuperAdminOnly = roleCodes.length === 1 && roleCodes[0] === "super_admin";
+  const now = new Date();
+
+  if (isSuperAdminOnly) {
+    // Same secure flow as CLI bootstrap: no password stored as usable login yet,
+    // one-time setup email is sent for password + MFA enrollment.
+    const passwordHash = await hashPassword(generateToken(32));
+    const superRole = selectedRoles.find((r) => r.code === "super_admin");
+    if (!superRole) invalid("Super admin role is missing.");
+
+    const created = await db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(users)
+        .values({ email, passwordHash, fullName, status: "pending" })
+        .$returningId();
+      await tx.insert(userRoles).values({ userId: inserted.id, roleId: superRole.id });
+      const token = generateToken();
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      await tx
+        .update(adminSetupTokens)
+        .set({ usedAt: now })
+        .where(and(eq(adminSetupTokens.userId, inserted.id), isNull(adminSetupTokens.usedAt)));
+      await tx.insert(adminSetupTokens).values({
+        userId: inserted.id,
+        email,
+        tokenHash: hashToken(token),
+        expiresAt,
+      });
+      return { id: inserted.id, token };
+    });
+
+    const emailResult = await sendAdminSetupEmail(email, fullName, created.token);
+    await recordAdminAudit(context, "developer.user.create", "user", created.id, {
+      email,
+      fullName,
+      roles: roleCodes,
+      setupLinkSent: emailResult.delivered,
+      status: "pending",
+    });
+
+    return {
+      id: created.id,
+      email,
+      fullName,
+      status: "pending",
+      roles: roleCodes,
+      emailDelivered: emailResult.delivered,
+      setupLinkSent: true,
+    };
+  }
+
+  const password = input.password ?? "";
+  if (password.length < 12) invalid("Password is required for this account type.");
+  if (await isCompromisedPassword(password)) {
+    throw new AuthError("compromised_password", "This password appears in known data breaches. Choose a different password.");
+  }
+  const passwordHash = await hashPassword(password);
+
+  const created = await db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(users)
+      .values({
+        email,
+        passwordHash,
+        fullName,
+        status: "active",
+        emailVerifiedAt: now,
+      })
+      .$returningId();
+
+    await tx.insert(userRoles).values(selectedRoles.map((role) => ({ userId: inserted.id, roleId: role.id })));
+
+    if (roleCodes.includes("parent")) {
+      await tx.insert(parentProfiles).values({
+        userId: inserted.id,
+        fullName,
+        relationshipCode: "parent",
+      });
+    }
+
+    if (roleCodes.includes("teacher") && selectedClasses.length > 0) {
+      await tx.insert(teacherClassLinks).values(
+        selectedClasses.map((schoolClass) => ({ userId: inserted.id, classId: schoolClass.id })),
+      );
+    }
+
+    return { id: inserted.id };
+  });
+
+  await recordAdminAudit(context, "developer.user.create", "user", created.id, {
+    email,
+    fullName,
+    roles: roleCodes,
+    classIds,
+    status: "active",
+  });
+
+  return {
+    id: created.id,
+    email,
+    fullName,
+    status: "active",
+    roles: roleCodes,
+  };
 }
 
 export async function setDeveloperUserRoles(

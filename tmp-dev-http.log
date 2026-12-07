@@ -9,3 +9,15 @@ Running Phase 7 developer portal HTTP tests…
 ✓ anonymous and stale sessions cannot reach the developer portal
 ✓ parent session and credentials cannot enter the developer portal
 ✓ developer mutations require a valid CSRF token
+✓ registry CRUD works over HTTP and read-only catalogues reject writes
+✓ developer me, dashboard and 14-day analytics return safe data
+✓ user and student directories support safe detail and status changes
+✓ role permissions can be granted and revoked over HTTP
+✓ lesson submit/approve/publish/archive workflow works over HTTP
+✓ multipart resources and lesson sections work over HTTP
+✓ AI review, safety and conversation endpoints redact secrets
+✓ AI studio config, history, preview, edit, review, publish and prompt versions work over HTTP
+✓ broadcasts, settings and audit logs work over HTTP
+✓ deferred catalogue cleanup works over HTTP
+
+All Phase 7 developer portal HTTP tests passed.
