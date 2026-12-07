@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { CloudUpload, Gamepad2, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { CloudUpload, Filter, Gamepad2, RotateCcw, Search, Sparkles, Star, Trophy } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
 import { ChoiceView } from "@/components/student/game-views/ChoiceView";
@@ -15,7 +15,7 @@ import type { AnswerMap, ResponseValue } from "@/components/student/game-views/t
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
-import type { GameItem, GameResultDto, GameSessionDto } from "@/lib/student/dto";
+import type { GameItem, GameResultDto, GameSessionDto, StudentGamesCatalog } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
 
@@ -43,15 +43,17 @@ const ENGINE_LABELS: Record<string, string> = {
 };
 
 export function GamesClient({
-  games,
+  catalog,
   ageGroup,
   recommendedGameId,
 }: {
-  games: GameItem[];
+  catalog: StudentGamesCatalog;
   ageGroup: AgeGroup;
   recommendedGameId?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { post, ready } = useAuthFetch();
   const tone = personalize(ageGroup);
   const [active, setActive] = useState<GameItem | null>(null);
@@ -64,9 +66,30 @@ export function GamesClient({
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState(false);
   const clientSessionIdRef = useRef<string | null>(null);
+  // Remount key in page.tsx resets this when catalog query changes.
+  const [searchValue, setSearchValue] = useState(catalog.query);
+
+  const games = catalog.items;
   const orderedGames = recommendedGameId
     ? [...games].sort((a, b) => Number(b.id === recommendedGameId) - Number(a.id === recommendedGameId))
     : games;
+
+  function updateParams(next: { q?: string; type?: string; page?: number; scope?: "curated" | "all" }) {
+    const params = new URLSearchParams(searchParams.toString());
+    const set = (key: string, value: string | undefined) => {
+      if (!value) params.delete(key);
+      else params.set(key, value);
+    };
+    if (next.q !== undefined) set("q", next.q.trim() || undefined);
+    if (next.type !== undefined) set("type", next.type || undefined);
+    if (next.scope !== undefined) set("scope", next.scope === "all" ? "all" : undefined);
+    if (next.page !== undefined) {
+      if (next.page <= 1) params.delete("page");
+      else params.set("page", String(next.page));
+    }
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  }
 
   async function start(game: GameItem) {
     setBusy(true);
@@ -170,6 +193,10 @@ export function GamesClient({
         ? "Choose the bucket where each item belongs."
         : tone.instructions;
 
+  const hasFilters = Boolean(catalog.query || catalog.type || !catalog.curatedOnly);
+  const showingStart = catalog.total === 0 ? 0 : (catalog.page - 1) * catalog.pageSize + 1;
+  const showingEnd = Math.min(catalog.total, catalog.page * catalog.pageSize);
+
   return (
     <div className="space-y-6">
       {!active || !session ? (
@@ -180,48 +207,163 @@ export function GamesClient({
           tone="emerald"
         >
           {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+
+          <div className="mb-4 grid gap-3 rounded-2xl border border-foreground/10 bg-black/10 p-3 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end">
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground/65">
+                <Search className="size-3.5" aria-hidden /> Search games
+              </span>
+              <div className="flex gap-2">
+                <input
+                  type="search"
+                  value={searchValue}
+                  onChange={(event) => setSearchValue(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") updateParams({ q: searchValue, page: 1 });
+                  }}
+                  placeholder="Search by name..."
+                  className="min-h-11 w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-foreground/35 focus:border-emerald-400/50"
+                />
+                <button
+                  type="button"
+                  onClick={() => updateParams({ q: searchValue, page: 1 })}
+                  className="min-h-11 rounded-xl border border-foreground/15 px-3 text-sm font-semibold text-foreground/75 transition hover:bg-foreground/10"
+                >
+                  Go
+                </button>
+              </div>
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground/65">
+                <Filter className="size-3.5" aria-hidden /> Game type
+              </span>
+              <select
+                value={catalog.type}
+                onChange={(event) => updateParams({ type: event.target.value, page: 1 })}
+                className="min-h-11 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-emerald-400/50"
+              >
+                <option value="">All types</option>
+                {catalog.types.map((gameType) => (
+                  <option key={gameType} value={gameType}>
+                    {gameType}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => updateParams({ scope: "curated", page: 1 })}
+                className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition ${catalog.curatedOnly ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100" : "border-foreground/15 text-foreground/70 hover:bg-foreground/10"}`}
+              >
+                Featured
+              </button>
+              <button
+                type="button"
+                onClick={() => updateParams({ scope: "all", page: 1 })}
+                className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition ${!catalog.curatedOnly ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100" : "border-foreground/15 text-foreground/70 hover:bg-foreground/10"}`}
+              >
+                All games
+              </button>
+            </div>
+          </div>
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/55">
+            <p>
+              Showing {showingStart}-{showingEnd} of {catalog.total} game{catalog.total === 1 ? "" : "s"}
+              {catalog.curatedOnly ? " (featured)" : ""}
+              {catalog.query ? ` for “${catalog.query}”` : ""}
+              {catalog.type ? ` in ${catalog.type}` : ""}.
+            </p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchValue("");
+                  router.push(pathname);
+                }}
+                className="rounded-full border border-foreground/15 px-3 py-1.5 font-semibold text-foreground/70 transition hover:bg-foreground/10"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+
           {games.length === 0 ? (
-            <EmptyState icon={Gamepad2}>No games are available for your age group yet.</EmptyState>
+            <EmptyState icon={Gamepad2}>
+              {hasFilters ? "No games match these filters. Try clearing filters or switching to All games." : "No games are available for your age group yet."}
+            </EmptyState>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {orderedGames.map((game) => (
-                <li key={game.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
-                      <Gamepad2 className="size-5" aria-hidden />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-foreground">{game.title}</h3>
-                      {game.id === recommendedGameId && (
-                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
-                          Recommended for you
-                        </p>
-                      )}
-                      <p className="mt-1 text-xs leading-relaxed text-foreground/50">{game.description}</p>
+            <>
+              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {orderedGames.map((game) => (
+                  <li key={game.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                        <Gamepad2 className="size-5" aria-hidden />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-foreground">{game.title}</h3>
+                        {game.id === recommendedGameId && (
+                          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+                            Recommended for you
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs leading-relaxed text-foreground/50">{game.description}</p>
+                        <p className="mt-1 text-[11px] text-foreground/35">{game.gameType}</p>
+                      </div>
                     </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-100">
+                        <Sparkles className="size-3" aria-hidden /> {game.rewardXp} XP
+                      </span>
+                      <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
+                        Best {game.bestScore ?? "—"}
+                      </span>
+                      <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
+                        {game.plays} plays
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void start(game)}
+                      disabled={busy || !ready}
+                      className={`mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+                    >
+                      {busy ? "Starting…" : "Play now"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              {catalog.totalPages > 1 && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
+                  <p className="text-xs text-foreground/55">
+                    Page {catalog.page} of {catalog.totalPages}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateParams({ page: catalog.page - 1 })}
+                      disabled={catalog.page <= 1}
+                      className="min-h-10 rounded-xl border border-foreground/15 px-3 text-sm font-semibold text-foreground/75 transition hover:bg-foreground/10 disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateParams({ page: catalog.page + 1 })}
+                      disabled={catalog.page >= catalog.totalPages}
+                      className="min-h-10 rounded-xl border border-foreground/15 px-3 text-sm font-semibold text-foreground/75 transition hover:bg-foreground/10 disabled:opacity-40"
+                    >
+                      Next
+                    </button>
                   </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-100">
-                      <Sparkles className="size-3" aria-hidden /> {game.rewardXp} XP
-                    </span>
-                    <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
-                      Best {game.bestScore ?? "—"}
-                    </span>
-                    <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
-                      {game.plays} plays
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void start(game)}
-                    disabled={busy || !ready}
-                    className={`mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
-                  >
-                    {busy ? "Starting…" : "Play now"}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            </>
           )}
         </StudentCard>
       ) : (

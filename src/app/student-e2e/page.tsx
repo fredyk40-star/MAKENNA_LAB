@@ -88,7 +88,20 @@ export default async function StudentE2ePage({
       ) : mode === "quiz" ? (
         <QuizClient quiz={quiz} ageGroup={AGE_GROUPS.young_discoverers} language="en" />
       ) : mode === "game" ? (
-        <GamesClient games={[game]} ageGroup={AGE_GROUPS.young_discoverers} />
+        <GamesClient
+          catalog={{
+            items: [game],
+            total: 1,
+            page: 1,
+            pageSize: 24,
+            totalPages: 1,
+            types: [game.gameType],
+            query: "",
+            type: "",
+            curatedOnly: true,
+          }}
+          ageGroup={AGE_GROUPS.young_discoverers}
+        />
       ) : mode === "lesson" ? (
         <LessonClient lesson={lesson} ageGroup={AGE_GROUPS.young_discoverers} language="en" />
       ) : (

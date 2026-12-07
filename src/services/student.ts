@@ -68,6 +68,7 @@ import type {
   Recommendation,
   StudentCertificateView,
   StudentDashboardData,
+  StudentGamesCatalog,
   StudentIdentity,
   StudentProfileData,
   StudentSubjectPageData,
@@ -1200,34 +1201,110 @@ export async function submitQuizAttempt(
   });
 }
 
-export async function getStudentGames(childId: string): Promise<GameItem[]> {
+export type StudentGamesQuery = {
+  q?: string;
+  type?: string;
+  curatedOnly?: boolean;
+  page?: number;
+  pageSize?: number;
+};
+
+function normalizeGamesQuery(input: StudentGamesQuery = {}) {
+  const pageSize = Math.min(60, Math.max(6, Math.trunc(input.pageSize ?? 24)));
+  const page = Math.max(1, Math.trunc(input.page ?? 1));
+  const q = (input.q ?? "").trim().slice(0, 80);
+  const type = (input.type ?? "").trim().slice(0, 60);
+  return { q, type, curatedOnly: input.curatedOnly === true, page, pageSize };
+}
+
+export async function getStudentGamesCatalog(
+  childId: string,
+  input: StudentGamesQuery = {},
+): Promise<StudentGamesCatalog> {
   const identity = await getStudentIdentity(childId);
   assertPermission(identity, "gamesEnabled");
+
+  const query = normalizeGamesQuery(input);
+  const baseWhere = and(
+    eq(games.isActive, true),
+    ageCondition(games.minAge, games.maxAge, identity.ageYears),
+  )!;
+
+  const typeRows = await db
+    .select({ gameType: games.gameType })
+    .from(games)
+    .where(baseWhere)
+    .groupBy(games.gameType)
+    .orderBy(asc(games.gameType));
+  const types = typeRows.map((row) => row.gameType).filter(Boolean);
+
+  const filters: SQL[] = [baseWhere];
+  if (query.q) {
+    const like = `%${query.q.toLowerCase()}%`;
+    filters.push(sql`(lower(${games.title}) like ${like} or lower(${games.description}) like ${like} or lower(${games.code}) like ${like})`);
+  }
+  if (query.type) {
+    filters.push(eq(games.gameType, query.type));
+  }
+  if (query.curatedOnly) {
+    // Bulk-generated catalog rows use deterministic "gen-*" codes; curated games do not.
+    filters.push(sql`${games.code} not like ${"gen-%"}`);
+  }
+  const where = and(...filters)!;
+
+  const [countRow] = await db.select({ value: sql<number>`count(*)` }).from(games).where(where);
+  const total = Number(countRow?.value ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / query.pageSize));
+  const page = Math.min(query.page, totalPages);
+
   const gameRows = await db
     .select()
     .from(games)
-    .where(and(eq(games.isActive, true), ageCondition(games.minAge, games.maxAge, identity.ageYears)))
-    .orderBy(asc(games.displayOrder));
-  const scoreRows = await db
-    .select({ gameId: gameScores.gameId, score: gameScores.score })
-    .from(gameScores)
-    .where(eq(gameScores.childId, identity.id));
+    .where(where)
+    .orderBy(asc(games.displayOrder), asc(games.title))
+    .limit(query.pageSize)
+    .offset((page - 1) * query.pageSize);
+
+  const gameIds = gameRows.map((game) => game.id);
+  const scoreRows = gameIds.length
+    ? await db
+        .select({ gameId: gameScores.gameId, score: gameScores.score })
+        .from(gameScores)
+        .where(and(eq(gameScores.childId, identity.id), inArray(gameScores.gameId, gameIds)))
+    : [];
   const best = new Map<string, number>();
   const plays = new Map<string, number>();
   for (const row of scoreRows) {
     best.set(row.gameId, Math.max(best.get(row.gameId) ?? 0, row.score));
     plays.set(row.gameId, (plays.get(row.gameId) ?? 0) + 1);
   }
-  return gameRows.map((game) => ({
-    id: game.id,
-    code: game.code,
-    title: game.title,
-    description: game.description,
-    gameType: game.gameType,
-    rewardXp: game.rewardXp,
-    bestScore: best.has(game.id) ? best.get(game.id)! : null,
-    plays: plays.get(game.id) ?? 0,
-  }));
+
+  return {
+    items: gameRows.map((game) => ({
+      id: game.id,
+      code: game.code,
+      title: game.title,
+      description: game.description,
+      gameType: game.gameType,
+      rewardXp: game.rewardXp,
+      bestScore: best.has(game.id) ? best.get(game.id)! : null,
+      plays: plays.get(game.id) ?? 0,
+    })),
+    total,
+    page,
+    pageSize: query.pageSize,
+    totalPages,
+    types,
+    query: query.q,
+    type: query.type,
+    curatedOnly: query.curatedOnly,
+  };
+}
+
+/** Backwards-compatible wrapper returning the first page of games. */
+export async function getStudentGames(childId: string): Promise<GameItem[]> {
+  const catalog = await getStudentGamesCatalog(childId, { page: 1, pageSize: 60, curatedOnly: false });
+  return catalog.items;
 }
 
 /** Client scores are never trusted: the server grades the authored session. */

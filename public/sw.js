@@ -233,7 +233,11 @@ async function getChildPackStatus() {
   const alphabetCache = await caches.open(ALPHABET_CACHE);
   const lettersRequest = new Request(url("./api/learning/letters"), { credentials: "include" });
   if (await alphabetCache.match(lettersRequest)) cached++;
-  return { cached, total: CHILD_PACK_ASSETS.length + 1 };
+
+  const shell = await caches.open(SHELL_CACHE);
+  const abcReady = Boolean(await shell.match(url("./child/abc-learning")));
+  const numbersReady = Boolean(await shell.match(url("./child/123-numbers")));
+  return { cached, total: CHILD_PACK_ASSETS.length + 1, abcReady, numbersReady };
 }
 
 async function prefetchChildPack(port) {

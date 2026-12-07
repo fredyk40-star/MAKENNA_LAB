@@ -168,6 +168,18 @@ export type GameItem = {
   plays: number;
 };
 
+export type StudentGamesCatalog = {
+  items: GameItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  types: string[];
+  query: string;
+  type: string;
+  curatedOnly: boolean;
+};
+
 export type DailyChallenge = {
   id: string;
   title: string;

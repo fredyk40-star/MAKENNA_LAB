@@ -9,7 +9,7 @@ import {
   getUtcDateKey,
 } from "@/lib/daily-learning";
 import { db } from "@/lib/db";
-import { childDailyLearningAssignments, children, dailyLearningActivities, studentStreaks } from "@/lib/db/schema";
+import { childDailyLearningAssignments, childRewards, children, dailyLearningActivities, studentStreaks } from "@/lib/db/schema";
 import { AuthError } from "@/lib/auth/errors";
 import { sendPushToChild } from "@/services/push";
 import { touchStreak } from "@/services/rewards";
@@ -314,5 +314,12 @@ export async function completeChildDailyLearningAssignment(
       isNull(childDailyLearningAssignments.completedAt),
     ));
   await touchStreak(childId, assignment.assignedDate);
+
+  // Idempotent daily reward marker (uses existing child_rewards table).
+  await db.insert(childRewards).values({
+    childId,
+    rewardKey: `daily-mission:${assignment.assignedDate}`,
+  }).onDuplicateKeyUpdate({ set: { rewardKey: sql`${childRewards.rewardKey}` } });
+
   return { completed: true };
 }

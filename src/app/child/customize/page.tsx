@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ChildCustomization } from "@/components/child/ChildCustomization";
 import { requireChildPageUser } from "@/lib/auth/child-page-guard";
 import { getChildCustomization } from "@/services/child-customization";
+import { getChildDailyLearningSummary } from "@/services/child-daily-learning";
 
 export const metadata: Metadata = {
   title: "Make It Yours",
@@ -15,7 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function CustomizeChildPortalPage() {
   const childId = await requireChildPageUser();
-  const customization = await getChildCustomization(childId);
+  const [customization, dailyLearning] = await Promise.all([
+    getChildCustomization(childId),
+    getChildDailyLearningSummary(childId).catch(() => null),
+  ]);
 
   if (!customization) {
     return (
@@ -35,6 +39,8 @@ export default async function CustomizeChildPortalPage() {
         avatarId={customization.avatarId}
         firstName={customization.firstName}
         theme={customization.theme}
+        completedMissions={dailyLearning?.completedCount ?? 0}
+        currentStreak={dailyLearning?.currentStreak ?? 0}
       />
     </main>
   );

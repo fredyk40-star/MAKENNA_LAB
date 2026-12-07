@@ -92,6 +92,70 @@ optgroup {
   --ring: #6ee7b7;
 }
 
+[data-theme="savannah-gold"] {
+  color-scheme: dark;
+  --background: #2a1a08;
+  --foreground: #fff8ea;
+  --muted: rgba(255, 248, 234, 0.78);
+  --muted-foreground: rgba(255, 248, 234, 0.64);
+  --card: rgba(255, 214, 120, 0.08);
+  --card-border: rgba(255, 214, 120, 0.22);
+  --surface: #3a250d;
+  --surface-border: #8a5a1f;
+  --input: #3a250d;
+  --primary: #fbbf24;
+  --primary-foreground: #422006;
+  --ring: #fcd34d;
+}
+
+[data-theme="ocean-blue"] {
+  color-scheme: dark;
+  --background: #071a2b;
+  --foreground: #eff9ff;
+  --muted: rgba(239, 249, 255, 0.78);
+  --muted-foreground: rgba(239, 249, 255, 0.64);
+  --card: rgba(125, 211, 252, 0.08);
+  --card-border: rgba(125, 211, 252, 0.22);
+  --surface: #0d2740;
+  --surface-border: #2b6a9a;
+  --input: #0d2740;
+  --primary: #38bdf8;
+  --primary-foreground: #082f49;
+  --ring: #7dd3fc;
+}
+
+[data-theme="forest-green"] {
+  color-scheme: dark;
+  --background: #0a1f16;
+  --foreground: #effff8;
+  --muted: rgba(239, 255, 248, 0.78);
+  --muted-foreground: rgba(239, 255, 248, 0.64);
+  --card: rgba(110, 231, 183, 0.08);
+  --card-border: rgba(110, 231, 183, 0.22);
+  --surface: #123124;
+  --surface-border: #2f7a5a;
+  --input: #123124;
+  --primary: #4ade80;
+  --primary-foreground: #052e16;
+  --ring: #86efac;
+}
+
+[data-theme="berry-purple"] {
+  color-scheme: dark;
+  --background: #1d102b;
+  --foreground: #faf5ff;
+  --muted: rgba(250, 245, 255, 0.78);
+  --muted-foreground: rgba(250, 245, 255, 0.64);
+  --card: rgba(216, 180, 254, 0.08);
+  --card-border: rgba(216, 180, 254, 0.22);
+  --surface: #2d1842;
+  --surface-border: #7c4db3;
+  --input: #2d1842;
+  --primary: #c084fc;
+  --primary-foreground: #2e1065;
+  --ring: #d8b4fe;
+}
+
 body {
   background-color: var(--background);
   transition: background-color 500ms ease, color 500ms ease;
@@ -401,13 +465,46 @@ button:not(:disabled):active::after,
   50% { transform: rotate(3deg); }
 }
 
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-fade-in { animation: fade-in 250ms ease-out both; }
 .animate-fade-in-up { animation: fade-in-up 450ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-fade-in-down { animation: fade-in-down 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-slide-up { animation: slide-up 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-down { animation: slide-down 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-scale-in { animation: scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-stagger-in { animation: stagger-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-pulse-ring { animation: pulse-ring 2s ease-in-out infinite; }
 .animate-bounce-gentle { animation: bounce-gentle 2.2s ease-in-out infinite; }
 .animate-wiggle { animation: wiggle 1s ease-in-out infinite; }
+.animate-shake { animation: shake 400ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-spin { animation: spin 1s linear infinite; }
 
 @keyframes letter-outline-trace {
   0% { stroke-dasharray: 0 6000; }
@@ -463,13 +560,18 @@ button:not(:disabled):active::after,
 .story-cover-float { animation: story-cover-float 6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
   .animate-fade-in-up,
   .animate-fade-in-down,
   .animate-slide-up,
+  .animate-slide-down,
+  .animate-scale-in,
   .animate-stagger-in,
   .animate-pulse-ring,
   .animate-bounce-gentle,
   .animate-wiggle,
+  .animate-shake,
+  .animate-spin,
   .letter-formation-stroke,
   .story-page-next,
   .story-page-prev,

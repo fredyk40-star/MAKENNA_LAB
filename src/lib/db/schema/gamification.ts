@@ -27,6 +27,8 @@ export const games = mysqlTable(
   },
   (table) => [
     unique("games_code_unique").on(table.code),
+    index("games_active_age_order_idx").on(table.isActive, table.minAge, table.maxAge, table.displayOrder),
+    index("games_type_active_idx").on(table.gameType, table.isActive),
   ],
 );
 
