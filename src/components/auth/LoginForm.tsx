@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { GraduationCap, X } from "lucide-react";
 
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
@@ -24,6 +25,12 @@ export function LoginForm({
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [showTeacher, setShowTeacher] = useState(false);
+  const [teacherEmail, setTeacherEmail] = useState("");
+  const [teacherPassword, setTeacherPassword] = useState("");
+  const [teacherError, setTeacherError] = useState<string | null>(null);
+  const [teacherBusy, setTeacherBusy] = useState(false);
 
   async function handleParentSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,10 +67,25 @@ export function LoginForm({
     }
   }
 
+  async function handleTeacherSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setTeacherError(null);
+    setTeacherBusy(true);
+    try {
+      const data = await post("/api/teacher/login", { email: teacherEmail, password: teacherPassword });
+      if (data.ok) {
+        router.push("/teacher/dashboard");
+        router.refresh();
+      } else {
+        setTeacherError(data.error?.message ?? "Sign-in failed. Check your details and try again.");
+      }
+    } finally {
+      setTeacherBusy(false);
+    }
+  }
+
   function handleEmailChange(value: string) {
     setEmail(value);
-    // Typing digits (rather than an email) switches the form to child mode
-    // automatically: the ID field is prefixed with "kid-" without re-typing.
     const digitsOnly = value.replace(/\D/g, "");
     if (digitsOnly.length >= 2 && !value.includes("@")) {
       onModeChange("child");
@@ -198,6 +220,105 @@ export function LoginForm({
           </p>
         </form>
       )}
+
+      <div className="border-t border-foreground/10 pt-4">
+        <button
+          type="button"
+          onClick={() => { setShowTeacher(true); setTeacherError(null); }}
+          className="group flex w-full items-center justify-between rounded-2xl border border-sky-400/20 bg-sky-400/5 px-4 py-3 text-left transition hover:border-sky-400/35 hover:bg-sky-400/10"
+        >
+          <span className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300">
+              <GraduationCap className="size-5" aria-hidden />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-foreground">Teacher sign in</span>
+              <span className="block text-xs text-foreground/55">Access your classroom and assignments</span>
+            </span>
+          </span>
+          <span className="text-xs font-semibold text-sky-200 transition group-hover:translate-x-0.5">Open →</span>
+        </button>
+      </div>
+
+      {/* Teacher sliding panel */}
+      <div className={`fixed inset-0 z-50 ${showTeacher ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!showTeacher}>
+        <button
+          type="button"
+          aria-label="Close teacher sign in"
+          onClick={() => setShowTeacher(false)}
+          className={`absolute inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity duration-300 ${showTeacher ? "opacity-100" : "opacity-0"}`}
+        />
+        <aside
+          className={`absolute inset-y-0 left-0 flex w-[min(92vw,28rem)] flex-col border-r border-white/10 bg-[#081426] text-slate-100 shadow-2xl transition-transform duration-300 ease-out ${showTeacher ? "translate-x-0" : "-translate-x-full"}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Teacher sign in"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5">
+            <div>
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-sky-300">
+                <GraduationCap className="size-4" aria-hidden /> Teacher portal
+              </p>
+              <h2 className="mt-2 text-2xl font-bold text-white">Teacher sign in</h2>
+              <p className="mt-1 text-sm text-slate-300">Sign in to manage your class and assignments.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowTeacher(false)}
+              className="inline-flex size-10 items-center justify-center rounded-full border border-white/15 text-slate-200 transition hover:bg-white/10"
+              aria-label="Close"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 py-6">
+            {teacherError && <div className="mb-4"><Alert tone="error">{teacherError}</Alert></div>}
+            <form onSubmit={handleTeacherSubmit} className="space-y-5" noValidate>
+              <Field label="Teacher email" htmlFor="teacher-email">
+                <TextInput
+                  id="teacher-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  placeholder="you@school.edu.gh"
+                  value={teacherEmail}
+                  onChange={(event) => setTeacherEmail(event.target.value)}
+                  required
+                />
+              </Field>
+
+              <Field label="Password" htmlFor="teacher-password" hint="Teacher accounts are created by a MAKENNA LAB administrator.">
+                <TextInput
+                  id="teacher-password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="••••••••••••"
+                  value={teacherPassword}
+                  onChange={(event) => setTeacherPassword(event.target.value)}
+                  required
+                />
+              </Field>
+
+              <button
+                type="submit"
+                disabled={!ready || teacherBusy}
+                className="inline-flex w-full items-center justify-center rounded-full bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {teacherBusy ? "Signing in…" : "Sign in to classroom"}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-slate-400">
+              Need the full page?{" "}
+              <Link href="/teacher/login" className="font-semibold text-sky-300 hover:underline">
+                Open teacher login
+              </Link>
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
