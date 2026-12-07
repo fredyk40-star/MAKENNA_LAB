@@ -8,6 +8,7 @@ import {
   Bell,
   Bot,
   BookOpen,
+  BookA,
   FileBadge,
   Gamepad2,
   GraduationCap,
@@ -31,6 +32,7 @@ type NavLink = {
 const LINKS: NavLink[] = [
   { href: "/student/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/student/subjects", label: "Subjects", icon: BookOpen },
+  { href: "/student/vocabulary", label: "Vocabulary", icon: BookA },
   { href: "/student/games", label: "Games", icon: Gamepad2, permission: "gamesEnabled" },
   { href: "/student/ai-tutor", label: "AI Tutor", icon: Bot, permission: "aiTutorEnabled" },
   { href: "/student/achievements", label: "Badges", icon: Award },

@@ -10,6 +10,7 @@ export * from "./gamification";
 export * from "./administration";
 export * from "./developer";
 export * from "./school";
+export * from "./vocabulary";
 
 import { adminPermissions, emailVerifications, loginAttempts, passwordResets, roles, sessions, userRoles, users } from "./identity";
 import { childAccountRequests, childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentDigestSends, parentProfiles } from "./parent-child";
@@ -22,6 +23,7 @@ import { announcements, auditLogs, clientEvents, consentReceipts, dataDeletionRe
 import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAssets, rolePermissions, superAdminMfa } from "./developer";
 import { classAssignments, classQuizAssignments, teacherClassLinks } from "./school";
 import { numberActivityProgress } from "./numbers";
+import { vocabularyProgress, vocabularyWords } from "./vocabulary";
 
 export const schema = {
   users,
@@ -123,4 +125,6 @@ export const schema = {
   classAssignments,
   classQuizAssignments,
   numberActivityProgress,
+  vocabularyWords,
+  vocabularyProgress,
 };

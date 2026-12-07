@@ -7,6 +7,7 @@ import { StudentShell } from "@/components/student/StudentShell";
 import { requireStudentPageUser } from "@/lib/student/page";
 import { getStudentDashboard } from "@/services/student";
 import { listStudentClassAssignments, listStudentQuizAssignments } from "@/services/teacher";
+import { ensureDailyWordNotification } from "@/services/vocabulary";
 
 export const metadata: Metadata = { title: "Student dashboard" };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function StudentDashboardPage() {
       ? listStudentQuizAssignments(identity.id)
       : Promise.resolve([]),
   ]);
+  void ensureDailyWordNotification(identity.id).catch(() => undefined);
 
   return (
     <StudentShell
