@@ -637,8 +637,8 @@ export function LessonManager() {
         {message && <div className="mt-4"><Alert tone={message.tone}>{message.text}</Alert></div>}
         <DeveloperCsrfNotice csrfError={csrfError} />
 
-        <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(14rem,1fr)_minmax(12rem,18rem)] lg:items-end">
-          <label className="block space-y-1">
+        <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)] lg:items-end">
+          <label className="block min-w-0 space-y-1">
             <span className={labelClass}>Lesson</span>
             <AdaptiveSelect
               id="lesson-select"
@@ -663,7 +663,7 @@ export function LessonManager() {
               className="w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
             />
           </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <button
               type="button"
               disabled={!selected || busy}
@@ -701,7 +701,7 @@ export function LessonManager() {
               className={inputClass}
             />
           </label>
-          <div className="flex items-center gap-2 text-xs text-foreground/50">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground/50">
             <button
               type="button"
               disabled={page <= 1}
@@ -710,7 +710,7 @@ export function LessonManager() {
             >
               Previous
             </button>
-            <span>
+            <span className="min-w-0">
               {pagination ? `Page ${pagination.page} of ${Math.max(1, pagination.totalPages)} · ${pagination.total} lessons` : "—"}
             </span>
             <button
@@ -947,12 +947,12 @@ export function LessonManager() {
                   </div>
                   {resources.map((resource, index) => (
                     <div key={index} className="space-y-1.5 rounded-lg border border-foreground/10 p-2">
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
                         <select
                           aria-label="Resource type"
                           value={resource.type}
                           onChange={(event) => updateResource(index, { type: resourceType(event.target.value) })}
-                          className="w-20 rounded-lg border border-foreground/15 bg-card px-2 py-1.5 text-xs text-foreground"
+                          className="w-24 min-w-0 rounded-lg border border-foreground/15 bg-card px-2 py-1.5 text-xs text-foreground sm:w-20"
                         >
                           {RESOURCE_TYPES.map((type) => <option key={type} value={type}>{RESOURCE_LABELS[type]}</option>)}
                         </select>
@@ -961,13 +961,13 @@ export function LessonManager() {
                           value={resource.url}
                           onChange={(event) => updateResource(index, { url: event.target.value })}
                           placeholder="https://… or /path"
-                          className="min-w-0 flex-1 rounded-lg border border-foreground/15 bg-card px-2 py-1.5 text-xs text-foreground"
+                          className="min-w-0 flex-1 basis-40 rounded-lg border border-foreground/15 bg-card px-2 py-1.5 text-xs text-foreground"
                         />
                         <button
                           type="button"
                           aria-label="Remove resource"
                           onClick={() => setResources((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-                          className="rounded-lg border border-foreground/15 px-2 text-foreground/50 hover:text-rose-200"
+                          className="shrink-0 rounded-lg border border-foreground/15 px-2 py-1.5 text-foreground/50 hover:text-rose-200"
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>

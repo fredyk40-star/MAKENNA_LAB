@@ -206,7 +206,7 @@ export function UserManager() {
       <DeveloperCsrfNotice csrfError={csrfError} />
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-        <label className="relative min-w-[220px] flex-1">
+        <label className="relative w-full min-w-0 flex-1 basis-full sm:w-auto sm:min-w-[220px] sm:basis-auto">
           <span className="sr-only">Search users</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
           <input
@@ -220,7 +220,7 @@ export function UserManager() {
           value={filter}
           onChange={(event) => { setFilter(event.target.value); setPage(1); }}
           aria-label="Filter by status"
-          className="rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
+          className="min-w-0 max-w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground"
         >
           <option value="">All statuses</option>
           <option value="active">Active</option>

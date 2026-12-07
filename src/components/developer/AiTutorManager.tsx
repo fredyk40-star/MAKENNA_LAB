@@ -87,7 +87,7 @@ export function AiTutorManager() {
             onChange={(event) => { setSearch(event.target.value); setPage(1); }}
             placeholder="Search conversations…"
             aria-label="Search conversations"
-            className="min-w-[220px] flex-1 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+            className="w-full min-w-0 flex-1 basis-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50 sm:w-auto sm:min-w-[220px] sm:basis-auto"
           />
           <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2.5 text-sm text-foreground/70">
             <RefreshCw className="size-4" aria-hidden /> Refresh

@@ -245,7 +245,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
               setPage(1);
             }}
             aria-label="Filter records"
-            className="rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+            className="min-w-0 max-w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
           >
             {config.filters.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
