@@ -41,7 +41,17 @@ const inputClass =
 const labelClass = "block text-xs font-semibold uppercase tracking-widest text-foreground/45";
 
 /** Structured editor for an existing quiz's questions, options and matches. */
-export function QuizQuestionEditor({ quizId }: { quizId: string }) {
+export function QuizQuestionEditor({
+  quizId,
+  basePath = "/api/developer/quizzes",
+  backHref = "/developer/quizzes",
+  manageHrefBase = "/developer/quizzes",
+}: {
+  quizId: string;
+  basePath?: string;
+  backHref?: string;
+  manageHrefBase?: string;
+}) {
   const { put, post, ready, csrfError } = useAuthFetch();
   const router = useRouter();
   const [payload, setPayload] = useState<DeveloperQuizQuestions | null>(null);
@@ -63,7 +73,7 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/developer/quizzes/${encodeURIComponent(quizId)}/questions`, {
+      const response = await fetch(`${basePath}/${encodeURIComponent(quizId)}/questions`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -80,7 +90,7 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [apply, quizId]);
+  }, [apply, basePath, quizId]);
 
   useEffect(() => {
     queueMicrotask(() => void load());
@@ -217,14 +227,14 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
     setDuplicateBusy(true);
     setError(null);
     try {
-      const result = await post(`/api/developer/quizzes/${encodeURIComponent(quizId)}/duplicate`, {});
+      const result = await post(`${basePath}/${encodeURIComponent(quizId)}/duplicate`, {});
       if (!result.ok) {
         setError(result.error?.message ?? "This quiz could not be duplicated.");
         return;
       }
       const created = result as unknown as { quiz?: { id?: string } };
       if (created.quiz?.id) {
-        router.push(`/developer/quizzes/${created.quiz.id}/questions`);
+        router.push(`${manageHrefBase}/${created.quiz.id}/questions`);
         return;
       }
       setError("This quiz could not be duplicated.");
@@ -241,7 +251,7 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
     setError(null);
     setMessage(null);
     const result = await put(
-      `/api/developer/quizzes/${encodeURIComponent(quizId)}/questions`,
+      `${basePath}/${encodeURIComponent(quizId)}/questions`,
       toUpdatePayload(questions),
     );
     setBusy(false);
@@ -288,7 +298,7 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
             <RefreshCw className="size-4" aria-hidden /> Try again
           </button>
           <Link
-            href="/developer/quizzes"
+            href={backHref}
             className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 px-4 py-2 text-sm text-foreground/70 transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" aria-hidden /> Back to quizzes
@@ -308,7 +318,7 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
             type="button"
             onClick={() => {
               if (dirty && !window.confirm("Discard unsaved question changes before leaving?")) return;
-              router.push("/developer/quizzes");
+              router.push(backHref);
             }}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground/50 transition hover:text-foreground"
           >
@@ -335,12 +345,13 @@ export function QuizQuestionEditor({ quizId }: { quizId: string }) {
 
       {!canEdit && (
         <Alert tone="error">
-          This quiz already has recorded attempts, so its questions are locked. You can{" "}
-          <Link href="/developer/quizzes#quiz-attempt-reset" className="font-semibold underline">
-            reset the quiz attempts
-          </Link>{" "}
-          to unlock editing, or duplicate the quiz into a corrected copy. Existing attempts keep their original
-          questions and answers until they are reset.
+          This quiz already has recorded attempts, so its questions are locked.{" "}
+          {backHref.startsWith("/developer") ? (
+            <>You can <Link href="/developer/quizzes#quiz-attempt-reset" className="font-semibold underline">reset the quiz attempts</Link> to unlock editing, or duplicate the quiz into a corrected copy.</>
+          ) : (
+            <>Duplicate the quiz into a corrected copy, or ask an admin to reset its attempts.</>
+          )}{" "}
+          Existing attempts keep their original questions and answers until they are reset.
         </Alert>
       )}
       {!canEdit && (

@@ -15,7 +15,21 @@ type Context = { params: Promise<{ resource: string }> };
 export async function GET(request: Request, { params }: Context) {
   try {
     const { resource } = await params;
-    await requireDeveloperApi(request, permissionForResource(resource, false));
+    // Allow teachers to read option lists needed by teacher content editor.
+    if (resource === "subjects" || resource === "age-groups") {
+      try {
+        await requireDeveloperApi(request, permissionForResource(resource, false));
+      } catch (e) {
+        const { getCurrentUser } = await import("@/lib/auth/session");
+        const { requireTeacherApiUser } = await import("@/lib/teacher/context");
+        const user = await getCurrentUser();
+        const role = (user as any)?.role;
+        if (role === "teacher") await requireTeacherApiUser();
+        else throw e;
+      }
+    } else {
+      await requireDeveloperApi(request, permissionForResource(resource, false));
+    }
     getCrudResource(resource);
     const result = await listCrudResource(resource, developerListInput(request));
     return NextResponse.json({ ok: true, ...result });

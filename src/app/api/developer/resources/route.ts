@@ -4,6 +4,8 @@ import { z } from "zod";
 import { authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
 import { AuthError } from "@/lib/auth/errors";
 import { requireDeveloperApi } from "@/lib/developer/context";
+import { getCurrentUser } from "@/lib/auth/session";
+import { requireTeacherApiUser } from "@/lib/teacher/context";
 import { developerFieldErrors } from "@/lib/validation/developer";
 import { createResourceAsset } from "@/services/developer-admin";
 
@@ -21,7 +23,19 @@ const assetSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const context = await requireDeveloperApi(request, "developer.content.write");
+    let context: any;
+    try {
+      context = await requireDeveloperApi(request, "developer.content.write");
+    } catch (e) {
+      const user = await getCurrentUser();
+      const role = (user as any)?.role;
+      if (role === 'teacher') {
+        const t = await requireTeacherApiUser();
+        context = { user: { ...t, permissions: ["developer.content.read","developer.content.write"] }, ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined, userAgent: request.headers.get("user-agent") ?? undefined };
+      } else {
+        throw e;
+      }
+    }
     const guarded =
       csrfGuard(request) ?? (await rateLimitGuard(request, "developer-resource-upload", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;

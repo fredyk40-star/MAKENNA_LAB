@@ -77,7 +77,15 @@ function resourceTypeFromMime(mime: string): ResourceRow["type"] {
   return "text";
 }
 
-export function LessonManager() {
+export function LessonManager({
+  basePath = "/api/developer/lessons",
+  resourceApi,
+  subjectOptionsEndpoint = "/api/developer/subjects",
+}: {
+  basePath?: string;
+  resourceApi?: string;
+  subjectOptionsEndpoint?: string;
+} = {}) {
   const { post, patch, del, csrfToken, ready, csrfError } = useAuthFetch();
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
@@ -139,7 +147,7 @@ export function LessonManager() {
       filter: "",
     });
     try {
-      const response = await fetch(`/api/developer/lessons?${params.toString()}`, {
+      const response = await fetch(`${basePath}?${params.toString()}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -179,7 +187,7 @@ export function LessonManager() {
 
       void (async () => {
         try {
-          const response = await fetch(`/api/developer/lessons/${encodeURIComponent(selected)}/sections`, {
+          const response = await fetch(`${basePath}/${encodeURIComponent(selected)}/sections`, {
             credentials: "include",
             cache: "no-store",
           });
@@ -209,7 +217,7 @@ export function LessonManager() {
 
       void (async () => {
         try {
-          const response = await fetch(`/api/developer/lessons/${encodeURIComponent(selected)}/readiness`, {
+          const response = await fetch(`${basePath}/${encodeURIComponent(selected)}/readiness`, {
             credentials: "include",
             cache: "no-store",
           });
@@ -342,8 +350,8 @@ export function LessonManager() {
         .map((row) => ({ prompt: row.prompt.trim(), expectedAnswer: row.expectedAnswer.trim() || undefined })),
     };
     const result = editingId
-      ? await patch(`/api/developer/lessons/${encodeURIComponent(selected)}/sections/${encodeURIComponent(editingId)}`, payload)
-      : await post(`/api/developer/lessons/${encodeURIComponent(selected)}/sections`, payload);
+      ? await patch(`${basePath}/${encodeURIComponent(selected)}/sections/${encodeURIComponent(editingId)}`, payload)
+      : await post(`${basePath}/${encodeURIComponent(selected)}/sections`, payload);
     setSectionBusy(false);
     if (!result.ok) {
       setMessage({ tone: "error", text: result.error?.message ?? "The section could not be saved." });
@@ -365,7 +373,7 @@ export function LessonManager() {
     setBusy(true);
     setMessage(null);
     const result = await del(
-      `/api/developer/lessons/${encodeURIComponent(selected)}/sections/${encodeURIComponent(section.id)}`,
+      `${basePath}/${encodeURIComponent(selected)}/sections/${encodeURIComponent(section.id)}`,
     );
     setBusy(false);
     if (!result.ok) {
@@ -382,7 +390,7 @@ export function LessonManager() {
     setBusy(true);
     setMessage(null);
     const result = await post(
-      `/api/developer/lessons/${encodeURIComponent(selected)}/sections/reorder`,
+      `${basePath}/${encodeURIComponent(selected)}/sections/reorder`,
       { sectionId: section.id, direction },
     );
     setBusy(false);
@@ -407,7 +415,7 @@ export function LessonManager() {
     }
     setBusy(true);
     setMessage(null);
-    const result = await post(`/api/developer/lessons/${encodeURIComponent(selected)}/duplicate`, {});
+    const result = await post(`${basePath}/${encodeURIComponent(selected)}/duplicate`, {});
     setBusy(false);
     if (!result.ok) {
       setMessage({ tone: "error", text: result.error?.message ?? "The lesson could not be duplicated." });
@@ -449,7 +457,7 @@ export function LessonManager() {
     setAudienceLoading(true);
     setNotifyFamilies(false);
     try {
-      const response = await fetch(`/api/developer/lessons/${encodeURIComponent(selected)}/audience`, {
+      const response = await fetch(`${basePath}/${encodeURIComponent(selected)}/audience`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -471,7 +479,7 @@ export function LessonManager() {
     setBusy(true);
     setMessage(null);
     setConfirmAction(null);
-    const result = await patch(`/api/developer/lessons/${encodeURIComponent(selected)}/workflow`, {
+    const result = await patch(`${basePath}/${encodeURIComponent(selected)}/workflow`, {
       action,
       ...(action === "publish" ? { notifyFamilies } : {}),
     });
@@ -494,7 +502,7 @@ export function LessonManager() {
 
   const loadSubjectOptions = useCallback(async () => {
     try {
-      setSubjectOptions(await loadDeveloperOptions("/api/developer/subjects"));
+      setSubjectOptions(await loadDeveloperOptions(subjectOptionsEndpoint));
     } catch {
       setGenerateMessage("The subject taxonomy could not be loaded. Refresh and try again.");
     }
@@ -524,7 +532,7 @@ export function LessonManager() {
 
     setGeneratingLessons(true);
     setGenerateMessage(null);
-    const response = await post("/api/developer/lessons/generate/bulk", all ? { all: true } : { subjectIds: selectedSubjectIds });
+    const response = await post(`${basePath}/generate/bulk`, all ? { all: true } : { subjectIds: selectedSubjectIds });
     setGeneratingLessons(false);
     if (!response.ok) {
       setGenerateMessage(response.error?.message ?? "Bulk AI lesson generation failed.");
@@ -552,7 +560,7 @@ export function LessonManager() {
 
   return (
     <div className="space-y-6">
-      <ResourceManager config={resourceConfigs.lessons} />
+      <ResourceManager config={{ ...resourceConfigs.lessons, api: resourceApi ?? basePath, fields: resourceConfigs.lessons.fields.map((f) => f.name === "subjectId" ? { ...f, optionsEndpoint: subjectOptionsEndpoint } : f) }} />
 
       <section className="rounded-3xl border border-indigo-400/20 bg-indigo-400/5 p-5">
         <div className="flex items-center gap-3">

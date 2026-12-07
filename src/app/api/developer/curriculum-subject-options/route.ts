@@ -3,7 +3,9 @@ import { asc, eq, or, sql } from "drizzle-orm";
 
 import { authErrorResponse } from "@/lib/auth/api";
 import { developerListInput } from "@/lib/developer/api";
+import { getCurrentUser } from "@/lib/auth/session";
 import { requireDeveloperApi } from "@/lib/developer/context";
+import { requireTeacherApiUser } from "@/lib/teacher/context";
 import { db } from "@/lib/db";
 import { curricula, curriculumSubjects, subjects } from "@/lib/db/schema";
 
@@ -12,7 +14,13 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    await requireDeveloperApi(request, "developer.content.read");
+    const user = await getCurrentUser();
+    const role = (user as any)?.role;
+    if (role === 'teacher') {
+      await requireTeacherApiUser();
+    } else {
+      await requireDeveloperApi(request, "developer.content.read");
+    }
     const input = developerListInput(request);
     const where = input.search
       ? or(

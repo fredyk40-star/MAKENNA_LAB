@@ -43,9 +43,18 @@ export function TeacherShell({
               <ShieldCheck className="size-3.5" aria-hidden /> Teacher account
             </span>
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/teacher/dashboard" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
               My classes
+            </Link>
+            <Link href="/teacher/lessons" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
+              Lessons
+            </Link>
+            <Link href="/teacher/quizzes" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
+              Quizzes
+            </Link>
+            <Link href="/teacher/games" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
+              Games
             </Link>
             <Link href="/teacher/analytics" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
               Analytics
