@@ -3,7 +3,7 @@
 
 /* Keep the cache name stable so a service-worker update does not evict the
    lesson packs a child already saved. New shell entries are added on install. */
-const VERSION = "makenna-lab-pwa-v25";
+const VERSION = "makenna-lab-pwa-v26";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const LESSON_CACHE = `${VERSION}-lessons`;
@@ -483,15 +483,23 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/student/notifications";
+  const rawTarget = (event.notification.data && event.notification.data.url) || "/student/notifications";
+  const targetUrl = new URL(rawTarget, self.location.origin).toString();
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of windows) {
         if ("focus" in client) {
           await client.focus();
-          if ("navigate" in client) await client.navigate(targetUrl);
+          if ("navigate" in client) {
+            try {
+              await client.navigate(targetUrl);
+            } catch {
+              // ignore navigate failures (some clients disallow); focus still happened
+            }
+          }
           client.postMessage({ type: "PLAY_SOUND", name: "notify" });
+          client.postMessage({ type: "NOTIFICATION_OPEN", url: targetUrl });
           return;
         }
       }

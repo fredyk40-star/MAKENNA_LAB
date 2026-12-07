@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Bell, Check, CheckCheck } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
@@ -27,7 +28,11 @@ export function StudentNotificationsInbox({
   homeLabel = "Back to dashboard",
 }: Props = {}) {
   const { post, ready, csrfError } = useAuthFetch();
+  const searchParams = useSearchParams();
+  const focusId = searchParams.get("nid");
   const previousUnread = useRef(0);
+  const itemRefs = useRef<Record<string, HTMLLIElement | null>>({});
+  const [highlightId, setHighlightId] = useState<string | null>(focusId);
   const [markingIds, setMarkingIds] = useState<Set<string>>(() => new Set());
   const [markingAll, setMarkingAll] = useState(false);
   const [state, setState] = useState<InboxState>({
@@ -73,6 +78,37 @@ export function StudentNotificationsInbox({
   useEffect(() => {
     queueMicrotask(() => void load());
   }, [load]);
+
+  useEffect(() => {
+    if (!focusId || state.loading) return;
+    setHighlightId(focusId);
+    const el = itemRefs.current[focusId];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    const t = window.setTimeout(() => setHighlightId((curr) => (curr === focusId ? null : curr)), 5000);
+    return () => window.clearTimeout(t);
+  }, [focusId, state.loading, state.notifications.length]);
+
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type !== "NOTIFICATION_OPEN" || typeof data.url !== "string") return;
+      try {
+        const url = new URL(data.url, window.location.origin);
+        const nid = url.searchParams.get("nid");
+        if (!nid) return;
+        setHighlightId(nid);
+        const el = itemRefs.current[nid];
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.setTimeout(() => setHighlightId((curr) => (curr === nid ? null : curr)), 5000);
+      } catch {
+        // ignore
+      }
+    }
+    navigator.serviceWorker?.addEventListener?.("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener?.("message", onMessage);
+  }, []);
 
   async function markRead(id: string) {
     if (!ready || markingIds.has(id)) return;
@@ -182,16 +218,19 @@ export function StudentNotificationsInbox({
         <ul className="space-y-3">
           {state.notifications.map((item) => {
             const unread = !item.read;
+            const focused = highlightId === item.id;
             return (
-              <li key={item.id}>
+              <li key={item.id} ref={(el) => { itemRefs.current[item.id] = el; }}>
                 <button
                   type="button"
                   onClick={() => void markRead(item.id)}
                   disabled={!ready || !unread || markingIds.has(item.id) || markingAll}
                   className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition ${
-                    unread
-                      ? "border-sky-400/20 bg-sky-400/5 hover:bg-sky-400/10"
-                      : "border-foreground/8 bg-foreground/3"
+                    focused
+                      ? "border-emerald-400/50 bg-emerald-400/10 ring-2 ring-emerald-400/30"
+                      : unread
+                        ? "border-sky-400/20 bg-sky-400/5 hover:bg-sky-400/10"
+                        : "border-foreground/8 bg-foreground/3"
                   } ${unread ? "cursor-pointer" : "cursor-default"}`}
                   aria-label={unread ? `Mark notification as read: ${item.title}` : item.title}
                 >

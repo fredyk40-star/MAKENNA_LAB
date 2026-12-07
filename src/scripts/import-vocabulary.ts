@@ -38,6 +38,7 @@ function mapKaikki(entry: AnyObj): Array<{
 }> {
   const word = asString(entry.word) ?? asString(entry.title);
   if (!word) return [];
+  if (!/^[A-Za-z]/.test(word.trim()) || word.trim().length < 2) return [];
   const pos = asString(entry.pos) ?? asString(entry.part_of_speech) ?? asString(entry.partOfSpeech);
   const sounds = Array.isArray(entry.sounds) ? (entry.sounds as AnyObj[]) : [];
   const ipa = pickFirst(...sounds.map((s) => s.ipa), entry.pronunciation, entry.ipa);

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, asc, eq, like, or, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
@@ -191,7 +193,9 @@ export async function ensureDailyWordNotification(childId: string): Promise<void
 
   const title = `Word of the day: ${word.word}`;
   const body = `${word.emoji ? `${word.emoji} ` : ""}${word.definition}${word.exampleSentence ? ` Example: ${word.exampleSentence}` : ""}`;
+  const notificationId = randomUUID();
   await db.insert(studentNotifications).values({
+    id: notificationId,
     childId,
     type: "word_of_day",
     title: title.slice(0, 150),
@@ -204,7 +208,7 @@ export async function ensureDailyWordNotification(childId: string): Promise<void
     await sendPushToChild(childId, {
       title,
       body: `${word.definition}`.slice(0, 180),
-      url: "/student/vocabulary",
+      url: `/student/notifications?nid=${encodeURIComponent(notificationId)}`,
       tag: `word-of-day-${dayKey()}`,
       eventType: "word_of_day",
     });
