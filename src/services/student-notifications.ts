@@ -174,3 +174,16 @@ export async function markStudentNotificationRead(childId: string, notificationI
     .set({ read: true, readAt: new Date() })
     .where(eq(studentNotifications.id, notificationId));
 }
+
+/**
+ * Marks every unread notification for a learner as read. Returns the number of
+ * notifications that were flipped so callers can report accurate progress.
+ */
+export async function markAllStudentNotificationsRead(childId: string): Promise<number> {
+  const result = await db
+    .update(studentNotifications)
+    .set({ read: true, readAt: new Date() })
+    .where(and(eq(studentNotifications.childId, childId), eq(studentNotifications.read, false)));
+  const affectedRows = (result as { affectedRows?: number | bigint }).affectedRows;
+  return Number(affectedRows ?? 0);
+}

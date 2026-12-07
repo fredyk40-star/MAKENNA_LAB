@@ -74,6 +74,12 @@ export const GAME_TYPE_ENGINE: Record<string, GameEngine> = {
   "bubble-pop": "choice-quiz",
   "number-detective": "choice-quiz",
   "ten-frame": "choice-quiz",
+
+  // Developer-added games
+  "science-quiz": "science-challenge",
+  "vocab-match": "word-matching",
+  "shape-sort": "sorting",
+  "place-value": "choice-quiz",
 };
 
 export const DEFAULT_GAME_ENGINE: GameEngine = "maths-challenge";

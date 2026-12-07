@@ -1156,6 +1156,164 @@ function tenFrameItems(count: number, band: AgeBand, random: RandomFn): Generate
   });
 }
 
+/* ------------------------------------- new developer-added game packs */
+
+const SCIENCE_QUIZ: BandPool<[statement: string, isTrue: boolean, explanation: string]> = {
+  "5-7": [
+    ["A duck swims in water.", true, "Ducks use their bodies and flippers to swim."],
+    ["Plants eat soil.", false, "Plants make food from light, water and air."],
+    ["Rain falls from clouds.", true, "Clouds hold water that falls as rain."],
+    ["A fish can fly.", false, "Fish swim; only some birds and insects fly."],
+    ["The Sun is a planet.", false, "The Sun is a star."],
+    ["Ice is cold.", true, "Ice is frozen water."],
+  ],
+  "8-11": [
+    ["Plants absorb water through roots.", true, "Roots take in water and nutrients."],
+    ["Sound needs a medium.", true, "Sound travels through air, water or solid objects."],
+    ["The heart pumps blood.", true, "The heart pumps blood around the body."],
+    ["The Moon makes its own light.", false, "The Moon reflects sunlight."],
+    ["Water boils at 50 degrees.", false, "Water boils at 100 degrees Celsius at sea level."],
+    ["A seed contains a baby plant.", true, "A seed holds the embryo of a new plant."],
+  ],
+  "12-15": [
+    ["Entropy increases in closed systems.", true, "Closed systems move toward greater disorder."],
+    ["DNA uses four bases.", true, "DNA uses adenine, thymine, guanine and cytosine."],
+    ["Mitochondria produce ATP.", true, "Mitochondria release energy as ATP."],
+    ["Mass and weight are identical.", false, "Mass is matter; weight is the force of gravity."],
+    ["Photosynthesis stores solar energy.", true, "Photosynthesis converts light into chemical energy."],
+    ["Antibiotics kill viruses.", false, "Antibiotics treat bacteria, not viruses."],
+  ],
+};
+
+function scienceQuizItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  return pick(SCIENCE_QUIZ, count, band, random).map(([statement, isTrue, explanation], index) =>
+    choiceItem(
+      `sq${index + 1}`,
+      `True or false? ${statement}`,
+      isTrue ? "True" : "False",
+      [isTrue ? "False" : "True"],
+      explanation,
+      random,
+    ),
+  );
+}
+
+const VOCAB_PAIRS: BandPool<[word: string, meaning: string]> = {
+  "5-7": [
+    ["puppy", "a baby dog"],
+    ["baker", "a person who makes bread"],
+    ["cloud", "a puff of water in the sky"],
+    ["frog", "a small green animal that jumps"],
+    ["paint", "colour used on a surface"],
+    ["sunny", "full of sunshine"],
+  ],
+  "8-11": [
+    ["habitat", "the natural home of a living thing"],
+    ["gravity", "the force that pulls objects down"],
+    ["fraction", "a part of a whole"],
+    ["evidence", "facts that support an idea"],
+    ["sentence", "words that make sense together"],
+    ["energy", "the ability to do work"],
+  ],
+  "12-15": [
+    ["photosynthesis", "plants making food using light"],
+    ["variable", "a symbol that stands for a value"],
+    ["ecosystem", "living things and their environment"],
+    ["iteration", "repeating steps in a process"],
+    ["hypothesis", "a testable explanation"],
+    ["function", "a block of code that performs a task"],
+  ],
+};
+
+function vocabItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  const pool = shuffled(VOCAB_PAIRS[band], random).slice(0, Math.min(count, VOCAB_PAIRS[band].length));
+  const items = pool.map(([word, meaning], index) => {
+    const wrong = shuffled(
+      pool.filter(([, other]) => other !== meaning).map(([, other]) => other),
+      random,
+    ).slice(0, 3);
+    const choices = shuffled([meaning, ...wrong], random);
+    return {
+      itemId: `v${index + 1}`,
+      prompt: word,
+      choices,
+      answer: meaning,
+      explanation: `${word} means ${meaning}.`,
+    };
+  });
+  return items;
+}
+
+const SHAPE_GROUPS: BandPool<[shape: string, group: string]> = {
+  "5-7": [
+    ["circle", "Round"],
+    ["square", "Straight"],
+    ["star", "Round"],
+    ["triangle", "Straight"],
+    ["oval", "Round"],
+    ["rectangle", "Straight"],
+  ],
+  "8-11": [
+    ["hexagon", "Straight"],
+    ["heart", "Round"],
+    ["pentagon", "Straight"],
+    ["crescent", "Round"],
+    ["trapezoid", "Straight"],
+    ["ellipse", "Round"],
+  ],
+  "12-15": [
+    ["spiral", "Round"],
+    ["cross", "Straight"],
+    ["octagon", "Straight"],
+    ["pyramid", "Straight"],
+    ["sphere", "Solid"],
+    ["cube", "Solid"],
+  ],
+};
+
+function shapeSortItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  const pool = shuffled(SHAPE_GROUPS[band], random).slice(0, Math.min(count, SHAPE_GROUPS[band].length));
+  const groups = [...new Set(pool.map(([, group]) => group))];
+  return pool.map(([shape, group], index) => ({
+    itemId: `sh${index + 1}`,
+    prompt: `Which group does the ${shape} belong to?`,
+    answer: group,
+    buckets: groups,
+    explanation: `The ${shape} is a ${group.toLowerCase()} shape.`,
+  }));
+}
+
+function placeValueItems(count: number, band: AgeBand, random: RandomFn): GeneratedItem[] {
+  const max = band === "5-7" ? 999 : band === "8-11" ? 9999 : 99999;
+  const min = band === "5-7" ? 100 : 1000;
+  return Array.from({ length: count }, (_, index) => {
+    const value = min + Math.floor(random() * (max - min + 1));
+    const digits = String(value).split("").map((digit) => Number(digit));
+    const placeIndex = Math.floor(random() * digits.length);
+    const placePower = digits.length - 1 - placeIndex;
+    const placeNames = ["ones", "tens", "hundreds", "thousands", "ten-thousands"] as const;
+    const placeName = placeNames[placePower] ?? "ones";
+    const digit = digits[placeIndex] ?? 0;
+    const answerValue = digit * 10 ** placePower;
+    const wrong = new Set<string>();
+    wrong.add(String(digit));
+    wrong.add(String(answerValue + 10 ** placePower));
+    if (answerValue - 10 ** placePower >= 0) wrong.add(String(answerValue - 10 ** placePower));
+    wrong.add(String((digit || 1) * 10 ** Math.max(0, placePower - 1)));
+    const choices = shuffled(
+      [String(answerValue), ...[...wrong].filter((choice) => choice !== String(answerValue))].slice(0, 4),
+      random,
+    ).slice(0, 4);
+    return {
+      itemId: `pv${index + 1}`,
+      prompt: `In ${value.toLocaleString()}, what is the value of the digit ${digit} in the ${placeName} place?`,
+      answer: String(answerValue),
+      choices: choices.length >= 3 ? choices : numberChoices(answerValue, 0, max, random),
+      explanation: `The digit ${digit} is in the ${placeName} place, so its value is ${answerValue.toLocaleString()}.`,
+    };
+  });
+}
+
 /* -------------------------------------------------------------------- router */
 
 /** Returns content for a developer game type, or null when it has no pack. */
@@ -1228,6 +1386,14 @@ export function generateContentPack(
       return numberDetectiveItems(count, band, random);
     case "ten-frame":
       return tenFrameItems(count, band, random);
+    case "science-quiz":
+      return scienceQuizItems(count, band, random);
+    case "vocab-match":
+      return vocabItems(count, band, random);
+    case "shape-sort":
+      return shapeSortItems(count, band, random);
+    case "place-value":
+      return placeValueItems(count, band, random);
     default:
       return null;
   }

@@ -15,12 +15,15 @@ export function ParentNotificationsInbox({ initialItems }: { initialItems: Notif
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
   async function markRead(id: string) {
+    const target = items.find((item) => item.id === id);
+    if (!target || target.read) return;
     const result = await post(`/api/parent/notifications/${encodeURIComponent(id)}/read`, {});
     if (!result.ok) {
       setNotice({ tone: "error", text: result.error?.message ?? "Unable to mark this notification read." });
       return;
     }
     setItems((current) => current.map((item) => (item.id === id ? { ...item, read: true } : item)));
+    setNotice(null);
   }
 
   async function markAllRead() {
@@ -70,30 +73,40 @@ export function ParentNotificationsInbox({ initialItems }: { initialItems: Notif
         </div>
       ) : (
         <ul className="space-y-3">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className={`flex items-start gap-3 rounded-xl border p-3 ${item.read ? "border-foreground/10 bg-foreground/3" : "border-sky-400/20 bg-sky-400/5"}`}
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
-                <Bell className="size-4" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground">{item.title}</p>
-                {item.body ? <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p> : null}
-                <p className="mt-1 text-xs text-foreground/35">{formatDate(item.createdAt)}</p>
-              </div>
-              {!item.read ? (
+          {items.map((item) => {
+            const unread = !item.read;
+            return (
+              <li key={item.id}>
                 <button
                   type="button"
                   onClick={() => void markRead(item.id)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+                  disabled={!unread || busy}
+                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
+                    unread
+                      ? "border-sky-400/20 bg-sky-400/5 hover:bg-sky-400/10 cursor-pointer"
+                      : "border-foreground/10 bg-foreground/3 cursor-default"
+                  }`}
+                  aria-label={unread ? `Mark notification as read: ${item.title}` : item.title}
                 >
-                  <Check className="size-3.5" aria-hidden /> Mark read
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
+                    <Bell className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">{item.title}</p>
+                    {item.body ? <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p> : null}
+                    <p className="mt-1 text-xs text-foreground/35">{formatDate(item.createdAt)}</p>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                      unread ? "border-emerald-400/30 text-emerald-200" : "border-foreground/10 text-foreground/40"
+                    }`}
+                  >
+                    <Check className="size-3.5" aria-hidden /> {unread ? "Mark read" : "Read"}
+                  </span>
                 </button>
-              ) : null}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
       {notice ? <p className="mt-4 text-xs text-foreground/55">{notice.text}</p> : null}
