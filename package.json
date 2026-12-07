@@ -15,6 +15,7 @@
     "db:seed:ai": "tsx src/scripts/seed-ai-prompts.ts",
     "db:seed:gamification": "node --conditions=react-server --import tsx src/scripts/seed-gamification-catalog.ts",
     "db:import:daily-learning": "tsx src/scripts/import-daily-learning-catalog.ts",
+    "db:import:vocabulary": "tsx src/scripts/import-vocabulary.ts",
     "db:seed:alphabet": "node --conditions=react-server --import tsx src/scripts/seed-alphabet.ts",
     "db:studio": "drizzle-kit studio",
     "admin:bootstrap": "node --conditions=react-server --import tsx src/scripts/bootstrap-admin.ts",
