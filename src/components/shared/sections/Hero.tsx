@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { ArrowRight, ArrowDown, FlaskConical, Sigma, Sparkles } from "lucide-react";
+import { ArrowRight, FlaskConical, Sigma, Sparkles } from "lucide-react";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { MagneticLink } from "@/components/shared/MagneticLink";
 
@@ -38,13 +38,6 @@ export function Hero() {
           </p>
 
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
-            <MagneticLink
-              href="#learning"
-              className="h-14 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl"
-            >
-              Explore Learning
-              <ArrowDown className="h-5 w-5" aria-hidden />
-            </MagneticLink>
             <Link
               href="/register"
               className="ripple-button liquid-fill inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
@@ -54,6 +47,13 @@ export function Hero() {
                 <ArrowRight className="h-5 w-5" aria-hidden />
               </span>
             </Link>
+            <MagneticLink
+              href="/sample-lesson"
+              className="h-14 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl"
+            >
+              See a sample lesson
+              <ArrowRight className="h-5 w-5" aria-hidden />
+            </MagneticLink>
           </div>
 
           <p className="mt-6 text-sm text-foreground/50">

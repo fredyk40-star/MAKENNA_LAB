@@ -420,23 +420,28 @@ export function CertificateTemplateDesigner() {
           <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-foreground/80">Automatic award</span>
-              {awardRule && <span className="text-xs text-foreground/40">Quiz</span>}
+              {awardRule && <span className="text-xs text-foreground/40">{awardRule.event === "quiz" ? "Quiz" : awardRule.event === "lesson_count" ? "Lessons" : "Subject"}</span>}
             </div>
-            <label className="mt-2 flex items-center gap-2 text-sm text-foreground/75">
-              <input
-                type="checkbox"
-                checked={awardRule !== null}
-                onChange={(event) =>
-                  updateAwardRule(
-                    event.target.checked
-                      ? (awardRule ?? { event: "quiz", minScore: 90, requirePerfect: false })
-                      : null,
-                  )
-                }
-                className="size-4 accent-emerald-500"
-              />
-              Issue this certificate automatically after a quiz
+            <label className="mt-3 block">
+              <span className="mb-1.5 block text-sm font-medium text-foreground/80">Award rule</span>
+              <select
+                value={awardRule?.event ?? "none"}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "none") return updateAwardRule(null);
+                  if (value === "quiz") return updateAwardRule({ event: "quiz", minScore: 90, requirePerfect: false });
+                  if (value === "lesson_count") return updateAwardRule({ event: "lesson_count", minLessons: 5 });
+                  return updateAwardRule({ event: "subject_completion" });
+                }}
+                className="w-full rounded-xl border border-surface-border bg-input px-3 py-2 text-sm text-foreground outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15"
+              >
+                <option value="none">Manual only (no automatic award)</option>
+                <option value="quiz">Quiz score reaches a threshold</option>
+                <option value="lesson_count">Learner completes N lessons</option>
+                <option value="subject_completion">Learner completes all lessons in a subject</option>
+              </select>
             </label>
+
             {awardRule?.event === "quiz" && (
               <label className="mt-3 block">
                 <span className="mb-1.5 block text-sm font-medium text-foreground/80">Minimum score %</span>
@@ -451,19 +456,39 @@ export function CertificateTemplateDesigner() {
                     const minScore = Number.isFinite(parsed) ? Math.min(100, Math.max(0, Math.round(parsed))) : 0;
                     updateAwardRule({ event: "quiz", minScore, requirePerfect: minScore >= 100 });
                   }}
-                  className="w-20 rounded-xl border border-surface-border bg-input px-2 py-1.5 text-center text-sm text-foreground outline-none [appearance:textfield] focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="w-28 rounded-xl border border-surface-border bg-input px-2 py-1.5 text-center text-sm text-foreground outline-none [appearance:textfield] focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
               </label>
             )}
+
+            {awardRule?.event === "lesson_count" && (
+              <label className="mt-3 block">
+                <span className="mb-1.5 block text-sm font-medium text-foreground/80">Lessons to complete</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  step={1}
+                  value={awardRule.minLessons}
+                  onChange={(event) => {
+                    const parsed = Number(event.target.value);
+                    const minLessons = Number.isFinite(parsed) ? Math.min(500, Math.max(1, Math.round(parsed))) : 1;
+                    updateAwardRule({ event: "lesson_count", minLessons });
+                  }}
+                  className="w-28 rounded-xl border border-surface-border bg-input px-2 py-1.5 text-center text-sm text-foreground outline-none [appearance:textfield] focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+              </label>
+            )}
+
             <p className="mt-2 text-xs text-muted-foreground">{describeCertificateAwardRule(awardRule)}</p>
             {awardRule?.event === "quiz" && (
               <p className="mt-1 text-xs text-muted-foreground">
                 When several templates match a quiz, the highest score threshold wins.
               </p>
             )}
-            {awardRule && awardRule.event !== "quiz" && (
+            {awardRule?.event === "subject_completion" && (
               <p className="mt-1 text-xs text-muted-foreground">
-                This rule is configured outside the quiz designer (for example lesson milestones).
+                Awarded once per subject when the learner completes every published lesson in that subject.
               </p>
             )}
           </div>

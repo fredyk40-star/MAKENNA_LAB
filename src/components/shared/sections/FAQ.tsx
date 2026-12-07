@@ -13,12 +13,12 @@ const FAQS = [
   {
     question: "Do children need personal email addresses?",
     answer:
-      "No. Parents create a child profile with a friendly username and PIN. Children simply log into their own learning environment.",
+      "No. Parents create a child profile with a friendly username and PIN. Children sign in to their own learning space with those details.",
   },
   {
     question: "How does the AI tutor keep learning safe and appropriate?",
     answer:
-      "The AI tutor generates personalized, age-appropriate content aligned with the Ghanaian curriculum and is reviewed before publication.",
+      "The AI tutor is built for learning support and is parent-managed. Parents can turn the AI tutor on or off for each child, and responses are designed to stay age-appropriate.",
   },
   {
     question: "Is the content aligned with the Ghanaian curriculum?",
@@ -26,14 +26,29 @@ const FAQS = [
       "Yes. MAKENNA LAB content is mapped to national learning goals across mathematics, science, literacy and creative subjects.",
   },
   {
-    question: "How do parents track their child's progress?",
+    question: "Can parents control what a child can access?",
     answer:
-      "Parents receive progress insights, skill mastery reports and achievement notifications through the parent portal.",
+      "Yes. Parents can manage child access to lessons, quizzes, games, and the AI tutor. Learning content is also filtered to be age-appropriate.",
   },
   {
-    question: "Is MAKENNA LAB available offline?",
+    question: "How do certificates work?",
     answer:
-      "The platform is designed for progressive web app usage, with lessons and activities that can work offline through PWA support.",
+      "Children earn certificates when they reach learning milestones (for example, quiz mastery or lesson milestones). Each certificate includes the child’s name, achievement, issue date, and a verification code, and can be printed or saved as a PDF.",
+  },
+  {
+    question: "How do parents track progress?",
+    answer:
+      "Parents can see learning progress such as completed lessons, quiz results, XP, streaks, and earned certificates through the parent experience.",
+  },
+  {
+    question: "What devices can we use? Does it work offline?",
+    answer:
+      "MAKENNA LAB works on modern phones, tablets, and computers through the web. It supports progressive web app (PWA) features, so key learning experiences can be designed to work with limited connectivity.",
+  },
+  {
+    question: "How do we get access?",
+    answer:
+      "Parents can create an account to set up a child profile and start learning. Schools and teachers can use the school sign-in or contact the MAKENNA LAB team for access and onboarding.",
   },
 ];
 

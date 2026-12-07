@@ -19,8 +19,7 @@ export function CTASection() {
           Ready to spark your child&rsquo;s love of learning?
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-foreground/70">
-          Join MAKENNA LAB and let curiosity lead the way from discovery to
-          creation.
+          Create a parent account to set up your child, or sign in as a school/teacher to support learners.
         </p>
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link
@@ -28,17 +27,20 @@ export function CTASection() {
             className="ripple-button liquid-fill inline-flex h-14 items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
           >
             <span className="relative z-10 inline-flex items-center gap-2">
-              Get Started
+              Create parent account
               <ArrowRight className="h-5 w-5" aria-hidden />
             </span>
           </Link>
           <MagneticLink
-            href="#learning"
+            href="/school/login"
             className="h-14 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl"
           >
-            Explore Learning
+            For schools & teachers
           </MagneticLink>
         </div>
+        <p className="mt-5 text-sm text-foreground/55">
+          Already have an account? <Link href="/login" className="text-emerald-300 hover:underline">Sign in</Link>
+        </p>
       </motion.div>
     </section>
   );
