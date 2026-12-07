@@ -74,20 +74,20 @@ export default async function TeacherDashboardPage() {
             </div>
 
             <div className="mt-5 overflow-x-auto rounded-xl border border-foreground/10">
-              <table className="w-full min-w-[300px] text-left text-sm sm:min-w-[560px]">
+              <table className="responsive-table w-full min-w-[560px] text-left text-sm">
                 <thead className="bg-black/20 text-xs uppercase tracking-wider text-foreground/40">
                   <tr>
                     <th className="px-4 py-3">Learner</th>
-                    <th className="hidden px-4 py-3 sm:table-cell">Level</th>
-                    <th className="hidden px-4 py-3 sm:table-cell">XP</th>
+                    <th className="px-4 py-3">Level</th>
+                    <th className="px-4 py-3">XP</th>
                     <th className="px-4 py-3">Lessons done</th>
-                    <th className="hidden px-4 py-3 sm:table-cell">Last activity</th>
+                    <th className="px-4 py-3">Last activity</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/8">
                   {detail.roster.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-5 text-sm text-foreground/50">
+                      <td colSpan={5} data-label="" className="px-4 py-5 text-sm text-foreground/50">
                         No learners have joined this class yet. A parent links a child to the class from the child profile.
                       </td>
                     </tr>
@@ -96,7 +96,7 @@ export default async function TeacherDashboardPage() {
                       const look = avatarLook(child.avatarId);
                       return (
                         <tr key={child.id}>
-                          <td className="px-4 py-3">
+                          <td data-label="Learner" className="px-4 py-3">
                             <span className="inline-flex items-center gap-2">
                               <span className={`flex size-8 items-center justify-center rounded-lg bg-linear-to-br ${look.gradient} text-sm`}>
                                 {look.emoji}
@@ -104,10 +104,10 @@ export default async function TeacherDashboardPage() {
                               <span className="text-foreground/80">{child.firstName}</span>
                             </span>
                           </td>
-                          <td className="hidden px-4 py-3 text-foreground/60 sm:table-cell">{child.level}</td>
-                          <td className="hidden px-4 py-3 font-semibold text-foreground/80 sm:table-cell">{child.xpTotal}</td>
-                          <td className="px-4 py-3 text-foreground/60">{child.lessonsCompleted}</td>
-                          <td className="hidden px-4 py-3 text-xs text-foreground/45 sm:table-cell">{formatDate(child.lastActivityAt)}</td>
+                          <td data-label="Level" className="px-4 py-3 text-foreground/60">{child.level}</td>
+                          <td data-label="XP" className="px-4 py-3 font-semibold text-foreground/80">{child.xpTotal}</td>
+                          <td data-label="Lessons done" className="px-4 py-3 text-foreground/60">{child.lessonsCompleted}</td>
+                          <td data-label="Last activity" className="px-4 py-3 text-xs text-foreground/45">{formatDate(child.lastActivityAt)}</td>
                         </tr>
                       );
                     })

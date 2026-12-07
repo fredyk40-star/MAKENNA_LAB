@@ -1,0 +1,110 @@
+{
+  "id": "154344b3-4900-453f-8442-ad15287ab6ad",
+  "jobId": "2212af60-408a-4e0f-8b7e-ace5b7d6e21d",
+  "contentType": "lesson",
+  "content": {
+    "activities": [
+      {
+        "durationMinutes": 10,
+        "instructions": "Students sit in a circle. The teacher tells a short story about a friendly robot that helps a farmer. Children add one sentence each, describing how the robot uses AI to solve a problem (e.g., finding the best time to water crops).",
+        "title": "AI Storytelling Circle"
+      },
+      {
+        "durationMinutes": 8,
+        "instructions": "Display picture cards of everyday AI tools (smartphone, traffic light, market app, voice‑assistant). Children match each picture to a simple description written in English and a Ghanaian language (Twi).",
+        "title": "Match the AI Tool"
+      },
+      {
+        "durationMinutes": 12,
+        "instructions": "Each child draws a picture of a machine that could help them at home or school. They label what it does and why it is ‘smart’.",
+        "title": "Draw Your Own AI Helper"
+      }
+    ],
+    "examples": [
+      {
+        "scenario": "Ama asks her phone, “How much does plantain cost today?” The voice‑assistant looks at recent market data and tells her the price.",
+        "working": "1. Ama speaks the question.\n2. The phone’s AI processes the speech to text.\n3. It searches the market database.\n4. It replies with the latest price."
+      },
+      {
+        "scenario": "A school bus has a sensor that alerts the driver when a child is near the door, preventing accidents.",
+        "working": "1. Sensor detects a person.\n2. AI model decides if it is a child.\n3. Sends an alert to the driver’s screen."
+      }
+    ],
+    "explanations": [
+      {
+        "content": "Artificial Intelligence is when a computer or machine can do tasks that usually need human thinking, such as recognizing pictures, answering questions, or suggesting the best route to a destination.",
+        "heading": "What is AI?"
+      },
+      {
+        "content": "- A smartphone voice‑assistant can answer questions in Twi or English.\n- Smart traffic lights at busy intersections in Accra learn the flow of cars to reduce waiting time.\n- Market apps can suggest the price of tomatoes based on recent sales.",
+        "heading": "How AI Helps Us in Ghana"
+      }
+    ],
+    "introduction": "This 30‑minute lesson introduces young learners (ages 6‑8) to the idea of computers that can think and help us. Using simple Ghanaian examples such as a talking school bus and a market price‑checking app, children will see how AI works in everyday life.",
+    "objectives": [
+      {
+        "indicatorText": "Understanding the basic concept of artificial intelligence.",
+        "text": "Identify what AI means in simple terms (e.g., a computer that can learn and help people)."
+      },
+      {
+        "indicatorText": "Recognising everyday AI applications in the local context.",
+        "text": "Give one example of AI they might see in Ghana (e.g., voice‑assistant on a phone, smart traffic lights)."
+      }
+    ],
+    "quizQuestions": [
+      {
+        "correctAnswer": "A talking smartphone",
+        "explanation": "The smartphone can understand speech and answer questions, which is a simple AI function.",
+        "marks": 1,
+        "options": [
+          "A wooden spoon",
+          "A talking smartphone",
+          "A wooden chair",
+          "A paper notebook"
+        ],
+        "prompt": "Which of the following is an example of AI?",
+        "type": "mcq"
+      },
+      {
+        "correctAnswer": "false",
+        "explanation": "AI is also in phones, traffic lights, market apps, and many other everyday tools.",
+        "marks": 1,
+        "prompt": "AI can only be found in big computers, not in everyday objects.",
+        "type": "true_false"
+      }
+    ],
+    "revisionQuestions": [
+      {
+        "answer": "Artificial Intelligence – a computer that can think and help us.",
+        "prompt": "What does AI stand for?"
+      },
+      {
+        "answer": "Smart traffic lights in Accra, a voice‑assistant on a phone, or a market price‑checking app.",
+        "prompt": "Name one place in Ghana where you might see AI at work."
+      }
+    ],
+    "summary": "By the end of the lesson, learners will understand that AI is a kind of computer ‘brain’ that helps us in daily life, recognize simple AI examples around them, and imagine new ways AI could assist in their community.",
+    "title": "Introduction to Artificial Intelligence (AI) for Early Primary Learners"
+  },
+  "metadata": {
+    "flags": [
+      "policy_review"
+    ],
+    "modelName": "makenna-tutor-1b",
+    "moderationSeverity": "low",
+    "promptCode": "lesson_generation_v1",
+    "promptVersion": 1,
+    "source": "gemini"
+  },
+  "reviewStatus": "draft",
+  "safetyStatus": "safe",
+  "contentHash": "f8d1ee0ee6fdf513dfe3aaca26f522b43347ca66354acb99616e93d6bf9f626c",
+  "version": 1,
+  "publishedRefType": null,
+  "publishedRefId": null,
+  "publishedAt": null,
+  "reviewedAt": null,
+  "reviewedBy": null,
+  "createdAt": "2026-12-06T04:50:42.000Z",
+  "updatedAt": "2026-12-07T01:10:32.000Z"
+}

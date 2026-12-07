@@ -40,12 +40,12 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
       ) : (
         <>
           <form method="get" action="/teacher/analytics" className="flex flex-wrap items-end gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/45">
+            <label className="flex w-full min-w-0 flex-1 basis-full flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/45 sm:w-auto sm:min-w-[220px] sm:basis-auto">
               Class
               <select
                 name="classId"
                 defaultValue={selected.id}
-                className="w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
+                className="w-full min-w-0 rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
               >
                 {classes.map((classroom) => (
                   <option key={classroom.id} value={classroom.id}>
@@ -112,7 +112,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
               Lesson completions, quiz accuracy and the last time each learner was active.
             </p>
             <div className="mt-4 overflow-x-auto rounded-xl border border-foreground/10">
-              <table className="w-full min-w-[640px] text-left text-sm">
+              <table className="responsive-table w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-black/20 text-xs uppercase tracking-wider text-foreground/40">
                   <tr>
                     <th className="px-4 py-3">Learner</th>
@@ -127,7 +127,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
                 <tbody className="divide-y divide-white/8">
                   {analytics.learners.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-5 text-sm text-foreground/50">
+                      <td colSpan={7} data-label="" className="px-4 py-5 text-sm text-foreground/50">
                         No learners have joined this class yet.
                       </td>
                     </tr>
@@ -136,7 +136,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
                       const look = avatarLook(learner.avatarId);
                       return (
                         <tr key={learner.childId}>
-                          <td className="px-4 py-3">
+                          <td data-label="Learner" className="px-4 py-3">
                             <span className="inline-flex items-center gap-2">
                               <span className={`flex size-8 items-center justify-center rounded-lg bg-linear-to-br ${look.gradient} text-sm`}>
                                 {look.emoji}
@@ -144,16 +144,16 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
                               <span className="text-foreground/80">{learner.firstName}</span>
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-foreground/60">{learner.level}</td>
-                          <td className="px-4 py-3 text-foreground/70">{learner.lessonsCompleted}</td>
-                          <td className="px-4 py-3 text-foreground/70">{learner.quizzesTaken}</td>
-                          <td className="px-4 py-3 font-semibold text-foreground">
+                          <td data-label="Level" className="px-4 py-3 text-foreground/60">{learner.level}</td>
+                          <td data-label="Lessons" className="px-4 py-3 text-foreground/70">{learner.lessonsCompleted}</td>
+                          <td data-label="Quizzes" className="px-4 py-3 text-foreground/70">{learner.quizzesTaken}</td>
+                          <td data-label="Avg score" className="px-4 py-3 font-semibold text-foreground">
                             {learner.averageQuizScore === null ? "—" : `${learner.averageQuizScore}%`}
                           </td>
-                          <td className="px-4 py-3 text-xs text-foreground/45">
+                          <td data-label="Last active" className="px-4 py-3 text-xs text-foreground/45">
                             {learner.lastActivityAt ? formatDate(learner.lastActivityAt) : "No activity"}
                           </td>
-                          <td className="px-4 py-3">
+                          <td data-label="Status" className="px-4 py-3">
                             <span
                               className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                                 learner.atRisk

@@ -27,7 +27,7 @@ export function ReportFilters({
       action={action}
       className="no-print flex flex-wrap items-end gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4"
     >
-      <label className="flex min-w-[190px] flex-1 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/45">
+      <label className="flex w-full min-w-0 flex-1 basis-full flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/45 sm:w-auto sm:min-w-[190px] sm:basis-auto">
         Child
         <select name="childId" defaultValue={childId} className={selectClass}>
           <option value="">All children</option>
@@ -39,7 +39,7 @@ export function ReportFilters({
         </select>
       </label>
 
-      <label className="flex min-w-[160px] flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/45">
+      <label className="flex w-full min-w-0 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/45 sm:w-auto sm:min-w-[160px]">
         Period
         <select name="period" defaultValue={period} className={selectClass}>
           {REPORT_PERIOD_OPTIONS.map((option) => (

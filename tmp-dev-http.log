@@ -1,0 +1,11 @@
+
+> makenna-lab@0.1.0 test:developer:http
+> node --conditions=react-server --import tsx src/scripts/test-developer-http.ts
+
+Running Phase 7 developer portal HTTP tests…
+
+✓ admin setup enrolled MFA over HTTP
+✓ developer login required MFA before issuing a session
+✓ anonymous and stale sessions cannot reach the developer portal
+✓ parent session and credentials cannot enter the developer portal
+✓ developer mutations require a valid CSRF token

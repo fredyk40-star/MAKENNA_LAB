@@ -185,7 +185,7 @@ export function PromptVersionManager({
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
-        <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-foreground/50 sm:min-w-[220px]">
+        <label className="flex w-full min-w-0 flex-1 basis-full items-center gap-2 text-xs text-foreground/50 sm:w-auto sm:min-w-[220px] sm:basis-auto">
           <span className="shrink-0">Generator</span>
           <AdaptiveSelect
             id="prompt-generator-filter"

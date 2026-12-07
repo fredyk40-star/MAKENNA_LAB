@@ -99,15 +99,15 @@ export default async function ReportsPage({ searchParams }: Props) {
               </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-left text-sm">
+            <div className="overflow-x-auto rounded-xl border border-foreground/10">
+              <table className="responsive-table w-full min-w-[620px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wider text-foreground/40">
                   <tr>
-                    <th className="pb-3">Child</th>
-                    <th className="pb-3">Quiz</th>
-                    <th className="pb-3">Score</th>
-                    <th className="pb-3">Status</th>
-                    <th className="pb-3">Completed</th>
+                    <th className="px-3 py-3 sm:px-0">Child</th>
+                    <th className="px-3 py-3 sm:px-0">Quiz</th>
+                    <th className="px-3 py-3 sm:px-0">Score</th>
+                    <th className="px-3 py-3 sm:px-0">Status</th>
+                    <th className="px-3 py-3 sm:px-0">Completed</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/8">
@@ -115,20 +115,20 @@ export default async function ReportsPage({ searchParams }: Props) {
                     const look = avatarLook(row.avatarId);
                     return (
                       <tr key={`${row.childId}-${row.quizTitle}-${row.completedAt ?? ""}`}>
-                        <td className="py-3">
+                        <td data-label="Child" className="px-3 py-3 sm:px-0">
                           <span className="inline-flex items-center gap-2">
                             <span className={`flex size-8 items-center justify-center rounded-full bg-linear-to-br ${look.gradient} text-sm`}>{look.emoji}</span>
                             <span className="text-foreground/80">{row.childName}</span>
                           </span>
                         </td>
-                        <td className="py-3 text-foreground/70">{row.quizTitle}</td>
-                        <td className="py-3 font-semibold text-foreground">{row.score}%</td>
-                        <td className="py-3">
+                        <td data-label="Quiz" className="px-3 py-3 text-foreground/70 sm:px-0">{row.quizTitle}</td>
+                        <td data-label="Score" className="px-3 py-3 font-semibold text-foreground sm:px-0">{row.score}%</td>
+                        <td data-label="Status" className="px-3 py-3 sm:px-0">
                           <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${row.status === "completed" ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-200"}`}>
                             {row.status.replace(/-/g, " ")}
                           </span>
                         </td>
-                        <td className="py-3 text-foreground/45">{formatDate(row.completedAt)}</td>
+                        <td data-label="Completed" className="px-3 py-3 text-foreground/45 sm:px-0">{formatDate(row.completedAt)}</td>
                       </tr>
                     );
                   })}

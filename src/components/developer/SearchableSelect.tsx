@@ -6,14 +6,57 @@ import { Check, ChevronDown, Search } from "lucide-react";
 type SearchOption = { id: string; label: string };
 
 const triggerClass =
-  "flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-left text-sm text-foreground outline-none transition focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-11 w-full min-w-0 flex-nowrap items-center justify-between gap-3 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-left text-sm text-foreground outline-none transition focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
 const panelClass =
-  "absolute inset-x-0 top-full z-50 mt-1 max-h-[min(70dvh,28rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-foreground/15 bg-slate-950 shadow-xl";
+  "absolute left-0 z-50 w-full max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-foreground/15 bg-slate-950 shadow-xl";
 const searchClass =
   "w-full min-w-0 rounded-lg border border-foreground/15 bg-card py-2 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/35 focus:border-emerald-400/50";
 const nativeSelectClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
 export const SEARCHABLE_SELECT_OPTION_THRESHOLD = 10;
+
+function parseOptionLabel(label: string): { label: string; status: string | null } {
+  const match = label.match(/^(.*)\s+\(([^()]+)\)\s*$/);
+  if (!match) return { label, status: null };
+  const status = match[2].trim();
+  if (!status) return { label, status: null };
+  return { label: match[1].trim(), status };
+}
+
+function useDropdownDirection(
+  open: boolean,
+  rootRef: React.RefObject<HTMLDivElement | null>,
+) {
+  const [openUpward, setOpenUpward] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const el = rootRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const spaceBelow = viewportHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      const nearBottom = rect.top > viewportHeight * 0.6;
+      setOpenUpward((nearBottom || spaceBelow < 280) && spaceAbove > spaceBelow);
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
+    };
+  }, [open, rootRef]);
+
+  return openUpward;
+}
 
 export function optionCountNeedsSearch(optionCount: number): boolean {
   return optionCount > SEARCHABLE_SELECT_OPTION_THRESHOLD;
@@ -61,6 +104,7 @@ export function SearchableSelect({
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const selected = options.find((option) => option.id === value);
+  const selectedParts = selected ? parseOptionLabel(selected.label) : null;
   const filteredOptions = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
     return search
@@ -73,9 +117,10 @@ export function SearchableSelect({
   }, []);
 
   useDismissOnOutsideClick(open, rootRef, close);
+  const openUpward = useDropdownDirection(open, rootRef);
 
   return (
-    <div ref={rootRef} className="relative min-w-0">
+    <div ref={rootRef} className="relative min-w-0 w-full">
       <button
         id={id}
         type="button"
@@ -90,13 +135,20 @@ export function SearchableSelect({
           if (event.key === "Escape") close();
         }}
       >
-        <span className={`min-w-0 flex-1 truncate ${selected ? "" : "text-foreground/45"}`}>
-          {selected?.label ?? placeholder}
+        <span className={`flex min-w-0 flex-1 items-center gap-2 ${selected ? "" : "text-foreground/45"}`}>
+          <span className="min-w-0 flex-1 truncate">
+            {selectedParts?.label ?? placeholder}
+          </span>
+          {selectedParts?.status && (
+            <span className="hidden shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-medium capitalize text-emerald-200 sm:inline-flex">
+              {selectedParts.status}
+            </span>
+          )}
         </span>
         <ChevronDown className="size-4 shrink-0 text-foreground/45" aria-hidden />
       </button>
       {open && !disabled && (
-        <div className={panelClass}>
+        <div className={`${panelClass} ${openUpward ? "bottom-full mb-1 top-auto" : "top-full mt-1"}`}>
           <div className="border-b border-foreground/10 p-2">
             <label className="relative block">
               <span className="sr-only">Search {label}</span>
@@ -114,7 +166,8 @@ export function SearchableSelect({
             id={`${id}-options`}
             role="listbox"
             aria-label={label}
-            className="max-h-[min(48dvh,18rem)] overflow-y-auto overscroll-contain p-1"
+            className="max-h-[min(50dvh,16rem)] overflow-y-auto overscroll-contain p-1"
+            style={{ paddingBottom: "max(0.25rem, env(safe-area-inset-bottom))" }}
           >
             {allowClear && value && (
               <li role="none">
@@ -126,32 +179,40 @@ export function SearchableSelect({
                     onChange("");
                     close();
                   }}
-                  className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-foreground/55 transition hover:bg-white/10"
+                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-foreground/55 transition hover:bg-white/10"
                 >
                   Clear selection
                 </button>
               </li>
             )}
-            {filteredOptions.map((option) => (
-              <li key={option.id} role="none">
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={option.id === value}
-                  onClick={() => {
-                    onChange(option.id);
-                    close();
-                  }}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-foreground transition hover:bg-white/10 aria-selected:bg-emerald-400/10 aria-selected:text-emerald-100"
-                >
-                  <Check
-                    className={`size-4 shrink-0 ${option.id === value ? "opacity-100" : "opacity-0"}`}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 break-words">{option.label}</span>
-                </button>
-              </li>
-            ))}
+            {filteredOptions.map((option) => {
+              const parts = parseOptionLabel(option.label);
+              return (
+                <li key={option.id} role="none">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={option.id === value}
+                    onClick={() => {
+                      onChange(option.id);
+                      close();
+                    }}
+                    className="flex min-h-9 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm text-foreground transition hover:bg-white/10 aria-selected:bg-emerald-400/10 aria-selected:text-emerald-100 sm:py-2"
+                  >
+                    <Check
+                      className={`size-4 shrink-0 ${option.id === value ? "opacity-100" : "opacity-0"}`}
+                      aria-hidden
+                    />
+                    <span className="min-w-0 flex-1 break-words">{parts.label}</span>
+                    {parts.status && (
+                      <span className="shrink-0 rounded-full bg-foreground/8 px-2 py-0.5 text-[10px] font-medium capitalize text-foreground/60">
+                        {parts.status}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
             {filteredOptions.length === 0 && (
               <li className="px-3 py-3 text-sm text-foreground/45">No matches found.</li>
             )}
