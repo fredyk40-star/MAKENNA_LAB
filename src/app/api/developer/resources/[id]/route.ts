@@ -32,6 +32,7 @@ export async function GET(request: Request, { params }: Context) {
       },
     });
   } catch (error) {
+    console.error("[developer/resources] asset read failed", error);
     return authErrorResponse(error);
   }
 }

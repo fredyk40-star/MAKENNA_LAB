@@ -2623,35 +2623,33 @@ export async function readResourceAssetBytes(id: string): Promise<{
   if (!asset) notFound("Resource asset");
   if (!ALLOWED_ASSET_MIMES.has(asset.mimeType)) invalid("Unsupported file type.");
 
-  let bytes: ArrayBuffer;
+  let bytes: ArrayBuffer | null = null;
   if (asset.blobUrl) {
-    const token = blobToken();
-    if (token) {
-      try {
-        const stored = await get(asset.blobUrl, { access: "private", token, useCache: false });
-        if (!stored || stored.statusCode !== 200) {
-          throw new AuthError("internal_error", "Stored file is unavailable.");
-        }
-        bytes = await new Response(stored.stream).arrayBuffer();
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (/private access on a public store|public access|not found/i.test(message)) {
-          const stored = await get(asset.blobUrl, { access: "public", token, useCache: false });
-          if (!stored || stored.statusCode !== 200) {
-            throw new AuthError("internal_error", "Stored file is unavailable.");
+    try {
+      const token = blobToken();
+      const attempts: Array<{ access: "private" | "public" }> = token
+        ? [{ access: "private" }, { access: "public" }]
+        : [{ access: "public" }];
+      for (const attempt of attempts) {
+        try {
+          const stored = await get(asset.blobUrl, { access: attempt.access, token, useCache: false });
+          if (stored && stored.statusCode === 200) {
+            bytes = await new Response(stored.stream).arrayBuffer();
+            break;
           }
-          bytes = await new Response(stored.stream).arrayBuffer();
-        } else {
-          throw error;
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (attempt.access === "public") throw new AuthError("internal_error", "Stored file is unavailable.");
+          if (!/private access on a public store|public access|not found|unavailable/i.test(message)) throw error;
         }
       }
-    } else {
-      // Public-store fallback when token is unavailable in runtime.
-      const res = await fetch(asset.blobUrl, { cache: "no-store" });
-      if (!res.ok) throw new AuthError("internal_error", "Stored file is unavailable.");
-      bytes = await res.arrayBuffer();
+    } catch {
+      // Blob read failed for any reason — fall back to the stored DB bytes.
+      bytes = null;
     }
-  } else {
+  }
+  if (!bytes) {
     const decoded = Buffer.from(asset.contentBase64, "base64");
     bytes = decoded.buffer.slice(
       decoded.byteOffset,
