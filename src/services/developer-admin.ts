@@ -2649,18 +2649,26 @@ export async function readResourceAssetBytes(id: string): Promise<{
       bytes = null;
     }
   }
-  if (!bytes && asset.contentBase64) {
-    const decoded = Buffer.from(asset.contentBase64, "base64");
-    bytes = decoded.buffer.slice(
-      decoded.byteOffset,
-      decoded.byteOffset + decoded.byteLength,
-    ) as ArrayBuffer;
+  if (!bytes || bytes.byteLength === 0) {
+    if (asset.contentBase64) {
+      const decoded = Buffer.from(asset.contentBase64, "base64");
+      bytes = decoded.buffer.slice(
+        decoded.byteOffset,
+        decoded.byteOffset + decoded.byteLength,
+      ) as ArrayBuffer;
+    }
   }
-  if (!bytes) {
+  if (!bytes || bytes.byteLength === 0) {
     throw new AuthError("internal_error", "Stored file is unavailable.");
   }
 
   if (bytes.byteLength !== asset.sizeBytes) {
+    console.error("[developer-admin] resource asset integrity mismatch", {
+      assetId: id,
+      bytesLength: bytes.byteLength,
+      sizeBytes: asset.sizeBytes,
+      source: asset.blobUrl ? "blob" : "contentBase64",
+    });
     throw new AuthError("internal_error", "Stored file failed its integrity check.");
   }
   return { mimeType: asset.mimeType, bytes };
