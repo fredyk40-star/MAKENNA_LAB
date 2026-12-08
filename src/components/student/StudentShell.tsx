@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
 import { StudentNav } from "@/components/student/StudentNav";
@@ -90,7 +90,9 @@ export function StudentShell({
       </div>
 
       <StudentNav permissions={identity.permissions} showKg={showKg} variant="bottom" />
-      <StudentSupportChatWidget studentName={identity.firstName} />
+      <Suspense fallback={null}>
+        <StudentSupportChatWidget studentName={identity.firstName} />
+      </Suspense>
     </div>
   );
 }

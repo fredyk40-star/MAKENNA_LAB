@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bug, HelpCircle, MessageCircle, Send, X } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 
@@ -28,29 +28,35 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
-  const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const [dim, setDim] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try { return localStorage.getItem(DIM_KEY) === "1"; } catch { return false; }
-  });
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = localStorage.getItem(POS_KEY);
-      if (!raw) return null;
-      const p = JSON.parse(raw) as { x?: number; y?: number };
-      if (typeof p.x === "number" && typeof p.y === "number") return { x: p.x, y: p.y };
-      return null;
-    } catch { return null; }
-  });
+  const [dim, setDim] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 8, y: 320 });
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (!pos) return;
+    const id = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(POS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as { x?: number; y?: number };
+          if (typeof p.x === "number" && typeof p.y === "number") {
+            setPos({ x: p.x, y: p.y });
+          }
+        } else {
+          setPos({ x: 8, y: Math.max(80, Math.round(window.innerHeight / 2) - 24) });
+        }
+        setDim(localStorage.getItem(DIM_KEY) === "1");
+      } catch {
+        // ignore
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem(POS_KEY, JSON.stringify(pos));
     } catch {
@@ -83,7 +89,9 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
   }, []);
 
   useEffect(() => {
-    const chatId = searchParams.get("supportChat");
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get("supportChat");
     if (!chatId) return;
     void (async () => {
       await Promise.resolve();
@@ -93,25 +101,15 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
       await refreshUnreadCount();
       await loadChats();
     })();
-    const params = new URLSearchParams(searchParams.toString());
     params.delete("supportChat");
     const next = params.toString();
     router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
-
-  function ensurePos() {
-    if (pos || !btnRef.current) return pos;
-    const r = btnRef.current.getBoundingClientRect();
-    const next = { x: r.left, y: r.top };
-    setPos(next);
-    return next;
-  }
+  }, [pathname]);
 
   function onPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
     if (e.button !== 0) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const origin = pos ?? { x: r.left, y: r.top };
+    const origin = pos;
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -171,7 +169,6 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
 
   function openWidget() {
     setOpen(true);
-    ensurePos();
     void loadChats();
     void refreshUnreadCount();
   }
@@ -223,16 +220,17 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
   }
 
   const resolvedPanelStyle: React.CSSProperties = (() => {
-    if (!pos || typeof window === "undefined") return { right: 16, bottom: 96, width: "min(92vw, 24rem)" };
+    if (typeof window === "undefined") return { left: 8, top: 80, width: "min(92vw, 24rem)" };
+    const anchor = pos;
     const w = Math.min(384, window.innerWidth - 16);
     const h = 440;
-    const left = clamp(pos.x, 8, window.innerWidth - w - 8);
-    const spaceAbove = pos.y;
-    const spaceBelow = window.innerHeight - pos.y;
+    const left = clamp(anchor.x, 8, Math.max(8, window.innerWidth - w - 8));
+    const spaceAbove = anchor.y;
+    const spaceBelow = window.innerHeight - anchor.y;
     const top =
       spaceAbove > h + 16
-        ? pos.y - h - 12
-        : clamp(pos.y + 56, 8, window.innerHeight - h - 8);
+        ? clamp(anchor.y - h - 12, 8, window.innerHeight - 260)
+        : clamp(anchor.y + 56, 8, Math.max(8, window.innerHeight - 260));
     return {
       left,
       top,
@@ -250,8 +248,8 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        style={pos ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto", touchAction: "none" } : { touchAction: "none" }}
-        className={`fixed z-40 inline-flex select-none items-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-900/30 transition hover:bg-emerald-400 ${!pos ? "bottom-24 right-4 md:bottom-6" : ""} ${dim && !open ? "opacity-35 hover:opacity-100" : "opacity-100"} ${dragging ? "cursor-grabbing scale-[1.02]" : "cursor-grab"}`}
+        style={{ left: pos.x, top: pos.y, right: "auto", bottom: "auto", touchAction: "none" }}
+        className={`fixed z-40 inline-flex max-w-[calc(100vw-16px)] select-none items-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-900/30 transition hover:bg-emerald-400 ${dim && !open ? "opacity-35 hover:opacity-100" : "opacity-100"} ${dragging ? "cursor-grabbing scale-[1.02]" : "cursor-grab"}`}
         aria-label="Open help chat (drag to move)"
         title="Drag to move. Tap to open."
       >

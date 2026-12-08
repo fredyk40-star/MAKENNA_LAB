@@ -180,21 +180,29 @@ export function StudentDashboardOverview({
       <div className="grid gap-6 lg:grid-cols-3">
         <StudentCard
           title="Achievement badges"
-          description="Every badge comes from something you really did."
+          description="Badges you earned."
           icon={Award}
           tone="amber"
-          action={<Link href="/student/achievements" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">All badges</Link>}
+          action={<Link href="/student/achievements" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">View all</Link>}
         >
           {data.achievements.length === 0 ? (
             <EmptyState>Complete a lesson, quiz or game to unlock your first badge.</EmptyState>
           ) : (
-            <ul className="flex flex-wrap gap-2">
-              {data.achievements.map((achievement) => (
-                <li key={achievement.id} className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-100">
-                  <Award className="size-3.5" aria-hidden /> {achievement.title}
-                </li>
-              ))}
-            </ul>
+            <Link href="/student/achievements" className="block rounded-xl transition hover:bg-foreground/5 -m-1 p-1">
+              <ul className="flex flex-wrap gap-2">
+                {data.achievements.slice(0, 4).map((achievement) => (
+                  <li key={achievement.id} className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-100">
+                    <Award className="size-3.5" aria-hidden /> {achievement.title}
+                  </li>
+                ))}
+                {data.achievements.length > 4 && (
+                  <li className="inline-flex items-center rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs font-semibold text-foreground/70">
+                    +{data.achievements.length - 4} more
+                  </li>
+                )}
+              </ul>
+              <p className="mt-3 text-xs font-semibold text-amber-200">Tap to view all badges →</p>
+            </Link>
           )}
         </StudentCard>
 
