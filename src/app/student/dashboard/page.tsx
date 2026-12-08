@@ -39,7 +39,14 @@ export default async function StudentDashboardPage() {
       wide
     >
       <ChildWelcomeVoice childId={identity.id} firstName={identity.firstName} />
-      <StudentDashboardOverview data={data} />
+      <StudentDashboardOverview
+        data={data}
+        quizSummary={{
+          total: quizAssignments.length,
+          pending: quizAssignments.filter((q) => q.status !== "completed").length,
+          completed: quizAssignments.filter((q) => q.status === "completed").length,
+        }}
+      />
       <TeacherAssignmentsCard assignments={assignments} quizAssignments={quizAssignments} />
     </StudentShell>
   );

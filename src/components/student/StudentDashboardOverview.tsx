@@ -3,6 +3,7 @@ import {
   Award,
   BookOpen,
   Bot,
+  ClipboardCheck,
   Clock3,
   Rocket,
   Sparkles,
@@ -38,7 +39,13 @@ function StatTile({
   );
 }
 
-export function StudentDashboardOverview({ data }: { data: StudentDashboardData }) {
+export function StudentDashboardOverview({
+  data,
+  quizSummary,
+}: {
+  data: StudentDashboardData;
+  quizSummary?: { total: number; pending: number; completed: number };
+}) {
   const { identity, stats } = data;
   const look = avatarLook(identity.avatarId);
   const tone = personalize(identity.ageGroup);
@@ -96,7 +103,7 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
         <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-300" />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
         <Link href="/student/subjects" className="group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/10">
           <div className="flex items-start justify-between gap-3">
             <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-300"><BookOpen className="size-5" aria-hidden /></span>
@@ -139,6 +146,34 @@ export function StudentDashboardOverview({ data }: { data: StudentDashboardData 
           <h3 className="mt-4 text-lg font-semibold text-foreground">Recommended for you</h3>
           <p className="mt-1 text-sm text-foreground/55">{`Chosen for ${identity.ageGroup.name}.`}</p>
           <p className="mt-4 text-xs font-semibold text-amber-200">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
+        </Link>
+
+        <Link href="/student/quizzes" className={`group relative block overflow-hidden rounded-2xl border p-5 transition hover:-translate-y-0.5 ${(quizSummary?.pending ?? 0) > 0 ? "border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/15" : "border-emerald-400/20 bg-emerald-400/5 hover:border-emerald-400/35 hover:bg-emerald-400/10"}`}>
+          {(quizSummary?.pending ?? 0) > 0 && (
+            <>
+              <span className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-rose-400/50 animate-pulse" aria-hidden />
+              <span className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-[conic-gradient(from_0deg,transparent_0%,rgba(251,113,133,0.9)_10%,transparent_20%,transparent_100%)] animate-[spin_3s_linear_infinite] opacity-60 [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [mask-composite:exclude] p-[2px]" aria-hidden />
+            </>
+          )}
+          <div className="relative flex items-start justify-between gap-3">
+            <span className={`flex size-11 items-center justify-center rounded-2xl ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-400/20 text-rose-200" : "bg-emerald-400/15 text-emerald-300"}`}><ClipboardCheck className="size-5" aria-hidden /></span>
+            <div className="flex items-center gap-2">
+              {(quizSummary?.pending ?? 0) > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-100 ring-1 ring-rose-400/40">
+                  <span className="size-1.5 rounded-full bg-rose-300 animate-pulse" aria-hidden />
+                  {quizSummary?.pending} new
+                </span>
+              )}
+              <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+            </div>
+          </div>
+          <h3 className="relative mt-4 text-lg font-semibold text-foreground">Quizzes</h3>
+          <p className="relative mt-1 text-sm text-foreground/55">{(quizSummary?.pending ?? 0) > 0 ? "You have quiz waiting. Tap to start!" : "Practice and test what you know."}</p>
+          <div className="relative mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-foreground/10 px-2.5 py-1 text-foreground/75">{quizSummary?.total ?? 0} total</span>
+            <span className={`rounded-full px-2.5 py-1 ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-500/20 text-rose-100" : "bg-emerald-500/15 text-emerald-200"}`}>{quizSummary?.pending ?? 0} to do</span>
+            <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-200">{quizSummary?.completed ?? 0} done</span>
+          </div>
         </Link>
       </div>
 
