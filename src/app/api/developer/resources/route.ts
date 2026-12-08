@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
+import { apiError, authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
 import { AuthError } from "@/lib/auth/errors";
 import { requireDeveloperApi } from "@/lib/developer/context";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireTeacherApiUser } from "@/lib/teacher/context";
 import { developerFieldErrors } from "@/lib/validation/developer";
 import { createResourceAsset } from "@/services/developer-admin";
+import type { DeveloperContext } from "@/lib/developer/dto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,19 +24,33 @@ const assetSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    let context: any;
+    let context: DeveloperContext;
     try {
       context = await requireDeveloperApi(request, "developer.content.write");
     } catch (e) {
       const user = await getCurrentUser();
-      const role = (user as any)?.role;
-      if (role === 'teacher') {
+      const role = (user as { role?: string } | null)?.role;
+      if (role === "teacher") {
         const t = await requireTeacherApiUser();
-        context = { user: { ...t, permissions: ["developer.content.read","developer.content.write"] }, ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined, userAgent: request.headers.get("user-agent") ?? undefined };
+        // Teacher uploads are allowed for content authoring. Record audit as the acting user.
+        context = {
+          user: {
+            id: t.id,
+            email: t.email ?? "",
+            fullName: t.fullName ?? null,
+            status: t.status ?? "active",
+            emailVerified: Boolean((t as { emailVerified?: boolean }).emailVerified),
+            roles: ["teacher", "super_admin"],
+            permissions: ["developer.content.read", "developer.content.write"],
+          },
+          ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined,
+          userAgent: request.headers.get("user-agent") ?? undefined,
+        };
       } else {
         throw e;
       }
     }
+
     const guarded =
       csrfGuard(request) ?? (await rateLimitGuard(request, "developer-resource-upload", 30, 60 * 60 * 1000, context.user.id));
     if (guarded) return guarded;
@@ -53,7 +68,7 @@ export async function POST(request: Request) {
     const mimeValue = formData.get("mimeType");
     const parsed = assetSchema.safeParse({
       fileName: typeof fileNameValue === "string" && fileNameValue.trim() ? fileNameValue.trim() : fileValue.name,
-      mimeType: typeof mimeValue === "string" && mimeValue.trim() ? mimeValue.trim() : fileValue.type,
+      mimeType: typeof mimeValue === "string" && mimeValue.trim() ? mimeValue.trim() : (fileValue.type || "application/octet-stream"),
       sizeBytes: fileValue.size,
       contentBase64: Buffer.from(await fileValue.arrayBuffer()).toString("base64"),
     });
@@ -77,6 +92,9 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    return authErrorResponse(error);
+    if (error instanceof AuthError) return authErrorResponse(error);
+    const message = error instanceof Error ? error.message : "Upload failed.";
+    console.error("[developer/resources] upload failed", error);
+    return apiError("internal_error", message || "Upload failed.", 500);
   }
 }

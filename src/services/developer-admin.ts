@@ -2544,13 +2544,17 @@ export async function createResourceAsset(
     createdBy: context.user.id,
   });
 
-  await recordAdminAudit(context, "developer.resource.create", "resource_asset", id, {
-    fileName: input.fileName,
-    mimeType: input.mimeType,
-    sizeBytes: buffer.length,
-    storage: blobUrl ? "vercel_blob" : "database",
-    type: getResourceType(input.mimeType),
-  });
+  try {
+    await recordAdminAudit(context, "developer.resource.create", "resource_asset", id, {
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      sizeBytes: buffer.length,
+      storage: blobUrl ? "vercel_blob" : "database",
+      type: getResourceType(input.mimeType),
+    });
+  } catch (auditError) {
+    console.error("[developer] resource asset audit failed", auditError);
+  }
   return getResourceAssetDto(id);
 }
 

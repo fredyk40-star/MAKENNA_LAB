@@ -146,24 +146,24 @@ export function CertificateTemplateDesigner() {
     setUploading(true);
     setMessage(null);
     try {
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrfData = (await csrfResponse.json()) as { csrfToken?: string };
+      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store", credentials: "include" });
+      const csrfData = (await csrfResponse.json().catch(() => ({}))) as { csrfToken?: string };
       if (!csrfData.csrfToken) {
         throw new Error("Could not initialise the security token. Refresh the page.");
       }
       const body = new FormData();
       body.append("file", file);
       body.append("fileName", file.name);
-      body.append("mimeType", file.type);
+      body.append("mimeType", file.type || (isVideo ? "video/mp4" : "application/octet-stream"));
       const response = await fetch("/api/developer/resources", {
         method: "POST",
         credentials: "include",
         headers: { "X-CSRF-Token": csrfData.csrfToken },
         body,
       });
-      const data = (await response.json()) as { url?: string; error?: { message?: string } };
+      const data = (await response.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
       if (!response.ok || !data.url) {
-        throw new Error(data.error?.message ?? "Upload failed.");
+        throw new Error(data.error?.message ?? `Upload failed (${response.status}).`);
       }
       if (mode === "logo") {
         if (!isImage) throw new Error("The logo must be an image file.");
