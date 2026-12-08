@@ -611,6 +611,15 @@ export async function importCurriculumCsv(
       .from(curricula)
       .where(eq(curricula.code, curriculumCode))
       .limit(1);
+    // Reuse an existing curriculum when framework+version already exists under a
+    // different code (e.g. core seed uses code "makenna-core" for makenna_core v1.0).
+    if (!curriculum) {
+      [curriculum] = await tx
+        .select()
+        .from(curricula)
+        .where(and(eq(curricula.framework, first.framework), eq(curricula.version, first.version)))
+        .limit(1);
+    }
     if (!curriculum) {
       const [inserted] = await tx
         .insert(curricula)

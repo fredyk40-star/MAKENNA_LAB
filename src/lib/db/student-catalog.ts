@@ -598,11 +598,12 @@ export async function seedStudentCatalog(): Promise<void> {
     await tx.insert(lessonSections).values(sectionRows).onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     const kgListenTapRows = kgListenTapSeedQuizzes();
+    // Keep KG legacy area codes aligned to existing catalog subjects/curriculumSubject IDs.
     const kgSubjectByArea: Record<string, string> = {
       "language-literacy": "language-literacy",
       mathematics: "mathematics",
       "our-world": "science-stem",
-      "environmental-social": "science-stem",
+      "environmental-social": "social-studies",
       "creative-arts": "creative-arts",
     };
     const kgMatchRows = kgMatchSortSeedQuizzes();
