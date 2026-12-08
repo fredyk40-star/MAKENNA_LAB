@@ -605,6 +605,19 @@ export async function markSupportMessagesRead(userId: string): Promise<number> {
   return count;
 }
 
+/**
+ * Marks every unread notification for a user as read. Returns the number of
+ * notifications that were flipped so callers can report accurate progress.
+ */
+export async function markAllDeveloperNotificationsRead(userId: string): Promise<number> {
+  const result = await db
+    .update(notifications)
+    .set({ read: true, readAt: new Date() })
+    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)));
+  const affectedRows = (result as { affectedRows?: number | bigint }).affectedRows;
+  return Number(affectedRows ?? 0);
+}
+
 /** Counts used by navigation badges and dashboard quick actions. */
 export async function getDeveloperNavCounts(userId?: string): Promise<DeveloperNavCounts> {
   const [deletion, aiReview, safety, notificationRow, drafts, audit, supportRow, childRequests] = await Promise.all([

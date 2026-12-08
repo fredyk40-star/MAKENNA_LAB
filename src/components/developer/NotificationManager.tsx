@@ -8,7 +8,7 @@ import { DeveloperCard } from "@/components/developer/DeveloperCard";
 import { ResourceManager } from "@/components/developer/ResourceManager";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { resourceConfigs } from "@/lib/developer/ui-config";
-import { Send } from "lucide-react";
+import { CheckCheck, Send } from "lucide-react";
 
 export function NotificationManager() {
   const { post, ready, csrfError } = useAuthFetch();
@@ -16,7 +16,27 @@ export function NotificationManager() {
   const [body, setBody] = useState("");
   const [userId, setUserId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [markAllFeedback, setMarkAllFeedback] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [readAllSignal, setReadAllSignal] = useState(0);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  async function markAllRead() {
+    if (markingAll) return;
+    setMarkingAll(true);
+    setMarkAllFeedback(null);
+    const result = await post("/api/developer/notifications/mark-all-read", {});
+    setMarkingAll(false);
+    if (result.ok) {
+      setMarkAllFeedback({ tone: "success", text: "All notifications marked as read." });
+      setReadAllSignal((value) => value + 1);
+    } else {
+      setMarkAllFeedback({
+        tone: "error",
+        text: result.error?.message ?? "Could not mark notifications as read. Please try again.",
+      });
+    }
+  }
 
   async function broadcast(event: React.FormEvent) {
     event.preventDefault();
@@ -87,8 +107,23 @@ export function NotificationManager() {
         </form>
       </DeveloperCard>
 
-      <DeveloperCard title="Notification records" description="All notification rows stored in the platform database.">
-        <ResourceManager config={resourceConfigs.notifications} />
+      <DeveloperCard
+        title="Notification records"
+        description="All notification rows stored in the platform database."
+        action={
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            disabled={markingAll}
+            className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <CheckCheck className="size-4" aria-hidden />
+            {markingAll ? "Marking…" : "Mark all as read"}
+          </button>
+        }
+      >
+        {markAllFeedback ? <Alert tone={markAllFeedback.tone}>{markAllFeedback.text}</Alert> : null}
+        <ResourceManager config={resourceConfigs.notifications} refreshSignal={readAllSignal} />
       </DeveloperCard>
     </div>
   );

@@ -47,7 +47,14 @@ function cell(value: unknown, kind?: string): string {
   return text.length > 90 ? `${text.slice(0, 87)}…` : text;
 }
 
-export function ResourceManager({ config }: { config: ResourceUiConfig }) {
+export function ResourceManager({
+  config,
+  refreshSignal,
+}: {
+  config: ResourceUiConfig;
+  /** Optional external trigger that reloads the current page of rows. */
+  refreshSignal?: number;
+}) {
   const [items, setItems] = useState<Row[]>([]);
   const [pagination, setPagination] = useState<Pagination>({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
   const [search, setSearch] = useState("");
@@ -107,7 +114,7 @@ export function ResourceManager({ config }: { config: ResourceUiConfig }) {
 
   useEffect(() => {
     queueMicrotask(() => void load());
-  }, [load, refreshKey]);
+  }, [load, refreshKey, refreshSignal]);
 
   function openCreate() {
     setCreating(true);
