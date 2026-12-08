@@ -96,7 +96,17 @@ function formatFieldPath(path: string): string {
 }
 
 /** Admin form for authoring multi-format assessments with server-side validation. */
-export function QuizBuilder() {
+export function QuizBuilder({
+  builderApi = "/api/developer/quizzes/builder",
+  suggestCodeApi = "/api/developer/quizzes/suggest-code",
+  questionsHrefBase = "/developer/quizzes",
+  listHref = "/developer/quizzes",
+}: {
+  builderApi?: string;
+  suggestCodeApi?: string;
+  questionsHrefBase?: string;
+  listHref?: string;
+} = {}) {
   const { post, ready } = useAuthFetch();
   const [form, setForm] = useState({
     curriculumSubjectId: "",
@@ -310,7 +320,7 @@ export function QuizBuilder() {
       curriculumSubjectId: selectedSubject.id,
       pattern: codePattern(selectedSubject.code, selectedTopic),
     });
-    fetch(`/api/developer/quizzes/suggest-code?${params}`, {
+    fetch(`${suggestCodeApi}?${params}`, {
       credentials: "include",
       cache: "no-store",
     })
@@ -329,7 +339,7 @@ export function QuizBuilder() {
     return () => {
       active = false;
     };
-  }, [selectedSubject, selectedTopic, topicReady]);
+  }, [selectedSubject, selectedTopic, topicReady, suggestCodeApi]);
 
   function set(key: keyof typeof form, value: string | boolean) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -451,7 +461,7 @@ export function QuizBuilder() {
     setFieldErrors({});
     setCreated(null);
     try {
-      const data = await post("/api/developer/quizzes/builder", {
+      const data = await post(builderApi, {
         ...form,
         ...numeric.values,
         curriculumTopicId: selectedTopic.id,
@@ -980,11 +990,11 @@ export function QuizBuilder() {
       {created && (
         <Alert tone="success">
           Assessment created with ID {created.id}.{" "}
-          <Link href={`/developer/quizzes/${encodeURIComponent(created.id)}/questions`} className="font-semibold underline">
+          <Link href={`${questionsHrefBase}/${encodeURIComponent(created.id)}/questions`} className="font-semibold underline">
             Edit its questions
           </Link>{" "}
           or{" "}
-          <Link href="/developer/quizzes" className="font-semibold underline">
+          <Link href={listHref} className="font-semibold underline">
             view quizzes
           </Link>
           .

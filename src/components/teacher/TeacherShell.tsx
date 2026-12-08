@@ -53,6 +53,9 @@ export function TeacherShell({
             <Link href="/teacher/quizzes" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
               Quizzes
             </Link>
+            <Link href="/teacher/quizzes/builder" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
+              Quiz builder
+            </Link>
             <Link href="/teacher/games" className="rounded-full border border-foreground/15 px-3 py-1.5 text-xs font-semibold text-foreground/70 transition hover:bg-foreground/10">
               Games
             </Link>

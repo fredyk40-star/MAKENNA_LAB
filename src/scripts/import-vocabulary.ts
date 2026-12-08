@@ -107,11 +107,27 @@ async function main() {
   const limit = Number(args.get("limit") ?? "0") || Infinity;
   const batchSize = Math.min(Math.max(Number(args.get("batch") ?? "500") || 500, 50), 2000);
   const dryRun = args.get("dry-run") === "true";
+  const skipLines = Number(args.get("skipLines") ?? "0") || 0;
 
   const dbUrl = process.env.DATABASE_URL?.trim();
   if (!dbUrl) throw new Error("DATABASE_URL is missing");
 
-  const conn = await mysql.createConnection({ uri: dbUrl, ssl: { rejectUnauthorized: true } });
+  let conn = await mysql.createConnection({ uri: dbUrl, ssl: { rejectUnauthorized: true } });
+  async function reconnect() {
+    try { await conn.end(); } catch {}
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      try {
+        conn = await mysql.createConnection({ uri: dbUrl, ssl: { rejectUnauthorized: true } });
+        return;
+      } catch (err) {
+        const code = String((err as { code?: string })?.code ?? "");
+        const waitMs = Math.min(30000, attempt * 3000);
+        console.warn(`db connect retry ${attempt} after ${code}; waiting ${waitMs}ms`);
+        if (attempt === 8) throw err;
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
+  }
   let read = 0;
   let mapped = 0;
   let inserted = 0;
@@ -123,7 +139,6 @@ async function main() {
     const rows = batch;
     batch = [];
     if (dryRun) { inserted += rows.length; return; }
-    // Build multi-row insert
     const placeholders = rows.map(() => "(UUID(),?,?,?,?,?,?,?,?,?,?,?,?,?,1)").join(",");
     const values: unknown[] = [];
     for (const r of rows) {
@@ -144,8 +159,21 @@ async function main() {
         source=VALUES(source),
         is_active=1,
         updated_at=CURRENT_TIMESTAMP`;
-    const [res] = await conn.execute(sql, values as unknown[] as never);
-    inserted += (res as { affectedRows?: number }).affectedRows ?? rows.length;
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      try {
+        const [res] = await conn.execute(sql, values as unknown[] as never);
+        inserted += (res as { affectedRows?: number }).affectedRows ?? rows.length;
+        return;
+      } catch (err) {
+        const code = String((err as { code?: string })?.code ?? "");
+        const retryable = ["ECONNRESET", "PROTOCOL_CONNECTION_LOST", "ETIMEDOUT", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ECONNABORTED"].includes(code);
+        if (attempt === 8 || !retryable) throw err;
+        const waitMs = Math.min(30000, attempt * 3000);
+        console.warn(`db reconnect attempt ${attempt} after ${code}; waiting ${waitMs}ms`);
+        await new Promise((r) => setTimeout(r, waitMs));
+        await reconnect();
+      }
+    }
   }
 
   async function handleObject(obj: AnyObj) {
@@ -191,6 +219,7 @@ async function main() {
     for await (const line of rl) {
       if (!line.trim()) continue;
       read += 1;
+      if (read <= skipLines) continue;
       if (read > limit) break;
       let obj: AnyObj;
       try { obj = JSON.parse(line) as AnyObj; } catch { skipped += 1; continue; }

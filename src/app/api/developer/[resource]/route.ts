@@ -15,8 +15,9 @@ type Context = { params: Promise<{ resource: string }> };
 export async function GET(request: Request, { params }: Context) {
   try {
     const { resource } = await params;
-    // Allow teachers to read option lists needed by teacher content editor.
-    if (resource === "subjects" || resource === "age-groups") {
+    // Allow teachers to read option/reference lists needed by teacher content editors/builders.
+    const teacherReadable = new Set(["subjects", "age-groups", "curriculumSubjects", "curricula", "curriculum", "classes", "strands", "subStrands", "contentStandards", "curriculumIndicators"]);
+    if (teacherReadable.has(resource)) {
       try {
         await requireDeveloperApi(request, permissionForResource(resource, false));
       } catch (e) {
