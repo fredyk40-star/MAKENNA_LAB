@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { apiError, authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
+import { apiError, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
 import { emailSchema } from "@/lib/validation/auth";
 import { resendVerification } from "@/services/auth";
 
@@ -25,11 +25,7 @@ export async function POST(request: Request) {
     return apiError("validation_error", "Enter a valid email address.", 400);
   }
 
-  try {
-    await resendVerification(parsed.data.email);
-  } catch (error) {
-    return authErrorResponse(error);
-  }
+  await resendVerification(parsed.data.email);
 
   return NextResponse.json({
     ok: true,

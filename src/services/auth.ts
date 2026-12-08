@@ -128,14 +128,14 @@ export async function registerParent(input: RegistrationInput): Promise<Registra
 
   const publicUser = toPublicUser(created, ["parent"]);
 
-  const token = await createEmailVerification(created.id, input.email);
   let emailDelivered = false;
   try {
+    const token = await createEmailVerification(created.id, input.email);
     const email = await sendVerificationEmail(input.email, input.fullName, token);
     emailDelivered = email.delivered;
   } catch (error) {
     console.error(
-      "[MAKENNA LAB email] Verification delivery failed after account creation.",
+      "[MAKENNA LAB email] Verification token/delivery failed after account creation.",
       error instanceof Error ? error.message : "Unknown email delivery error.",
     );
   }
@@ -155,8 +155,15 @@ export async function resendVerification(emailAddress: string): Promise<void> {
     return;
   }
 
-  const token = await createEmailVerification(user.id, user.email);
-  await sendVerificationEmail(user.email, user.fullName ?? "there", token);
+  try {
+    const token = await createEmailVerification(user.id, user.email);
+    await sendVerificationEmail(user.email, user.fullName ?? "there", token);
+  } catch (error) {
+    console.error(
+      "[MAKENNA LAB email] Verification resend failed.",
+      error instanceof Error ? error.message : "Unknown email delivery error.",
+    );
+  }
 }
 
 export async function verifyEmail(token: string): Promise<PublicUser> {
