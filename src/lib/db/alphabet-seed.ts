@@ -1,6 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { db } from "./index";
+import { curriculumSubjects, subjects } from "./schema";
 import { letterExamples, letters } from "./schema/alphabet";
 
 type AlphabetSeed = {
@@ -55,9 +56,18 @@ export async function seedAlphabetContent(): Promise<AlphabetSeedResult> {
   let lettersCreated = 0;
   let examplesCreated = 0;
 
+  // Best-effort curriculum linkage for alphabet literacy content.
+  const [languageLiteracy] = await db
+    .select({ id: curriculumSubjects.id })
+    .from(curriculumSubjects)
+    .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+    .where(eq(subjects.code, "language-literacy"))
+    .limit(1);
+  const curriculumSubjectId = languageLiteracy?.id ?? null;
+
   for (const [index, seed] of ALPHABET_SEED.entries()) {
     const [existing] = await db
-      .select({ id: letters.id })
+      .select({ id: letters.id, curriculumSubjectId: letters.curriculumSubjectId })
       .from(letters)
       .where(and(eq(letters.uppercase, seed.uppercase), eq(letters.lowercase, seed.lowercase)))
       .limit(1);
@@ -67,6 +77,7 @@ export async function seedAlphabetContent(): Promise<AlphabetSeedResult> {
       const [created] = await db
         .insert(letters)
         .values({
+          curriculumSubjectId,
           uppercase: seed.uppercase,
           lowercase: seed.lowercase,
           name: seed.name,
@@ -76,6 +87,11 @@ export async function seedAlphabetContent(): Promise<AlphabetSeedResult> {
         .$returningId();
       letterId = created.id;
       lettersCreated++;
+    } else if (curriculumSubjectId && !existing.curriculumSubjectId) {
+      await db
+        .update(letters)
+        .set({ curriculumSubjectId })
+        .where(and(eq(letters.id, letterId), isNull(letters.curriculumSubjectId)));
     }
 
     for (const word of seed.examples) {

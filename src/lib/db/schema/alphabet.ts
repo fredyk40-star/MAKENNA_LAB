@@ -1,4 +1,4 @@
-import { int, varchar, text, json, timestamp, mysqlTable, unique, foreignKey, index } from "drizzle-orm/mysql-core";
+import { int, varchar, text, timestamp, mysqlTable, unique, foreignKey, index } from "drizzle-orm/mysql-core";
 import { children } from "./parent-child";
 
 /**
@@ -10,6 +10,8 @@ export const letters = mysqlTable(
   "letters",
   {
     id: varchar("id", { length: 36 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    // Optional curriculum linkage (e.g. language-literacy) for analytics/filtering.
+    curriculumSubjectId: varchar("curriculum_subject_id", { length: 36 }),
     uppercase: varchar("uppercase", { length: 1 }).notNull(),
     lowercase: varchar("lowercase", { length: 1 }).notNull(),
     name: varchar("name", { length: 60 }).notNull(),
@@ -21,6 +23,7 @@ export const letters = mysqlTable(
   (t) => [
     unique("letters_code_unique").on(t.uppercase, t.lowercase),
     index("letters_sort_idx").on(t.sortOrder),
+    index("letters_curriculum_subject_idx").on(t.curriculumSubjectId),
   ]
 );
 

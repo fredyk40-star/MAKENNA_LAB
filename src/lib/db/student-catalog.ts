@@ -742,7 +742,14 @@ export async function seedStudentCatalog(): Promise<void> {
       })),
       ...kgQuizRows,
       ...showcaseQuizRows,
-    ]).onDuplicateKeyUpdate({ set: { id: sql`id`, assessmentMode: sql`values(assessment_mode)`, topic: sql`values(topic)` } });
+    ]).onDuplicateKeyUpdate({
+      set: {
+        id: sql`id`,
+        curriculumSubjectId: sql`values(curriculum_subject_id)`,
+        assessmentMode: sql`values(assessment_mode)`,
+        topic: sql`values(topic)`,
+      },
+    });
 
     const questionRows = LESSONS.flatMap((lesson) => {
       return [
