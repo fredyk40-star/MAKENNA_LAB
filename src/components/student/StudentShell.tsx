@@ -54,7 +54,7 @@ export function StudentShell({
           <p className="mb-5 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/35">
             My learning
           </p>
-          <StudentNav permissions={identity.permissions} showKg={showKg} />
+          <StudentNav permissions={identity.permissions} showKg={showKg} variant="premium" />
           <div className={`mt-6 rounded-2xl border p-4 ${tone.cardAccent}`}>
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="size-3.5" aria-hidden /> {identity.ageGroup.name}
@@ -79,7 +79,7 @@ export function StudentShell({
                 ))}
               </div>
               <div className="mt-5">
-                <StudentNav permissions={identity.permissions} showKg={showKg} variant="collapsible" />
+                <StudentNav permissions={identity.permissions} showKg={showKg} variant="premium" className="hidden md:block lg:hidden" />
               </div>
             </div>
 

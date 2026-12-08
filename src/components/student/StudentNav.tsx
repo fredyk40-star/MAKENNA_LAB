@@ -53,10 +53,12 @@ export function StudentNav({
   permissions,
   showKg = false,
   variant = "sidebar",
+  className,
 }: {
   permissions: StudentPermissions;
   showKg?: boolean;
-  variant?: "sidebar" | "collapsible" | "bottom";
+  variant?: "sidebar" | "collapsible" | "bottom" | "premium";
+  className?: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -203,6 +205,53 @@ export function StudentNav({
                 >
                   <Icon className="size-4" aria-hidden /> {label}
                 {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+      </div>
+    );
+  }
+
+  if (variant === "premium") {
+    return (
+      <div className={className ?? "hidden md:block"}>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls="student-premium-navigation"
+          className="inline-flex w-full items-center justify-between gap-2 rounded-2xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm font-semibold text-foreground/85 backdrop-blur-xl transition hover:bg-foreground/10"
+        >
+          <span className="inline-flex items-center gap-2">
+            {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
+            {open ? "Close menu" : "Learning menu"}
+          </span>
+          <span className="text-xs font-medium text-foreground/45">{open ? "Hide" : "Show"} learning links</span>
+        </button>
+        {open && (
+          <nav
+            id="student-premium-navigation"
+            aria-label="Student portal navigation"
+            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-foreground/10 bg-foreground/5 p-3 backdrop-blur-xl"
+          >
+            {links.map(({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
+                    active
+                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
+                      : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="size-4" aria-hidden /> <span className="truncate">{label}</span>
+                  {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
                 </Link>
               );
             })}
