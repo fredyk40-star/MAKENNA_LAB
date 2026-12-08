@@ -13,6 +13,8 @@ export const supportChats = mysqlTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
     expiresAt: timestamp("expires_at").notNull(),
+    studentLastReadAt: timestamp("student_last_read_at"),
+    developerLastReadAt: timestamp("developer_last_read_at"),
   },
   (table) => [
     index("support_chats_child_idx").on(table.childId),

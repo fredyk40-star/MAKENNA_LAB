@@ -7,13 +7,17 @@ import { DeveloperShell } from "@/components/developer/DeveloperShell";
 import { SupportInbox } from "@/components/developer/SupportInbox";
 import { requireDeveloperPage } from "@/lib/developer/context";
 import { getSupportMessages } from "@/services/developer-admin";
+import { getDeveloperSupportUnreadCount } from "@/services/support-chat";
 
 export const metadata: Metadata = { title: "Support | MAKENNA LAB Developer" };
 export const dynamic = "force-dynamic";
 
 export default async function SupportPage() {
   const context = await requireDeveloperPage();
-  const messages = await getSupportMessages(context.user.id);
+  const [messages, chatUnread] = await Promise.all([
+    getSupportMessages(context.user.id),
+    getDeveloperSupportUnreadCount(),
+  ]);
 
   return (
     <DeveloperShell
@@ -31,9 +35,14 @@ export default async function SupportPage() {
           <div className="flex gap-2">
             <Link
               href="/developer/support/chats"
-              className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/15"
+              className="relative rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/15"
             >
               Student chats
+              {chatUnread > 0 && (
+                <span className="ml-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {chatUnread > 99 ? "99+" : chatUnread}
+                </span>
+              )}
             </Link>
             <Link
               href="/developer/notifications"
