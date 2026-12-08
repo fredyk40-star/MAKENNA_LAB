@@ -634,7 +634,7 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
     return orderA - orderB;
   });
 
-  return orderedSubjects
+  const items = orderedSubjects
     .flatMap((subject) => {
       const subjectLessons = lessonRows.filter((row) => row.subjectId === subject.id);
       const quizCount = quizCounts.get(subject.id) ?? 0;
@@ -657,8 +657,20 @@ async function subjectList(identity: StudentIdentity): Promise<SubjectListItem[]
         completedLessons,
         progressPercent: subjectLessons.length ? Math.round((completedLessons / subjectLessons.length) * 100) : 0,
         newContentCount: unreadCounts.get(subject.id) ?? 0,
+        _score: (profile ? 100 : 0) + (hasVisibleContent ? 10 : 0) + Math.max(0, 20 - ((subject.maxAge - subject.minAge))),
       }];
     });
+
+  // Deduplicate same-name subjects for a student (e.g. core + curriculum-specific overlaps).
+  const byName = new Map<string, (typeof items)[number]>();
+  for (const item of items) {
+    const key = item.name.trim().toLowerCase();
+    const existing = byName.get(key);
+    if (!existing || item._score > existing._score || (item._score === existing._score && (item.lessonCount + item.completedLessons) > (existing.lessonCount + existing.completedLessons))) {
+      byName.set(key, item);
+    }
+  }
+  return [...byName.values()].map(({ _score: _ignored, ...item }) => item);
 }
 
 async function lessonList(identity: StudentIdentity, subjectId?: string): Promise<LessonListItem[]> {
@@ -1135,6 +1147,11 @@ export async function completeLesson(
     xpEligible: grading?.xpEligible ?? false,
     exerciseFeedback: grading?.feedback ?? [],
   };
+}
+
+export async function getStudentQuizzes(childId: string): Promise<QuizListItem[]> {
+  const identity = await getStudentIdentity(childId);
+  return identity.permissions.quizzesEnabled ? await quizList(identity) : [];
 }
 
 export async function getStudentQuiz(childId: string, quizId: string): Promise<QuizDetailDto> {

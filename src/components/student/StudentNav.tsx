@@ -9,6 +9,7 @@ import {
   Bot,
   BookOpen,
   BookA,
+  ClipboardCheck,
   FileBadge,
   Gamepad2,
   GraduationCap,
@@ -33,6 +34,7 @@ const LINKS: NavLink[] = [
   { href: "/student/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/student/subjects", label: "Subjects", icon: BookOpen },
   { href: "/student/vocabulary", label: "Vocabulary", icon: BookA },
+  { href: "/student/quizzes", label: "Quizzes", icon: ClipboardCheck, permission: "quizzesEnabled" },
   { href: "/student/games", label: "Games", icon: Gamepad2, permission: "gamesEnabled" },
   { href: "/student/ai-tutor", label: "AI Tutor", icon: Bot, permission: "aiTutorEnabled" },
   { href: "/student/achievements", label: "Badges", icon: Award },
@@ -101,7 +103,7 @@ export function StudentNav({
         {open && (
           <div
             id="student-mobile-more"
-            className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-foreground/15 bg-card p-3 shadow-2xl"
+            className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f1f35]/98 p-3 shadow-2xl backdrop-blur-xl"
           >
             {moreLinks.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
@@ -113,8 +115,8 @@ export function StudentNav({
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
                     active
-                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
-                      : "border-foreground/10 bg-foreground/5 text-foreground/65"
+                      ? "border-emerald-400/30 bg-emerald-400/20 text-emerald-100"
+                      : "border-white/10 bg-white/10 text-white/85 hover:bg-white/15"
                   }`}
                 >
                   <Icon className="size-4" aria-hidden />
