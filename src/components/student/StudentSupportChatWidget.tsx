@@ -153,15 +153,16 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 p-3 backdrop-blur-[2px] sm:items-center" onClick={closeModal} role="dialog" aria-modal="true" aria-label="Help and support">
-          <div className="flex w-full max-w-lg max-h-[92dvh] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
+        <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/45 p-3 sm:p-4 backdrop-blur-[2px]" onClick={closeModal} role="dialog" aria-modal="true" aria-label="Help and support">
+          <div className="flex min-h-full items-center justify-center">
+          <div className="my-4 flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0f1f35] px-4 py-4 sm:px-5">
               <div>
                 <p className="text-base font-semibold text-white">Message the developer</p>
                 <p className="mt-1 text-xs text-white/55">Ask for help or report a problem. Chats auto-delete after 3 days to save storage.</p>
               </div>
-              <button type="button" onClick={closeModal} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Close">
-                <X className="size-4" />
+              <button type="button" onClick={closeModal} className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white hover:bg-white/10" aria-label="Close">
+                <X className="size-5" />
               </button>
             </div>
 
@@ -216,6 +217,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
                 </div>
               )}
             </div>
+          </div>
           </div>
         </div>
       )}
