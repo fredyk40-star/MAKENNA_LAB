@@ -10,6 +10,7 @@ import {
   Star,
   Target,
   TrendingUp,
+  Trophy,
 } from "lucide-react";
 
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
@@ -103,7 +104,7 @@ export function StudentDashboardOverview({
         <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-300" />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         <Link href="/student/subjects" className="group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/10">
           <div className="flex items-start justify-between gap-3">
             <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-300"><BookOpen className="size-5" aria-hidden /></span>
@@ -174,6 +175,16 @@ export function StudentDashboardOverview({
             <span className={`rounded-full px-2.5 py-1 ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-500/20 text-rose-100" : "bg-emerald-500/15 text-emerald-200"}`}>{quizSummary?.pending ?? 0} to do</span>
             <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-200">{quizSummary?.completed ?? 0} done</span>
           </div>
+        </Link>
+
+        <Link href="/student/rewards" className="group block rounded-2xl border border-orange-400/20 bg-orange-400/5 p-5 transition hover:-translate-y-0.5 hover:border-orange-400/35 hover:bg-orange-400/10">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-orange-400/15 text-orange-300"><Trophy className="size-5" aria-hidden /></span>
+            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+          </div>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">Weekly challenge</h3>
+          <p className="mt-1 text-sm text-foreground/55">See your rank and XP for the last 7 days in your age group.</p>
+          <p className="mt-4 text-xs font-semibold text-orange-200">View leaderboard →</p>
         </Link>
       </div>
 
