@@ -50,7 +50,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback(
     (tone: ToastTone, message: string) => {
       const id = nextId.current++;
-      setToasts((current) => [...current, { id, tone, message }].slice(-MAX_VISIBLE));
+      setToasts((current) => {
+        const next = [...current, { id, tone, message }];
+        const overflow = next.length - MAX_VISIBLE;
+        if (overflow > 0) {
+          for (const dropped of next.slice(0, overflow)) {
+            const timer = timers.current.get(dropped.id);
+            if (timer !== undefined) {
+              window.clearTimeout(timer);
+              timers.current.delete(dropped.id);
+            }
+          }
+          return next.slice(overflow);
+        }
+        return next;
+      });
       const timer = window.setTimeout(() => dismiss(id), TOAST_DURATION_MS);
       timers.current.set(id, timer);
     },
