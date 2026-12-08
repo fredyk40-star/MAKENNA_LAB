@@ -42,17 +42,21 @@ export function WeeklyChallengeCard({ data }: { data: WeeklyChallengeData }) {
         <ul className="divide-y divide-white/8">
           {data.leaders.map((leader, index) => {
             const look = avatarLook(leader.avatarId);
+            const showGap = index > 0 && leader.rank - data.leaders[index - 1]!.rank > 1;
             return (
-              <li key={`${leader.firstName}-${index}`} className="flex items-center gap-3 py-3">
-                <span className="w-5 text-sm font-bold text-foreground/40">{index + 1}</span>
-                <span className={`flex size-9 items-center justify-center rounded-xl bg-linear-to-br ${look.gradient} text-lg`}>
-                  {look.emoji}
-                </span>
-                <span className={`flex-1 text-sm ${leader.isMe ? "font-semibold text-amber-100" : "text-foreground/75"}`}>
-                  {leader.firstName}
-                  {leader.isMe && <span className="ml-2 text-[11px] uppercase tracking-wide text-amber-200/70">You</span>}
-                </span>
-                <span className="text-sm font-bold text-emerald-300">{leader.weeklyXp} XP</span>
+              <li key={`${leader.rank}-${leader.firstName}-${leader.isMe ? "me" : "other"}`}>
+                {showGap && <div className="px-1 pt-2 text-[11px] text-foreground/35">...</div>}
+                <div className={`flex items-center gap-3 py-3 ${leader.isMe ? "rounded-xl bg-amber-400/5 px-2 -mx-2" : ""}`}>
+                  <span className="w-7 text-sm font-bold text-foreground/40">#{leader.rank}</span>
+                  <span className={`flex size-9 items-center justify-center rounded-xl bg-linear-to-br ${look.gradient} text-lg`}>
+                    {look.emoji}
+                  </span>
+                  <span className={`flex-1 text-sm ${leader.isMe ? "font-semibold text-amber-100" : "text-foreground/75"}`}>
+                    {leader.firstName}
+                    {leader.isMe && <span className="ml-2 text-[11px] uppercase tracking-wide text-amber-200/70">You</span>}
+                  </span>
+                  <span className="text-sm font-bold text-emerald-300">{leader.weeklyXp} XP</span>
+                </div>
               </li>
             );
           })}

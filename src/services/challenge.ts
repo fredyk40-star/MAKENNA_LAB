@@ -19,6 +19,7 @@ export type WeeklyChallengeLeader = {
   avatarId: string;
   weeklyXp: number;
   isMe: boolean;
+  rank: number;
 };
 
 export type WeeklyChallengeData = {
@@ -103,19 +104,40 @@ export async function getWeeklyChallenge(childId: string): Promise<WeeklyChallen
     .orderBy(desc(sql`coalesce(sum(${xpTransactions.amount}), 0)`), asc(children.firstName));
 
   const ranked = rows.map((row) => ({ ...row, weeklyXp: Number(row.weeklyXp ?? 0) }));
-  const ownIndex = ranked.findIndex((row) => row.childId === childId);
+
+  // Competition ranking: ties share rank (1,2,2,4...).
+  let currentRank = 1;
+  const rankedLeaders = ranked.map((row, index) => {
+    if (index > 0 && row.weeklyXp !== ranked[index - 1]!.weeklyXp) currentRank = index + 1;
+    return { ...row, rank: currentRank };
+  });
+
+  const meRow = rankedLeaders.find((row) => row.childId === childId);
+  const leaders = rankedLeaders.slice(0, 5).map((row) => ({
+    firstName: row.firstName,
+    avatarId: row.avatarId,
+    weeklyXp: row.weeklyXp,
+    isMe: row.childId === childId,
+    rank: row.rank,
+  }));
+
+  // Show the learner's own row even when outside the top 5.
+  if (meRow && !leaders.some((row) => row.isMe)) {
+    leaders.push({
+      firstName: meRow.firstName,
+      avatarId: meRow.avatarId,
+      weeklyXp: meRow.weeklyXp,
+      isMe: true,
+      rank: meRow.rank,
+    });
+  }
 
   return {
     optIn: true,
     ageGroupCode: child.ageGroupCode,
     weeklyXp,
-    rank: ownIndex >= 0 ? ownIndex + 1 : null,
-    participants: ranked.length,
-    leaders: ranked.slice(0, 5).map((row) => ({
-      firstName: row.firstName,
-      avatarId: row.avatarId,
-      weeklyXp: row.weeklyXp,
-      isMe: row.childId === childId,
-    })),
+    rank: meRow?.rank ?? null,
+    participants: rankedLeaders.length,
+    leaders,
   };
 }
