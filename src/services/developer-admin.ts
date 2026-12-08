@@ -2567,7 +2567,7 @@ export async function createResourceAsset(
     fileName: input.fileName,
     mimeType: input.mimeType,
     sizeBytes: buffer.length,
-    contentBase64: blobUrl ? "" : buffer.toString("base64"),
+    contentBase64: buffer.toString("base64"),
     blobUrl,
     createdBy: context.user.id,
   });
@@ -2649,12 +2649,15 @@ export async function readResourceAssetBytes(id: string): Promise<{
       bytes = null;
     }
   }
-  if (!bytes) {
+  if (!bytes && asset.contentBase64) {
     const decoded = Buffer.from(asset.contentBase64, "base64");
     bytes = decoded.buffer.slice(
       decoded.byteOffset,
       decoded.byteOffset + decoded.byteLength,
     ) as ArrayBuffer;
+  }
+  if (!bytes) {
+    throw new AuthError("internal_error", "Stored file is unavailable.");
   }
 
   if (bytes.byteLength !== asset.sizeBytes) {
