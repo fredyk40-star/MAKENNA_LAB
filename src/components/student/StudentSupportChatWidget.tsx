@@ -161,7 +161,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
 
       {open && mounted && createPortal(
         <div
-          className="fixed inset-x-0 z-[80] overflow-y-auto bg-black/45 p-3 sm:p-4 backdrop-blur-[2px] top-[calc(var(--makenna-safe-top)+4rem+0.5rem)] bottom-[calc(var(--makenna-safe-bottom)+4.75rem)] md:bottom-0"
+          className="fixed inset-x-0 z-[80] overflow-y-auto bg-black/45 p-3 sm:p-4 backdrop-blur-[2px] top-[calc(var(--makenna-safe-top)+var(--header-height)+0.5rem)] bottom-[calc(var(--makenna-safe-bottom)+4.75rem)] md:bottom-0"
           onClick={closeModal}
           role="dialog"
           aria-modal="true"
@@ -169,7 +169,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
         >
           <div className="flex min-h-full items-start justify-center sm:items-start">
           <div
-            className="my-0 flex w-full max-w-lg max-h-[calc(100dvh-var(--makenna-safe-top)-4rem-var(--makenna-safe-bottom)-6rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl md:max-h-[calc(100dvh-var(--makenna-safe-top)-4rem-2rem)]"
+            className="my-0 flex w-full max-w-lg max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-var(--makenna-safe-bottom)-6rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl md:max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-2rem)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0f1f35] px-4 py-4 sm:px-5">

@@ -18,6 +18,7 @@
      so fixed headers and their page shells consume these exactly once. */
   --makenna-safe-top: env(safe-area-inset-top, 0px);
   --makenna-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-height: 4rem;
 }
 
 @theme inline {
