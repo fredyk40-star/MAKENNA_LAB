@@ -28,12 +28,20 @@ export default async function SupportPage() {
         icon={Inbox}
         tone="emerald"
         action={
-          <Link
-            href="/developer/notifications"
-            className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10"
-          >
-            All notifications
-          </Link>
+          <div className="flex gap-2">
+            <Link
+              href="/developer/support/chats"
+              className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/15"
+            >
+              Student chats
+            </Link>
+            <Link
+              href="/developer/notifications"
+              className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10"
+            >
+              All notifications
+            </Link>
+          </div>
         }
       >
         <SupportInbox messages={messages} />

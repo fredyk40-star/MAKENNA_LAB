@@ -11,6 +11,7 @@ export * from "./administration";
 export * from "./developer";
 export * from "./school";
 export * from "./vocabulary";
+export * from "./support";
 
 import { adminPermissions, emailVerifications, loginAttempts, passwordResets, roles, sessions, userRoles, users } from "./identity";
 import { childAccountRequests, childCredentials, childPreferences, childSessions, childSettings, children, parentConsents, parentDigestSends, parentProfiles } from "./parent-child";
@@ -24,6 +25,7 @@ import { adminSetupTokens, authMfaChallenges, permissionDefinitions, resourceAss
 import { classAssignments, classQuizAssignments, teacherClassLinks } from "./school";
 import { numberActivityProgress } from "./numbers";
 import { vocabularyProgress, vocabularyWords } from "./vocabulary";
+import { supportChatMessages, supportChats } from "./support";
 
 export const schema = {
   users,
@@ -127,4 +129,6 @@ export const schema = {
   numberActivityProgress,
   vocabularyWords,
   vocabularyProgress,
+  supportChats,
+  supportChatMessages,
 };
