@@ -154,7 +154,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
 
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 p-3 backdrop-blur-[2px] sm:items-center" onClick={closeModal} role="dialog" aria-modal="true" aria-label="Help and support">
-          <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="flex w-full max-w-lg max-h-[92dvh] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
               <div>
                 <p className="text-base font-semibold text-white">Message the developer</p>
@@ -165,7 +165,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
               </button>
             </div>
 
-            <div className="max-h-[70vh] overflow-y-auto p-4 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
               {!activeId ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap gap-2">
