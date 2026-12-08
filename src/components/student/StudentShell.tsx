@@ -1,9 +1,8 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
 import { StudentNav } from "@/components/student/StudentNav";
 import { StudentTopBar } from "@/components/student/StudentTopBar";
-import { StudentSupportChatWidget } from "@/components/student/StudentSupportChatWidget";
 import { kgLevelFromLabel } from "@/lib/kg/curriculum";
 import { personalize } from "@/lib/student/personalization";
 import type { StudentIdentity } from "@/lib/student/dto";
@@ -90,9 +89,6 @@ export function StudentShell({
       </div>
 
       <StudentNav permissions={identity.permissions} showKg={showKg} variant="bottom" />
-      <Suspense fallback={null}>
-        <StudentSupportChatWidget studentName={identity.firstName} />
-      </Suspense>
     </div>
   );
 }

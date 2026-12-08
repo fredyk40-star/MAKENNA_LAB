@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LogOut, Sparkles, Star } from "lucide-react";
 
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { StudentSupportChat } from "@/components/student/StudentSupportChatWidget";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { clearPendingSubmissions } from "@/lib/pwa/offline-queue";
 import { avatarLook } from "@/lib/parent/format";
@@ -50,6 +51,7 @@ export function StudentTopBar({
               </span>
             </div>
           )}
+          <StudentSupportChat studentName={identity.firstName} />
           <Link
             href="/student/profile"
             className="flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/5 py-1 pl-1 pr-2.5 transition hover:bg-foreground/10 sm:pr-3"
