@@ -104,12 +104,12 @@ export function VocabularyClient({
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-emerald-400/20 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.22),transparent_35%),linear-gradient(135deg,rgba(16,185,129,0.12),rgba(14,165,233,0.08),rgba(255,255,255,0.03))] p-5 sm:p-6">
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          <span className="absolute left-[8%] top-[18%] text-2xl text-emerald-200/20 motion-safe:animate-[float_6s_ease-in-out_infinite]">A</span>
-          <span className="absolute right-[12%] top-[14%] text-3xl text-cyan-200/20 motion-safe:animate-[float_7s_ease-in-out_infinite]">?</span>
-          <span className="absolute bottom-[16%] left-[18%] text-2xl text-amber-200/20 motion-safe:animate-[float_5.5s_ease-in-out_infinite]">✨</span>
-          <span className="absolute bottom-[18%] right-[20%] text-2xl text-sky-200/20 motion-safe:animate-[float_8s_ease-in-out_infinite]">📚</span>
-          <div className="absolute -right-10 -top-10 size-40 rounded-full border border-emerald-300/15 motion-safe:animate-[spin_18s_linear_infinite]" />
-          <div className="absolute -right-4 -top-4 size-28 rounded-full border border-cyan-300/15 motion-safe:animate-[spin_12s_linear_infinite_reverse]" />
+          <span className="absolute left-[8%] top-[18%] text-2xl text-emerald-200/20 motion-safe:animate-bounce">A</span>
+          <span className="absolute right-[12%] top-[14%] text-3xl text-cyan-200/20 motion-safe:animate-bounce">?</span>
+          <span className="absolute bottom-[16%] left-[18%] text-2xl text-amber-200/20 motion-safe:animate-pulse">✨</span>
+          <span className="absolute bottom-[18%] right-[20%] text-2xl text-sky-200/20 motion-safe:animate-bounce">📚</span>
+          <div className="absolute -right-10 -top-10 size-40 rounded-full border border-emerald-300/15 motion-safe:animate-spin" />
+          <div className="absolute -right-4 -top-4 size-28 rounded-full border border-cyan-300/15 motion-safe:animate-spin" />
           <div className="absolute right-10 top-10 size-3 rounded-full bg-emerald-300/30 motion-safe:animate-pulse" />
         </div>
 
@@ -275,7 +275,7 @@ export function VocabularyClient({
               ))}
             </div>
 
-            <div key={`${active.id}-${tab}`} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] motion-safe:animate-[fadeSlide_.25s_ease-out]">
+            <div key={`${active.id}-${tab}`} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] motion-safe:animate-in fade-in duration-200">
               <div className="rounded-2xl border border-foreground/10 bg-black/10 p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">
                   {tab === "meaning" ? "Definition" : tab === "example" ? "Example sentence" : "Usage tip"}
@@ -321,16 +321,6 @@ export function VocabularyClient({
         )}
       </section>
 
-      <style jsx global>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-10px) rotate(6deg); }
-        }
-        @keyframes fadeSlide {
-          from { opacity: 0; transform: translateY(6px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
     </div>
   );
 }
