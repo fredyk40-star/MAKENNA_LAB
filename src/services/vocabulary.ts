@@ -100,9 +100,8 @@ function mapWord(row: typeof vocabularyWords.$inferSelect, learned = false): Voc
 }
 
 export async function ensureVocabularySeeded(): Promise<void> {
-  const [row] = await db.select({ value: sql<number>`count(*)` }).from(vocabularyWords);
-  const count = Number(row?.value ?? 0);
-  if (count >= STARTER_WORDS.length) return;
+  const [row] = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).limit(1);
+  if (row) return;
   for (const w of STARTER_WORDS) {
     await db.insert(vocabularyWords).values({
       word: w.word,
@@ -143,20 +142,21 @@ export async function listVocabularyWords(input: {
 
   const where = and(...conditions);
   const [countRow] = await db.select({ value: sql<number>`count(*)` }).from(vocabularyWords).where(where);
-  const rows = await db.select().from(vocabularyWords).where(where).orderBy(asc(vocabularyWords.word)).limit(limit);
+  const rows = await db.select().from(vocabularyWords).where(where).orderBy(asc(vocabularyWords.normalizedWord), asc(vocabularyWords.id)).limit(limit);
   const learnedRows = await db
     .select({ wordId: vocabularyProgress.wordId })
     .from(vocabularyProgress)
     .where(eq(vocabularyProgress.childId, input.childId));
   const learnedSet = new Set(learnedRows.map((r) => r.wordId));
-  const catRows = await db
+  const categoryRows = await db
     .selectDistinct({ category: vocabularyWords.category })
     .from(vocabularyWords)
-    .where(eq(vocabularyWords.isActive, true))
-    .orderBy(asc(vocabularyWords.category));
+    .where(and(eq(vocabularyWords.isActive, true), sql`${vocabularyWords.category} is not null and ${vocabularyWords.category} <> ''`))
+    .orderBy(asc(vocabularyWords.category))
+    .limit(100);
   return {
     items: rows.map((r) => mapWord(r, learnedSet.has(r.id))),
-    categories: catRows.map((r) => r.category).filter((c): c is string => Boolean(c)),
+    categories: categoryRows.map((r) => r.category).filter((c): c is string => Boolean(c)),
     total: Number(countRow?.value ?? 0),
     learnedCount: learnedSet.size,
   };
@@ -174,10 +174,35 @@ function hashString(value: string): number {
 
 export async function getWordOfDay(): Promise<VocabularyWordDto | null> {
   await ensureVocabularySeeded();
-  const rows = await db.select().from(vocabularyWords).where(eq(vocabularyWords.isActive, true)).orderBy(asc(vocabularyWords.word));
-  if (rows.length === 0) return null;
-  const idx = hashString(dayKey()) % rows.length;
-  return mapWord(rows[idx]!);
+  const key = dayKey();
+  // Deterministic "random" start point without large OFFSET scans over 1.5M rows.
+  const seed = hashString(key);
+  const bucket = seed.toString(36).slice(0, 2).padStart(2, "0");
+  const prefixes = [bucket, bucket.slice(0, 1), "a", "e", "i", "o", "s", "t"];
+
+  for (const prefix of prefixes) {
+    const rows = await db
+      .select()
+      .from(vocabularyWords)
+      .where(and(
+        eq(vocabularyWords.isActive, true),
+        sql`${vocabularyWords.normalizedWord} >= ${prefix}`,
+        sql`char_length(${vocabularyWords.normalizedWord}) between 3 and 18`,
+      ))
+      .orderBy(asc(vocabularyWords.normalizedWord), asc(vocabularyWords.id))
+      .limit(25);
+    if (rows.length > 0) {
+      return mapWord(rows[seed % rows.length]!);
+    }
+  }
+
+  const [fallback] = await db
+    .select()
+    .from(vocabularyWords)
+    .where(eq(vocabularyWords.isActive, true))
+    .orderBy(asc(vocabularyWords.normalizedWord), asc(vocabularyWords.id))
+    .limit(1);
+  return fallback ? mapWord(fallback) : null;
 }
 
 export async function ensureDailyWordNotification(childId: string): Promise<void> {
