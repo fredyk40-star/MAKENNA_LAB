@@ -20,6 +20,14 @@ export default async function TeacherQuizBuilderPage() {
         suggestCodeApi="/api/teacher/content/quizzes/suggest-code"
         questionsHrefBase="/teacher/quizzes"
         listHref="/teacher/quizzes"
+        curriculumSubjectsEndpoint="/api/teacher/content/options/curriculum-subject-options"
+        subjectsEndpoint="/api/teacher/content/options/subjects"
+        curriculaEndpoint="/api/teacher/content/options/curriculum"
+        classesEndpoint="/api/teacher/content/options/classes"
+        strandsEndpoint="/api/teacher/content/options/strands"
+        subStrandsEndpoint="/api/teacher/content/options/subStrands"
+        contentStandardsEndpoint="/api/teacher/content/options/contentStandards"
+        indicatorsEndpoint="/api/teacher/content/options/curriculumIndicators"
       />
     </TeacherShell>
   );

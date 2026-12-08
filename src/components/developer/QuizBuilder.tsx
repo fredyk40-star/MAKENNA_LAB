@@ -27,10 +27,10 @@ import {
 const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/25 focus:border-emerald-400/50";
 const labelClass = "block text-xs font-semibold uppercase tracking-widest text-foreground/45";
-const strandResource = "/api/developer/strands";
-const subStrandResource = "/api/developer/subStrands";
-const contentStandardResource = "/api/developer/contentStandards";
-const indicatorResource = "/api/developer/curriculumIndicators";
+const defaultStrandResource = "/api/developer/strands";
+const defaultSubStrandResource = "/api/developer/subStrands";
+const defaultContentStandardResource = "/api/developer/contentStandards";
+const defaultIndicatorResource = "/api/developer/curriculumIndicators";
 const questionTypeOptions: Array<{ value: QuizCsvQuestionType; label: string }> = [
   { value: "mcq", label: "Multiple choice (MCQ)" },
   { value: "fill_blank", label: "Fill-in-the-blank" },
@@ -55,10 +55,10 @@ type SelectedTopic = {
 };
 type TaxonomyOptionState = { key: string; items: TaxonomyOption[]; error: boolean };
 
-async function loadIndicators(subStrandId: string): Promise<TaxonomyOption[]> {
-  const standards = await loadDeveloperOptions(contentStandardResource, subStrandId);
+async function loadIndicators(subStrandId: string, contentStandardsEndpoint: string, indicatorsEndpoint: string): Promise<TaxonomyOption[]> {
+  const standards = await loadDeveloperOptions(contentStandardsEndpoint, subStrandId);
   const results = await Promise.all(
-    standards.map((standard) => loadDeveloperOptions(indicatorResource, standard.id)),
+    standards.map((standard) => loadDeveloperOptions(indicatorsEndpoint, standard.id)),
   );
   return results.flat();
 }
@@ -101,11 +101,27 @@ export function QuizBuilder({
   suggestCodeApi = "/api/developer/quizzes/suggest-code",
   questionsHrefBase = "/developer/quizzes",
   listHref = "/developer/quizzes",
+  curriculumSubjectsEndpoint = "/api/developer/curriculumSubjects",
+  subjectsEndpoint = "/api/developer/subjects",
+  curriculaEndpoint = "/api/developer/curriculum",
+  classesEndpoint = "/api/developer/classes",
+  strandsEndpoint = defaultStrandResource,
+  subStrandsEndpoint = defaultSubStrandResource,
+  contentStandardsEndpoint = defaultContentStandardResource,
+  indicatorsEndpoint = defaultIndicatorResource,
 }: {
   builderApi?: string;
   suggestCodeApi?: string;
   questionsHrefBase?: string;
   listHref?: string;
+  curriculumSubjectsEndpoint?: string;
+  subjectsEndpoint?: string;
+  curriculaEndpoint?: string;
+  classesEndpoint?: string;
+  strandsEndpoint?: string;
+  subStrandsEndpoint?: string;
+  contentStandardsEndpoint?: string;
+  indicatorsEndpoint?: string;
 } = {}) {
   const { post, ready } = useAuthFetch();
   const [form, setForm] = useState({
@@ -170,10 +186,10 @@ export function QuizBuilder({
     async function loadOptions() {
       try {
         const [curriculumSubjectsList, subjectsList, curriculaList, classRows] = await Promise.all([
-          loadDeveloperOptions("/api/developer/curriculumSubjects"),
-          loadDeveloperOptions("/api/developer/subjects"),
-          loadDeveloperOptions("/api/developer/curriculum"),
-          loadDeveloperOptions("/api/developer/classes"),
+          loadDeveloperOptions(curriculumSubjectsEndpoint),
+          loadDeveloperOptions(subjectsEndpoint),
+          loadDeveloperOptions(curriculaEndpoint),
+          loadDeveloperOptions(classesEndpoint),
         ]);
         if (!active) return;
         setClasses(classRows);
@@ -204,7 +220,7 @@ export function QuizBuilder({
     return () => {
       active = false;
     };
-  }, []);
+  }, [curriculumSubjectsEndpoint, subjectsEndpoint, curriculaEndpoint, classesEndpoint]);
 
   const selectedSubject = useMemo(
     () => subjectOptions.find((option) => option.id === form.curriculumSubjectId) ?? null,
@@ -271,7 +287,7 @@ export function QuizBuilder({
     const key = form.curriculumSubjectId;
     if (!key) return;
     let active = true;
-    loadDeveloperOptions(strandResource, key)
+    loadDeveloperOptions(strandsEndpoint, key)
       .then((items) => {
         if (active) setStrandList({ key, items, error: false });
       })
@@ -281,12 +297,12 @@ export function QuizBuilder({
     return () => {
       active = false;
     };
-  }, [form.curriculumSubjectId]);
+  }, [form.curriculumSubjectId, strandsEndpoint]);
 
   useEffect(() => {
     if (!strandId) return;
     let active = true;
-    loadDeveloperOptions(subStrandResource, strandId)
+    loadDeveloperOptions(subStrandsEndpoint, strandId)
       .then((items) => {
         if (active) setSubStrandList({ key: strandId, items, error: false });
       })
@@ -296,12 +312,12 @@ export function QuizBuilder({
     return () => {
       active = false;
     };
-  }, [strandId]);
+  }, [strandId, subStrandsEndpoint]);
 
   useEffect(() => {
     if (!subStrandId) return;
     let active = true;
-    loadIndicators(subStrandId)
+    loadIndicators(subStrandId, contentStandardsEndpoint, indicatorsEndpoint)
       .then((items) => {
         if (active) setIndicatorList({ key: subStrandId, items, error: false });
       })
@@ -311,7 +327,7 @@ export function QuizBuilder({
     return () => {
       active = false;
     };
-  }, [subStrandId]);
+  }, [subStrandId, contentStandardsEndpoint, indicatorsEndpoint]);
 
   useEffect(() => {
     if (!selectedSubject || !selectedTopic || !topicReady) return;
