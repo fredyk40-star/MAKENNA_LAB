@@ -38,28 +38,28 @@ export default async function StudentQuizzesPage() {
         {quizzes.length === 0 ? (
           <EmptyState icon={ClipboardCheck}>No quizzes available for you yet. Check back soon.</EmptyState>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {quizzes.map((quiz) => {
               const isNew = quiz.isNew || quiz.attempts === 0;
               return (
-                <li key={quiz.id}>
+                <li key={quiz.id} className="min-w-0">
                   <Link
                     href={`/student/quizzes/${quiz.id}`}
                     className={`block rounded-xl border p-4 transition hover:bg-foreground/10 ${isNew ? "border-rose-400/35 bg-rose-500/10" : "border-foreground/10 bg-foreground/5"}`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="truncate text-sm font-semibold text-foreground">{quiz.title}</p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="min-w-0 break-words text-sm font-semibold text-foreground">{quiz.title}</p>
                           {isNew && <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/30">New</span>}
                         </div>
-                        <p className="mt-1 text-xs text-foreground/50">{quiz.subjectName} · {quiz.questionCount} question{quiz.questionCount === 1 ? "" : "s"}</p>
+                        <p className="mt-1 break-words text-xs text-foreground/50">{quiz.subjectName} · {quiz.questionCount} question{quiz.questionCount === 1 ? "" : "s"}</p>
                       </div>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${quiz.bestScore !== null ? "bg-emerald-500/15 text-emerald-200" : "bg-foreground/10 text-foreground/55"}`}>
+                      <span className={`self-start shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${quiz.bestScore !== null ? "bg-emerald-500/15 text-emerald-200" : "bg-foreground/10 text-foreground/55"}`}>
                         {quiz.bestScore !== null ? `${quiz.bestScore}% best` : "Not tried"}
                       </span>
                     </div>
-                    {quiz.description && <p className="mt-2 line-clamp-2 text-xs text-foreground/55">{quiz.description}</p>}
+                    {quiz.description && <p className="mt-2 line-clamp-2 break-words text-xs text-foreground/55">{quiz.description}</p>}
                   </Link>
                 </li>
               );

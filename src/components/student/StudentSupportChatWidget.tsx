@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bug, HelpCircle, MessageCircle, Send, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -21,6 +22,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -55,6 +57,11 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
     const t = window.setInterval(() => { void refreshUnreadCount(); }, 60000);
     const kickoff = window.setTimeout(() => { void refreshUnreadCount(); }, 0);
     return () => { window.clearInterval(t); window.clearTimeout(kickoff); };
+  }, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {
@@ -152,10 +159,19 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
         )}
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/45 p-3 sm:p-4 backdrop-blur-[2px]" onClick={closeModal} role="dialog" aria-modal="true" aria-label="Help and support">
-          <div className="flex min-h-full items-center justify-center">
-          <div className="my-4 flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      {open && mounted && createPortal(
+        <div
+          className="fixed inset-x-0 z-[80] overflow-y-auto bg-black/45 p-3 sm:p-4 backdrop-blur-[2px] top-[calc(var(--makenna-safe-top)+4rem+0.5rem)] bottom-[calc(var(--makenna-safe-bottom)+4.75rem)] md:bottom-0"
+          onClick={closeModal}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Help and support"
+        >
+          <div className="flex min-h-full items-start justify-center sm:items-start">
+          <div
+            className="my-0 flex w-full max-w-lg max-h-[calc(100dvh-var(--makenna-safe-top)-4rem-var(--makenna-safe-bottom)-6rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl md:max-h-[calc(100dvh-var(--makenna-safe-top)-4rem-2rem)]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0f1f35] px-4 py-4 sm:px-5">
               <div>
                 <p className="text-base font-semibold text-white">Message the developer</p>
@@ -166,7 +182,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
               {!activeId ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap gap-2">
@@ -219,7 +235,8 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
             </div>
           </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

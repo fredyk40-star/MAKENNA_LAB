@@ -29,19 +29,19 @@ export function StudentCard({
   return (
     <section className={`overflow-hidden rounded-2xl border p-5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-6 ${tones[tone]}`}>
       {(title || action) && (
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
             {Icon && (
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 text-emerald-300">
                 <Icon className="size-5" aria-hidden />
               </span>
             )}
-            <div>
+            <div className="min-w-0">
               {title && <h2 className="text-lg font-semibold text-foreground">{title}</h2>}
               {description && <p className="mt-1 text-sm text-foreground/55">{description}</p>}
             </div>
           </div>
-          {action}
+          {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       )}
       {children}
