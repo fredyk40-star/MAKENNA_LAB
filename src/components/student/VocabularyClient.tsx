@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { BookA, CheckCircle2, Search, Sparkles, Volume2 } from "lucide-react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { BookA, CheckCircle2, ChevronLeft, ChevronRight, Search, Shuffle, Sparkles, Volume2 } from "lucide-react";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 
@@ -37,6 +37,8 @@ export function VocabularyClient({
   const [learned, setLearned] = useState<Set<string>>(new Set(initialWords.filter((w) => w.isLearned).map((w) => w.id)));
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  const [tab, setTab] = useState<"meaning" | "example" | "usage">("meaning");
+  const railRef = useRef<HTMLDivElement | null>(null);
   const { post } = useAuthFetch();
 
   const filtered = useMemo(() => {
@@ -63,7 +65,7 @@ export function VocabularyClient({
       setMessage(null);
       const result = await post("/api/student/vocabulary/learn", { wordId });
       if (!result.ok) {
-        setMessage(result.error?.message ?? "Could not save progress. Try again.");
+        setMessage((result.error as { message?: string } | undefined)?.message ?? "Could not save progress. Try again.");
         return;
       }
       setLearned((prev) => new Set([...prev, wordId]));
@@ -71,131 +73,264 @@ export function VocabularyClient({
     });
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-200">Word of the day</p>
-          <p className="mt-2 text-lg font-bold text-foreground sm:text-xl">{wordOfDay ? `${wordOfDay.emoji ?? "📘"} ${wordOfDay.word}` : "Coming soon"}</p>
-          <p className="mt-1 text-sm text-foreground/60">A new word every day, also sent to your notifications.</p>
-        </div>
-        <div className="rounded-2xl border border-sky-400/20 bg-sky-400/5 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-sky-200">Words learned</p>
-          <p className="mt-2 text-lg font-bold text-foreground sm:text-xl">{learned.size} / {total}</p>
-          <p className="mt-1 text-sm text-foreground/60">Mark words as learned as you go.</p>
-        </div>
-        <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-200">How to use</p>
-          <p className="mt-2 text-sm text-foreground/75">Open a word, listen, read the example, then mark it learned.</p>
-        </div>
-      </div>
+  function selectWord(id: string) {
+    setActiveId(id);
+    setTab("meaning");
+    setMessage(null);
+  }
 
-      <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
-        <div className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
-          <div className="relative">
+  function shuffleWord() {
+    if (filtered.length === 0) return;
+    const pick = filtered[Math.floor(Math.random() * filtered.length)];
+    if (pick) selectWord(pick.id);
+  }
+
+  function stepWord(dir: -1 | 1) {
+    if (!active || filtered.length === 0) return;
+    const idx = filtered.findIndex((w) => w.id === active.id);
+    const next = filtered[(idx + dir + filtered.length) % filtered.length];
+    if (next) selectWord(next.id);
+  }
+
+  function scrollRail(dir: -1 | 1) {
+    railRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
+  }
+
+  const learnedCount = learned.size;
+  const progressPct = total > 0 ? Math.min(100, Math.round((learnedCount / total) * 100)) : 0;
+
+  return (
+    <div className="space-y-5">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-400/20 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.22),transparent_35%),linear-gradient(135deg,rgba(16,185,129,0.12),rgba(14,165,233,0.08),rgba(255,255,255,0.03))] p-5 sm:p-6">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="absolute left-[8%] top-[18%] text-2xl text-emerald-200/20 motion-safe:animate-[float_6s_ease-in-out_infinite]">A</span>
+          <span className="absolute right-[12%] top-[14%] text-3xl text-cyan-200/20 motion-safe:animate-[float_7s_ease-in-out_infinite]">?</span>
+          <span className="absolute bottom-[16%] left-[18%] text-2xl text-amber-200/20 motion-safe:animate-[float_5.5s_ease-in-out_infinite]">✨</span>
+          <span className="absolute bottom-[18%] right-[20%] text-2xl text-sky-200/20 motion-safe:animate-[float_8s_ease-in-out_infinite]">📚</span>
+          <div className="absolute -right-10 -top-10 size-40 rounded-full border border-emerald-300/15 motion-safe:animate-[spin_18s_linear_infinite]" />
+          <div className="absolute -right-4 -top-4 size-28 rounded-full border border-cyan-300/15 motion-safe:animate-[spin_12s_linear_infinite_reverse]" />
+          <div className="absolute right-10 top-10 size-3 rounded-full bg-emerald-300/30 motion-safe:animate-pulse" />
+        </div>
+
+        <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200">
+              <Sparkles className="size-3.5" aria-hidden /> Word of the day
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              <span className="mr-2">{wordOfDay?.emoji ?? "📘"}</span>
+              {wordOfDay?.word ?? "New word coming soon"}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/70">
+              {wordOfDay?.definition ?? "Discover a new word every day. Your daily word is also sent as a notification."}
+            </p>
+            {wordOfDay?.exampleSentence && (
+              <p className="mt-3 text-sm text-foreground/55">
+                <span className="font-semibold text-foreground/70">Example:</span> {wordOfDay.exampleSentence}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {wordOfDay && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => speak(`${wordOfDay.word}. ${wordOfDay.definition}`)}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15"
+                >
+                  <Volume2 className="size-4" aria-hidden /> Listen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectWord(wordOfDay.id)}
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+                >
+                  <BookA className="size-4" aria-hidden /> Open word
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="relative mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-white/10 bg-black/10 px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Learned</p>
+            <p className="mt-1 text-lg font-bold text-foreground">{learnedCount} <span className="text-sm font-medium text-foreground/45">/ {total}</span></p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-black/10 px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Progress</p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500" style={{ width: `${progressPct}%` }} />
+            </div>
+            <p className="mt-1 text-xs text-foreground/50">{progressPct}%</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-black/10 px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Available words</p>
+            <p className="mt-1 text-lg font-bold text-foreground">{filtered.length} <span className="text-sm font-medium text-foreground/45">shown</span></p>
+          </div>
+        </div>
+      </section>
+
+      {/* Search/filter */}
+      <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3 sm:p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search words..."
+              placeholder="Search a word, meaning, or category..."
               className="w-full rounded-xl border border-foreground/15 bg-background/40 py-2.5 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-emerald-400/40"
             />
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setCategory("")} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${!category ? "bg-emerald-400/15 text-emerald-200" : "bg-foreground/5 text-foreground/60"}`}>All</button>
-            {categories.map((c) => (
-              <button key={c} type="button" onClick={() => setCategory(c)} className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${category === c ? "bg-emerald-400/15 text-emerald-200" : "bg-foreground/5 text-foreground/60"}`}>{c}</button>
-            ))}
-          </div>
-          <div className="mt-4 max-h-[420px] space-y-2 overflow-y-auto pr-1">
-            {filtered.map((w) => {
-              const isActive = active?.id === w.id;
-              const isLearned = learned.has(w.id);
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => setActiveId(w.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${isActive ? "border-emerald-400/30 bg-emerald-400/10" : "border-foreground/10 bg-foreground/[0.02] hover:bg-foreground/[0.05]"}`}
-                >
-                  <span className="text-lg">{w.emoji ?? "🔤"}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-foreground">{w.word}</span>
-                    <span className="block truncate text-xs text-foreground/45 capitalize">{w.partOfSpeech ?? "word"}</span>
-                  </span>
-                  {isLearned && <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-label="Learned" />}
-                </button>
-              );
-            })}
-            {filtered.length === 0 && <p className="px-2 py-6 text-sm text-foreground/45">No words match your search.</p>}
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={shuffleWord} className="inline-flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/5 px-3 py-2.5 text-sm font-semibold text-foreground/75 hover:bg-foreground/10">
+              <Shuffle className="size-4" aria-hidden /> Shuffle
+            </button>
+            <button type="button" onClick={() => scrollRail(-1)} className="rounded-xl border border-foreground/10 bg-foreground/5 p-2.5 text-foreground/70 hover:bg-foreground/10" aria-label="Scroll words left"><ChevronLeft className="size-4" /></button>
+            <button type="button" onClick={() => scrollRail(1)} className="rounded-xl border border-foreground/10 bg-foreground/5 p-2.5 text-foreground/70 hover:bg-foreground/10" aria-label="Scroll words right"><ChevronRight className="size-4" /></button>
           </div>
         </div>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <button type="button" onClick={() => setCategory("")} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${!category ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>All</button>
+          {categories.map((c) => (
+            <button key={c} type="button" onClick={() => setCategory(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${category === c ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>{c}</button>
+          ))}
+        </div>
+      </section>
 
-        <div className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-5 sm:p-6">
-          {active ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
-                    <Sparkles className="size-3.5" aria-hidden /> Vocabulary card
-                  </p>
-                  <h2 className="mt-3 text-3xl font-bold text-foreground">{active.emoji ?? "📘"} {active.word}</h2>
-                  <p className="mt-1 text-sm text-foreground/55 capitalize">
-                    {active.partOfSpeech ?? "word"}{active.pronunciation ? ` · ${active.pronunciation}` : ""} · Level {active.difficultyLevel}
-                  </p>
+      {/* Sliding word cards */}
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-semibold text-foreground">Pick a word</h3>
+            <p className="text-xs text-foreground/50">Swipe or scroll cards, then open details below.</p>
+          </div>
+          <p className="text-xs text-foreground/45">{filtered.length} words</p>
+        </div>
+        <div ref={railRef} className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth">
+          {filtered.map((w) => {
+            const isActive = active?.id === w.id;
+            const isLearned = learned.has(w.id);
+            return (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => selectWord(w.id)}
+                className={`group relative w-[220px] shrink-0 snap-start rounded-2xl border p-4 text-left transition duration-300 hover:-translate-y-1 ${isActive ? "border-emerald-400/40 bg-emerald-400/10 shadow-lg shadow-emerald-950/20" : "border-foreground/10 bg-foreground/[0.03] hover:border-foreground/20 hover:bg-foreground/[0.06]"}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex size-10 items-center justify-center rounded-2xl bg-white/10 text-xl">{w.emoji ?? "🔤"}</span>
+                  {isLearned && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-200"><CheckCircle2 className="size-3" /> Learned</span>}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => speak(`${active.word}. ${active.definition}. Example: ${active.exampleSentence ?? ""}`)}
-                  className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2 text-sm font-semibold text-foreground/80 hover:bg-foreground/10"
-                >
-                  <Volume2 className="size-4" aria-hidden /> Listen
-                </button>
-              </div>
-
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-foreground/10 bg-black/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Definition</p>
-                  <p className="mt-2 text-base leading-relaxed text-foreground/85">{active.definition}</p>
-                </div>
-                <div className="rounded-2xl border border-foreground/10 bg-black/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Example</p>
-                  <p className="mt-2 text-base leading-relaxed text-foreground/85">{active.exampleSentence ?? "—"}</p>
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-foreground/10 bg-black/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Usage tip</p>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground/75">{active.usageTip ?? "Use this word in your own sentence today."}</p>
-                </div>
-                <div className="rounded-2xl border border-foreground/10 bg-black/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Synonyms</p>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground/75">{active.synonyms.length > 0 ? active.synonyms.join(", ") : "—"}</p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  disabled={pending || learned.has(active.id)}
-                  onClick={() => markLearned(active.id)}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <CheckCircle2 className="size-4" aria-hidden />
-                  {learned.has(active.id) ? "Learned" : pending ? "Saving..." : "Mark as learned"}
-                </button>
-                {message && <p className="text-sm text-foreground/60">{message}</p>}
-              </div>
-            </>
-          ) : (
-            <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
-              <BookA className="size-10 text-foreground/25" aria-hidden />
-              <p className="mt-3 text-sm text-foreground/55">Select a word to start learning.</p>
+                <p className="mt-3 truncate text-lg font-bold text-foreground">{w.word}</p>
+                <p className="mt-0.5 text-xs capitalize text-foreground/45">{w.partOfSpeech ?? "word"}{w.category ? ` · ${w.category}` : ""}</p>
+                <p className="mt-3 line-clamp-2 text-sm text-foreground/65">{w.definition}</p>
+                <div className={`mt-4 h-1 rounded-full transition-all ${isActive ? "bg-emerald-400" : "bg-foreground/10 group-hover:bg-foreground/20"}`} />
+              </button>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div className="w-full rounded-2xl border border-dashed border-foreground/15 px-6 py-10 text-center text-sm text-foreground/50">
+              No words match your search.
             </div>
           )}
         </div>
-      </div>
+      </section>
+
+      {/* Detail */}
+      <section className="rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5 sm:p-6">
+        {active ? (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+                  <Sparkles className="size-3.5" aria-hidden /> Vocabulary card
+                </p>
+                <h2 className="mt-3 text-3xl font-bold text-foreground">{active.emoji ?? "📘"} {active.word}</h2>
+                <p className="mt-1 text-sm text-foreground/55 capitalize">
+                  {active.partOfSpeech ?? "word"}{active.pronunciation ? ` · ${active.pronunciation}` : ""} · Level {active.difficultyLevel}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => stepWord(-1)} className="rounded-full border border-foreground/15 bg-foreground/5 p-2.5 text-foreground/75 hover:bg-foreground/10" aria-label="Previous word"><ChevronLeft className="size-4" /></button>
+                <button type="button" onClick={() => stepWord(1)} className="rounded-full border border-foreground/15 bg-foreground/5 p-2.5 text-foreground/75 hover:bg-foreground/10" aria-label="Next word"><ChevronRight className="size-4" /></button>
+                <button type="button" onClick={() => speak(`${active.word}. ${active.definition}. Example: ${active.exampleSentence ?? ""}`)} className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-foreground/10">
+                  <Volume2 className="size-4" aria-hidden /> Listen
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {([
+                ["meaning", "Meaning"],
+                ["example", "Example"],
+                ["usage", "Usage"],
+              ] as const).map(([key, label]) => (
+                <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div key={`${active.id}-${tab}`} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] motion-safe:animate-[fadeSlide_.25s_ease-out]">
+              <div className="rounded-2xl border border-foreground/10 bg-black/10 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">
+                  {tab === "meaning" ? "Definition" : tab === "example" ? "Example sentence" : "Usage tip"}
+                </p>
+                <p className="mt-3 text-base leading-relaxed text-foreground/85">
+                  {tab === "meaning" && active.definition}
+                  {tab === "example" && (active.exampleSentence ?? "No example yet for this word.")}
+                  {tab === "usage" && (active.usageTip ?? "Try using this word in your own sentence today.")}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-foreground/10 bg-black/10 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Synonyms</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {active.synonyms.length > 0 ? active.synonyms.map((s) => (
+                    <span key={s} className="rounded-full bg-foreground/8 px-3 py-1.5 text-xs text-foreground/75 ring-1 ring-foreground/10">{s}</span>
+                  )) : <p className="text-sm text-foreground/55">No synonyms added yet.</p>}
+                </div>
+                <div className="mt-5 border-t border-foreground/10 pt-4">
+                  <p className="text-xs text-foreground/45">Category</p>
+                  <p className="mt-1 text-sm font-medium capitalize text-foreground/80">{active.category ?? "General"}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={pending || learned.has(active.id)}
+                onClick={() => markLearned(active.id)}
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <CheckCircle2 className="size-4" aria-hidden />
+                {learned.has(active.id) ? "Learned" : pending ? "Saving..." : "Mark as learned"}
+              </button>
+              {message && <p className="text-sm text-foreground/60">{message}</p>}
+            </div>
+          </div>
+        ) : (
+          <div className="flex min-h-[180px] flex-col items-center justify-center text-center">
+            <BookA className="size-10 text-foreground/25" aria-hidden />
+            <p className="mt-3 text-sm text-foreground/55">Select a word to start learning.</p>
+          </div>
+        )}
+      </section>
+
+      <style jsx global>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          50% { transform: translateY(-10px) rotate(6deg); }
+        }
+        @keyframes fadeSlide {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
     </div>
   );
 }

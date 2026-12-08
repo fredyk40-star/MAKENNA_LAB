@@ -31,7 +31,7 @@ export function StudentSupportChatWidget({ studentName }: { studentName: string 
   const router = useRouter();
   const pathname = usePathname();
   const [dim, setDim] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 8, y: 320 });
+  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 8, y: 240 });
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
