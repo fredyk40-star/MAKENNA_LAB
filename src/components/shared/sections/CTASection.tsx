@@ -33,13 +33,13 @@ export function CTASection() {
           </Link>
           <MagneticLink
             href="/school/login"
-            className="h-14 rounded-full border border-emerald-200 bg-card/80 px-8 text-base font-semibold text-emerald-800 dark:text-emerald-200 shadow-sm backdrop-blur-xl hover:bg-emerald-500/10"
+            className="h-14 rounded-full border border-emerald-200 bg-white px-8 text-base font-semibold text-emerald-800 shadow-sm backdrop-blur-xl hover:bg-emerald-50"
           >
             For schools & teachers
           </MagneticLink>
         </div>
         <p className="mt-5 text-sm text-muted-foreground">
-          Already have an account? <Link href="/login" className="font-medium text-emerald-700 dark:text-emerald-300 underline-offset-4 hover:underline">Sign in</Link>
+          Already have an account? <Link href="/login" className="font-medium text-emerald-700 underline-offset-4 hover:underline">Sign in</Link>
         </p>
       </motion.div>
     </section>

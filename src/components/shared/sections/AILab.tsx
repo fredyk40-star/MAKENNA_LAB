@@ -22,7 +22,7 @@ export function AILab() {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="order-2 lg:order-1"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-card/80 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-300 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 backdrop-blur-md">
             <Brain className="h-4 w-4" aria-hidden />
             AI-Powered Learning
           </span>

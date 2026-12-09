@@ -26,10 +26,10 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how" className="relative bg-emerald-50/40 px-6 py-20 sm:py-24">
+    <section id="how" className="relative bg-emerald-50/70 px-6 py-20 sm:py-24">
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-card/80 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-300 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 backdrop-blur-md">
             How It Works
           </span>
           <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
@@ -49,7 +49,7 @@ export function HowItWorks() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: index * 0.1, ease: "easeOut" }}
-              className="relative rounded-3xl border border-card-border bg-card/80 p-8 shadow-lg shadow-emerald-900/5 backdrop-blur-xl"
+              className="relative rounded-3xl border border-emerald-900/10 bg-white p-8 shadow-lg shadow-emerald-900/5 backdrop-blur-xl"
             >
               <span className="text-5xl font-extrabold bg-linear-to-r from-emerald-600 to-sky-500 bg-clip-text text-transparent">
                 {step.step}

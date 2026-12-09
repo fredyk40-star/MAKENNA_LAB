@@ -8,11 +8,11 @@ import { MagneticLink } from "@/components/shared/MagneticLink";
 
 export function Hero() {
   return (
-    <section id="home" className="relative overflow-hidden bg-gradient-to-b from-emerald-500/10 via-sky-400/10 to-transparent">
+    <section id="home" className="relative overflow-hidden bg-gradient-to-b from-emerald-100 via-sky-50 to-amber-50/40">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-24 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-emerald-400/20 blur-3xl" />
-        <div className="absolute top-10 right-0 h-72 w-72 rounded-full bg-sky-400/15 blur-3xl" />
-        <div className="absolute bottom-0 left-0 h-80 w-80 rounded-full bg-amber-300/15 blur-3xl" />
+        <div className="absolute -top-24 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-emerald-300/40 blur-3xl" />
+        <div className="absolute top-10 right-0 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="absolute bottom-0 left-0 h-80 w-80 rounded-full bg-amber-200/50 blur-3xl" />
       </div>
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-6 py-20 sm:py-28 lg:grid-cols-2 lg:gap-8 lg:py-32">
@@ -22,7 +22,7 @@ export function Hero() {
           transition={{ duration: 0.7, ease: "easeOut" }}
           className="relative z-10 text-center lg:text-left"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-card/80 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 shadow-sm backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-white/90 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-800 shadow-sm backdrop-blur-md">
             <Sparkles className="h-4 w-4" aria-hidden />
             AI-Powered Learning Lab
           </span>
@@ -49,7 +49,7 @@ export function Hero() {
             </Link>
             <MagneticLink
               href="/sample-lesson"
-              className="h-14 rounded-full border border-emerald-500/25 bg-card/80 px-8 text-base font-semibold text-emerald-800 dark:text-emerald-200 dark:text-emerald-200 shadow-sm backdrop-blur-xl hover:bg-emerald-500/100/10"
+              className="h-14 rounded-full border border-emerald-300 bg-white px-8 text-base font-semibold text-emerald-800 border-emerald-300 shadow-sm backdrop-blur-xl hover:bg-emerald-50"
             >
               See a sample lesson
               <ArrowRight className="h-5 w-5" aria-hidden />
@@ -83,7 +83,7 @@ export function Hero() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.5 }}
-            className="absolute -left-4 top-8 flex items-center gap-3 rounded-2xl border border-card-border bg-card/90 px-4 py-3 shadow-xl backdrop-blur-xl sm:-left-10"
+            className="absolute -left-4 top-8 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xl backdrop-blur-xl sm:-left-10"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-emerald-500 to-teal-500">
               <FlaskConical className="h-5 w-5 text-foreground" aria-hidden />
@@ -98,7 +98,7 @@ export function Hero() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.65 }}
-            className="absolute -bottom-6 -right-2 flex items-center gap-3 rounded-2xl border border-card-border bg-card/90 px-4 py-3 shadow-xl backdrop-blur-xl sm:-right-6"
+            className="absolute -bottom-6 -right-2 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xl backdrop-blur-xl sm:-right-6"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-blue-500">
               <Sigma className="h-5 w-5 text-foreground" aria-hidden />
