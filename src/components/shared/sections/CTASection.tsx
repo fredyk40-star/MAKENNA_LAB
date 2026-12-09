@@ -32,7 +32,7 @@ export function CTASection() {
             </span>
           </Link>
           <MagneticLink
-            href="/school/login"
+            href="/teacher/login"
             className="h-14 rounded-full border border-emerald-200 bg-white px-8 text-base font-semibold text-emerald-800 shadow-sm backdrop-blur-xl hover:bg-emerald-50"
           >
             For schools & teachers

@@ -95,7 +95,7 @@ export function FAQAndCta() {
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <MagneticLink
-                href="/school/login"
+                href="/teacher/login"
                 className="h-12 rounded-full border border-white/40 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20"
               >
                 For schools & teachers
