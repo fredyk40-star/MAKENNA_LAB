@@ -84,21 +84,24 @@ export default async function StudentWelcomePage() {
           </dl>
 
           <div className="mt-8 rounded-2xl border border-foreground/10 bg-black/20 p-5 text-sm leading-relaxed text-foreground/65">
-            <p className="font-semibold text-foreground/85">About your account</p>
+            <p className="font-semibold text-foreground/85">
+              {student.learningLinked
+                ? "Your learning profile is ready"
+                : "Finish linking your learning profile"}
+            </p>
             <p className="mt-2">
-              Your signup details are stored in the new student database. Lessons, games, XP and
-              teacher class reports live in the original learning database, so those unlock once
-              an adult or teacher links this account. Nothing you entered here was copied into
-              the learning database.
+              {student.learningLinked
+                ? "Your account is connected to the lessons, games, XP and teacher-class database. Sign in with your username and PIN to open your dashboard."
+                : "Sign in again with your username and PIN to finish connecting your account to lessons and games. If this keeps happening, contact support."}
             </p>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
             <Link
-              href="/student/login"
+              href="/student/login?next=/student/dashboard"
               className="inline-flex min-h-11 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 text-sm font-semibold text-foreground"
             >
-              Back to sign in
+              Sign in to start learning
             </Link>
             <SelfSignupLogoutButton />
           </div>

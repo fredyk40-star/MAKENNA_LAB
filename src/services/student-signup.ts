@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import { createSelfSignupSession, revokeSelfSignupSession } from "@/lib/auth/self-signup-session";
+import { createChildSession } from "@/lib/auth/child-session";
 import { AuthError } from "@/lib/auth/errors";
 import type { SessionContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -24,13 +25,16 @@ import { toSelfSignupStudent } from "@/lib/student-signup/types";
 import type { StudentLoginInput } from "@/lib/validation/student";
 import type { StudentSignupInput } from "@/lib/validation/student-signup";
 import { sendStudentVerificationEmail } from "@/services/email";
+import { linkSelfSignupStudentToMysql } from "@/services/student-signup-link";
 
 /**
  * Student self-signup backed by the Supabase database.
  *
- * Accounts created here are intentionally not mirrored into the MySQL
- * lesson/XP schema. They can register, verify their email and sign in; the
- * lesson and teacher surfaces remain for parent-created children.
+ * Supabase remains the source of truth for signup details, verification and
+ * the chosen username/PIN. Once an account is verified it is linked to a
+ * matching child profile in the MySQL learning schema, so the same credentials
+ * unlock lessons, XP, games and teacher class reports. The link is idempotent
+ * and is retried on sign-in if the verification-time attempt failed.
  */
 
 export const STUDENT_CONSENT_VERSION = "student-self-signup-v1";
@@ -53,6 +57,24 @@ export type StudentSignupResult = {
 function providerError(message: string, error: unknown): AuthError {
   console.error(`[student-signup] ${message}`, error);
   return new AuthError("provider_error", "The signup service is unavailable. Please try again.");
+}
+
+/**
+ * Link is best-effort at verification time. The learner can still sign in, and
+ * the sign-in path retries the link before issuing a session.
+ */
+async function tryLinkAccount(account: StudentAccountRow): Promise<StudentAccountRow> {
+  try {
+    const link = await linkSelfSignupStudentToMysql(account);
+    return {
+      ...account,
+      mysql_child_id: link.childId,
+      mysql_linked_at: account.mysql_linked_at ?? new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error("[student-signup] MySQL link failed", error);
+    return account;
+  }
 }
 
 function usernameBase(firstName: string, lastName: string | null): string {
@@ -269,7 +291,7 @@ export async function verifyStudentEmail(token: string): Promise<VerifyStudentEm
       .eq("id", tokenRow.student_id)
       .maybeSingle<StudentAccountRow>();
     if (account && account.status === "active") {
-      return { ok: true, student: toSelfSignupStudent(account), alreadyVerified: true };
+      return { ok: true, student: toSelfSignupStudent(await tryLinkAccount(account)), alreadyVerified: true };
     }
     return { ok: false, reason: "invalid" };
   }
@@ -298,7 +320,9 @@ export async function verifyStudentEmail(token: string): Promise<VerifyStudentEm
 
   if (accountError || !account) throw providerError("account activation failed", accountError);
 
-  return { ok: true, student: toSelfSignupStudent(account), alreadyVerified: false };
+  // Linking runs after activation succeeds, so a transient MySQL problem never
+  // leaves the learner unable to verify. Sign-in retries the link.
+  return { ok: true, student: toSelfSignupStudent(await tryLinkAccount(account)), alreadyVerified: false };
 }
 
 export async function loginSelfSignupStudent(
@@ -378,12 +402,36 @@ export async function loginSelfSignupStudent(
     })
     .eq("id", row.id);
 
+  // Every verified account should have a MySQL learning profile. If the
+  // verification-time link failed, repair it now and issue the standard child
+  // session so lessons, games, XP and teacher reports work immediately.
+  let linkedChildId: string | null = null;
+  try {
+    linkedChildId = (await linkSelfSignupStudentToMysql(row)).childId;
+  } catch (error) {
+    if (error instanceof AuthError && error.code === "internal_error") throw error;
+    console.error("[student-signup] MySQL link on login failed", error);
+  }
+
+  if (linkedChildId) {
+    const session = await createChildSession(linkedChildId, context);
+    return {
+      student: toSelfSignupStudent({ ...row, mysql_child_id: linkedChildId }),
+      token: session.token,
+      expiresAt: session.expiresAt,
+      sessionKind: "child",
+      mysqlChildId: linkedChildId,
+    };
+  }
+
   const session = await createSelfSignupSession(row.id, context);
 
   return {
     student: toSelfSignupStudent(row),
     token: session.token,
     expiresAt: session.expiresAt,
+    sessionKind: "self-signup",
+    mysqlChildId: null,
   };
 }
 

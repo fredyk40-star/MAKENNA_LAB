@@ -24,6 +24,9 @@ export type StudentAccountRow = {
   consent_accepted_at: string;
   consent_ip: string | null;
   email_verified_at: string | null;
+  /** MySQL `children.id` once the account has been linked to the learning DB. */
+  mysql_child_id: string | null;
+  mysql_linked_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -64,6 +67,8 @@ export type SelfSignupStudent = {
   learningInterests: string[];
   avatarId: string;
   emailVerifiedAt: string | null;
+  /** True once a MySQL child profile exists for this account. */
+  learningLinked: boolean;
   createdAt: string;
 };
 
@@ -71,6 +76,9 @@ export type SelfSignupLoginResult = {
   student: SelfSignupStudent;
   token: string;
   expiresAt: Date;
+  /** Which cookie the route should issue for this login. */
+  sessionKind: "child" | "self-signup";
+  mysqlChildId: string | null;
 };
 
 export type VerifyStudentEmailResult =
@@ -93,6 +101,7 @@ export function toSelfSignupStudent(row: StudentAccountRow): SelfSignupStudent {
     learningInterests: row.learning_interests ?? [],
     avatarId: row.avatar_id,
     emailVerifiedAt: row.email_verified_at,
+    learningLinked: Boolean(row.mysql_child_id),
     createdAt: row.created_at,
   };
 }

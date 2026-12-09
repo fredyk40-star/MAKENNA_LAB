@@ -2,8 +2,9 @@
 --
 -- This is the second database in the system. The existing TiDB/MySQL database
 -- keeps lessons, XP, games, curriculum and teacher data. The tables below hold
--- only student-created accounts, their email verification tokens and their
--- sessions. Nothing here is mirrored into MySQL.
+-- the student-created signup, email verification tokens and sessions. When an
+-- account is verified it is linked to a child profile in MySQL; Supabase stays
+-- the source of truth for the signup details, username and PIN.
 --
 -- Run this file once in the Supabase SQL editor (or with `supabase db push`).
 -- The application talks to these tables with the service-role key from the
@@ -36,6 +37,9 @@ create table if not exists public.student_accounts (
   consent_accepted_at timestamptz not null,
   consent_ip text,
   email_verified_at timestamptz,
+  -- Set after the verified account is linked to a MySQL `children.id`.
+  mysql_child_id text,
+  mysql_linked_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -46,6 +50,9 @@ create unique index if not exists student_accounts_username_unique
   on public.student_accounts (lower(username));
 create index if not exists student_accounts_status_idx
   on public.student_accounts (status);
+create unique index if not exists student_accounts_mysql_child_unique
+  on public.student_accounts (mysql_child_id)
+  where mysql_child_id is not null;
 
 create table if not exists public.student_verification_tokens (
   id uuid primary key default gen_random_uuid(),

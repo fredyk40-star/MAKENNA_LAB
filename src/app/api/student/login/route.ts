@@ -76,6 +76,22 @@ export async function POST(request: Request) {
 
     try {
       const result = await loginSelfSignupStudent(parsed.data, context);
+
+      if (result.sessionKind === "child") {
+        const response = NextResponse.json({
+          ok: true,
+          source: "self-signup",
+          student: result.student,
+          redirect: "/student/dashboard",
+        });
+        response.cookies.set(CHILD_SESSION_COOKIE, result.token, childSessionCookieOptions);
+        response.cookies.set(SELF_SIGNUP_SESSION_COOKIE, "", {
+          ...selfSignupSessionCookieOptions,
+          maxAge: 0,
+        });
+        return response;
+      }
+
       const response = NextResponse.json({
         ok: true,
         source: "self-signup",
@@ -87,6 +103,7 @@ export async function POST(request: Request) {
         result.token,
         selfSignupSessionCookieOptions,
       );
+      response.cookies.set(CHILD_SESSION_COOKIE, "", { ...childSessionCookieOptions, maxAge: 0 });
       return response;
     } catch (selfError) {
       if (selfError instanceof AuthError && selfError.code !== "invalid_credentials") {
