@@ -153,7 +153,7 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
       >
         <MessageCircle className="size-4" aria-hidden />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-background">
+          <span className="absolute -right-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-4 text-primary-foreground ring-2 ring-background">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -169,15 +169,15 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
         >
           <div className="flex min-h-full items-start justify-center sm:items-start">
           <div
-            className="my-0 flex w-full max-w-lg max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-var(--makenna-safe-bottom)-6rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0f1f35] shadow-2xl md:max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-2rem)]"
+            className="my-0 flex w-full max-w-lg max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-var(--makenna-safe-bottom)-6rem)] flex-col overflow-hidden rounded-3xl border border-card-border bg-surface shadow-2xl md:max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-2rem)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0f1f35] px-4 py-4 sm:px-5">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-card-border bg-surface px-4 py-4 sm:px-5">
               <div>
-                <p className="text-base font-semibold text-white">Message the developer</p>
-                <p className="mt-1 text-xs text-white/55">Ask for help or report a problem. Chats auto-delete after 3 days to save storage.</p>
+                <p className="text-base font-semibold text-foreground">Message the developer</p>
+                <p className="mt-1 text-xs text-muted-foreground">Ask for help or report a problem. Chats auto-delete after 3 days to save storage.</p>
               </div>
-              <button type="button" onClick={closeModal} className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white hover:bg-white/10" aria-label="Close">
+              <button type="button" onClick={closeModal} className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-card-border bg-card text-foreground hover:bg-surface" aria-label="Close">
                 <X className="size-5" />
               </button>
             </div>
@@ -186,28 +186,28 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
               {!activeId ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => setSubject("Help")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${subject === "Help" ? "bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-400/30" : "bg-white/10 text-white/70"}`}><HelpCircle className="size-3.5" />Help</button>
-                    <button type="button" onClick={() => setSubject("Report a problem")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${subject === "Report a problem" ? "bg-rose-400/20 text-rose-100 ring-1 ring-rose-400/30" : "bg-white/10 text-white/70"}`}><Bug className="size-3.5" />Report a problem</button>
+                    <button type="button" onClick={() => setSubject("Help")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${subject === "Help" ? "bg-emerald-400/20 text-emerald-600 ring-1 ring-emerald-400/30" : "bg-card text-foreground"}`}><HelpCircle className="size-3.5" />Help</button>
+                    <button type="button" onClick={() => setSubject("Report a problem")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${subject === "Report a problem" ? "bg-rose-400/20 text-rose-600 ring-1 ring-rose-400/30" : "bg-card text-foreground"}`}><Bug className="size-3.5" />Report a problem</button>
                   </div>
 
-                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} placeholder={`Hi ${studentName}, type your message...`} className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/40" />
+                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} placeholder={`Hi ${studentName}, type your message...`} className="w-full rounded-2xl border border-card-border bg-card px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-emerald-400/40" />
 
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-[11px] text-white/40">Replies appear here and as notifications.</p>
-                    <button type="button" disabled={sending || !text.trim()} onClick={() => void startChat()} className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50 hover:bg-emerald-400">
+                    <p className="text-[11px] text-muted-foreground">Replies appear here and as notifications.</p>
+                    <button type="button" disabled={sending || !text.trim()} onClick={() => void startChat()} className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50 hover:bg-emerald-400">
                       <Send className="size-4" /> {sending ? "Sending..." : "Send"}
                     </button>
                   </div>
-                  {notice && <p className="text-xs text-rose-200">{notice}</p>}
+                  {notice && <p className="text-xs text-rose-600">{notice}</p>}
 
                   {chats.length > 0 && (
                     <div className="pt-2">
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/45">Recent chats (3 days)</p>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recent chats (3 days)</p>
                       <div className="space-y-2">
                         {chats.map((c) => (
-                          <button key={c.id} type="button" onClick={() => selectChat(c.id)} className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:bg-white/10">
-                            <p className="truncate text-sm font-medium text-white">{c.subject}</p>
-                            <p className="mt-1 text-[11px] text-white/45">Expires {new Date(c.expiresAt).toLocaleString()}</p>
+                          <button key={c.id} type="button" onClick={() => selectChat(c.id)} className="w-full rounded-2xl border border-card-border bg-card px-4 py-3 text-left transition hover:bg-surface">
+                            <p className="truncate text-sm font-medium text-foreground">{c.subject}</p>
+                            <p className="mt-1 text-[11px] text-muted-foreground">Expires {new Date(c.expiresAt).toLocaleString()}</p>
                           </button>
                         ))}
                       </div>
@@ -216,20 +216,20 @@ export function StudentSupportChat({ studentName }: { studentName: string }) {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <button type="button" onClick={() => { setActiveId(null); setMessages([]); void loadChats(); void refreshUnreadCount(); }} className="text-xs font-semibold text-emerald-300 hover:underline">← Back to chats</button>
-                  <div className="space-y-2 rounded-2xl border border-white/10 bg-black/10 p-3 max-h-[38vh] overflow-y-auto">
-                    {loading ? <p className="text-sm text-white/50">Loading...</p> : messages.length === 0 ? <p className="text-sm text-white/50">No messages yet.</p> : messages.map((m) => (
-                      <div key={m.id} className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm ${m.senderType === "student" ? "ml-auto bg-emerald-500/20 text-emerald-50" : "bg-white/10 text-white/90"}`}>
+                  <button type="button" onClick={() => { setActiveId(null); setMessages([]); void loadChats(); void refreshUnreadCount(); }} className="text-xs font-semibold text-emerald-600 hover:underline">← Back to chats</button>
+                  <div className="space-y-2 rounded-2xl border border-card-border bg-surface p-3 max-h-[38vh] overflow-y-auto">
+                    {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : messages.length === 0 ? <p className="text-sm text-muted-foreground">No messages yet.</p> : messages.map((m) => (
+                      <div key={m.id} className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm ${m.senderType === "student" ? "ml-auto bg-emerald-500/20 text-emerald-600" : "bg-card text-foreground"}`}>
                         <p className="text-[10px] uppercase tracking-wide opacity-60">{m.senderName}</p>
                         <p className="mt-1 whitespace-pre-wrap">{m.body}</p>
                       </div>
                     ))}
                   </div>
                   <div className="flex gap-2">
-                    <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message..." className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/30 focus:border-emerald-400/40" />
-                    <button type="button" disabled={sending || !text.trim()} onClick={() => void sendReply()} className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50 hover:bg-emerald-400">Send</button>
+                    <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message..." className="min-w-0 flex-1 rounded-xl border border-card-border bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-emerald-400/40" />
+                    <button type="button" disabled={sending || !text.trim()} onClick={() => void sendReply()} className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50 hover:bg-emerald-400">Send</button>
                   </div>
-                  {notice && <p className="text-xs text-rose-200">{notice}</p>}
+                  {notice && <p className="text-xs text-rose-600">{notice}</p>}
                 </div>
               )}
             </div>

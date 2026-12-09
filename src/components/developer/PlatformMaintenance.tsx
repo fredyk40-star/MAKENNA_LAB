@@ -195,8 +195,8 @@ export function PlatformMaintenance() {
           <span
             className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
               enabled
-                ? "border-amber-400/40 bg-amber-400/10 text-amber-200"
-                : "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
+                ? "border-amber-400/40 bg-amber-400/10 text-amber-600"
+                : "border-emerald-400/40 bg-emerald-400/10 text-emerald-600"
             }`}
           >
             {enabled ? "Maintenance on" : "Platform open"}
@@ -255,7 +255,7 @@ export function PlatformMaintenance() {
 
           <div className="rounded-2xl border border-rose-400/20 bg-rose-400/5 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-rose-200">
+              <div className="flex items-center gap-2 text-sm font-medium text-rose-600">
                 <ShieldAlert className="size-4" aria-hidden />
                 This cannot be undone
               </div>
@@ -271,7 +271,7 @@ export function PlatformMaintenance() {
             </div>
 
             {previewError ? (
-              <p className="mt-3 text-sm text-rose-200">{previewError}</p>
+              <p className="mt-3 text-sm text-rose-600">{previewError}</p>
             ) : previewLoading && !preview ? (
               <div className="mt-3 h-16 animate-pulse rounded-xl bg-foreground/5" />
             ) : preview ? (
@@ -287,7 +287,7 @@ export function PlatformMaintenance() {
                 ) : (
                   <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {countEntries.map(([key, value]) => (
-                      <div key={key} className="rounded-xl border border-foreground/10 bg-white/[0.03] px-3 py-2">
+                      <div key={key} className="rounded-xl border border-foreground/10 bg-card px-3 py-2">
                         <dt className="text-[11px] uppercase tracking-wide text-foreground/40">
                           {humanize(key)}
                         </dt>
@@ -307,7 +307,7 @@ export function PlatformMaintenance() {
 
           <form onSubmit={runReset} className="space-y-3">
             <label className="block text-sm text-foreground/60">
-              Type <span className="font-mono text-rose-200">{CONFIRMATION}</span> to confirm
+              Type <span className="font-mono text-rose-600">{CONFIRMATION}</span> to confirm
               <input
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
@@ -320,7 +320,7 @@ export function PlatformMaintenance() {
             <button
               type="submit"
               disabled={!ready || resetting || !confirmationMatches}
-              className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {resetting ? "Wiping database…" : "Reset database"}
             </button>
@@ -332,7 +332,7 @@ export function PlatformMaintenance() {
           </form>
 
           {resetResult && (
-            <div className="rounded-xl border border-foreground/10 bg-white/[0.03] p-4 text-sm text-foreground/70">
+            <div className="rounded-xl border border-foreground/10 bg-card p-4 text-sm text-foreground/70">
               <p className="font-medium text-foreground/85">Reset summary</p>
               <p className="mt-1">
                 Cleared {resetResult.clearedTables} table{resetResult.clearedTables === 1 ? "" : "s"} and

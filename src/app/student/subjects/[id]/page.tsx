@@ -28,11 +28,11 @@ export default async function StudentSubjectPage({ params }: Context) {
       <div className="flex flex-wrap gap-3">
         <Link
           href="/student/subjects"
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white/75 transition hover:bg-white/10"
+          className="inline-flex items-center gap-2 rounded-full border border-card-border px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
         >
           <ArrowLeft className="size-4" aria-hidden /> All subjects
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-100">
+        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-600">
           {data.subject.completedLessons}/{data.subject.lessonCount} lessons complete
         </span>
       </div>
@@ -59,18 +59,18 @@ export default async function StudentSubjectPage({ params }: Context) {
                 <li key={quiz.id}>
                   <Link
                     href={`/student/quizzes/${quiz.id}`}
-                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10"
+                    className="flex items-center gap-3 rounded-xl border border-card-border bg-card p-3 transition hover:bg-surface"
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-600">
                       <Target className="size-4" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{quiz.title}</p>
-                      <p className="text-xs text-white/45">
+                      <p className="truncate text-sm font-medium text-foreground">{quiz.title}</p>
+                      <p className="text-xs text-muted-foreground">
                         {quiz.questionCount} questions · pass at {quiz.passingScore}%
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-emerald-300">
+                    <span className="text-xs font-bold text-emerald-600">
                       {quiz.isNew ? "New" : quiz.bestScore === null ? "Start" : `${quiz.bestScore}%`}
                     </span>
                   </Link>

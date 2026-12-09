@@ -111,7 +111,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
             ))}
           </select>
         </label>
-        {hasActiveJobs && <span className="text-xs text-emerald-300">Live updates on</span>}
+        {hasActiveJobs && <span className="text-xs text-emerald-600">Live updates on</span>}
       </div>
 
       {loadError && (
@@ -120,7 +120,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
         </div>
       )}
 
-      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3].map((index) => (
@@ -134,7 +134,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
         ) : (
           <div className="w-full min-w-0 max-w-full overflow-x-auto">
             <table className="responsive-table w-full min-w-[1080px] text-left text-sm">
-              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
+              <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Type</th>
@@ -148,7 +148,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((job) => (
-                  <tr key={job.id} className="align-top transition hover:bg-white/[0.03]">
+                  <tr key={job.id} className="align-top transition hover:bg-surface">
                     <td data-label="Status" className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className={`rounded-full border px-2.5 py-1 text-xs capitalize ${statusClass(job.status)}`}>
@@ -197,7 +197,7 @@ export function JobQueue({ refreshToken }: { refreshToken: number }) {
                     </td>
                     <td data-label="Error details" className="max-w-[260px] px-4 py-3 text-xs text-foreground/60">
                       {job.errorDetails ? (
-                        <span className="block break-words text-rose-300" title={job.errorDetails}>
+                        <span className="block break-words text-rose-600" title={job.errorDetails}>
                           {job.errorDetails.slice(0, 140)}
                           {job.errorDetails.length > 140 ? "…" : ""}
                         </span>

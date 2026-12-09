@@ -631,7 +631,7 @@ export function LessonManager({
 
       <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5 backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-200">
+          <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-600">
             <ListChecks className="size-4" aria-hidden />
           </span>
           <div>
@@ -731,7 +731,7 @@ export function LessonManager({
             </button>
           </div>
         </div>
-        {loadError && <p className="mt-2 text-sm text-rose-300">{loadError}</p>}
+        {loadError && <p className="mt-2 text-sm text-rose-600">{loadError}</p>}
 
         {selected && (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -749,9 +749,9 @@ export function LessonManager({
                   }}
                   className={`rounded-lg border px-3 py-2 text-xs font-medium capitalize transition disabled:cursor-not-allowed disabled:opacity-35 ${
                     action === "publish"
-                      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-100"
+                      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-600"
                       : action === "archive"
-                        ? "border-amber-400/30 bg-amber-400/5 text-amber-100"
+                        ? "border-amber-400/30 bg-amber-400/5 text-amber-600"
                         : "border-foreground/15 bg-foreground/5 text-foreground/70"
                   }`}
                 >
@@ -777,8 +777,8 @@ export function LessonManager({
               ) : readiness ? (
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
                   readiness.ready
-                    ? "border border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
-                    : "border border-amber-400/30 bg-amber-400/10 text-amber-100"
+                    ? "border border-emerald-400/30 bg-emerald-400/10 text-emerald-600"
+                    : "border border-amber-400/30 bg-amber-400/10 text-amber-600"
                 }`}>
                   {readiness.ready ? "Ready to submit" : "Needs attention"}
                 </span>
@@ -794,10 +794,10 @@ export function LessonManager({
                       aria-hidden
                       className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                         check.passed
-                          ? "bg-emerald-400/15 text-emerald-200"
+                          ? "bg-emerald-400/15 text-emerald-600"
                           : check.required
-                            ? "bg-rose-400/15 text-rose-200"
-                            : "bg-amber-400/15 text-amber-200"
+                            ? "bg-rose-400/15 text-rose-600"
+                            : "bg-amber-400/15 text-amber-600"
                       }`}
                     >
                       {check.passed ? "✓" : check.required ? "!" : "•"}
@@ -824,7 +824,7 @@ export function LessonManager({
       )}
 
       {selected && (
-        <section className="rounded-3xl border border-foreground/10 bg-white/[0.02] p-5">
+        <section className="rounded-3xl border border-foreground/10 bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-foreground">Sections</h2>
@@ -843,7 +843,7 @@ export function LessonManager({
             <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
               <div className="space-y-2">
                 {sections.map((section, index) => (
-                  <div key={section.id} className="rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
+                  <div key={section.id} className="rounded-xl border border-foreground/10 bg-card p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground/85">{section.position}. {section.title}</p>
@@ -859,7 +859,7 @@ export function LessonManager({
                           aria-label={`Move ${section.title} up`}
                           disabled={index === 0 || busy}
                           onClick={() => void moveSection(section, "up")}
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-30"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-30"
                         >
                           <ArrowUp className="size-3.5" aria-hidden />
                         </button>
@@ -868,7 +868,7 @@ export function LessonManager({
                           aria-label={`Move ${section.title} down`}
                           disabled={index === sections.length - 1 || busy}
                           onClick={() => void moveSection(section, "down")}
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-30"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-30"
                         >
                           <ArrowDown className="size-3.5" aria-hidden />
                         </button>
@@ -876,7 +876,7 @@ export function LessonManager({
                           type="button"
                           aria-label={`Edit section ${section.title}`}
                           onClick={() => startEdit(section)}
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-sky-400/40 hover:text-sky-200"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-sky-400/40 hover:text-sky-600"
                         >
                           <Pencil className="size-3.5" aria-hidden />
                         </button>
@@ -885,7 +885,7 @@ export function LessonManager({
                           aria-label={`Delete section ${section.title}`}
                           disabled={!ready || busy}
                           onClick={() => void removeSection(section)}
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-600 disabled:opacity-40"
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>
@@ -895,7 +895,7 @@ export function LessonManager({
                 ))}
               </div>
 
-              <form onSubmit={saveSection} className="space-y-3 self-start rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+              <form onSubmit={saveSection} className="space-y-3 self-start rounded-2xl border border-foreground/10 bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-foreground/80">{editingId ? "Edit section" : "Add section"}</h3>
                   {editingId && (
@@ -949,7 +949,7 @@ export function LessonManager({
                 <div className="space-y-2 rounded-xl border border-foreground/10 bg-card/50 p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-foreground/60">Resources</span>
-                    <button type="button" onClick={() => setResources((rows) => [...rows, { type: "text", url: "", title: "" }])} className="text-xs text-emerald-200">
+                    <button type="button" onClick={() => setResources((rows) => [...rows, { type: "text", url: "", title: "" }])} className="text-xs text-emerald-600">
                       + Add
                     </button>
                   </div>
@@ -975,7 +975,7 @@ export function LessonManager({
                           type="button"
                           aria-label="Remove resource"
                           onClick={() => setResources((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-                          className="shrink-0 rounded-lg border border-foreground/15 px-2 py-1.5 text-foreground/50 hover:text-rose-200"
+                          className="shrink-0 rounded-lg border border-foreground/15 px-2 py-1.5 text-foreground/50 hover:text-rose-600"
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>
@@ -1004,7 +1004,7 @@ export function LessonManager({
                 <div className="space-y-2 rounded-xl border border-foreground/10 bg-card/50 p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-foreground/60">Exercises</span>
-                    <button type="button" onClick={() => setExercises((rows) => [...rows, { prompt: "", expectedAnswer: "" }])} className="text-xs text-emerald-200">
+                    <button type="button" onClick={() => setExercises((rows) => [...rows, { prompt: "", expectedAnswer: "" }])} className="text-xs text-emerald-600">
                       + Add
                     </button>
                   </div>
@@ -1022,7 +1022,7 @@ export function LessonManager({
                           type="button"
                           aria-label="Remove exercise"
                           onClick={() => setExercises((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
-                          className="rounded-lg border border-foreground/15 px-2 text-foreground/50 hover:text-rose-200"
+                          className="rounded-lg border border-foreground/15 px-2 text-foreground/50 hover:text-rose-600"
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>
@@ -1056,7 +1056,7 @@ export function LessonManager({
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-sky-400/20 bg-card p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-sky-300">Learner preview</p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-sky-600">Learner preview</p>
                 <h2 className="mt-1 text-xl font-semibold text-foreground">{selectedLesson?.title}</h2>
                 {selectedLesson?.description && <p className="mt-1 text-sm text-foreground/55">{selectedLesson.description}</p>}
               </div>
@@ -1084,7 +1084,7 @@ export function LessonManager({
                       <ul className="mt-1 space-y-1 text-sm">
                         {section.resources.map((resource) => (
                           <li key={resource.id}>
-                            <a href={resource.url} target="_blank" rel="noreferrer" className="text-sky-200 underline">
+                            <a href={resource.url} target="_blank" rel="noreferrer" className="text-sky-600 underline">
                               {resource.title || resource.url}
                             </a>
                             <span className="ml-2 text-[11px] uppercase text-foreground/35">{resource.type}</span>
@@ -1100,7 +1100,7 @@ export function LessonManager({
                         <div key={exercise.id} className="rounded-xl border border-foreground/10 bg-card/60 p-2.5">
                           <p className="text-sm text-foreground/70">{exercise.prompt}</p>
                           {exercise.expectedAnswer && (
-                            <p className="mt-1 text-xs text-emerald-200/70">Expected: {exercise.expectedAnswer}</p>
+                            <p className="mt-1 text-xs text-emerald-600/70">Expected: {exercise.expectedAnswer}</p>
                           )}
                         </div>
                       ))}

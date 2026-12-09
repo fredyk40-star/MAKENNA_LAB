@@ -29,7 +29,7 @@ export default async function StudentQuizzesPage() {
         icon={ClipboardCheck}
         tone="violet"
         action={pending.length > 0 ? (
-          <span className="inline-flex items-center gap-2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-600">
             <span className="size-2 rounded-full bg-rose-400 animate-pulse" aria-hidden />
             {pending.length} new
           </span>
@@ -51,11 +51,11 @@ export default async function StudentQuizzesPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="min-w-0 break-words text-sm font-semibold text-foreground">{quiz.title}</p>
-                          {isNew && <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/30">New</span>}
+                          {isNew && <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600 ring-1 ring-rose-400/30">New</span>}
                         </div>
                         <p className="mt-1 break-words text-xs text-foreground/50">{quiz.subjectName} · {quiz.questionCount} question{quiz.questionCount === 1 ? "" : "s"}</p>
                       </div>
-                      <span className={`self-start shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${quiz.bestScore !== null ? "bg-emerald-500/15 text-emerald-200" : "bg-foreground/10 text-foreground/55"}`}>
+                      <span className={`self-start shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${quiz.bestScore !== null ? "bg-emerald-500/15 text-emerald-600" : "bg-foreground/10 text-foreground/55"}`}>
                         {quiz.bestScore !== null ? `${quiz.bestScore}% best` : "Not tried"}
                       </span>
                     </div>

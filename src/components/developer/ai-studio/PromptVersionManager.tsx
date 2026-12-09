@@ -217,7 +217,7 @@ export function PromptVersionManager({
         </div>
       )}
 
-      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-4">
             {[0, 1, 2].map((index) => (
@@ -231,7 +231,7 @@ export function PromptVersionManager({
         ) : (
           <div className="w-full min-w-0 max-w-full overflow-x-auto">
             <table className="responsive-table w-full min-w-[660px] text-left text-sm">
-              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
+              <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3 font-medium">Prompt</th>
                   <th className="px-4 py-3 font-medium">Generator</th>
@@ -254,7 +254,7 @@ export function PromptVersionManager({
                     <td data-label="Version" className="px-4 py-3 text-foreground/70">v{prompt.version}</td>
                     <td data-label="State" className="px-4 py-3">
                       {prompt.isActive ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-200">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-600">
                           <Check className="size-3" aria-hidden /> Active
                         </span>
                       ) : (
@@ -271,7 +271,7 @@ export function PromptVersionManager({
                           onClick={() => openEdit(prompt)}
                           disabled={busy}
                           aria-label={`Edit ${prompt.name} version ${prompt.version}`}
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-40"
                         >
                           <Pencil className="size-3.5" aria-hidden />
                         </button>
@@ -280,7 +280,7 @@ export function PromptVersionManager({
                           onClick={() => void activate(prompt)}
                           disabled={!auth.ready || busy || prompt.isActive}
                           aria-label={`Activate ${prompt.name} version ${prompt.version}`}
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-200 disabled:opacity-40"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-600 disabled:opacity-40"
                         >
                           <Check className="size-3.5" aria-hidden />
                         </button>
@@ -295,7 +295,7 @@ export function PromptVersionManager({
       </div>
 
       {mode && (
-        <form onSubmit={submit} className="mt-5 rounded-2xl border border-foreground/15 bg-white/[0.03] p-4">
+        <form onSubmit={submit} className="mt-5 rounded-2xl border border-foreground/15 bg-card p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-foreground">

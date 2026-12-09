@@ -30,7 +30,7 @@ export default async function StudentQuizPage({ params }: Context) {
     >
       <Link
         href={`/student/subjects/${quiz.subjectId}`}
-        className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white/75 transition hover:bg-white/10"
+        className="inline-flex w-fit items-center gap-2 rounded-full border border-card-border px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
       >
         <ArrowLeft className="size-4" aria-hidden /> Back to subject
       </Link>

@@ -208,7 +208,7 @@ export function GamesClient({
         >
           {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
-          <div className="mb-4 grid gap-3 rounded-2xl border border-foreground/10 bg-black/10 p-3 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end">
+          <div className="mb-4 grid gap-3 rounded-2xl border border-foreground/10 bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end">
             <label className="block">
               <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground/65">
                 <Search className="size-3.5" aria-hidden /> Search games
@@ -256,14 +256,14 @@ export function GamesClient({
               <button
                 type="button"
                 onClick={() => updateParams({ scope: "curated", page: 1 })}
-                className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition ${catalog.curatedOnly ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100" : "border-foreground/15 text-foreground/70 hover:bg-foreground/10"}`}
+                className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition ${catalog.curatedOnly ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-600" : "border-foreground/15 text-foreground/70 hover:bg-foreground/10"}`}
               >
                 Featured
               </button>
               <button
                 type="button"
                 onClick={() => updateParams({ scope: "all", page: 1 })}
-                className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition ${!catalog.curatedOnly ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100" : "border-foreground/15 text-foreground/70 hover:bg-foreground/10"}`}
+                className={`min-h-11 rounded-xl border px-3 text-sm font-semibold transition ${!catalog.curatedOnly ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-600" : "border-foreground/15 text-foreground/70 hover:bg-foreground/10"}`}
               >
                 All games
               </button>
@@ -299,15 +299,15 @@ export function GamesClient({
             <>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {orderedGames.map((game) => (
-                  <li key={game.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
+                  <li key={game.id} className="rounded-2xl border border-foreground/10 bg-surface p-5">
                     <div className="flex items-start gap-3">
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-600">
                         <Gamepad2 className="size-5" aria-hidden />
                       </span>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-foreground">{game.title}</h3>
                         {game.id === recommendedGameId && (
-                          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+                          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-600">
                             Recommended for you
                           </p>
                         )}
@@ -316,7 +316,7 @@ export function GamesClient({
                       </div>
                     </div>
                     <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-100">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-600">
                         <Sparkles className="size-3" aria-hidden /> {game.rewardXp} XP
                       </span>
                       <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
@@ -386,10 +386,10 @@ export function GamesClient({
 
           {queued ? (
             <div className="rounded-2xl border border-sky-400/25 bg-sky-400/10 p-5">
-              <p className="flex items-center gap-2 text-lg font-bold text-sky-100">
+              <p className="flex items-center gap-2 text-lg font-bold text-sky-600">
                 <CloudUpload className="size-5" aria-hidden /> Score saved offline
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-sky-100/75">
+              <p className="mt-2 text-sm leading-relaxed text-sky-600/75">
                 We&apos;ll send it for server grading when you reconnect. XP and badges are granted
                 once, by Makenna, so this round cannot be rewarded twice.
               </p>
@@ -397,7 +397,7 @@ export function GamesClient({
                 <button
                   type="button"
                   onClick={() => void start(active)}
-                  className="rounded-full border border-sky-300/30 px-4 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-400/15"
+                  className="rounded-full border border-sky-300/30 px-4 py-2 text-xs font-semibold text-sky-600 transition hover:bg-sky-400/15"
                 >
                   Play another round
                 </button>
@@ -408,18 +408,18 @@ export function GamesClient({
             </div>
           ) : result ? (
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
-              <p className="flex items-center gap-2 text-lg font-bold text-emerald-100">
+              <p className="flex items-center gap-2 text-lg font-bold text-emerald-600">
                 <Trophy className="size-5" aria-hidden /> You scored {result.score}%!
               </p>
-              <p className="mt-2 flex items-center gap-2 text-sm text-emerald-100/80">
+              <p className="mt-2 flex items-center gap-2 text-sm text-emerald-600/80">
                 <Star className="size-4" aria-hidden /> {result.correctCount} of {result.totalCount} correct · +{result.xpAwarded} XP
                 {result.starsAwarded > 0 ? ` · +${result.starsAwarded} ★` : ""}
               </p>
               <div className="mt-4 space-y-2">
                 {result.details.map((detail) => (
-                  <div key={detail.itemId} className="rounded-xl border border-foreground/10 bg-black/20 p-3 text-xs">
+                  <div key={detail.itemId} className="rounded-xl border border-foreground/10 bg-surface p-3 text-xs">
                     <p className="font-semibold text-foreground">{detail.prompt}</p>
-                    <p className={detail.isCorrect ? "mt-1 text-emerald-200" : "mt-1 text-rose-200"}>
+                    <p className={detail.isCorrect ? "mt-1 text-emerald-600" : "mt-1 text-rose-600"}>
                       {detail.isCorrect ? "Correct" : `Correct answer: ${detail.correctAnswer}`}
                     </p>
                     <p className="mt-1 text-foreground/50">{detail.explanation}</p>
@@ -432,7 +432,7 @@ export function GamesClient({
                   setActive(null);
                   setSession(null);
                 }}
-                className="mt-4 rounded-full border border-emerald-300/30 px-4 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-400/15"
+                className="mt-4 rounded-full border border-emerald-300/30 px-4 py-2 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-400/15"
               >
                 Back to games
               </button>

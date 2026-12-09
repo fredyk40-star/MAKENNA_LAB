@@ -45,7 +45,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
               <select
                 name="classId"
                 defaultValue={selected.id}
-                className="w-full min-w-0 rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
+                className="w-full min-w-0 rounded-xl border border-foreground/15 bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
               >
                 {classes.map((classroom) => (
                   <option key={classroom.id} value={classroom.id}>
@@ -57,7 +57,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
             </label>
             <button
               type="submit"
-              className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20"
+              className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-400/20"
             >
               View class
             </button>
@@ -81,24 +81,24 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
-                <Users className="size-4 text-sky-300" aria-hidden />
+              <div className="rounded-xl border border-foreground/10 bg-surface p-4">
+                <Users className="size-4 text-sky-600" aria-hidden />
                 <p className="mt-3 text-2xl font-bold text-foreground">{analytics.summary.activeThisWeek}</p>
                 <p className="mt-1 text-xs text-foreground/50">Active in the last 7 days</p>
               </div>
-              <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
-                <AlertTriangle className="size-4 text-amber-300" aria-hidden />
+              <div className="rounded-xl border border-foreground/10 bg-surface p-4">
+                <AlertTriangle className="size-4 text-amber-600" aria-hidden />
                 <p className="mt-3 text-2xl font-bold text-foreground">{analytics.summary.atRisk}</p>
                 <p className="mt-1 text-xs text-foreground/50">No activity for 7+ days</p>
               </div>
-              <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
-                <Target className="size-4 text-emerald-300" aria-hidden />
+              <div className="rounded-xl border border-foreground/10 bg-surface p-4">
+                <Target className="size-4 text-emerald-600" aria-hidden />
                 <p className="mt-3 text-2xl font-bold text-foreground">
                   {analytics.summary.averageQuizScore === null ? "—" : `${analytics.summary.averageQuizScore}%`}
                 </p>
                 <p className="mt-1 text-xs text-foreground/50">Average quiz score</p>
               </div>
-              <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+              <div className="rounded-xl border border-foreground/10 bg-surface p-4">
                 <BarChart3 className="size-4 text-violet-300" aria-hidden />
                 <p className="mt-3 text-2xl font-bold text-foreground">{analytics.summary.lessonCompletions}</p>
                 <p className="mt-1 text-xs text-foreground/50">Lessons completed</p>
@@ -113,7 +113,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
             </p>
             <div className="mt-4 overflow-x-auto rounded-xl border border-foreground/10">
               <table className="responsive-table w-full min-w-[640px] text-left text-sm">
-                <thead className="bg-black/20 text-xs uppercase tracking-wider text-foreground/40">
+                <thead className="bg-surface text-xs uppercase tracking-wider text-foreground/40">
                   <tr>
                     <th className="px-4 py-3">Learner</th>
                     <th className="px-4 py-3">Level</th>
@@ -157,8 +157,8 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
                             <span
                               className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                                 learner.atRisk
-                                  ? "bg-amber-400/15 text-amber-200"
-                                  : "bg-emerald-400/15 text-emerald-200"
+                                  ? "bg-amber-400/15 text-amber-600"
+                                  : "bg-emerald-400/15 text-emerald-600"
                               }`}
                             >
                               {learner.atRisk ? "At risk" : "On track"}
@@ -181,7 +181,7 @@ export default async function TeacherAnalyticsPage({ searchParams }: Props) {
             ) : (
               <ul className="mt-4 space-y-3">
                 {analytics.subjects.map((subject) => (
-                  <li key={subject.subjectId} className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+                  <li key={subject.subjectId} className="rounded-xl border border-foreground/10 bg-surface p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-semibold text-foreground">{subject.subjectName}</p>
                       <p className="text-xs text-foreground/50">

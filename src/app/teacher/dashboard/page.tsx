@@ -59,11 +59,11 @@ export default async function TeacherDashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-100">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-600">
                   <Users className="size-3.5" aria-hidden /> {detail.classroom.childCount}{" "}
                   {detail.classroom.childCount === 1 ? "learner" : "learners"}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-600">
                   <BookOpen className="size-3.5" aria-hidden />{" "}
                   {detail.roster.reduce((sum, child) => sum + child.lessonsCompleted, 0)}{" "}
                   {detail.roster.reduce((sum, child) => sum + child.lessonsCompleted, 0) === 1
@@ -75,7 +75,7 @@ export default async function TeacherDashboardPage() {
 
             <div className="mt-5 overflow-x-auto rounded-xl border border-foreground/10">
               <table className="responsive-table w-full min-w-[560px] text-left text-sm">
-                <thead className="bg-black/20 text-xs uppercase tracking-wider text-foreground/40">
+                <thead className="bg-surface text-xs uppercase tracking-wider text-foreground/40">
                   <tr>
                     <th className="px-4 py-3">Learner</th>
                     <th className="px-4 py-3">Level</th>

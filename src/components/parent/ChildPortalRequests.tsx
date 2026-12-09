@@ -47,9 +47,9 @@ type Message = { tone: "success" | "error"; text: string } | null;
 const emptyForm = { fullName: "", gender: "male", age: "", classId: "" };
 
 const statusStyles: Record<RequestStatus, string> = {
-  pending: "border-amber-400/30 bg-amber-400/10 text-amber-200",
-  approved: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
-  rejected: "border-rose-400/30 bg-rose-400/10 text-rose-200",
+  pending: "border-amber-400/30 bg-amber-400/10 text-amber-600",
+  approved: "border-emerald-400/30 bg-emerald-400/10 text-emerald-600",
+  rejected: "border-rose-400/30 bg-rose-400/10 text-rose-600",
 };
 
 const statusLabels: Record<RequestStatus, string> = {
@@ -163,7 +163,7 @@ export function ChildPortalRequests({
         action={
           <Link
             href="/child/login"
-            className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200"
+            className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-600"
           >
             <Sparkles className="size-3.5" aria-hidden /> Open child login
           </Link>
@@ -175,9 +175,9 @@ export function ChildPortalRequests({
             ["Rewards", "Stars, badges and progress saved per child."],
             ["Parent control", "You approve the account and can pause access anytime."],
           ].map(([title, body]) => (
-            <li key={title} className="rounded-xl border border-foreground/10 bg-black/15 p-4">
+            <li key={title} className="rounded-xl border border-foreground/10 bg-foreground/5 p-4">
               <p className="flex items-center gap-2 font-semibold text-foreground">
-                <Check className="size-4 text-emerald-300" aria-hidden /> {title}
+                <Check className="size-4 text-emerald-600" aria-hidden /> {title}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-foreground/55">{body}</p>
             </li>
@@ -198,10 +198,10 @@ export function ChildPortalRequests({
               value={form.fullName}
               onChange={(event) => setForm({ ...form, fullName: event.target.value })}
               placeholder="e.g. Ama Mensah"
-              className="w-full rounded-xl border border-foreground/15 bg-black/20 px-4 py-3 text-sm text-foreground placeholder:text-foreground/35 outline-none focus:border-emerald-400/50"
+              className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/35 outline-none focus:border-emerald-400/50"
               required
             />
-            {formErrors.fullName && <span className="text-xs text-rose-300">{formErrors.fullName}</span>}
+            {formErrors.fullName && <span className="text-xs text-rose-600">{formErrors.fullName}</span>}
           </label>
 
           <label className="block space-y-2">
@@ -215,7 +215,7 @@ export function ChildPortalRequests({
               <option value="female">Female</option>
               <option value="other">Other</option>
             </select>
-            {formErrors.gender && <span className="text-xs text-rose-300">{formErrors.gender}</span>}
+            {formErrors.gender && <span className="text-xs text-rose-600">{formErrors.gender}</span>}
           </label>
 
           <label className="block space-y-2">
@@ -227,10 +227,10 @@ export function ChildPortalRequests({
               value={form.age}
               onChange={(event) => setForm({ ...form, age: event.target.value })}
               placeholder={`${minAge}–${maxAge}`}
-              className="w-full rounded-xl border border-foreground/15 bg-black/20 px-4 py-3 text-sm text-foreground placeholder:text-foreground/35 outline-none focus:border-emerald-400/50"
+              className="w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/35 outline-none focus:border-emerald-400/50"
               required
             />
-            {formErrors.age && <span className="text-xs text-rose-300">{formErrors.age}</span>}
+            {formErrors.age && <span className="text-xs text-rose-600">{formErrors.age}</span>}
           </label>
 
           <label className="block space-y-2 sm:col-span-2">
@@ -248,7 +248,7 @@ export function ChildPortalRequests({
               className="w-full rounded-xl border border-foreground/15 bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-emerald-400/50"
               required
             />
-            {formErrors.classId && <span className="text-xs text-rose-300">{formErrors.classId}</span>}
+            {formErrors.classId && <span className="text-xs text-rose-600">{formErrors.classId}</span>}
           </label>
 
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
@@ -271,7 +271,7 @@ export function ChildPortalRequests({
           </div>
 
           <p className="flex items-start gap-2 text-xs leading-relaxed text-foreground/50 sm:col-span-2">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
             We use the name and email already on your verified parent profile. You will be notified here and by email
             once a developer reviews the request.
           </p>
@@ -318,7 +318,7 @@ export function ChildPortalRequests({
             {items.map((item) => {
               const pin = revealed[item.id];
               return (
-                <li key={item.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-5">
+                <li key={item.id} className="rounded-2xl border border-foreground/10 bg-foreground/5 p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-foreground">{item.fullName}</p>
@@ -335,14 +335,14 @@ export function ChildPortalRequests({
                   </div>
 
                   {item.status === "pending" && (
-                    <p className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-100/80">
+                    <p className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-600/80">
                       Your request is in the developer review queue. Keep this page bookmarked — you can tap
                       “Check status” to refresh.
                     </p>
                   )}
 
                   {item.status === "rejected" && (
-                    <div className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/5 px-4 py-3 text-sm text-rose-100/80">
+                    <div className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/5 px-4 py-3 text-sm text-rose-600/80">
                       {item.reviewNote
                         ? <>The developer could not approve this request: {item.reviewNote}</>
                         : "The developer could not approve this request. You can submit a new request with updated details."}
@@ -353,19 +353,19 @@ export function ChildPortalRequests({
                     <div className="mt-4 space-y-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-200/70">Child ID</p>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-600/70">Child ID</p>
                           <p className="font-mono text-xl font-semibold text-foreground">{item.childUsername}</p>
                         </div>
                         <Link
                           href="/child/login"
-                          className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200"
+                          className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-600"
                         >
                           Go to child login
                         </Link>
                       </div>
 
                       <div className="border-t border-emerald-400/15 pt-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-200/70">8-digit PIN</p>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-600/70">8-digit PIN</p>
                         {pin ? (
                           <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.2em] text-foreground">{pin}</p>
                         ) : item.hasPin ? (
@@ -399,27 +399,27 @@ export function ChildPortalRequests({
 
       {justSubmitted && (
         <Modal onClose={() => setJustSubmitted(null)} labelledBy="child-request-pop-title">
-          <div className="child-request-pop w-full max-w-md rounded-3xl border border-emerald-400/25 bg-[#0b1b33] p-7 text-center text-slate-100 shadow-2xl">
-            <span className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/10 text-emerald-300">
+          <div className="child-request-pop w-full max-w-md rounded-3xl border border-emerald-400/25 bg-surface p-7 text-center text-foreground shadow-2xl">
+            <span className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/10 text-emerald-600">
               <Clock3 className="size-8" aria-hidden />
             </span>
-            <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">Request submitted</p>
+            <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">Request submitted</p>
             <h2 id="child-request-pop-title" className="mt-2 text-2xl font-semibold">
               Please wait for approval
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               A developer will review {justSubmitted.fullName}&apos;s request. When the account is approved, the Child
-              ID and PIN will appear on this page and be sent to <span className="font-semibold text-white">{parentEmail}</span>.
+              ID and PIN will appear on this page and be sent to <span className="font-semibold text-foreground">{parentEmail}</span>.
             </p>
-            <div className="mt-5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-xs text-slate-400">
-              <p><span className="text-slate-200">Child:</span> {justSubmitted.fullName}</p>
-              <p className="mt-1"><span className="text-slate-200">Class:</span> {justSubmitted.className}</p>
-              <p className="mt-1"><span className="text-slate-200">Status:</span> Waiting for approval</p>
+            <div className="mt-5 rounded-xl border border-card-border bg-foreground/5 px-4 py-3 text-left text-xs text-muted-foreground">
+              <p><span className="text-foreground">Child:</span> {justSubmitted.fullName}</p>
+              <p className="mt-1"><span className="text-foreground">Class:</span> {justSubmitted.className}</p>
+              <p className="mt-1"><span className="text-foreground">Status:</span> Waiting for approval</p>
             </div>
             <button
               type="button"
               onClick={() => setJustSubmitted(null)}
-              className="mt-6 w-full rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0b1b33]"
+              className="mt-6 w-full rounded-xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background"
             >
               Got it
             </button>

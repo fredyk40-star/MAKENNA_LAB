@@ -267,7 +267,7 @@ export function GeneratedContentReview({
       )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] [&>*]:min-w-0">
-        <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+        <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-card">
           {loading ? (
             <div className="space-y-3 p-4">
               {[0, 1, 2].map((index) => (
@@ -291,7 +291,7 @@ export function GeneratedContentReview({
                       type="button"
                       onClick={() => selectContent(item.id)}
                       aria-pressed={selected}
-                      className={`w-full px-4 py-3 text-left transition ${selected ? "bg-emerald-400/10" : "hover:bg-white/[0.04]"}`}
+                      className={`w-full px-4 py-3 text-left transition ${selected ? "bg-emerald-400/10" : "hover:bg-surface"}`}
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium capitalize text-foreground">{item.contentType}</span>
@@ -338,7 +338,7 @@ export function GeneratedContentReview({
           )}
         </div>
 
-        <div className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+        <div className="rounded-2xl border border-foreground/10 bg-card p-4">
           {!selectedId ? (
             <div className="flex h-full min-h-[280px] flex-col items-center justify-center text-center">
               <ClipboardCheck className="size-8 text-foreground/20" aria-hidden />
@@ -429,7 +429,7 @@ export function GeneratedContentReview({
                     )
                   }
                   disabled={!auth.ready || !approvable || busy !== ""}
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-600 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <CheckCircle2 className="size-3.5" aria-hidden /> Approve
                 </button>
@@ -444,7 +444,7 @@ export function GeneratedContentReview({
                     )
                   }
                   disabled={!auth.ready || !rejectable || busy !== ""}
-                  className="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200 transition hover:bg-rose-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-600 transition hover:bg-rose-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <XCircle className="size-3.5" aria-hidden /> Reject
                 </button>
@@ -459,7 +459,7 @@ export function GeneratedContentReview({
                     )
                   }
                   disabled={!auth.ready || !configured || published || busy !== ""}
-                  className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200 transition hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-600 transition hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ShieldCheck className="size-3.5" aria-hidden /> {busy === "rescreen" ? "Re-screening…" : "Re-screen"}
                 </button>
@@ -505,20 +505,20 @@ export function GeneratedContentReview({
                 </span>
               </label>
               {needsRescreen && (
-                <p className="text-xs text-amber-200/80">
+                <p className="text-xs text-amber-600/80">
                   {detail.safetyStatus === "blocked"
                     ? "Moderation blocked this content. Edit it and re-screen before approving."
                     : "Content changed after moderation. Re-screen it before approving."}
                 </p>
               )}
               {!configured && (
-                <p className="text-xs text-rose-300">Re-screening is disabled until the AI provider is configured.</p>
+                <p className="text-xs text-rose-600">Re-screening is disabled until the AI provider is configured.</p>
               )}
               {!publishable && !published && (
                 <p className="text-xs text-foreground/40">Publishing is available only after approval.</p>
               )}
 
-              <div className="rounded-2xl border border-foreground/10 bg-white/[0.02] p-4">
+              <div className="rounded-2xl border border-foreground/10 bg-card p-4">
                 <h4 className="text-sm font-medium text-foreground">Regenerate a section</h4>
                 <p className="mt-1 text-xs text-foreground/45">
                   Queues a new job that replaces only the selected section, then returns the content to draft.
@@ -551,13 +551,13 @@ export function GeneratedContentReview({
                       )
                     }
                     disabled={!auth.ready || !configured || !section || published || busy !== ""}
-                    className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2.5 text-xs text-sky-200 transition hover:bg-sky-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2.5 text-xs text-sky-600 transition hover:bg-sky-400/20 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <RotateCcw className="size-3.5" aria-hidden /> {busy === "regenerate" ? "Queuing…" : "Regenerate section"}
                   </button>
                 </div>
                 {!configured && (
-                  <p className="mt-2 text-xs text-rose-300">Regeneration is disabled until the AI provider is configured.</p>
+                  <p className="mt-2 text-xs text-rose-600">Regeneration is disabled until the AI provider is configured.</p>
                 )}
               </div>
             </div>

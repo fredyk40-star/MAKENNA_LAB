@@ -51,9 +51,9 @@ type Report = {
 };
 
 function scoreTone(score: number): string {
-  if (score >= 85) return "text-emerald-300";
-  if (score >= 65) return "text-amber-300";
-  return "text-rose-300";
+  if (score >= 85) return "text-emerald-600";
+  if (score >= 65) return "text-amber-600";
+  return "text-rose-600";
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -124,7 +124,7 @@ export function AiEvaluationView() {
 
       <DeveloperCard title="In-house backend" description="Provider actually serving Makenna AI tutor requests.">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-emerald-200">
+          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-emerald-600">
             {status.provider}
           </span>
           <span className="text-foreground/55">delegates to</span>
@@ -136,8 +136,8 @@ export function AiEvaluationView() {
           <span
             className={
               status.configured
-                ? "ml-auto rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-emerald-200"
-                : "ml-auto rounded-full border border-rose-400/25 bg-rose-400/10 px-3 py-1 text-rose-200"
+                ? "ml-auto rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-emerald-600"
+                : "ml-auto rounded-full border border-rose-400/25 bg-rose-400/10 px-3 py-1 text-rose-600"
             }
           >
             {status.configured ? "configured" : "not configured"}
@@ -304,7 +304,7 @@ export function AiEvaluationView() {
         ) : (
           <div className="space-y-2">
             {data.recentNeedsAttention.map((row) => (
-              <div key={row.messageId} className="rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
+              <div key={row.messageId} className="rounded-xl border border-foreground/10 bg-card p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/45">
                   <span className="capitalize">{row.intent} · {new Date(row.createdAt).toLocaleString()}</span>
                   <span className={`font-semibold ${scoreTone(row.score)}`}>{row.score} · {row.verdict.replaceAll("_", " ")}</span>

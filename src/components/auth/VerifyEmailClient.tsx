@@ -102,7 +102,7 @@ export function VerifyEmailClient({ token }: { token: string | null }) {
         <Alert tone="info">Open the link from your verification email, or request a new one below.</Alert>
       )}
 
-      <div className="rounded-xl border border-foreground/10 bg-black/20 p-5">
+      <div className="rounded-xl border border-foreground/10 bg-surface p-5">
         <h2 className="mb-3 text-sm font-semibold text-foreground/85">Need a new verification link?</h2>
         <form onSubmit={handleResend} className="space-y-4" suppressHydrationWarning>
           <Field label="Account email" htmlFor="resend-email">

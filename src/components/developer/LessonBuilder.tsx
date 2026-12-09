@@ -812,13 +812,13 @@ export function LessonBuilder() {
       {optionsError && <Alert tone="error">{optionsError}</Alert>}
       {restoredDraft && !createdId && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-400/5 p-4">
-          <p className="text-sm text-sky-100">
+          <p className="text-sm text-sky-600">
             An unfinished lesson draft was restored from this browser. Submitting clears it automatically.
           </p>
           <button
             type="button"
             onClick={clearDraft}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 px-3 py-2 text-xs font-medium text-sky-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 px-3 py-2 text-xs font-medium text-sky-600"
           >
             <RotateCcw className="size-3.5" aria-hidden /> Discard draft
           </button>
@@ -826,7 +826,7 @@ export function LessonBuilder() {
       )}
 
       <form onSubmit={submit} className="space-y-5">
-        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
           <h2 className="text-lg font-semibold text-foreground">Lesson details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
@@ -839,7 +839,7 @@ export function LessonBuilder() {
                 options={subjects.map((subject) => ({ id: subject.id, label: subject.label }))}
                 placeholder={optionsError ? "Subjects unavailable" : "Select a subject"}
               />
-              {errorFields.subjectId && <span className="text-xs text-rose-300">{errorFields.subjectId}</span>}
+              {errorFields.subjectId && <span className="text-xs text-rose-600">{errorFields.subjectId}</span>}
             </div>
             <div className="space-y-1">
               <span className={labelClass}>Code</span>
@@ -881,14 +881,14 @@ export function LessonBuilder() {
               <span className="text-xs text-foreground/40">
                 Pick a recent pattern and MAKENNA will generate an unused code, or type your own.
               </span>
-              {codesError && <span className="text-xs text-amber-300">{codesError}</span>}
-              {errorFields.code && <span className="text-xs text-rose-300">{errorFields.code}</span>}
+              {codesError && <span className="text-xs text-amber-600">{codesError}</span>}
+              {errorFields.code && <span className="text-xs text-rose-600">{errorFields.code}</span>}
             </div>
           </div>
           <label className="block space-y-1">
             <span className={labelClass}>Title</span>
             <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} placeholder="Understanding fractions" className={inputClass} />
-            {errorFields.title && <span className="text-xs text-rose-300">{errorFields.title}</span>}
+            {errorFields.title && <span className="text-xs text-rose-600">{errorFields.title}</span>}
           </label>
           <label className="block space-y-1">
             <span className={labelClass}>Description</span>
@@ -910,32 +910,32 @@ export function LessonBuilder() {
             <label className="space-y-1">
               <span className={labelClass}>Min age <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.minAge.hint})</span></span>
               <input type="number" min={3} max={18} value={minAge} onChange={(event) => setMinAge(event.target.value)} className={inputClass} />
-              {errorFields.minAge && <span className="text-xs text-rose-300">{errorFields.minAge}</span>}
+              {errorFields.minAge && <span className="text-xs text-rose-600">{errorFields.minAge}</span>}
             </label>
             <label className="space-y-1">
               <span className={labelClass}>Max age <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.maxAge.hint})</span></span>
               <input type="number" min={3} max={18} value={maxAge} onChange={(event) => setMaxAge(event.target.value)} className={inputClass} />
-              {errorFields.maxAge && <span className="text-xs text-rose-300">{errorFields.maxAge}</span>}
+              {errorFields.maxAge && <span className="text-xs text-rose-600">{errorFields.maxAge}</span>}
             </label>
             <label className="space-y-1">
               <span className={labelClass}>Difficulty <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.difficulty.hint})</span></span>
               <input type="number" min={1} max={5} value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className={inputClass} />
-              {errorFields.difficulty && <span className="text-xs text-rose-300">{errorFields.difficulty}</span>}
+              {errorFields.difficulty && <span className="text-xs text-rose-600">{errorFields.difficulty}</span>}
             </label>
             <label className="space-y-1">
               <span className={labelClass}>Minutes <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.estimatedMinutes.hint})</span></span>
               <input type="number" min={1} max={240} value={estimatedMinutes} onChange={(event) => setEstimatedMinutes(event.target.value)} className={inputClass} />
-              {errorFields.estimatedMinutes && <span className="text-xs text-rose-300">{errorFields.estimatedMinutes}</span>}
+              {errorFields.estimatedMinutes && <span className="text-xs text-rose-600">{errorFields.estimatedMinutes}</span>}
             </label>
             <label className="space-y-1">
               <span className={labelClass}>XP reward <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.xpReward.hint})</span></span>
               <input type="number" min={0} max={500} value={xpReward} onChange={(event) => setXpReward(event.target.value)} className={inputClass} />
-              {errorFields.xpReward && <span className="text-xs text-rose-300">{errorFields.xpReward}</span>}
+              {errorFields.xpReward && <span className="text-xs text-rose-600">{errorFields.xpReward}</span>}
             </label>
             <label className="space-y-1">
               <span className={labelClass}>Sort order <span className={hintClass}>({LESSON_BUILDER_NUMBER_FIELDS.sortOrder.hint})</span></span>
               <input type="number" min={0} max={10000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className={inputClass} />
-              {errorFields.sortOrder && <span className="text-xs text-rose-300">{errorFields.sortOrder}</span>}
+              {errorFields.sortOrder && <span className="text-xs text-rose-600">{errorFields.sortOrder}</span>}
             </label>
           </div>
         </section>
@@ -1014,7 +1014,7 @@ export function LessonBuilder() {
           </button>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-foreground">Learning objectives</h2>
@@ -1056,7 +1056,7 @@ export function LessonBuilder() {
                 </div>
               </div>
               {objectives.length > 1 && (
-                <button type="button" onClick={() => setObjectives((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300">
+                <button type="button" onClick={() => setObjectives((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-600">
                   <Trash2 className="size-3.5" aria-hidden /> Remove
                 </button>
               )}
@@ -1064,7 +1064,7 @@ export function LessonBuilder() {
           ))}
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-foreground">Curriculum mapping</h2>
@@ -1075,7 +1075,7 @@ export function LessonBuilder() {
             </button>
           </div>
           {taxonomyError && (
-            <p className="text-xs text-amber-300">
+            <p className="text-xs text-amber-600">
               {taxonomyError}{" "}
               <Link href="/developer/curriculum/taxonomy" className="font-semibold underline">
                 Open Curriculum taxonomy
@@ -1097,7 +1097,7 @@ export function LessonBuilder() {
                   disabled={taxonomyLoading}
                 />
                 {errorFields[`mappings.${index}.curriculumSubjectId`] && (
-                  <span className="text-xs text-rose-300">{errorFields[`mappings.${index}.curriculumSubjectId`]}</span>
+                  <span className="text-xs text-rose-600">{errorFields[`mappings.${index}.curriculumSubjectId`]}</span>
                 )}
               </div>
               <div className="block space-y-1">
@@ -1164,14 +1164,14 @@ export function LessonBuilder() {
                 <span className={labelClass}>Source reference</span>
                 <input value={mapping.sourceReference} onChange={(event) => updateMapping(index, { sourceReference: event.target.value })} placeholder="Source reference" className={`${inputClass} sm:col-span-2`} />
               </label>
-              <button type="button" onClick={() => setMappings((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300 sm:col-span-2">
+              <button type="button" onClick={() => setMappings((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-600 sm:col-span-2">
                 <Trash2 className="size-3.5" aria-hidden /> Remove
               </button>
             </div>
           ))}
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-foreground">Sections</h2>
@@ -1195,7 +1195,7 @@ export function LessonBuilder() {
                   <input value={section.title} onChange={(event) => updateSection(index, { title: event.target.value })} placeholder="Section title" className={inputClass} />
                 </label>
               </div>
-              {errorFields[`sections.${index}.position`] && <p className="text-xs text-rose-300">{errorFields[`sections.${index}.position`]}</p>}
+              {errorFields[`sections.${index}.position`] && <p className="text-xs text-rose-600">{errorFields[`sections.${index}.position`]}</p>}
               <label className="block space-y-1">
                 <span className={labelClass}>Content</span>
                 <textarea value={section.content} onChange={(event) => updateSection(index, { content: event.target.value })} placeholder="Section content" rows={4} className={inputClass} />
@@ -1208,7 +1208,7 @@ export function LessonBuilder() {
               <div className="space-y-2 rounded-xl border border-foreground/10 bg-foreground/[0.02] p-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className={labelClass}>Resources</span>
-                  <button type="button" onClick={() => addResource(index)} className="inline-flex items-center gap-1 text-xs text-emerald-200">
+                  <button type="button" onClick={() => addResource(index)} className="inline-flex items-center gap-1 text-xs text-emerald-600">
                     <Plus className="size-3.5" aria-hidden /> Add resource
                   </button>
                 </div>
@@ -1248,12 +1248,12 @@ export function LessonBuilder() {
                       type="button"
                       aria-label="Remove resource"
                       onClick={() => removeResource(index, resourceIndex)}
-                      className="mb-0.5 rounded-lg border border-foreground/15 p-2.5 text-foreground/50 hover:border-rose-400/40 hover:text-rose-200"
+                      className="mb-0.5 rounded-lg border border-foreground/15 p-2.5 text-foreground/50 hover:border-rose-400/40 hover:text-rose-600"
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
                     {errorFields[`sections.${index}.resources.${resourceIndex}.url`] && (
-                      <p className="text-xs text-rose-300 sm:col-span-4">{errorFields[`sections.${index}.resources.${resourceIndex}.url`]}</p>
+                      <p className="text-xs text-rose-600 sm:col-span-4">{errorFields[`sections.${index}.resources.${resourceIndex}.url`]}</p>
                     )}
                   </div>
                 ))}
@@ -1262,7 +1262,7 @@ export function LessonBuilder() {
               <div className="space-y-2 rounded-xl border border-foreground/10 bg-foreground/[0.02] p-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className={labelClass}>Exercises</span>
-                  <button type="button" onClick={() => addExercise(index)} className="inline-flex items-center gap-1 text-xs text-emerald-200">
+                  <button type="button" onClick={() => addExercise(index)} className="inline-flex items-center gap-1 text-xs text-emerald-600">
                     <Plus className="size-3.5" aria-hidden /> Add exercise
                   </button>
                 </div>
@@ -1292,7 +1292,7 @@ export function LessonBuilder() {
                       type="button"
                       aria-label="Remove exercise"
                       onClick={() => removeExercise(index, exerciseIndex)}
-                      className="mb-0.5 rounded-lg border border-foreground/15 p-2.5 text-foreground/50 hover:border-rose-400/40 hover:text-rose-200"
+                      className="mb-0.5 rounded-lg border border-foreground/15 p-2.5 text-foreground/50 hover:border-rose-400/40 hover:text-rose-600"
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
@@ -1301,7 +1301,7 @@ export function LessonBuilder() {
               </div>
 
               {sections.length > 1 && (
-                <button type="button" onClick={() => removeSection(index)} className="inline-flex items-center gap-1 text-xs text-rose-300">
+                <button type="button" onClick={() => removeSection(index)} className="inline-flex items-center gap-1 text-xs text-rose-600">
                   <Trash2 className="size-3.5" aria-hidden /> Remove section
                 </button>
               )}
@@ -1311,10 +1311,10 @@ export function LessonBuilder() {
 
         {error && <Alert tone="error">{error}</Alert>}
         {Object.keys(errorFields).length > 0 && (
-          <ul className="space-y-1 rounded-xl border border-rose-400/30 bg-rose-500/5 p-4 text-sm text-rose-200" aria-live="polite">
+          <ul className="space-y-1 rounded-xl border border-rose-400/30 bg-rose-500/5 p-4 text-sm text-rose-600" aria-live="polite">
             {Object.entries(errorFields).map(([field, message]) => (
               <li key={field}>
-                <span className="font-mono text-xs text-rose-300">{field}</span>: {message}
+                <span className="font-mono text-xs text-rose-600">{field}</span>: {message}
               </li>
             ))}
           </ul>

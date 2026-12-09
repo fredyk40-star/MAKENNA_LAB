@@ -139,7 +139,7 @@ export function AiReviewManager() {
         ) : (
           <div className="space-y-3">
             {generated.map((item) => (
-              <div key={item.id} className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+              <div key={item.id} className="rounded-2xl border border-foreground/10 bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium text-foreground/85">{item.contentType} · {item.reviewStatus} · {item.safetyStatus}</p>
@@ -150,24 +150,24 @@ export function AiReviewManager() {
                       type="button"
                       disabled={!ready || busyId === item.id}
                       onClick={() => void rescreen(item)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-600 disabled:opacity-40"
                     ><ShieldCheck className="size-3.5" aria-hidden /> Re-screen</button>
                     <button
                       type="button"
                       disabled={!ready || busyId === item.id || needsRescreen(item)}
                       onClick={() => void review(item, "approved")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-600 disabled:opacity-40"
                     ><Check className="size-3.5" aria-hidden /> Approve</button>
                     <button
                       type="button"
                       disabled={!ready || busyId === item.id}
                       onClick={() => void review(item, "rejected")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-600 disabled:opacity-40"
                     ><X className="size-3.5" aria-hidden /> Reject</button>
                   </div>
                 </div>
                 {needsRescreen(item) && (
-                  <p className="mt-2 text-xs text-amber-200/80">
+                  <p className="mt-2 text-xs text-amber-600/80">
                     {item.safetyStatus === "blocked"
                       ? "Moderation blocked this content. Re-screen it before approving."
                       : "Content changed after moderation. Re-screen it before approving."}
@@ -192,9 +192,9 @@ export function AiReviewManager() {
         ) : (
           <div className="space-y-2">
             {events.map((event) => (
-              <div key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
+              <div key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-card p-3">
                 <div>
-                  <p className="flex items-center gap-2 text-sm text-foreground/85"><ShieldAlert className="size-4 text-amber-300" aria-hidden /> {event.eventType} · {event.severity}</p>
+                  <p className="flex items-center gap-2 text-sm text-foreground/85"><ShieldAlert className="size-4 text-amber-600" aria-hidden /> {event.eventType} · {event.severity}</p>
                   <p className="text-xs text-foreground/40">{new Date(event.createdAt).toLocaleString()}</p>
                 </div>
                 <button

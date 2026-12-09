@@ -148,7 +148,7 @@ export function LoginForm({
           </Field>
 
           <div className="text-right">
-            <Link href="/forgot-password" className="text-sm text-emerald-300 hover:underline">
+            <Link href="/forgot-password" className="text-sm text-emerald-600 hover:underline">
               Forgot your password?
             </Link>
           </div>
@@ -159,7 +159,7 @@ export function LoginForm({
 
           <p className="text-center text-sm text-foreground/55">
             New to MAKENNA LAB?{" "}
-            <Link href="/register" className="font-semibold text-emerald-300 hover:underline">
+            <Link href="/register" className="font-semibold text-emerald-600 hover:underline">
               Create a parent account
             </Link>
           </p>
@@ -171,7 +171,7 @@ export function LoginForm({
           </p>
         </form>
       ) : (
-        <form onSubmit={handleChildSubmit} className="space-y-4 rounded-2xl border border-white/10 bg-[#0b1b33] p-4 text-slate-100 sm:space-y-5 sm:p-5" noValidate suppressHydrationWarning>
+        <form onSubmit={handleChildSubmit} className="space-y-4 rounded-2xl border border-card-border bg-surface p-4 text-foreground sm:space-y-5 sm:p-5" noValidate suppressHydrationWarning>
           <Field label="Child ID" htmlFor="child-code" hint="Type the digits from your ID (the kid- prefix is added).">
             <div className="flex items-center gap-2">
               <span className="rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-3 text-sm text-foreground/70">kid-</span>
@@ -207,14 +207,14 @@ export function LoginForm({
           <button
             type="submit"
             disabled={!ready || busy}
-            className="inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#0b1b33] transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Please wait…" : "Start learning"}
           </button>
 
-          <p className="text-center text-sm text-slate-400">
+          <p className="text-center text-sm text-muted-foreground">
             Are you a parent?{" "}
-            <button type="button" onClick={() => onModeChange("parent")} className="font-semibold text-white hover:underline">
+            <button type="button" onClick={() => onModeChange("parent")} className="font-semibold text-foreground hover:underline">
               Use parent sign in
             </button>
           </p>
@@ -228,7 +228,7 @@ export function LoginForm({
           className="group flex w-full items-center justify-between rounded-2xl border border-sky-400/20 bg-sky-400/5 px-4 py-3 text-left transition hover:border-sky-400/35 hover:bg-sky-400/10"
         >
           <span className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-sky-400/15 text-sky-600">
               <GraduationCap className="size-5" aria-hidden />
             </span>
             <span>
@@ -236,7 +236,7 @@ export function LoginForm({
               <span className="block text-xs text-foreground/55">Access your classroom and assignments</span>
             </span>
           </span>
-          <span className="text-xs font-semibold text-sky-200 transition group-hover:translate-x-0.5">Open →</span>
+          <span className="text-xs font-semibold text-sky-600 transition group-hover:translate-x-0.5">Open →</span>
         </button>
       </div>
 
@@ -249,23 +249,23 @@ export function LoginForm({
           className={`absolute inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity duration-300 ${showTeacher ? "opacity-100" : "opacity-0"}`}
         />
         <aside
-          className={`absolute inset-y-0 left-0 flex w-[min(92vw,28rem)] flex-col border-r border-white/10 bg-[#081426] text-slate-100 shadow-2xl transition-transform duration-300 ease-out ${showTeacher ? "translate-x-0" : "-translate-x-full"}`}
+          className={`absolute inset-y-0 left-0 flex w-[min(92vw,28rem)] flex-col border-r border-card-border bg-surface text-foreground shadow-2xl transition-transform duration-300 ease-out ${showTeacher ? "translate-x-0" : "-translate-x-full"}`}
           role="dialog"
           aria-modal="true"
           aria-label="Teacher sign in"
         >
-          <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5">
+          <div className="flex items-start justify-between gap-4 border-b border-card-border px-6 py-5">
             <div>
-              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-sky-300">
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">
                 <GraduationCap className="size-4" aria-hidden /> Teacher portal
               </p>
-              <h2 className="mt-2 text-2xl font-bold text-white">Teacher sign in</h2>
-              <p className="mt-1 text-sm text-slate-300">Sign in to manage your class and assignments.</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground">Teacher sign in</h2>
+              <p className="mt-1 text-sm text-foreground">Sign in to manage your class and assignments.</p>
             </div>
             <button
               type="button"
               onClick={() => setShowTeacher(false)}
-              className="inline-flex size-10 items-center justify-center rounded-full border border-white/15 text-slate-200 transition hover:bg-white/10"
+              className="inline-flex size-10 items-center justify-center rounded-full border border-card-border text-foreground transition hover:bg-surface"
               aria-label="Close"
             >
               <X className="size-4" aria-hidden />
@@ -304,15 +304,15 @@ export function LoginForm({
               <button
                 type="submit"
                 disabled={!ready || teacherBusy}
-                className="inline-flex w-full items-center justify-center rounded-full bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center rounded-full bg-sky-400 px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {teacherBusy ? "Signing in…" : "Sign in to classroom"}
               </button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-400">
+            <p className="mt-6 text-center text-sm text-muted-foreground">
               Need the full page?{" "}
-              <Link href="/teacher/login" className="font-semibold text-sky-300 hover:underline">
+              <Link href="/teacher/login" className="font-semibold text-sky-600 hover:underline">
                 Open teacher login
               </Link>
             </p>

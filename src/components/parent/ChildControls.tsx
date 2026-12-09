@@ -152,7 +152,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
         description="Pause access or choose which learning areas are available."
         icon={ShieldAlert}
       >
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-foreground/10 bg-black/20 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-4">
           <div className="flex-1">
             <p className="text-sm font-medium text-foreground">Account access</p>
             <p className="text-xs text-foreground/50">
@@ -163,7 +163,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
             type="button"
             onClick={toggleStatus}
             disabled={busy === "status"}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${child.status === "active" ? "border-amber-400/30 text-amber-200 hover:bg-amber-400/10" : "border-emerald-400/30 text-emerald-200 hover:bg-emerald-400/10"}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${child.status === "active" ? "border-amber-400/30 text-amber-600 hover:bg-amber-400/10" : "border-emerald-400/30 text-emerald-600 hover:bg-emerald-400/10"}`}
           >
             {child.status === "active" ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
             {child.status === "active" ? "Pause access" : "Resume access"}
@@ -172,7 +172,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
 
         <div className="mt-5 space-y-3">
           <CheckboxField id="permission-ai" checked={permissions.aiTutorEnabled} onChange={(value) => updatePermission("aiTutorEnabled", value)}>
-            <span className="inline-flex items-center gap-1.5 font-medium"><Bot className="size-3.5 text-emerald-300" aria-hidden /> AI Tutor access</span>
+            <span className="inline-flex items-center gap-1.5 font-medium"><Bot className="size-3.5 text-emerald-600" aria-hidden /> AI Tutor access</span>
             <span className="mt-0.5 block text-xs text-foreground/45">Off by default. Enable only when you are comfortable with AI-assisted learning.</span>
           </CheckboxField>
           <CheckboxField id="permission-lessons" checked={permissions.lessonsEnabled} onChange={(value) => updatePermission("lessonsEnabled", value)}>
@@ -216,7 +216,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
           type="button"
           onClick={saveChallengeParticipation}
           disabled={busy === "challenge" || !ready}
-          className="mt-4 rounded-full border border-amber-400/40 px-5 py-2.5 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10 disabled:opacity-50"
+          className="mt-4 rounded-full border border-amber-400/40 px-5 py-2.5 text-sm font-semibold text-amber-600 transition hover:bg-amber-400/10 disabled:opacity-50"
         >
           {busy === "challenge" ? "Saving…" : "Save challenge setting"}
         </button>
@@ -236,14 +236,14 @@ export function ChildControls({ child }: { child: ChildDto }) {
           type="button"
           onClick={resetPin}
           disabled={busy === "pin" || !ready}
-          className="mt-4 rounded-full border border-emerald-400/40 px-5 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-400/10 disabled:opacity-50"
+          className="mt-4 rounded-full border border-emerald-400/40 px-5 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-400/10 disabled:opacity-50"
         >
           {busy === "pin" ? "Resetting…" : "Reset PIN"}
         </button>
       </ParentCard>
 
       <ParentCard title="Parent consent" description="Consent is required for child sign-in. Withdrawing it immediately revokes child sessions." icon={ShieldCheck} tone="emerald">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-foreground/10 bg-black/20 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-foreground/10 bg-foreground/5 p-4">
           <div>
             <p className="text-sm font-medium text-foreground">
               Status: {child.consentStatus === "granted" ? "Granted" : child.consentStatus === "revoked" ? "Withdrawn" : "Not granted"}
@@ -257,7 +257,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
             type="button"
             onClick={() => updateConsent(child.consentStatus === "granted" ? "revoke" : "grant")}
             disabled={busy === "consent" || !ready}
-            className="rounded-full border border-emerald-400/40 px-5 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-400/10 disabled:opacity-50"
+            className="rounded-full border border-emerald-400/40 px-5 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-400/10 disabled:opacity-50"
           >
             {busy === "consent"
               ? "Updating…"
@@ -285,7 +285,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
           type="button"
           onClick={submitDeletionRequest}
           disabled={busy === "delete" || !ready || reason.trim().length < 10}
-          className="mt-4 rounded-full border border-rose-400/40 px-5 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50"
+          className="mt-4 rounded-full border border-rose-400/40 px-5 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-400/10 disabled:opacity-50"
         >
           {busy === "delete" ? "Submitting…" : "Submit deletion request"}
         </button>

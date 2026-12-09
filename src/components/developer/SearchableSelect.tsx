@@ -8,7 +8,7 @@ type SearchOption = { id: string; label: string };
 const triggerClass =
   "flex min-h-11 w-full min-w-0 flex-nowrap items-center justify-between gap-3 rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-left text-sm text-foreground outline-none transition focus:border-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-50";
 const panelClass =
-  "absolute left-0 z-50 w-full max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-foreground/15 bg-slate-950 shadow-xl";
+  "absolute left-0 z-50 w-full max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-foreground/15 bg-surface shadow-xl";
 const searchClass =
   "w-full min-w-0 rounded-lg border border-foreground/15 bg-card py-2 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/35 focus:border-emerald-400/50";
 const nativeSelectClass =
@@ -140,7 +140,7 @@ export function SearchableSelect({
             {selectedParts?.label ?? placeholder}
           </span>
           {selectedParts?.status && (
-            <span className="hidden shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-medium capitalize text-emerald-200 sm:inline-flex">
+            <span className="hidden shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-medium capitalize text-emerald-600 sm:inline-flex">
               {selectedParts.status}
             </span>
           )}
@@ -179,7 +179,7 @@ export function SearchableSelect({
                     onChange("");
                     close();
                   }}
-                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-foreground/55 transition hover:bg-white/10"
+                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-foreground/55 transition hover:bg-surface"
                 >
                   Clear selection
                 </button>
@@ -197,7 +197,7 @@ export function SearchableSelect({
                       onChange(option.id);
                       close();
                     }}
-                    className="flex min-h-9 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm text-foreground transition hover:bg-white/10 aria-selected:bg-emerald-400/10 aria-selected:text-emerald-100 sm:py-2"
+                    className="flex min-h-9 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm text-foreground transition hover:bg-surface aria-selected:bg-emerald-400/10 aria-selected:text-emerald-600 sm:py-2"
                   >
                     <Check
                       className={`size-4 shrink-0 ${option.id === value ? "opacity-100" : "opacity-0"}`}
@@ -358,7 +358,7 @@ export function SearchableMultiSelect({
               <button
                 type="button"
                 onClick={() => onChange([])}
-                className="shrink-0 rounded-lg px-2 py-2 text-xs text-foreground/55 transition hover:bg-white/10 hover:text-foreground"
+                className="shrink-0 rounded-lg px-2 py-2 text-xs text-foreground/55 transition hover:bg-surface hover:text-foreground"
               >
                 Clear
               </button>
@@ -380,7 +380,7 @@ export function SearchableMultiSelect({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => toggle(option.id)}
-                    className="flex min-h-10 w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-foreground transition hover:bg-white/10 aria-selected:bg-emerald-400/10"
+                    className="flex min-h-10 w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-foreground transition hover:bg-surface aria-selected:bg-emerald-400/10"
                   >
                     <span className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${isSelected ? "border-emerald-300 bg-emerald-400 text-emerald-950" : "border-foreground/35"}`}>
                       {isSelected && <Check className="size-3" aria-hidden />}
@@ -395,7 +395,7 @@ export function SearchableMultiSelect({
             )}
           </ul>
           <div className="border-t border-foreground/10 p-2 text-right">
-            <button type="button" onClick={close} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-100">
+            <button type="button" onClick={close} className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-600">
               Done
             </button>
           </div>

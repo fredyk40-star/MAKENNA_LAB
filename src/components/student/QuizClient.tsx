@@ -253,30 +253,30 @@ export function QuizClient({
             {result.correctAnswers} of {result.totalQuestions} correct
           </span>
           {result.xpAwarded > 0 && (
-            <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-100">
+            <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">
               +{result.xpAwarded} XP
             </span>
           )}
           {Boolean(result.starsAwarded) && (
-            <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100">
+            <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600">
               +{result.starsAwarded} ★
             </span>
           )}
           {result.timedOut && (
-            <span className="rounded-full border border-rose-400/25 bg-rose-400/10 px-3 py-1.5 text-xs font-semibold text-rose-100">
+            <span className="rounded-full border border-rose-400/25 bg-rose-400/10 px-3 py-1.5 text-xs font-semibold text-rose-600">
               Time expired
             </span>
           )}
         </div>
         {result.certificate && (
-          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100">
+          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-600">
             <FileBadge className="size-4" aria-hidden /> Certificate earned: {result.certificate.code}
           </div>
         )}
         {Boolean(result.badges?.length) && (
           <div className="mt-4 flex flex-wrap gap-2">
             {result.badges?.map((badge) => (
-              <span key={badge.code} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-100">
+              <span key={badge.code} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-600">
                 <Sparkles className="mr-1 inline size-3" aria-hidden /> {badge.title}
               </span>
             ))}
@@ -285,15 +285,15 @@ export function QuizClient({
         {Boolean(result.details?.length) && (
           <div className="mt-6 space-y-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Lightbulb className="size-4 text-amber-300" aria-hidden /> Question-by-question feedback
+              <Lightbulb className="size-4 text-amber-600" aria-hidden /> Question-by-question feedback
             </h3>
             {result.details?.map((detail) => (
-              <div key={detail.questionId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+              <div key={detail.questionId} className="rounded-2xl border border-foreground/10 bg-surface p-4">
                 <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
                   {detail.isCorrect ? (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
                   ) : (
-                    <XCircle className="mt-0.5 size-4 shrink-0 text-rose-300" aria-hidden />
+                    <XCircle className="mt-0.5 size-4 shrink-0 text-rose-600" aria-hidden />
                   )}
                   {detail.prompt}
                 </p>
@@ -307,8 +307,8 @@ export function QuizClient({
         )}
         {Boolean(result.recommendations?.length) && (
           <div className="mt-5 rounded-2xl border border-sky-400/20 bg-sky-400/10 p-4">
-            <p className="text-sm font-semibold text-sky-100">What to revise next</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-sky-100/80">
+            <p className="text-sm font-semibold text-sky-600">What to revise next</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-sky-600/80">
               {result.recommendations?.map((recommendation) => (
                 <li key={recommendation}>{recommendation}</li>
               ))}
@@ -373,12 +373,12 @@ export function QuizClient({
         >
           <p className="text-xs text-foreground/45">{tone.instructions}</p>
           {quiz.timeLimitSeconds && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-200/80">
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-600/80">
               <Clock3 className="size-3.5" aria-hidden /> You will have {Math.round(quiz.timeLimitSeconds / 60)} minutes.
             </p>
           )}
           {quiz.hasActiveAttempt && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-sky-200/80">
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-sky-600/80">
               <Clock3 className="size-3.5" aria-hidden /> Your earlier attempt is still running — resume where you left off.
             </p>
           )}
@@ -416,7 +416,7 @@ export function QuizClient({
         tone="violet"
         action={
           secondsLeft !== null ? (
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${secondsLeft < 30 ? "border-rose-400/30 bg-rose-400/10 text-rose-100" : "border-foreground/15 bg-foreground/5 text-foreground/65"}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${secondsLeft < 30 ? "border-rose-400/30 bg-rose-400/10 text-rose-600" : "border-foreground/15 bg-foreground/5 text-foreground/65"}`}>
               <Clock3 className="size-3.5" aria-hidden /> {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
             </span>
           ) : undefined
@@ -433,7 +433,7 @@ export function QuizClient({
                 position === index
                   ? "border-emerald-300 bg-emerald-400/25 text-foreground"
                   : isAnswered(item, answers[item.id])
-                    ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
+                    ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-600"
                     : "border-foreground/15 bg-foreground/5 text-foreground/45"
               }`}
             >
@@ -472,7 +472,7 @@ export function QuizClient({
                       : "border-foreground/12 bg-foreground/5 text-foreground/70 hover:border-foreground/30 hover:text-foreground"
                   }`}
                 >
-                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-foreground/25 text-foreground/45"}`}>
+                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? "border-emerald-300 bg-emerald-400/20 text-emerald-600" : "border-foreground/25 text-foreground/45"}`}>
                     {String.fromCharCode(65 + (position % 26))}
                   </span>
                   {option.content}
@@ -489,7 +489,7 @@ export function QuizClient({
             onChange={(event) => setForQuestion({ responseText: event.target.value })}
             placeholder="Type your answer"
             maxLength={2000}
-            className="mt-5 w-full rounded-xl border border-foreground/15 bg-black/25 px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-400/50"
+            className="mt-5 w-full rounded-xl border border-foreground/15 bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-400/50"
           />
         )}
 
@@ -505,7 +505,7 @@ export function QuizClient({
                       responseData: { ...answer?.responseData, [match.promptText]: event.target.value },
                     })
                   }
-                  className="mt-1.5 w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+                  className="mt-1.5 w-full rounded-xl border border-foreground/15 bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
                 >
                   <option value="">Choose an answer…</option>
                   {match.choices.map((choice) => (

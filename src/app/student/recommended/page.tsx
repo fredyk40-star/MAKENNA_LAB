@@ -36,7 +36,7 @@ export default async function StudentRecommendedPage() {
               return (
                 <li key={`${item.type}-${item.id}`}>
                   <Link href={href} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-4 transition hover:bg-foreground/10">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300"><Icon className="size-4" aria-hidden /></span>
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-600"><Icon className="size-4" aria-hidden /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
                       <p className="text-xs text-foreground/45">{item.reason}</p>

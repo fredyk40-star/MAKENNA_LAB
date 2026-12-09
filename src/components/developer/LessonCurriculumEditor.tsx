@@ -251,13 +251,13 @@ export function LessonCurriculumEditor({ lessonId }: { lessonId: string }) {
       )}
       <p className="text-xs text-foreground/45">
         Need to add taxonomy records first?{" "}
-        <Link href="/developer/curriculum/taxonomy" className="font-semibold text-emerald-200 underline">
+        <Link href="/developer/curriculum/taxonomy" className="font-semibold text-emerald-600 underline">
           Open Curriculum taxonomy
         </Link>
         .
       </p>
 
-      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Lesson objectives</h2>
@@ -289,14 +289,14 @@ export function LessonCurriculumEditor({ lessonId }: { lessonId: string }) {
                 disabled={!objective.curriculumIndicatorId}
               />
             </div>
-            <button type="button" onClick={() => setObjectives((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300">
+            <button type="button" onClick={() => setObjectives((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-600">
               <Trash2 className="size-3.5" aria-hidden /> Remove
             </button>
           </div>
         ))}
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+      <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Curriculum mappings</h2>
@@ -361,7 +361,7 @@ export function LessonCurriculumEditor({ lessonId }: { lessonId: string }) {
               <span className={labelClass}>Source reference</span>
               <input value={mapping.sourceReference ?? ""} onChange={(event) => updateMapping(index, { sourceReference: event.target.value })} className={inputClass} />
             </label>
-            <button type="button" onClick={() => setMappings((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-300 sm:col-span-2">
+            <button type="button" onClick={() => setMappings((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="inline-flex items-center gap-1 text-xs text-rose-600 sm:col-span-2">
               <Trash2 className="size-3.5" aria-hidden /> Remove
             </button>
           </div>

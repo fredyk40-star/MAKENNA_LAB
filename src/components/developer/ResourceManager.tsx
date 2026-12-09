@@ -294,7 +294,7 @@ export function ResourceManager({
 
       {loadError && <Alert tone="error">{loadError}</Alert>}
 
-      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3, 4].map((index) => (
@@ -311,7 +311,7 @@ export function ResourceManager({
         ) : (
           <div className="w-full min-w-0 max-w-full overflow-x-auto">
             <table className="responsive-table w-full min-w-[720px] text-left text-sm">
-              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
+              <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   {config.columns.map((column) => (
                     <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
@@ -321,15 +321,15 @@ export function ResourceManager({
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((row) => (
-                  <tr key={row.id} className="transition hover:bg-white/[0.03]">
+                  <tr key={row.id} className="transition hover:bg-surface">
                     {config.columns.map((column) => (
                       <td key={column.key} data-label={column.label} className="px-4 py-3 align-top text-foreground/75">
                         {column.kind === "status" ? (
-                          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs capitalize text-emerald-200">
+                          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs capitalize text-emerald-600">
                             {cell(row[column.key], column.kind).replaceAll("_", " ")}
                           </span>
                         ) : column.kind === "boolean" ? (
-                          <span className={row[column.key] ? "text-emerald-300" : "text-foreground/40"}>
+                          <span className={row[column.key] ? "text-emerald-600" : "text-foreground/40"}>
                             {cell(row[column.key], column.kind)}
                           </span>
                         ) : (
@@ -345,7 +345,7 @@ export function ResourceManager({
                               href={config.rowLink.hrefTemplate.replace("{id}", encodeURIComponent(row.id))}
                               aria-label={`${config.rowLink.label}: ${String(row.title ?? row.id)}`}
                               title={config.rowLink.label}
-                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-200"
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-sky-400/40 hover:text-sky-600"
                             >
                               <ListChecks className="size-3.5" aria-hidden />
                             </Link>
@@ -365,7 +365,7 @@ export function ResourceManager({
                               type="button"
                               onClick={() => openEdit(row)}
                               aria-label={`Edit ${config.title}`}
-                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-200"
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-600"
                             >
                               <Pencil className="size-3.5" aria-hidden />
                             </button>
@@ -375,7 +375,7 @@ export function ResourceManager({
                               type="button"
                               onClick={() => setDeleting(row)}
                               aria-label={`Delete ${config.title}`}
-                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-rose-400/40 hover:text-rose-200"
+                              className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-rose-400/40 hover:text-rose-600"
                             >
                               <Trash2 className="size-3.5" aria-hidden />
                             </button>
@@ -449,7 +449,7 @@ export function ResourceManager({
                         className="size-4 rounded border-surface-border accent-emerald-400"
                       />
                       <span className="text-sm font-medium text-foreground/80">
-                        {field.label}{field.required && <span className="text-rose-300"> *</span>}
+                        {field.label}{field.required && <span className="text-rose-600"> *</span>}
                       </span>
                     </label>
                   ) : (
@@ -458,7 +458,7 @@ export function ResourceManager({
                       className={field.type === "textarea" || field.type === "json" ? "sm:col-span-2" : ""}
                     >
                       <span className="mb-1.5 block text-sm font-medium text-foreground/80">
-                        {field.label}{field.required && <span className="text-rose-300"> *</span>}
+                        {field.label}{field.required && <span className="text-rose-600"> *</span>}
                       </span>
                       {field.type === "select" ? (
                         <AdaptiveSelect
@@ -492,7 +492,7 @@ export function ResourceManager({
                         />
                       )}
                       {field.help && <span className="mt-1.5 block text-xs text-muted-foreground">{field.help}</span>}
-                      {fieldErrors[field.name] && <span className="mt-1.5 block text-xs text-rose-300">{fieldErrors[field.name]}</span>}
+                      {fieldErrors[field.name] && <span className="mt-1.5 block text-xs text-rose-600">{fieldErrors[field.name]}</span>}
                     </label>
                   ),
                 )}

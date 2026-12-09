@@ -52,7 +52,7 @@ export default async function StudentWelcomePage() {
           </div>
 
           <div className="mt-8 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/80">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600/80">
               Your login username
             </p>
             <p className="mt-2 break-all text-2xl font-extrabold">{student.username}</p>
@@ -83,7 +83,7 @@ export default async function StudentWelcomePage() {
             />
           </dl>
 
-          <div className="mt-8 rounded-2xl border border-foreground/10 bg-black/20 p-5 text-sm leading-relaxed text-foreground/65">
+          <div className="mt-8 rounded-2xl border border-foreground/10 bg-surface p-5 text-sm leading-relaxed text-foreground/65">
             <p className="font-semibold text-foreground/85">
               {student.learningLinked
                 ? "Your learning profile is ready"

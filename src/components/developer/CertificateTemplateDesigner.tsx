@@ -297,7 +297,7 @@ export function CertificateTemplateDesigner() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
         <div className="min-w-0 space-y-3">
-          <div className="rounded-2xl border border-foreground/10 bg-black/20 p-3 sm:p-4">
+          <div className="rounded-2xl border border-foreground/10 bg-surface p-3 sm:p-4">
             <CertificateCanvas
               design={design}
               recipient="Ama Mensah"
@@ -519,7 +519,7 @@ export function CertificateTemplateDesigner() {
                 <button
                   type="button"
                   onClick={() => update("logoUrl", "")}
-                  className="inline-flex items-center gap-1.5 text-xs text-rose-300"
+                  className="inline-flex items-center gap-1.5 text-xs text-rose-600"
                 >
                   <Trash2 className="size-3.5" aria-hidden /> Remove logo
                 </button>
@@ -546,7 +546,7 @@ export function CertificateTemplateDesigner() {
                       key={item.id}
                       className="flex items-center gap-2 rounded-lg border border-foreground/10 bg-card/60 px-2.5 py-2"
                     >
-                      <Icon className="size-4 shrink-0 text-emerald-300" aria-hidden />
+                      <Icon className="size-4 shrink-0 text-emerald-600" aria-hidden />
                       <button
                         type="button"
                         onClick={() => setPreview(item)}
@@ -558,7 +558,7 @@ export function CertificateTemplateDesigner() {
                         type="button"
                         onClick={() => update("media", design.media.filter((entry) => entry.id !== item.id))}
                         aria-label={`Remove ${item.title}`}
-                        className="rounded-md p-1 text-foreground/45 transition hover:text-rose-300"
+                        className="rounded-md p-1 text-foreground/45 transition hover:text-rose-600"
                       >
                         <Trash2 className="size-3.5" aria-hidden />
                       </button>

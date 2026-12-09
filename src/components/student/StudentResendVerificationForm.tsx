@@ -36,7 +36,7 @@ export function StudentResendVerificationForm({ defaultEmail = "" }: { defaultEm
   }
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-black/20 p-5">
+    <div className="rounded-xl border border-foreground/10 bg-surface p-5">
       <h2 className="mb-3 text-sm font-semibold text-foreground/85">Need a new link?</h2>
       <form onSubmit={handleSubmit} className="space-y-4" suppressHydrationWarning>
         <Field label="Email you signed up with" htmlFor="student-resend-email">

@@ -88,7 +88,7 @@ export function ParentNotificationsInbox({ initialItems }: { initialItems: Notif
                   }`}
                   aria-label={unread ? `Mark notification as read: ${item.title}` : item.title}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600">
                     <Bell className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function ParentNotificationsInbox({ initialItems }: { initialItems: Notif
                   </div>
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                      unread ? "border-emerald-400/30 text-emerald-200" : "border-foreground/10 text-foreground/40"
+                      unread ? "border-emerald-400/30 text-emerald-600" : "border-foreground/10 text-foreground/40"
                     }`}
                   >
                     <Check className="size-3.5" aria-hidden /> {unread ? "Mark read" : "Read"}

@@ -29,7 +29,7 @@ export function DeveloperNotesButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open developer portal notes"
-        className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:border-sky-400/50 hover:text-sky-100"
+        className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-600 transition hover:border-sky-400/50 hover:text-sky-600"
       >
         <BookOpen className="size-3.5" aria-hidden />
         Notes
@@ -40,7 +40,7 @@ export function DeveloperNotesButton() {
           <div className="flex max-h-[calc(100dvh-4rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-foreground/15 bg-card shadow-2xl shadow-black/50">
             <div className="flex items-start justify-between gap-4 border-b border-foreground/10 p-5 sm:p-6">
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-600">
                   <BookOpen className="size-3" aria-hidden /> Developer notes
                 </span>
                 <h2 id="developer-notes-title" className="mt-3 text-xl font-semibold text-foreground sm:text-2xl">
@@ -82,7 +82,7 @@ export function DeveloperNotesButton() {
                       aria-current={active.id === note.id ? "page" : undefined}
                       className={`shrink-0 rounded-xl border px-3 py-2 text-left text-xs transition lg:w-full ${
                         active.id === note.id
-                          ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-200"
+                          ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-600"
                           : "border-foreground/10 bg-foreground/[0.03] text-foreground/60 hover:text-foreground"
                       }`}
                     >
@@ -101,7 +101,7 @@ export function DeveloperNotesButton() {
                       <Link
                         href={active.href}
                         onClick={() => setOpen(false)}
-                        className="shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-200 transition hover:border-emerald-400/50"
+                        className="shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-600 transition hover:border-emerald-400/50"
                       >
                         Open page
                       </Link>
@@ -141,7 +141,7 @@ export function DeveloperNotesButton() {
                         {active.examples.map((example) => (
                           <div key={example.title}>
                             <p className="text-xs font-medium text-foreground/70">{example.title}</p>
-                            <pre className="mt-1.5 overflow-x-auto rounded-xl border border-foreground/10 bg-black/30 p-3 text-[11px] leading-relaxed text-foreground/70">
+                            <pre className="mt-1.5 overflow-x-auto rounded-xl border border-foreground/10 bg-surface p-3 text-[11px] leading-relaxed text-foreground/70">
                               <code>{example.body}</code>
                             </pre>
                           </div>

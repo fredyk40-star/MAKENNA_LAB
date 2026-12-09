@@ -272,7 +272,7 @@ export function QuizCurriculumEditor({ quizId }: { quizId: string }) {
       {error && <Alert tone="error">{error}</Alert>}
       {success && <Alert tone="success">{success}</Alert>}
       {quiz && (
-        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+        <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
           <div>
             <h2 className="text-lg font-semibold">{quiz.title}</h2>
             <p className="mt-1 text-sm text-foreground/55">
@@ -324,7 +324,7 @@ export function QuizCurriculumEditor({ quizId }: { quizId: string }) {
           )}
           <p className="text-xs text-foreground/45">
             Taxonomy records are managed in{" "}
-            <Link href="/developer/curriculum/taxonomy" className="font-semibold text-emerald-200 underline">
+            <Link href="/developer/curriculum/taxonomy" className="font-semibold text-emerald-600 underline">
               Curriculum taxonomy
             </Link>
             .

@@ -65,9 +65,9 @@ export function ChildDataDownloadButton({ href }: { href: string }) {
         ) : (
           <Download className="size-4" aria-hidden />
         )}
-        className="border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10"
+        className="border border-card-border px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-foreground/10"
       />
-      {error && <p role="alert" className="text-right text-xs text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-right text-xs text-rose-600">{error}</p>}
     </div>
   );
 }

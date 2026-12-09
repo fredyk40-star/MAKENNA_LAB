@@ -12,7 +12,7 @@ export default function StudentError({
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
       <div className="w-full max-w-lg rounded-3xl border border-foreground/15 bg-foreground/5 p-8 text-center shadow-2xl shadow-black/40 backdrop-blur-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600">
           Something went wrong
         </p>
         <h1 className="mt-3 text-2xl font-bold">We could not load your learning space</h1>

@@ -123,7 +123,9 @@ optgroup {
   --card: #ffffff;
   --card-border: rgba(65, 67, 106, 0.14);
   --surface: #fff8f6;
-  --surface-border: #f64668;
+  /* Neutral hairline, matching the other light themes. The brand coral is
+     reserved for --primary so selected states stay distinguishable. */
+  --surface-border: #d8d3d8;
   --input: #fff8f6;
   --primary: #f64668;
   --primary-foreground: #ffffff;

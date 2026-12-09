@@ -42,7 +42,7 @@ export function TeacherAssignmentsCard({
       icon={GraduationCap}
       tone="sky"
       action={pendingCount > 0 ? (
-        <span className="inline-flex items-center gap-2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-200">
+        <span className="inline-flex items-center gap-2 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-600">
           <span className="size-2 rounded-full bg-rose-400 animate-pulse" aria-hidden />
           {pendingCount} to do
         </span>
@@ -56,18 +56,18 @@ export function TeacherAssignmentsCard({
             <li key={assignment.id}>
               <Link
                 href={`/student/lessons/${assignment.lessonId}`}
-                className={`flex items-center gap-3 rounded-xl border p-3 transition hover:bg-white/10 ${
-                  isNew ? "border-rose-400/35 bg-rose-500/10" : "border-foreground/10 bg-white/5"
+                className={`flex items-center gap-3 rounded-xl border p-3 transition hover:bg-surface ${
+                  isNew ? "border-rose-400/35 bg-rose-500/10" : "border-foreground/10 bg-card"
                 }`}
               >
-                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${isNew ? "bg-rose-400/15 text-rose-200" : "bg-sky-400/15 text-sky-300"}`}>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${isNew ? "bg-rose-400/15 text-rose-600" : "bg-sky-400/15 text-sky-600"}`}>
                   <BookOpen className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-medium text-foreground">{assignment.lessonTitle}</p>
                     {isNew && (
-                      <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/30">
+                      <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600 ring-1 ring-rose-400/30">
                         New
                       </span>
                     )}
@@ -83,7 +83,7 @@ export function TeacherAssignmentsCard({
                   </p>
                 </div>
                 {pending && !isNew && (
-                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-200">To do</span>
+                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-600">To do</span>
                 )}
               </Link>
             </li>
@@ -100,18 +100,18 @@ export function TeacherAssignmentsCard({
               <li key={assignment.id}>
                 <Link
                   href={`/student/quizzes/${assignment.quizId}`}
-                  className={`flex items-center gap-3 rounded-xl border p-3 transition hover:bg-white/10 ${
-                    isNew ? "border-rose-400/35 bg-rose-500/10" : "border-foreground/10 bg-white/5"
+                  className={`flex items-center gap-3 rounded-xl border p-3 transition hover:bg-surface ${
+                    isNew ? "border-rose-400/35 bg-rose-500/10" : "border-foreground/10 bg-card"
                   }`}
                 >
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${isNew ? "bg-rose-400/15 text-rose-200" : "bg-violet-400/15 text-violet-300"}`}>
+                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${isNew ? "bg-rose-400/15 text-rose-600" : "bg-violet-400/15 text-violet-300"}`}>
                     <ClipboardCheck className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-medium text-foreground">{assignment.quizTitle}</p>
                       {isNew && (
-                        <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/30">
+                        <span className="shrink-0 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600 ring-1 ring-rose-400/30">
                           New
                         </span>
                       )}
@@ -126,7 +126,7 @@ export function TeacherAssignmentsCard({
                     </p>
                   </div>
                   {pending && !isNew && (
-                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-200">To do</span>
+                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-600">To do</span>
                   )}
                 </Link>
               </li>

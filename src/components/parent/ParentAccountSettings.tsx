@@ -39,22 +39,22 @@ export function ParentAccountSettings({ user }: { user: PublicUser }) {
     <div className="space-y-6">
       <ParentCard title="Account details" description="Your parent account is the only account linked to these child profiles." icon={ShieldCheck}>
         <dl className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+          <div className="rounded-xl border border-foreground/10 bg-foreground/5 p-4">
             <dt className="text-xs uppercase tracking-widest text-foreground/40">Full name</dt>
             <dd className="mt-1 font-medium text-foreground">{user.fullName ?? "Parent"}</dd>
           </div>
-          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+          <div className="rounded-xl border border-foreground/10 bg-foreground/5 p-4">
             <dt className="text-xs uppercase tracking-widest text-foreground/40">Email</dt>
             <dd className="mt-1 font-medium text-foreground">{user.email}</dd>
           </div>
-          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+          <div className="rounded-xl border border-foreground/10 bg-foreground/5 p-4">
             <dt className="text-xs uppercase tracking-widest text-foreground/40">Account status</dt>
             <dd className="mt-1 font-medium capitalize text-foreground">{user.status}</dd>
           </div>
-          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+          <div className="rounded-xl border border-foreground/10 bg-foreground/5 p-4">
             <dt className="text-xs uppercase tracking-widest text-foreground/40">Email verification</dt>
             <dd className="mt-1 inline-flex items-center gap-2 font-medium text-foreground">
-              {user.emailVerified ? <><MailCheck className="size-4 text-emerald-300" aria-hidden /> Verified</> : <Link href="/verify-email" className="text-emerald-300 hover:underline">Verify now</Link>}
+              {user.emailVerified ? <><MailCheck className="size-4 text-emerald-600" aria-hidden /> Verified</> : <Link href="/verify-email" className="text-emerald-600 hover:underline">Verify now</Link>}
             </dd>
           </div>
         </dl>
@@ -90,7 +90,7 @@ export function ParentAccountSettings({ user }: { user: PublicUser }) {
           <button
             type="submit"
             disabled={busy || !ready}
-            className="rounded-full border border-rose-400/40 px-5 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50"
+            className="rounded-full border border-rose-400/40 px-5 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-400/10 disabled:opacity-50"
           >
             {busy ? "Submitting…" : "Submit deletion request"}
           </button>

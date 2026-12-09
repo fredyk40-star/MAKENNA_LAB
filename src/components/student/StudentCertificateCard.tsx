@@ -33,7 +33,7 @@ export function StudentCertificateCard({ certificate }: { certificate: StudentCe
       </button>
       <div className="mt-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-foreground/55">
-          <FileBadge className="size-4 text-amber-200" aria-hidden />
+          <FileBadge className="size-4 text-amber-600" aria-hidden />
           <span>Issued {issued}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -46,7 +46,7 @@ export function StudentCertificateCard({ certificate }: { certificate: StudentCe
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="rounded-lg border border-amber-400/30 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-400/10"
+            className="rounded-lg border border-amber-400/30 px-3 py-1.5 text-xs font-medium text-amber-600 transition hover:bg-amber-400/10"
           >
             View
           </button>

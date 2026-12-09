@@ -560,7 +560,7 @@ export function QuizBuilder({
             required
           />
           {subjectsError && (
-            <span className="mt-1 block text-xs text-amber-300">
+            <span className="mt-1 block text-xs text-amber-600">
               {subjectsError}{" "}
               <Link href="/developer/curriculum/taxonomy" className="font-semibold underline">
                 Open Curriculum taxonomy
@@ -582,7 +582,7 @@ export function QuizBuilder({
             required
           />
           {form.curriculumSubjectId && !strandsLoading && strands.length === 0 && !taxonomyError && (
-            <span className="mt-1 block text-xs text-amber-300">
+            <span className="mt-1 block text-xs text-amber-600">
               Add a strand for this curriculum subject before creating its quiz.
             </span>
           )}
@@ -632,7 +632,7 @@ export function QuizBuilder({
           <span id="quiz-code-help" className="mt-1 block text-xs text-foreground/40">
             Generated from the selected subject and topic.
           </span>
-          {codeError && <span className="mt-1 block text-xs text-rose-300">{codeError}</span>}
+          {codeError && <span className="mt-1 block text-xs text-rose-600">{codeError}</span>}
         </label>
         <label>
           <span className={labelClass}>Suggested title *</span>
@@ -660,7 +660,7 @@ export function QuizBuilder({
               onChange={(event) => set(field.name, event.target.value)}
             />
             {fieldErrors[field.name] ? (
-              <span className="mt-1 block text-xs text-rose-300">{fieldErrors[field.name]}</span>
+              <span className="mt-1 block text-xs text-rose-600">{fieldErrors[field.name]}</span>
             ) : (
               <span className="mt-1 block text-xs text-foreground/40">{field.hint}</span>
             )}
@@ -725,7 +725,7 @@ export function QuizBuilder({
         </Alert>
       )}
       {form.curriculumSubjectId && !strandsLoading && strands.length > 0 && !strandId && (
-        <p className="text-sm text-amber-200">Choose a curriculum strand to load the topics and indicators for this subject.</p>
+        <p className="text-sm text-amber-600">Choose a curriculum strand to load the topics and indicators for this subject.</p>
       )}
 
       <section className="space-y-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">

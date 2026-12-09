@@ -19,7 +19,7 @@ export function ReportFilters({
   period: ReportPeriod;
 }) {
   const selectClass =
-    "w-full rounded-xl border border-foreground/15 bg-black/30 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60";
+    "w-full rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60";
 
   return (
     <form
@@ -52,7 +52,7 @@ export function ReportFilters({
 
       <button
         type="submit"
-        className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20"
+        className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-400/20"
       >
         <SlidersHorizontal className="size-4" aria-hidden /> Apply
       </button>

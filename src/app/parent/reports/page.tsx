@@ -71,17 +71,17 @@ export default async function ReportsPage({ searchParams }: Props) {
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <Target className="size-5 text-emerald-300" aria-hidden />
+            <Target className="size-5 text-emerald-600" aria-hidden />
             <p className="mt-4 text-2xl font-bold text-foreground">{average === null ? "—" : `${average}%`}</p>
             <p className="mt-1 text-xs text-foreground/55">Average quiz score</p>
           </div>
           <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <Award className="size-5 text-amber-300" aria-hidden />
+            <Award className="size-5 text-amber-600" aria-hidden />
             <p className="mt-4 text-2xl font-bold text-foreground">{rows.reduce((sum, row) => Math.max(sum, row.achievements), 0)}</p>
             <p className="mt-1 text-xs text-foreground/55">Most badges by one child</p>
           </div>
           <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <Flame className="size-5 text-emerald-300" aria-hidden />
+            <Flame className="size-5 text-emerald-600" aria-hidden />
             <p className="mt-4 text-2xl font-bold text-foreground">{rows.reduce((sum, row) => Math.max(sum, row.xpTotal), 0)}</p>
             <p className="mt-1 text-xs text-foreground/55">Highest XP total</p>
           </div>
@@ -94,7 +94,7 @@ export default async function ReportsPage({ searchParams }: Props) {
               <p className="mt-1 text-sm text-foreground/55">
                 Reports appear after children complete quizzes. Try a longer period.
               </p>
-              <Link href="/parent/progress" className="mt-4 inline-block text-sm font-semibold text-emerald-300 hover:underline">
+              <Link href="/parent/progress" className="mt-4 inline-block text-sm font-semibold text-emerald-600 hover:underline">
                 View progress instead
               </Link>
             </div>
@@ -124,7 +124,7 @@ export default async function ReportsPage({ searchParams }: Props) {
                         <td data-label="Quiz" className="px-3 py-3 text-foreground/70 sm:px-0">{row.quizTitle}</td>
                         <td data-label="Score" className="px-3 py-3 font-semibold text-foreground sm:px-0">{row.score}%</td>
                         <td data-label="Status" className="px-3 py-3 sm:px-0">
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${row.status === "completed" ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-200"}`}>
+                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${row.status === "completed" ? "bg-emerald-400/15 text-emerald-600" : "bg-amber-400/15 text-amber-600"}`}>
                             {row.status.replace(/-/g, " ")}
                           </span>
                         </td>
@@ -144,7 +144,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {insights.map((insight) => (
-                <li key={insight.childId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+                <li key={insight.childId} className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
                   <p className="font-semibold text-foreground">{insight.childName}</p>
                   <p className="mt-1 text-xs text-foreground/45">
                     Level {insight.level} · {insight.xpTotal} XP · {insight.stars} ★ · {insight.currentStreak}-day streak
@@ -158,14 +158,14 @@ export default async function ReportsPage({ searchParams }: Props) {
                       <span className="text-xs text-foreground/40">No badges yet</span>
                     ) : (
                       insight.badges.slice(0, 8).map((badge) => (
-                        <span key={`${insight.childId}-${badge.title}`} className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[11px] text-amber-100">
+                        <span key={`${insight.childId}-${badge.title}`} className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[11px] text-amber-600">
                           {badge.title}
                         </span>
                       ))
                     )}
                   </div>
                   {insight.certificates.length > 0 && (
-                    <p className="mt-3 flex items-start gap-1.5 text-xs text-emerald-200">
+                    <p className="mt-3 flex items-start gap-1.5 text-xs text-emerald-600">
                       <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                       {insight.certificates.length} certificate{insight.certificates.length === 1 ? "" : "s"} · latest {insight.certificates[0]!.code}
                     </p>
@@ -183,7 +183,7 @@ export default async function ReportsPage({ searchParams }: Props) {
             <ul className="space-y-3">
               {insights.flatMap((insight) =>
                 insight.quizResults.slice(0, 10).map((quiz) => (
-                  <li key={quiz.attemptId} className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+                  <li key={quiz.attemptId} className="rounded-xl border border-foreground/10 bg-foreground/5 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="font-semibold text-foreground">{quiz.quizTitle}</p>
@@ -196,11 +196,11 @@ export default async function ReportsPage({ searchParams }: Props) {
                         <p className="text-xs text-foreground/45">{quiz.correctAnswers}/{quiz.totalQuestions} correct</p>
                       </div>
                     </div>
-                    <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${quiz.passed ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-200"}`}>
+                    <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${quiz.passed ? "bg-emerald-400/15 text-emerald-600" : "bg-amber-400/15 text-amber-600"}`}>
                       {quiz.timedOut ? "Time expired" : quiz.passed ? "Passed" : "Needs practice"}
                     </p>
                     {quiz.recommendations.length > 0 && (
-                      <p className="mt-2 text-xs text-sky-200/75">Next: {quiz.recommendations[0]}</p>
+                      <p className="mt-2 text-xs text-sky-600/75">Next: {quiz.recommendations[0]}</p>
                     )}
                   </li>
                 )),

@@ -19,7 +19,7 @@ export function ParentChildCertificates({
   return (
     <section className="rounded-2xl border border-foreground/10 bg-foreground/5 p-5">
       <div className="mb-4 flex items-center gap-3">
-        <FileBadge className="size-5 text-amber-300" aria-hidden />
+        <FileBadge className="size-5 text-amber-600" aria-hidden />
         <div>
           <h2 className="font-semibold text-foreground">Star certificates</h2>
           <p className="text-sm text-foreground/55">
@@ -37,7 +37,7 @@ export function ParentChildCertificates({
           {certificates.map((certificate) => (
             <li
               key={certificate.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-black/15 p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-foreground/5 p-4"
             >
               <div>
                 <p className="font-semibold text-foreground">{certificate.title}</p>
@@ -48,7 +48,7 @@ export function ParentChildCertificates({
               <button
                 type="button"
                 onClick={() => setActive(certificate)}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-300/30 px-3 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-300/10"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-300/30 px-3 py-2 text-sm font-semibold text-amber-600 transition hover:bg-amber-300/10"
               >
                 <Printer className="size-4" aria-hidden />
                 View / print

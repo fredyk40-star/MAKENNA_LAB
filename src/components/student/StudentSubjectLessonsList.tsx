@@ -45,7 +45,7 @@ export function StudentSubjectLessonsList({
 
   if (!lessonsEnabled) {
     return (
-      <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+      <p className="rounded-xl border border-card-border bg-card p-4 text-sm text-foreground">
         Lessons are currently paused by your parent.
       </p>
     );
@@ -53,7 +53,7 @@ export function StudentSubjectLessonsList({
 
   if (lessons.length === 0) {
     return (
-      <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+      <p className="rounded-xl border border-card-border bg-card p-4 text-sm text-foreground">
         No lessons are published for this subject and age group yet.
       </p>
     );
@@ -71,7 +71,7 @@ export function StudentSubjectLessonsList({
           }}
           placeholder={`Search ${lessons.length} lessons...`}
           aria-label={`Search ${subjectName} lessons`}
-          className="min-h-10 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/45"
+          className="min-h-10 flex-1 rounded-xl border border-card-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <OfflinePackButton
           subjectName={`${subjectName} (Page ${safePage})`}
@@ -98,8 +98,8 @@ export function StudentSubjectLessonsList({
             aria-pressed={statusFilter === key}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
               statusFilter === key
-                ? "bg-sky-400 text-slate-950"
-                : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                ? "bg-sky-400 text-primary-foreground"
+                : "border border-card-border bg-card text-foreground hover:bg-surface"
             }`}
           >
             {label}
@@ -108,7 +108,7 @@ export function StudentSubjectLessonsList({
       </div>
 
       {pageItems.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+        <p className="rounded-xl border border-card-border bg-card p-4 text-sm text-foreground">
           No matching lessons found. Try clearing your search filter.
         </p>
       ) : (
@@ -117,23 +117,23 @@ export function StudentSubjectLessonsList({
             <li key={lesson.id}>
               <Link
                 href={`/student/lessons/${lesson.id}`}
-                className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10"
+                className="flex items-center gap-3 rounded-xl border border-card-border bg-card p-3 transition hover:bg-surface"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600">
                   <BookOpen className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white">{lesson.title}</p>
-                  <p className="text-xs text-white/55">
+                  <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
+                  <p className="text-xs text-muted-foreground">
                     {lesson.estimatedMinutes} min · {lesson.xpReward} XP · {lesson.status.replace("_", " ")}
                   </p>
                 </div>
                 {lesson.isNew && (
-                  <span className="rounded-full bg-rose-500/20 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/30">
+                  <span className="rounded-full bg-rose-500/20 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-600 ring-1 ring-rose-400/30">
                     New
                   </span>
                 )}
-                <span className="text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
+                <span className="text-xs font-bold text-emerald-600">{lesson.progressPercent}%</span>
               </Link>
             </li>
           ))}
@@ -141,7 +141,7 @@ export function StudentSubjectLessonsList({
       )}
 
       {filtered.length > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-white/70">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-foreground">
           <span>
             Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of{" "}
             {filtered.length} lessons
@@ -151,7 +151,7 @@ export function StudentSubjectLessonsList({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+              className="rounded-lg border border-card-border bg-card px-3 py-1.5 font-semibold text-foreground disabled:opacity-40"
             >
               Previous
             </button>
@@ -162,7 +162,7 @@ export function StudentSubjectLessonsList({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+              className="rounded-lg border border-card-border bg-card px-3 py-1.5 font-semibold text-foreground disabled:opacity-40"
             >
               Next
             </button>

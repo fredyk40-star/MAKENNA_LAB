@@ -127,16 +127,16 @@ export function TeacherClassPanel({
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
       <div>
-        <h3 className="text-sm font-semibold text-white">Class assignments</h3>
+        <h3 className="text-sm font-semibold text-foreground">Class assignments</h3>
         {assignments.length === 0 ? (
-          <p className="mt-2 text-xs text-white/45">No lessons assigned yet.</p>
+          <p className="mt-2 text-xs text-muted-foreground">No lessons assigned yet.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {assignments.map((assignment) => (
-              <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+              <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-card-border bg-surface px-3 py-2">
                 <div>
-                  <p className="text-sm font-medium text-white">{assignment.lessonTitle}</p>
-                  <p className="text-xs text-white/40">
+                  <p className="text-sm font-medium text-foreground">{assignment.lessonTitle}</p>
+                  <p className="text-xs text-muted-foreground">
                     {assignment.note ? `${assignment.note} · ` : ""}
                     {assignment.dueAt ? `Due ${formatDate(assignment.dueAt)}` : "No due date"}
                   </p>
@@ -146,7 +146,7 @@ export function TeacherClassPanel({
                   onClick={() => void remove(assignment.id)}
                   disabled={busy || !ready}
                   aria-label={`Remove ${assignment.lessonTitle}`}
-                  className="rounded-full border border-rose-400/30 p-2 text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-40"
+                  className="rounded-full border border-rose-400/30 p-2 text-rose-600 transition hover:bg-rose-400/10 disabled:opacity-40"
                 >
                   <Trash2 className="size-3.5" aria-hidden />
                 </button>
@@ -156,8 +156,8 @@ export function TeacherClassPanel({
         )}
       </div>
 
-      <form onSubmit={assign} className="rounded-xl border border-white/10 bg-black/20 p-4">
-        <p className="text-sm font-semibold text-white">Set a lesson</p>
+      <form onSubmit={assign} className="rounded-xl border border-card-border bg-surface p-4">
+        <p className="text-sm font-semibold text-foreground">Set a lesson</p>
         <div className="mt-3 grid gap-3">
           <Field label="Published lesson" htmlFor={`assign-lesson-${classId}`}>
             <AdaptiveSelect
@@ -167,7 +167,7 @@ export function TeacherClassPanel({
               onChange={setLessonId}
               options={lessons.map((lesson) => ({ id: lesson.id, label: lesson.title }))}
               placeholder="Choose a lesson…"
-              className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
+              className="w-full rounded-xl border border-card-border bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
               required
             />
           </Field>
@@ -189,7 +189,7 @@ export function TeacherClassPanel({
                   value={dueAt}
                   onChange={(event) => setDueAt(event.target.value)}
                 />
-                <CalendarDays className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-white/30" aria-hidden />
+                <CalendarDays className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               </div>
             </Field>
           </div>
@@ -197,26 +197,26 @@ export function TeacherClassPanel({
         <button
           type="submit"
           disabled={busy || !ready || !lessonId}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-40"
         >
           <Plus className="size-4" aria-hidden /> Assign lesson
         </button>
       </form>
 
       <div>
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <ClipboardCheck className="size-4 text-sky-300" aria-hidden /> Quiz assignments
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <ClipboardCheck className="size-4 text-sky-600" aria-hidden /> Quiz assignments
         </h3>
         {quizAssignments.length === 0 ? (
-          <p className="mt-2 text-xs text-white/45">No quizzes assigned yet.</p>
+          <p className="mt-2 text-xs text-muted-foreground">No quizzes assigned yet.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {quizAssignments.map((assignment) => (
-              <li key={assignment.id} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+              <li key={assignment.id} className="rounded-xl border border-card-border bg-surface px-3 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-medium text-white">{assignment.quizTitle}</p>
-                    <p className="text-xs text-white/40">
+                    <p className="text-sm font-medium text-foreground">{assignment.quizTitle}</p>
+                    <p className="text-xs text-muted-foreground">
                       {assignment.note ? `${assignment.note} · ` : ""}
                       {assignment.dueAt ? `Due ${formatDate(assignment.dueAt)}` : "No due date"} ·{" "}
                       {assignment.submitted}/{assignment.total} submitted
@@ -225,7 +225,7 @@ export function TeacherClassPanel({
                   </div>
                   <div className="flex items-center gap-2">
                     {assignment.overdue && (
-                      <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+                      <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-600">
                         Overdue
                       </span>
                     )}
@@ -234,7 +234,7 @@ export function TeacherClassPanel({
                       onClick={() => void removeQuiz(assignment.id)}
                       disabled={busy || !ready}
                       aria-label={`Remove ${assignment.quizTitle}`}
-                      className="rounded-full border border-rose-400/30 p-2 text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-40"
+                      className="rounded-full border border-rose-400/30 p-2 text-rose-600 transition hover:bg-rose-400/10 disabled:opacity-40"
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
@@ -243,20 +243,20 @@ export function TeacherClassPanel({
 
                 {assignment.learners.length > 0 && (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs font-semibold text-sky-200/80">
+                    <summary className="cursor-pointer text-xs font-semibold text-sky-600/80">
                       Who has submitted
                     </summary>
                     <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                       {assignment.learners.map((learner) => (
-                        <li key={learner.childId} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/70">
+                        <li key={learner.childId} className="flex items-center justify-between gap-2 rounded-lg bg-card px-2.5 py-1.5 text-xs text-foreground">
                           <span className="truncate">{learner.firstName}</span>
                           <span
                             className={
                               learner.status === "completed"
-                                ? "text-emerald-200"
+                                ? "text-emerald-600"
                                 : learner.status === "in_progress"
-                                  ? "text-sky-200"
-                                  : "text-white/40"
+                                  ? "text-sky-600"
+                                  : "text-muted-foreground"
                             }
                           >
                             {learner.status === "completed"
@@ -276,8 +276,8 @@ export function TeacherClassPanel({
         )}
       </div>
 
-      <form onSubmit={assignQuiz} className="rounded-xl border border-white/10 bg-black/20 p-4">
-        <p className="text-sm font-semibold text-white">Set a quiz</p>
+      <form onSubmit={assignQuiz} className="rounded-xl border border-card-border bg-surface p-4">
+        <p className="text-sm font-semibold text-foreground">Set a quiz</p>
         <div className="mt-3 grid gap-3">
           <Field label="Published quiz" htmlFor={`assign-quiz-${classId}`}>
             <AdaptiveSelect
@@ -287,7 +287,7 @@ export function TeacherClassPanel({
               onChange={setQuizId}
               options={quizzes.map((quiz) => ({ id: quiz.id, label: quiz.title }))}
               placeholder="Choose a quiz…"
-              className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
+              className="w-full rounded-xl border border-card-border bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/60"
               required
             />
           </Field>
@@ -309,7 +309,7 @@ export function TeacherClassPanel({
                   value={quizDueAt}
                   onChange={(event) => setQuizDueAt(event.target.value)}
                 />
-                <CalendarDays className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-white/30" aria-hidden />
+                <CalendarDays className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               </div>
             </Field>
           </div>
@@ -317,7 +317,7 @@ export function TeacherClassPanel({
         <button
           type="submit"
           disabled={busy || !ready || !quizId}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-40"
         >
           <Plus className="size-4" aria-hidden /> Assign quiz
         </button>

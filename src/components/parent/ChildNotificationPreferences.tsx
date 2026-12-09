@@ -94,15 +94,15 @@ export function ChildNotificationPreferences({
       tone="emerald"
     >
       {loading ? (
-        <p className="text-sm text-white/55">Loading notification preferences…</p>
+        <p className="text-sm text-muted-foreground">Loading notification preferences…</p>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-card-border bg-foreground/5 px-4 py-3">
             <div>
-              <p className="text-sm font-medium text-white">
+              <p className="text-sm font-medium text-foreground">
                 {locked ? `${childName} cannot change these` : `${childName} can manage these`}
               </p>
-              <p className="text-xs text-white/45">
+              <p className="text-xs text-muted-foreground">
                 {locked
                   ? "You are controlling every category below."
                   : "Your changes are suggestions the child can still override."}
@@ -112,7 +112,7 @@ export function ChildNotificationPreferences({
               type="button"
               onClick={() => void toggleLock()}
               disabled={saving !== null}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full border border-card-border bg-foreground/5 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-foreground/10 disabled:opacity-50"
             >
               {locked ? <Lock className="size-3.5" aria-hidden /> : <Unlock className="size-3.5" aria-hidden />}
               {saving === "__lock" ? "Saving…" : locked ? "Unlock for child" : "Lock for parent control"}
@@ -120,13 +120,13 @@ export function ChildNotificationPreferences({
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="px-1 text-xs font-semibold uppercase tracking-widest text-white/40">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Notify {childName} about
             </legend>
             {eventTypes.map((event) => (
               <label
                 key={event.type}
-                className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/5"
+                className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-1.5 transition hover:bg-foreground/5"
               >
                 <input
                   type="checkbox"
@@ -136,14 +136,14 @@ export function ChildNotificationPreferences({
                   className="mt-0.5 size-4 accent-emerald-500"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-white/80">{event.label}</span>
-                  <span className="block text-xs text-white/45">{event.description}</span>
+                  <span className="block text-sm font-medium text-foreground">{event.label}</span>
+                  <span className="block text-xs text-muted-foreground">{event.description}</span>
                 </span>
               </label>
             ))}
           </fieldset>
 
-          {message && <p className="text-xs text-white/55">{message}</p>}
+          {message && <p className="text-xs text-muted-foreground">{message}</p>}
         </div>
       )}
     </ParentCard>

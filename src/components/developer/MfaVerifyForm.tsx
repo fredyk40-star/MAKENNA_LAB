@@ -128,7 +128,7 @@ export function MfaVerifyForm({ next }: { next?: string }) {
 
       <p className="text-center text-sm text-foreground/55">
         Need to start over?{" "}
-        <Link href="/developer/login" className="font-semibold text-emerald-300 hover:underline">
+        <Link href="/developer/login" className="font-semibold text-emerald-600 hover:underline">
           Back to sign in
         </Link>
       </p>

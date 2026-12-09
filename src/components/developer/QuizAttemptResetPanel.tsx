@@ -136,8 +136,8 @@ export function QuizAttemptResetPanel() {
           badges and certificates are kept. Reset one learner or every learner for a quiz.
         </p>
       </div>
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-      {notice && <p role="status" className="text-sm text-emerald-200">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+      {notice && <p role="status" className="text-sm text-emerald-600">{notice}</p>}
       {studentsUnavailable && (
         <p className="text-xs text-foreground/45">
           The learner list is unavailable with your current permissions. You can still reset every learner.
@@ -177,7 +177,7 @@ export function QuizAttemptResetPanel() {
               type="button"
               onClick={() => void reset()}
               disabled={!quizId || resetting || (!allLearners && !studentId)}
-              className="min-h-11 rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               {resetting ? "Resetting…" : "Reset attempts"}
             </button>

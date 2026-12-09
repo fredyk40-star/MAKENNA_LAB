@@ -27,7 +27,7 @@ export function DeveloperAccountBar({ user }: { user: DeveloperUser }) {
         <p className="truncate text-xs text-foreground/50">{user.email}</p>
       </div>
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-600">
           <ShieldCheck className="size-3.5" aria-hidden />
           MFA verified
         </span>
@@ -36,7 +36,7 @@ export function DeveloperAccountBar({ user }: { user: DeveloperUser }) {
           type="button"
           onClick={logout}
           disabled={!ready}
-          className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-rose-400/40 hover:text-rose-600 disabled:opacity-40"
         >
           <LogOut className="size-3.5" aria-hidden />
           Sign out

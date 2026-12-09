@@ -26,7 +26,7 @@ export function ParentShell({
   wide?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground" data-theme="ember">
+    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
       <div className="no-print">
         <Navbar mode="portal" />
       </div>
@@ -36,7 +36,7 @@ export function ParentShell({
 
         <section className={`relative w-full ${wide ? "max-w-6xl" : "max-w-5xl"}`}>
           <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
               <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
             </span>
             <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>

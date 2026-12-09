@@ -150,7 +150,7 @@ export function RegisterForm() {
     return (
       <div className="space-y-5" aria-live="polite">
         <Alert tone="success">{message}</Alert>
-        <div className="rounded-2xl border border-foreground/10 bg-black/20 p-5 text-center">
+        <div className="rounded-2xl border border-foreground/10 bg-surface p-5 text-center">
           <p className="font-semibold text-foreground">One last step: verify your email.</p>
           <p className="mt-2 text-sm text-foreground/60">
             Check <span className="font-medium text-foreground/80">{form.email}</span> for the verification link to activate your account.
@@ -164,7 +164,7 @@ export function RegisterForm() {
         </div>
         <p className="text-center text-sm text-foreground/55">
           Already verified?{" "}
-          <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+          <Link href="/login" className="font-semibold text-emerald-600 hover:underline">
             Sign in
           </Link>
         </p>
@@ -264,7 +264,7 @@ export function RegisterForm() {
           </Field>
 
           {form.password.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-foreground/10 bg-black/20 p-4">
+            <div className="space-y-2 rounded-xl border border-foreground/10 bg-surface p-4">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground/60">Password strength</span>
                 <span className="font-semibold text-foreground/85">{strength.label}</span>
@@ -278,12 +278,12 @@ export function RegisterForm() {
                 ))}
               </div>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-foreground/55">
-                <li className={strength.checks.length ? "text-emerald-300" : ""}>12+ characters</li>
-                <li className={strength.checks.mixedCase ? "text-emerald-300" : ""}>Upper &amp; lowercase</li>
-                <li className={strength.checks.number ? "text-emerald-300" : ""}>A number</li>
-                <li className={strength.checks.special ? "text-emerald-300" : ""}>A special character</li>
-                <li className={strength.checks.longEnough ? "text-emerald-300" : ""}>16+ characters (bonus)</li>
-                <li className={strength.checks.notCommon ? "text-emerald-300" : ""}>Not a common password</li>
+                <li className={strength.checks.length ? "text-emerald-600" : ""}>12+ characters</li>
+                <li className={strength.checks.mixedCase ? "text-emerald-600" : ""}>Upper &amp; lowercase</li>
+                <li className={strength.checks.number ? "text-emerald-600" : ""}>A number</li>
+                <li className={strength.checks.special ? "text-emerald-600" : ""}>A special character</li>
+                <li className={strength.checks.longEnough ? "text-emerald-600" : ""}>16+ characters (bonus)</li>
+                <li className={strength.checks.notCommon ? "text-emerald-600" : ""}>Not a common password</li>
               </ul>
             </div>
           )}
@@ -304,14 +304,14 @@ export function RegisterForm() {
       )}
 
       {step === 2 && (
-        <div className="space-y-3 rounded-xl border border-foreground/10 bg-black/20 p-4">
+        <div className="space-y-3 rounded-xl border border-foreground/10 bg-surface p-4">
           <CheckboxField
             id="acceptTerms"
             checked={form.acceptTerms}
             onChange={(checked) => updateField("acceptTerms", checked)}
             error={errors.acceptTerms}
           >
-            I accept the <Link href="/terms" className="text-emerald-300 hover:underline">Terms of Service</Link>.
+            I accept the <Link href="/terms" className="text-emerald-600 hover:underline">Terms of Service</Link>.
           </CheckboxField>
           <CheckboxField
             id="guardianConfirmation"
@@ -328,7 +328,7 @@ export function RegisterForm() {
             error={errors.privacyConsent}
           >
             I give the required consent for processing my data and my child&apos;s learning data as described in the{" "}
-            <Link href="/privacy" className="text-emerald-300 hover:underline">Privacy Policy</Link>.
+            <Link href="/privacy" className="text-emerald-600 hover:underline">Privacy Policy</Link>.
           </CheckboxField>
         </div>
       )}
@@ -363,7 +363,7 @@ export function RegisterForm() {
 
       <p className="text-center text-sm text-foreground/55">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+        <Link href="/login" className="font-semibold text-emerald-600 hover:underline">
           Sign in
         </Link>
       </p>

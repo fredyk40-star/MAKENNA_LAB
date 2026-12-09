@@ -35,11 +35,11 @@ export default async function SupportPage() {
           <div className="flex gap-2">
             <Link
               href="/developer/support/chats"
-              className="relative rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/15"
+              className="relative rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-400/15"
             >
               Student chats
               {chatUnread > 0 && (
-                <span className="ml-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="ml-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
                   {chatUnread > 99 ? "99+" : chatUnread}
                 </span>
               )}

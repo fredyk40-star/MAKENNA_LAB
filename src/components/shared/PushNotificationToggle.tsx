@@ -32,7 +32,7 @@ function StatusPill({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        ok ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-300"
+        ok ? "bg-emerald-400/10 text-emerald-600" : "bg-amber-400/10 text-amber-600"
       }`}
     >
       {ok ? <CheckCircle2 className="size-3.5" aria-hidden /> : <XCircle className="size-3.5" aria-hidden />}
@@ -228,7 +228,7 @@ export function PushNotificationToggle() {
         <button
           type="button"
           onClick={() => void install()}
-          className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-sm font-semibold text-sky-200 transition hover:bg-sky-400/20"
+          className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-sm font-semibold text-sky-600 transition hover:bg-sky-400/20"
         >
           <Download className="size-4" aria-hidden /> Install app for background alerts
         </button>
@@ -236,7 +236,7 @@ export function PushNotificationToggle() {
 
       {!standalone && !deferredInstall && (
         <p className="flex items-start gap-2 text-xs text-foreground/45">
-          <Smartphone className="mt-0.5 size-4 shrink-0 text-sky-300" aria-hidden />
+          <Smartphone className="mt-0.5 size-4 shrink-0 text-sky-600" aria-hidden />
           On iOS, add MAKENNA LAB to your home screen first — Web Push only works for installed apps.
         </p>
       )}
@@ -256,7 +256,7 @@ export function PushNotificationToggle() {
             type="button"
             onClick={() => void sendTest()}
             disabled={testing || busy}
-            className="inline-flex items-center gap-2 self-start rounded-full border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-400/20 disabled:opacity-50"
+            className="inline-flex items-center gap-2 self-start rounded-full border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-xs font-semibold text-sky-600 transition hover:bg-sky-400/20 disabled:opacity-50"
           >
             {testing ? "Sending…" : "Send test notification"}
           </button>
@@ -264,7 +264,7 @@ export function PushNotificationToggle() {
       </div>
 
       {enabled && eventTypes.length > 0 && (
-        <fieldset className="space-y-2 rounded-xl border border-foreground/10 bg-black/20 p-4">
+        <fieldset className="space-y-2 rounded-xl border border-card-border bg-foreground/5 p-4">
           <legend className="px-1 text-xs font-semibold uppercase tracking-widest text-foreground/40">
             Notify me about
           </legend>

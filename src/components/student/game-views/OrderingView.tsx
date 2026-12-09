@@ -27,7 +27,7 @@ export function OrderingView({ items, answers, onChange, disabled }: GameViewPro
         const chosen = chosenValues(answers[item.itemId]);
         const remaining = remainingChoices(item.choices ?? [], chosen);
         return (
-          <div key={item.itemId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+          <div key={item.itemId} className="rounded-2xl border border-foreground/10 bg-surface p-4">
             {item.passage && (
               <p className="mb-3 border-l-2 border-emerald-400/30 pl-3 text-sm leading-relaxed text-foreground/70">
                 {item.passage}
@@ -43,7 +43,7 @@ export function OrderingView({ items, answers, onChange, disabled }: GameViewPro
                   key={`${item.itemId}-chosen-${index}`}
                   className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-2"
                 >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-[11px] font-bold text-emerald-100">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-[11px] font-bold text-emerald-600">
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1 text-sm text-foreground">{value}</span>
@@ -52,7 +52,7 @@ export function OrderingView({ items, answers, onChange, disabled }: GameViewPro
                     onClick={() => onChange(item.itemId, chosen.filter((_, chosenIndex) => chosenIndex !== index))}
                     disabled={disabled}
                     aria-label={`Remove ${value}`}
-                    className="rounded-full px-2 text-sm text-foreground/50 transition hover:text-rose-300"
+                    className="rounded-full px-2 text-sm text-foreground/50 transition hover:text-rose-600"
                   >
                     ×
                   </button>
@@ -76,7 +76,7 @@ export function OrderingView({ items, answers, onChange, disabled }: GameViewPro
                 </button>
               ))}
               {remaining.length === 0 && chosen.length > 0 && (
-                <span className="text-xs font-semibold text-emerald-200">All pieces placed.</span>
+                <span className="text-xs font-semibold text-emerald-600">All pieces placed.</span>
               )}
             </div>
 

@@ -257,12 +257,12 @@ export function LessonClient({
               return next;
             });
           }}
-          className="mt-1 w-full rounded-xl border border-foreground/15 bg-black/25 px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+          className="mt-1 w-full rounded-xl border border-foreground/15 bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
         />
         {feedback && (
           <p
             id={`exercise-feedback-${exercise.id}`}
-            className={`mt-1 text-xs ${feedback === "incorrect" || feedback === "missing" ? "text-rose-200" : "text-emerald-200"}`}
+            className={`mt-1 text-xs ${feedback === "incorrect" || feedback === "missing" ? "text-rose-600" : "text-emerald-600"}`}
           >
             {feedback === "correct"
               ? "Answer checked."
@@ -289,7 +289,7 @@ export function LessonClient({
             <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-foreground/65">
               <Clock3 className="size-3.5" aria-hidden /> {lesson.estimatedMinutes} min
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-600">
               <Sparkles className="size-3.5" aria-hidden /> {lesson.xpReward} XP
             </span>
           </div>
@@ -330,10 +330,10 @@ export function LessonClient({
           />
           {offlineState === "saved" && (
             <div className="flex flex-wrap items-center gap-3">
-              <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
+              <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-600 hover:underline">
                 Open saved copy →
               </Link>
-              <Link href={`/offline/tutor?lesson=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-300 hover:underline">
+              <Link href={`/offline/tutor?lesson=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-600 hover:underline">
                 Ask the offline tutor →
               </Link>
             </div>
@@ -375,7 +375,7 @@ export function LessonClient({
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/55">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-600">
               <BookOpen className="size-3.5" aria-hidden /> Learn
             </span>
             <span className="text-foreground/30" aria-hidden>→</span>
@@ -383,11 +383,11 @@ export function LessonClient({
               <Lightbulb className="size-3.5" aria-hidden /> See
             </span>
             <span className="text-foreground/30" aria-hidden>→</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-amber-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-amber-600">
               <PencilLine className="size-3.5" aria-hidden /> Try
             </span>
             <span className="text-foreground/30" aria-hidden>→</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-600">
               <Target className="size-3.5" aria-hidden /> Check
             </span>
           </div>
@@ -430,7 +430,7 @@ export function LessonClient({
 
                 {section.exercises.length > 0 && (
                   <div className="mt-4 rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4">
-                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-100">
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-600">
                       <PencilLine className="size-3.5" aria-hidden />
                       {section.exercises.length > 1 ? "Try these questions" : "Try it now"}
                     </p>
@@ -449,7 +449,7 @@ export function LessonClient({
                           href={resource.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-sm text-emerald-300 hover:underline"
+                          className="text-sm text-emerald-600 hover:underline"
                         >
                           {resource.title ?? resource.type}
                         </a>
@@ -499,7 +499,7 @@ export function LessonClient({
           </button>
         </div>
         {lesson.status === "completed" && (
-          <p className="mt-4 text-sm text-emerald-200">You have already completed this lesson. Well done!</p>
+          <p className="mt-4 text-sm text-emerald-600">You have already completed this lesson. Well done!</p>
         )}
       </StudentCard>
     </div>

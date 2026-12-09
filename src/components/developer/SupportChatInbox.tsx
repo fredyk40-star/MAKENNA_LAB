@@ -49,7 +49,7 @@ export function SupportChatInbox({ initialChats }: { initialChats: Chat[] }) {
       <div className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3">
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Student chats (auto-expire in 3 days)</p>
-          <button type="button" onClick={() => void refresh()} className="text-xs font-semibold text-emerald-300 hover:underline">Refresh</button>
+          <button type="button" onClick={() => void refresh()} className="text-xs font-semibold text-emerald-600 hover:underline">Refresh</button>
         </div>
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
           {chats.map((c) => (
@@ -76,9 +76,9 @@ export function SupportChatInbox({ initialChats }: { initialChats: Chat[] }) {
             </div>
             <div className="flex gap-2">
               <input value={text} onChange={(e)=>setText(e.target.value)} placeholder="Reply to student..." className="min-w-0 flex-1 rounded-xl border border-foreground/15 bg-background/40 px-3 py-2 text-sm text-foreground outline-none" />
-              <button type="button" onClick={() => void send()} disabled={!text.trim()} className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Send</button>
+              <button type="button" onClick={() => void send()} disabled={!text.trim()} className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Send</button>
             </div>
-            {notice && <p className="text-xs text-rose-300">{notice}</p>}
+            {notice && <p className="text-xs text-rose-600">{notice}</p>}
           </div>
         )}
       </div>

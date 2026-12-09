@@ -61,7 +61,7 @@ export function StudentDashboardOverview({
             {look.emoji}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
               Welcome back, {identity.firstName}!
             </p>
             <h2 className="mt-1 text-2xl font-bold text-foreground">
@@ -69,13 +69,13 @@ export function StudentDashboardOverview({
             </h2>
             <p className="mt-2 text-sm text-foreground/60">{tone.instructions}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-100">
+              <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">
                 Level {stats.level}
               </span>
-              <span className="rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-xs font-semibold text-sky-100">
+              <span className="rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-xs font-semibold text-sky-600">
                 {stats.xpTotal} XP
               </span>
-              <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100">
+              <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600">
                 {stats.stars} stars
               </span>
               <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/60">
@@ -96,23 +96,23 @@ export function StudentDashboardOverview({
       </StudentCard>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatTile icon={BookOpen} label="Lessons done" value={stats.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-300" />
-        <StatTile icon={Target} label="Quiz average" value={stats.averageQuizScore === null ? "—" : `${stats.averageQuizScore}%`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
-        <StatTile icon={Award} label="Badges" value={stats.achievements} tone="border-amber-400/25 bg-amber-400/10 text-amber-300" />
-        <StatTile icon={Rocket} label="Certificates" value={stats.certificates} tone="border-rose-400/25 bg-rose-400/10 text-rose-300" />
-        <StatTile icon={Star} label="Stars" value={stats.stars} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-300" />
-        <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-300" />
+        <StatTile icon={BookOpen} label="Lessons done" value={stats.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-600" />
+        <StatTile icon={Target} label="Quiz average" value={stats.averageQuizScore === null ? "—" : `${stats.averageQuizScore}%`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
+        <StatTile icon={Award} label="Badges" value={stats.achievements} tone="border-amber-400/25 bg-amber-400/10 text-amber-600" />
+        <StatTile icon={Rocket} label="Certificates" value={stats.certificates} tone="border-rose-400/25 bg-rose-400/10 text-rose-600" />
+        <StatTile icon={Star} label="Stars" value={stats.stars} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
+        <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-600" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         <Link href="/student/subjects" className="group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-300"><BookOpen className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-600"><BookOpen className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">My subjects</h3>
           <p className="mt-1 text-sm text-foreground/55">Pick a subject and keep your learning streak going.</p>
-          <p className="mt-4 text-xs font-semibold text-sky-200">{data.subjects.length} subject{data.subjects.length === 1 ? "" : "s"} available</p>
+          <p className="mt-4 text-xs font-semibold text-sky-600">{data.subjects.length} subject{data.subjects.length === 1 ? "" : "s"} available</p>
         </Link>
 
         <Link href="/student/challenges" className="group block rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5 transition hover:-translate-y-0.5 hover:border-violet-400/35 hover:bg-violet-400/10">
@@ -129,24 +129,24 @@ export function StudentDashboardOverview({
 
         <Link href="/student/continue" className="group block rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5 transition hover:-translate-y-0.5 hover:border-cyan-400/35 hover:bg-cyan-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300"><Clock3 className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-600"><Clock3 className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">Continue learning</h3>
           <p className="mt-1 text-sm text-foreground/55">Jump back into your latest lessons.</p>
-          <p className="mt-4 truncate text-xs font-semibold text-cyan-200">
+          <p className="mt-4 truncate text-xs font-semibold text-cyan-600">
             {data.continueLearning[0] ? `Next: ${data.continueLearning[0].title}` : "No lesson in progress yet"}
           </p>
         </Link>
 
         <Link href="/student/recommended" className="group block rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 transition hover:-translate-y-0.5 hover:border-amber-400/35 hover:bg-amber-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300"><Sparkles className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-600"><Sparkles className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">Recommended for you</h3>
           <p className="mt-1 text-sm text-foreground/55">{`Chosen for ${identity.ageGroup.name}.`}</p>
-          <p className="mt-4 text-xs font-semibold text-amber-200">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
+          <p className="mt-4 text-xs font-semibold text-amber-600">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
         </Link>
 
         <Link href="/student/quizzes" className={`group relative block overflow-hidden rounded-2xl border p-5 transition hover:-translate-y-0.5 ${(quizSummary?.pending ?? 0) > 0 ? "border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/15" : "border-emerald-400/20 bg-emerald-400/5 hover:border-emerald-400/35 hover:bg-emerald-400/10"}`}>
@@ -157,10 +157,10 @@ export function StudentDashboardOverview({
             </>
           )}
           <div className="relative flex items-start justify-between gap-3">
-            <span className={`flex size-11 items-center justify-center rounded-2xl ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-400/20 text-rose-200" : "bg-emerald-400/15 text-emerald-300"}`}><ClipboardCheck className="size-5" aria-hidden /></span>
+            <span className={`flex size-11 items-center justify-center rounded-2xl ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-400/20 text-rose-600" : "bg-emerald-400/15 text-emerald-600"}`}><ClipboardCheck className="size-5" aria-hidden /></span>
             <div className="flex items-center gap-2">
               {(quizSummary?.pending ?? 0) > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-100 ring-1 ring-rose-400/40">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-600 ring-1 ring-rose-400/40">
                   <span className="size-1.5 rounded-full bg-rose-300 animate-pulse" aria-hidden />
                   {quizSummary?.pending} new
                 </span>
@@ -172,8 +172,8 @@ export function StudentDashboardOverview({
           <p className="relative mt-1 text-sm text-foreground/55">{(quizSummary?.pending ?? 0) > 0 ? "You have quiz waiting. Tap to start!" : "Practice and test what you know."}</p>
           <div className="relative mt-4 flex flex-wrap gap-2 text-xs font-semibold">
             <span className="rounded-full bg-foreground/10 px-2.5 py-1 text-foreground/75">{quizSummary?.total ?? 0} total</span>
-            <span className={`rounded-full px-2.5 py-1 ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-500/20 text-rose-100" : "bg-emerald-500/15 text-emerald-200"}`}>{quizSummary?.pending ?? 0} to do</span>
-            <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-200">{quizSummary?.completed ?? 0} done</span>
+            <span className={`rounded-full px-2.5 py-1 ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-500/20 text-rose-600" : "bg-emerald-500/15 text-emerald-600"}`}>{quizSummary?.pending ?? 0} to do</span>
+            <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-600">{quizSummary?.completed ?? 0} done</span>
           </div>
         </Link>
 
@@ -202,7 +202,7 @@ export function StudentDashboardOverview({
             <Link href="/student/achievements" className="block rounded-xl transition hover:bg-foreground/5 -m-1 p-1">
               <ul className="flex flex-wrap gap-2">
                 {data.achievements.slice(0, 4).map((achievement) => (
-                  <li key={achievement.id} className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-100">
+                  <li key={achievement.id} className="inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-600">
                     <Award className="size-3.5" aria-hidden /> {achievement.title}
                   </li>
                 ))}
@@ -212,7 +212,7 @@ export function StudentDashboardOverview({
                   </li>
                 )}
               </ul>
-              <p className="mt-3 text-xs font-semibold text-amber-200">Tap to view all badges →</p>
+              <p className="mt-3 text-xs font-semibold text-amber-600">Tap to view all badges →</p>
             </Link>
           )}
         </StudentCard>

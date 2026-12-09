@@ -25,7 +25,7 @@ export function Field({
       </label>
       {children}
       {hint && !error && <p className="text-xs text-foreground/45">{hint}</p>}
-      {error && <p className="text-xs text-rose-300">{error}</p>}
+      {error && <p className="text-xs text-rose-600">{error}</p>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function CheckboxField({
         />
         <span className="leading-relaxed">{children}</span>
       </label>
-      {error && <p className="ml-7 mt-1 text-xs text-rose-300">{error}</p>}
+      {error && <p className="ml-7 mt-1 text-xs text-rose-600">{error}</p>}
     </div>
   );
 }
@@ -94,9 +94,9 @@ export function Alert({
   children: ReactNode;
 }) {
   const tones = {
-    info: "border-sky-400/30 bg-sky-400/10 text-sky-200",
-    error: "border-rose-400/30 bg-rose-400/10 text-rose-200",
-    success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
+    info: "border-sky-400/30 bg-sky-400/10 text-sky-600",
+    error: "border-rose-400/30 bg-rose-400/10 text-rose-600",
+    success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-600",
   };
   return (
     <div className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${tones[tone]}`}>

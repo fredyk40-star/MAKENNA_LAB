@@ -33,12 +33,12 @@ export default async function StudentContinuePage() {
             {data.continueLearning.map((lesson) => (
               <li key={lesson.id}>
                 <Link href={`/student/lessons/${lesson.id}`} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-4 transition hover:bg-foreground/10">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300"><BookOpen className="size-4" aria-hidden /></span>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600"><BookOpen className="size-4" aria-hidden /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
                     <p className="text-xs text-foreground/45">{lesson.subjectName} · {lesson.xpReward} XP</p>
                   </div>
-                  <span className="shrink-0 text-xs font-bold text-emerald-300">{lesson.progressPercent}%</span>
+                  <span className="shrink-0 text-xs font-bold text-emerald-600">{lesson.progressPercent}%</span>
                 </Link>
               </li>
             ))}

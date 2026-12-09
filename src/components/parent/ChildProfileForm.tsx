@@ -188,9 +188,9 @@ export function ChildProfileForm({
                   ? ageGroup?.description
                   : `MAKENNA LAB currently supports ages ${minAge}–${maxAge}. Only an authorised administrator may change this policy.`}
               </p>
-              {outsidePolicy && <p className="mt-1 text-xs text-rose-200">This profile cannot be saved with the current policy.</p>}
+              {outsidePolicy && <p className="mt-1 text-xs text-rose-600">This profile cannot be saved with the current policy.</p>}
               {!outsidePolicy && kgPlacement && age !== null && age < minAge && (
-                <p className="mt-1 text-xs text-emerald-200">KG1 learners aged 4 are supported when linked to a KG class.</p>
+                <p className="mt-1 text-xs text-emerald-600">KG1 learners aged 4 are supported when linked to a KG class.</p>
               )}
             </div>
           )}
@@ -206,14 +206,14 @@ export function ChildProfileForm({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleInterest(interest)}
-                    className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition ${selected ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-100" : "border-foreground/15 bg-foreground/5 text-foreground/60 hover:text-foreground"}`}
+                    className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition ${selected ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-600" : "border-foreground/15 bg-foreground/5 text-foreground/60 hover:text-foreground"}`}
                   >
                     {interest.replace(/-/g, " ")}
                   </button>
                 );
               })}
             </div>
-            {fields.learningInterests && <p className="mt-2 text-xs text-rose-300">{fields.learningInterests}</p>}
+            {fields.learningInterests && <p className="mt-2 text-xs text-rose-600">{fields.learningInterests}</p>}
           </div>
 
           <div>
@@ -236,7 +236,7 @@ export function ChildProfileForm({
                 );
               })}
             </div>
-            {fields.avatarId && <p className="mt-2 text-xs text-rose-300">{fields.avatarId}</p>}
+            {fields.avatarId && <p className="mt-2 text-xs text-rose-600">{fields.avatarId}</p>}
           </div>
 
           {!editing && (
@@ -245,7 +245,7 @@ export function ChildProfileForm({
             </Field>
           )}
 
-          <div className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
             <p className="text-sm font-semibold text-foreground">{editing ? "Update child PIN" : "Create child login PIN"}</p>
             <p className="mt-1 text-xs text-foreground/55">
               {editing
@@ -279,7 +279,7 @@ export function ChildProfileForm({
                   consent or request deletion at any time from the child controls. See our{" "}
                   <Link href="/privacy" className="underline">Privacy Policy</Link>.
                 </span>
-                {fields.consent && <span className="mt-1 block text-xs text-rose-300">{fields.consent}</span>}
+                {fields.consent && <span className="mt-1 block text-xs text-rose-600">{fields.consent}</span>}
               </CheckboxField>
             </div>
           )}
@@ -297,14 +297,14 @@ export function ChildProfileForm({
 
       <aside className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
         <RobotMascot className="mx-auto w-full max-w-52" />
-        <div className="mt-4 flex items-center gap-2 text-emerald-200">
+        <div className="mt-4 flex items-center gap-2 text-emerald-600">
           <Sparkles className="size-4" aria-hidden />
           <p className="text-sm font-semibold">A safe space to grow</p>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-foreground/55">
           Profiles, PINs and learning permissions always stay under parent control. Children only see the learning areas you enable.
         </p>
-        <p className="mt-4 rounded-xl border border-foreground/10 bg-black/20 px-3 py-2 text-xs text-foreground/60">
+        <p className="mt-4 rounded-xl border border-foreground/10 bg-foreground/5 px-3 py-2 text-xs text-foreground/60">
           {interests.length} learning interest{interests.length === 1 ? "" : "s"} selected
         </p>
       </aside>

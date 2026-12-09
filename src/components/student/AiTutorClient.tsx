@@ -70,7 +70,7 @@ function LessonSources({
 
   return (
     <div className="mt-3 border-t border-foreground/10 pt-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300/70">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600/70">
         From your approved lessons
       </p>
       <ul className="mt-2 space-y-2">
@@ -85,7 +85,7 @@ function LessonSources({
               <div className="mt-2 flex items-start gap-2 rounded-lg border border-sky-400/20 bg-sky-400/5 p-2">
                 <span aria-hidden className="text-xl">{subjectEmoji(source.subjectName)}</span>
                 <div>
-                  <p className="text-[11px] font-semibold text-sky-200">Picture from this lesson resource</p>
+                  <p className="text-[11px] font-semibold text-sky-600">Picture from this lesson resource</p>
                   <p className="text-[11px] text-foreground/55">{source.lessonTitle}</p>
                   <p className="mt-0.5 text-[10px] text-foreground/40">
                     This is from the lesson, not something Makenna AI looked at.
@@ -284,7 +284,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
             `Chats kept for ${data.retentionDays} days`
           ) : (
             <>
-              <CloudOff className="size-3.5 text-amber-300" aria-hidden /> Offline · saved lessons
+              <CloudOff className="size-3.5 text-amber-600" aria-hidden /> Offline · saved lessons
             </>
           )}
         </span>
@@ -326,12 +326,12 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
           )}
           {error && <Alert tone="error">{error}</Alert>}
           {notice && (
-            <p role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">
+            <p role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-600">
               {notice}
             </p>
           )}
           {offlineNotice && (
-            <p role="status" className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+            <p role="status" className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-600">
               {offlineNotice}
             </p>
           )}
@@ -346,7 +346,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                     type="button"
                     disabled={busy}
                     onClick={() => fillFromQuickAction(action.prompt)}
-                    className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-100 transition hover:border-emerald-400/50 hover:bg-emerald-400/15 disabled:opacity-40"
+                    className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-600 transition hover:border-emerald-400/50 hover:bg-emerald-400/15 disabled:opacity-40"
                   >
                     {action.label}
                   </button>
@@ -368,7 +368,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
             </button>
           </div>
 
-          <div aria-live="polite" aria-busy={busy} className="space-y-3 rounded-2xl border border-foreground/10 bg-black/25 p-4">
+          <div aria-live="polite" aria-busy={busy} className="space-y-3 rounded-2xl border border-foreground/10 bg-surface p-4">
             {messages.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-foreground/50">
                 <Sparkles className="size-4" aria-hidden /> Ask a question to start your chat with {data.tutorName}.
@@ -380,10 +380,10 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                   <div
                     key={message.id}
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                      isUser ? "ml-auto bg-emerald-400/15 text-emerald-50" : "mr-auto bg-foreground/8 text-foreground/75"
+                      isUser ? "ml-auto bg-emerald-400/15 text-emerald-600" : "mr-auto bg-foreground/8 text-foreground/75"
                     }`}
                   >
-                    <p className={`mb-1 text-[11px] font-semibold uppercase tracking-wide ${isUser ? "text-emerald-200/70" : "text-sky-200/70"}`}>
+                    <p className={`mb-1 text-[11px] font-semibold uppercase tracking-wide ${isUser ? "text-emerald-600/70" : "text-sky-600/70"}`}>
                       {isUser ? "You" : data.tutorName}
                     </p>
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>

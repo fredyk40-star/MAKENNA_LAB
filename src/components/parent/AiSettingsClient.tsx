@@ -52,7 +52,7 @@ export function AiSettingsClient({ initialChildren }: { initialChildren: ChildDt
         {items.length === 0 ? (
           <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
             <p className="font-semibold text-foreground">No children to configure yet</p>
-            <Link href="/parent/children/new" className="mt-3 inline-block text-sm font-semibold text-emerald-300 hover:underline">
+            <Link href="/parent/children/new" className="mt-3 inline-block text-sm font-semibold text-emerald-600 hover:underline">
               Add a child profile
             </Link>
           </div>
@@ -61,20 +61,20 @@ export function AiSettingsClient({ initialChildren }: { initialChildren: ChildDt
             {items.map((child) => {
               const look = avatarLook(child.avatarId);
               return (
-                <li key={child.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-foreground/10 bg-black/20 p-4">
+                <li key={child.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-foreground/10 bg-foreground/5 p-4">
                   <span className={`flex size-11 items-center justify-center rounded-full bg-linear-to-br ${look.gradient} text-xl`}>{look.emoji}</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-foreground">{child.firstName} {child.lastName ?? ""}</p>
                     <p className="text-xs text-foreground/50">{child.ageGroup.name} · AI Tutor {child.aiTutorEnabled ? "enabled" : "disabled"}</p>
                   </div>
                   {child.status === "paused" && (
-                    <span className="rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-200">Account paused</span>
+                    <span className="rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-600">Account paused</span>
                   )}
                   <button
                     type="button"
                     onClick={() => toggle(child)}
                     disabled={busyId === child.id || !ready}
-                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${child.aiTutorEnabled ? "border-rose-400/30 text-rose-200 hover:bg-rose-400/10" : "border-emerald-400/30 text-emerald-200 hover:bg-emerald-400/10"}`}
+                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${child.aiTutorEnabled ? "border-rose-400/30 text-rose-600 hover:bg-rose-400/10" : "border-emerald-400/30 text-emerald-600 hover:bg-emerald-400/10"}`}
                   >
                     {child.aiTutorEnabled ? <ShieldCheck className="size-3.5" aria-hidden /> : <Bot className="size-3.5" aria-hidden />}
                     {child.aiTutorEnabled ? "Disable AI Tutor" : "Enable AI Tutor"}

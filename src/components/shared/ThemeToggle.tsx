@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 
-const THEME_STORAGE_KEY = "makenna-theme";
+import { isThemeName, THEME_STORAGE_KEY, type ThemeName } from "@/lib/theme";
 
-type ThemeName = "dark" | "light";
+type ToggleTheme = Extract<ThemeName, "dark" | "light">;
 
 const listeners = new Set<() => void>();
 
@@ -17,12 +17,12 @@ function subscribe(listener: () => void) {
   };
 }
 
-function getSnapshot(): ThemeName {
+function getSnapshot(): ToggleTheme {
   if (typeof window === "undefined") return "light";
   return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
 }
 
-function getServerSnapshot(): ThemeName {
+function getServerSnapshot(): ToggleTheme {
   return "light";
 }
 
@@ -38,17 +38,19 @@ export function ThemeToggle({ className }: { className?: string }) {
   const [mounted, setMounted] = useState(false);
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
+    // Re-apply before paint: the root layout script already did this on the
+    // initial document, but React's Strict Mode dev remount resets <html>.
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === "light" || stored === "dark") {
+    if (isThemeName(stored)) {
       document.documentElement.dataset.theme = stored;
     }
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const next: ThemeName = theme === "dark" ? "light" : "dark";
+    const next: ToggleTheme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
     emitChange();

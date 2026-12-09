@@ -277,7 +277,7 @@ export function StudentSignupForm({
 
         {created.username && (
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/80">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600/80">
               Your username
             </p>
             <p className="mt-2 break-all text-2xl font-extrabold text-foreground">
@@ -289,7 +289,7 @@ export function StudentSignupForm({
           </div>
         )}
 
-        <div className="rounded-2xl border border-foreground/10 bg-black/20 p-5 text-sm text-foreground/70">
+        <div className="rounded-2xl border border-foreground/10 bg-surface p-5 text-sm text-foreground/70">
           <p className="font-semibold text-foreground">One last step: check your email.</p>
           <p className="mt-2">
             {created.emailDelivered
@@ -429,7 +429,7 @@ export function StudentSignupForm({
                 required
               />
               {form.dateOfBirth.length > 0 && (
-                <p className={`text-xs ${ageValid ? "text-foreground/55" : "text-rose-300"}`}>
+                <p className={`text-xs ${ageValid ? "text-foreground/55" : "text-rose-600"}`}>
                   {age !== null ? `Age: ${age}` : "Keep typing a real date."}
                 </p>
               )}
@@ -520,7 +520,7 @@ export function StudentSignupForm({
                     onClick={() => toggleInterest(interest)}
                     className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition ${
                       selected
-                        ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-100"
+                        ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-600"
                         : "border-foreground/15 bg-foreground/5 text-foreground/60 hover:text-foreground"
                     }`}
                   >
@@ -530,7 +530,7 @@ export function StudentSignupForm({
               })}
             </div>
             {errors.learningInterests && (
-              <p className="mt-2 text-xs text-rose-300">{errors.learningInterests}</p>
+              <p className="mt-2 text-xs text-rose-600">{errors.learningInterests}</p>
             )}
           </div>
 
@@ -556,7 +556,7 @@ export function StudentSignupForm({
                 );
               })}
             </div>
-            {errors.avatarId && <p className="mt-2 text-xs text-rose-300">{errors.avatarId}</p>}
+            {errors.avatarId && <p className="mt-2 text-xs text-rose-600">{errors.avatarId}</p>}
           </div>
         </div>
       )}
@@ -597,7 +597,7 @@ export function StudentSignupForm({
             </Field>
           </div>
 
-          <div className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+          <div className="rounded-xl border border-foreground/10 bg-surface p-4">
             <CheckboxField
               id="signup-consent"
               checked={form.consent}
@@ -608,7 +608,7 @@ export function StudentSignupForm({
               enable it later — sending this child&apos;s questions to the AI tutor provider. I
               can withdraw consent or request deletion at any time from the child controls. See
               our{" "}
-              <Link href="/privacy" className="text-emerald-300 hover:underline">
+              <Link href="/privacy" className="text-emerald-600 hover:underline">
                 Privacy Policy
               </Link>
               .
@@ -647,7 +647,7 @@ export function StudentSignupForm({
 
       <p className="text-center text-sm text-foreground/55">
         Already have a username?{" "}
-        <Link href="/student/login" className="font-semibold text-emerald-300 hover:underline">
+        <Link href="/student/login" className="font-semibold text-emerald-600 hover:underline">
           Sign in
         </Link>
       </p>

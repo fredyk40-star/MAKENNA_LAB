@@ -35,7 +35,7 @@ export function StudentTopBar({
         <Link href="/student/dashboard" className="flex min-w-0 items-center gap-2.5">
           <BrandLogo size={36} showWordmark={false} priority />
           <span className="truncate text-sm font-bold tracking-tight text-foreground sm:text-base">
-            MAKENNA<span className="text-emerald-300">LAB</span>
+            MAKENNA<span className="text-emerald-600">LAB</span>
             <span className="ml-2 hidden text-xs font-medium text-foreground/40 sm:inline">Student</span>
           </span>
         </Link>
@@ -43,10 +43,10 @@ export function StudentTopBar({
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           {stats && (
             <div className="hidden items-center gap-2 sm:flex">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">
                 <Sparkles className="size-3.5" aria-hidden /> Level {stats.level} · {stats.xpTotal} XP
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600">
                 <Star className="size-3.5" aria-hidden /> {stats.stars}
               </span>
             </div>

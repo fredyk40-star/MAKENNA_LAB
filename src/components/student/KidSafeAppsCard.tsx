@@ -22,7 +22,7 @@ export function KidSafeAppsCard({ apps }: { apps: KidsApp[] }) {
           href="/webview-assets/index.html"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 px-4 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-400/15"
+          className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 px-4 py-2 text-xs font-semibold text-sky-600 transition hover:bg-sky-400/15"
         >
           Open apps <ExternalLink className="size-3.5" aria-hidden />
         </a>
@@ -35,7 +35,7 @@ export function KidSafeAppsCard({ apps }: { apps: KidsApp[] }) {
               href={assetHref(app.path)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-full flex-col rounded-2xl border border-foreground/10 bg-black/20 p-4 transition hover:border-sky-300/40 hover:bg-sky-400/10"
+              className="flex h-full flex-col rounded-2xl border border-foreground/10 bg-surface p-4 transition hover:border-sky-300/40 hover:bg-sky-400/10"
             >
               <span className="font-semibold text-foreground">{app.title}</span>
               {app.description && (

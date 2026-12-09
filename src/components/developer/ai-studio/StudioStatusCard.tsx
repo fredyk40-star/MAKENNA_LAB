@@ -9,7 +9,7 @@ import type { StudioConfig } from "./types";
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+    <div className="rounded-2xl border border-foreground/10 bg-card p-4">
       <p className="text-xs uppercase tracking-wide text-foreground/45">{label}</p>
       <p className="mt-1.5 truncate text-sm font-semibold text-foreground" title={value}>
         {value}
@@ -94,9 +94,9 @@ export function StudioStatusCard({
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
       {backendHealth && (
-        <div className="mb-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+        <div className="mb-4 rounded-2xl border border-foreground/10 bg-card p-4">
           <p className="text-sm text-foreground/75">
-            Makenna AI backend: <span className={backendHealth.configured ? "font-semibold text-emerald-300" : "font-semibold text-amber-300"}>{backendHealth.status}</span>
+            Makenna AI backend: <span className={backendHealth.configured ? "font-semibold text-emerald-600" : "font-semibold text-amber-600"}>{backendHealth.status}</span>
             {" · provider "}
             {backendHealth.provider}
           </p>
@@ -140,7 +140,7 @@ export function StudioStatusCard({
         <Metric label="Active prompts" value={loading ? "Loading…" : `${prompts.length} version${prompts.length === 1 ? "" : "s"}`} />
       </div>
 
-      <div className="mt-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+      <div className="mt-4 rounded-2xl border border-foreground/10 bg-card p-4">
         <h3 className="text-sm font-medium text-foreground">Active prompt versions</h3>
         {prompts.length === 0 ? (
           <p className="mt-2 text-sm text-foreground/50">
@@ -151,12 +151,12 @@ export function StudioStatusCard({
             {prompts.map((prompt) => (
               <li
                 key={`${prompt.generatorKey}:${prompt.code}`}
-                className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-100"
+                className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-600"
               >
                 <span className="font-medium">{prompt.generatorKey.replaceAll("_", " ")}</span>
-                <span className="mx-1.5 text-emerald-300/50">·</span>
+                <span className="mx-1.5 text-emerald-600/50">·</span>
                 <span>v{prompt.version}</span>
-                <span className="ml-1.5 text-emerald-300/60" title={prompt.code}>
+                <span className="ml-1.5 text-emerald-600/60" title={prompt.code}>
                   {prompt.code.slice(0, 14)}
                 </span>
               </li>

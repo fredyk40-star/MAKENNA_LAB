@@ -34,7 +34,7 @@ export function StudentShell({
     kgLevelFromLabel(identity.schoolClass) !== null;
 
   return (
-    <div className={`min-h-screen pt-[var(--makenna-safe-top)] text-foreground ${customized ? "bg-[#081426]" : "bg-background"}`} data-theme="ember">
+    <div className={`min-h-screen pt-[var(--makenna-safe-top)] text-foreground ${customized ? "bg-surface" : "bg-background"}`}>
       <StudentTopBar identity={identity} stats={stats} />
 
       {customized ? (
@@ -50,7 +50,7 @@ export function StudentShell({
       )}
 
       <div className="relative mx-auto flex w-full max-w-[1600px] pt-16">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-foreground/10 bg-white/[0.02] p-4 lg:block">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-foreground/10 bg-card p-4 lg:block">
           <p className="mb-5 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/35">
             My learning
           </p>
@@ -66,7 +66,7 @@ export function StudentShell({
         <main className="min-w-0 flex-1 px-4 pb-28 pt-7 sm:px-7 md:pb-14 lg:px-10">
           <div className={wide ? "mx-auto w-full max-w-6xl" : "mx-auto w-full max-w-5xl"}>
             <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
                 <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
               </span>
               <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>

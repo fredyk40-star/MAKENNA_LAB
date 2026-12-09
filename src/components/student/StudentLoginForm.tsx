@@ -91,13 +91,13 @@ export function StudentLoginForm({ next }: { next?: string }) {
       <div className="space-y-3 text-center text-sm text-foreground/55">
         <p>
           New here?{" "}
-          <Link href="/student/signup" className="font-semibold text-emerald-300 hover:underline">
+          <Link href="/student/signup" className="font-semibold text-emerald-600 hover:underline">
             Create your own student account
           </Link>
         </p>
         <p>
           Are you a parent?{" "}
-          <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+          <Link href="/login" className="font-semibold text-emerald-600 hover:underline">
             Go to the parent portal
           </Link>
         </p>

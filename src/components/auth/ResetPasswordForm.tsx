@@ -49,7 +49,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       {error && <Alert tone="error">{error}</Alert>}
 
       {done ? (
-        <Link href="/login" className="block text-center font-semibold text-emerald-300 hover:underline">
+        <Link href="/login" className="block text-center font-semibold text-emerald-600 hover:underline">
           Continue to sign in
         </Link>
       ) : (
@@ -67,7 +67,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
             />
           </Field>
           {password.length > 0 && (
-            <p className={`text-xs ${strength.valid ? "text-emerald-300" : "text-foreground/55"}`}>
+            <p className={`text-xs ${strength.valid ? "text-emerald-600" : "text-foreground/55"}`}>
               Strength: {strength.label}
             </p>
           )}

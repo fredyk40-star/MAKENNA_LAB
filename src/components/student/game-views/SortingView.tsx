@@ -9,7 +9,7 @@ export function SortingView({ items, answers, onChange, disabled }: GameViewProp
       {items.map((item, position) => {
         const value = answers[item.itemId];
         return (
-          <div key={item.itemId} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+          <div key={item.itemId} className="rounded-2xl border border-foreground/10 bg-surface p-4">
             <p className="text-sm font-semibold text-foreground">
               {position + 1}. {item.prompt}
             </p>
@@ -25,7 +25,7 @@ export function SortingView({ items, answers, onChange, disabled }: GameViewProp
                     disabled={disabled}
                     className={`rounded-full border px-3 py-2 text-xs font-semibold transition disabled:opacity-40 ${
                       selected
-                        ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-100"
+                        ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-600"
                         : "border-foreground/15 bg-foreground/5 text-foreground/70 hover:border-foreground/30"
                     }`}
                   >

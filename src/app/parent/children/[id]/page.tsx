@@ -57,9 +57,9 @@ export default async function ChildDetailPage({ params }: Context) {
             {look.emoji}
           </span>
           <div>
-            <p className="text-lg font-semibold text-white">{child.firstName} {child.lastName ?? ""}</p>
-            <p className="text-sm text-white/55">{child.ageGroup.name} · Age {child.ageYears} · {child.schoolClass}</p>
-            <p className="mt-1 text-xs text-white/40">Username {child.username} · Added {formatDate(child.createdAt)}</p>
+            <p className="text-lg font-semibold text-foreground">{child.firstName} {child.lastName ?? ""}</p>
+            <p className="text-sm text-muted-foreground">{child.ageGroup.name} · Age {child.ageYears} · {child.schoolClass}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Username {child.username} · Added {formatDate(child.createdAt)}</p>
           </div>
           <ChildDataDownloadButton href={`/api/parent/children/${child.id}/export`} />
         </div>

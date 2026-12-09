@@ -201,7 +201,7 @@ export function LessonTranslationsEditor({
 
       {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
       {notice && <div className="mt-4"><Alert tone="success">{notice}</Alert></div>}
-      {csrfError && <p className="mt-3 text-xs text-amber-300">{csrfError}</p>}
+      {csrfError && <p className="mt-3 text-xs text-amber-600">{csrfError}</p>}
 
       {loading ? (
         <p className="mt-4 text-sm text-foreground/50">Loading translations…</p>
@@ -217,7 +217,7 @@ export function LessonTranslationsEditor({
                 onClick={() => setLanguage(item.code)}
                 className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                   language === item.code
-                    ? "border-sky-400/50 bg-sky-400/15 text-sky-100"
+                    ? "border-sky-400/50 bg-sky-400/15 text-sky-600"
                     : "border-foreground/15 bg-foreground/5 text-foreground/60 hover:text-foreground/85"
                 }`}
               >
@@ -295,7 +295,7 @@ export function LessonTranslationsEditor({
               <button
                 type="button"
                 onClick={removeLanguage}
-                className="rounded-xl border border-rose-400/30 px-4 py-2.5 text-sm text-rose-200"
+                className="rounded-xl border border-rose-400/30 px-4 py-2.5 text-sm text-rose-600"
               >
                 Remove {LANGUAGES.find((item) => item.code === language)?.label} copy
               </button>

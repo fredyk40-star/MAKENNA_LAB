@@ -63,7 +63,7 @@ export function CertificateMediaPreview({ item, onClose }: { item: CertificateMe
               <p className="text-sm text-foreground/70">
                 This attachment opens on another site. Review the address before continuing.
               </p>
-              <p className="mt-3 break-all rounded-lg bg-black/30 px-3 py-2 text-xs text-foreground/60">{item.url}</p>
+              <p className="mt-3 break-all rounded-lg bg-foreground/5 px-3 py-2 text-xs text-foreground/60">{item.url}</p>
             </div>
           )}
         </div>

@@ -126,7 +126,7 @@ export function DashboardOverview() {
             <Link
               key={href}
               href={href}
-              className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] px-4 py-3 text-sm text-foreground/75 transition hover:border-emerald-400/40 hover:text-emerald-200"
+              className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-card px-4 py-3 text-sm text-foreground/75 transition hover:border-emerald-400/40 hover:text-emerald-600"
             >
               <span className="min-w-0 flex-1 truncate">{label}</span>
               {quickActionBadges[href] ? <CountBadge {...quickActionBadges[href]!} /> : null}

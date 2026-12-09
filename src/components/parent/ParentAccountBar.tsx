@@ -19,9 +19,9 @@ export function ParentAccountBar({ user }: { user: PublicUser }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-black/25 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
           Welcome back
         </p>
         <p className="mt-1 text-lg font-semibold text-foreground">{displayName}</p>
@@ -29,17 +29,17 @@ export function ParentAccountBar({ user }: { user: PublicUser }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {user.emailVerified ? (
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">
             <MailCheck className="size-3.5" aria-hidden /> Verified parent
           </span>
         ) : (
-          <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600">
             <ShieldAlert className="size-3.5" aria-hidden /> Verify your email
           </span>
         )}
         <Link
           href="/child/login"
-          className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20"
+          className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-400/20"
         >
           Child sign in
         </Link>

@@ -111,7 +111,7 @@ export function SettingsManager() {
         ) : (
           <div className="space-y-2">
             {settings.map((row) => (
-              <div key={row.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] px-4 py-3">
+              <div key={row.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-card px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground/80">{row.key}</p>
                   <p className="break-all text-xs text-foreground/45">{display(row)}</p>

@@ -106,7 +106,7 @@ export function AiTutorManager() {
                   key={conversation.id}
                   type="button"
                   onClick={() => void open(conversation.id)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-white/[0.03] px-4 py-3 text-left transition hover:border-emerald-400/30"
+                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-card px-4 py-3 text-left transition hover:border-emerald-400/30"
                 >
                   <span className="text-sm text-foreground/80">{conversation.id}</span>
                   <span className="text-xs text-foreground/40">
@@ -136,7 +136,7 @@ export function AiTutorManager() {
               <span className="font-semibold text-foreground/80">{String(detail.provider ?? "unknown")}</span>
             </p>
             {(detail.messages ?? []).map((message) => (
-              <div key={message.id} className="rounded-xl border border-foreground/10 bg-white/[0.03] p-3">
+              <div key={message.id} className="rounded-xl border border-foreground/10 bg-card p-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">{message.role}</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/75">{message.content}</p>
               </div>

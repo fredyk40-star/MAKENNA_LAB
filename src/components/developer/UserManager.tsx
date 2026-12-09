@@ -335,7 +335,7 @@ export function UserManager() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="h-10 animate-pulse rounded-lg bg-foreground/5" />)}</div>
         ) : items.length === 0 ? (
@@ -343,16 +343,16 @@ export function UserManager() {
         ) : (
           <div className="overflow-x-auto">
             <table className="responsive-table w-full min-w-[700px] text-left text-sm">
-              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
+              <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   <th className="px-4 py-3">Account</th><th className="px-4 py-3">Roles</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((user) => (
-                  <tr key={user.id} className="hover:bg-white/[0.03]">
+                  <tr key={user.id} className="hover:bg-surface">
                     <td data-label="Account" className="px-4 py-3">
-                      <button type="button" onClick={() => void openDetail(user.id)} className="font-medium text-foreground hover:text-emerald-200">{user.fullName || "Unnamed account"}</button>
+                      <button type="button" onClick={() => void openDetail(user.id)} className="font-medium text-foreground hover:text-emerald-600">{user.fullName || "Unnamed account"}</button>
                       <p className="text-xs text-foreground/45">{user.email}</p>
                     </td>
                     <td data-label="Roles" className="px-4 py-3 text-foreground/60">{(user.roles ?? []).join(", ") || "—"}</td>
@@ -553,7 +553,7 @@ export function UserManager() {
               {rolesMessage && (
                 <p
                   role="status"
-                  className={`mt-3 text-xs ${rolesMessage.tone === "error" ? "text-rose-300" : "text-emerald-300"}`}
+                  className={`mt-3 text-xs ${rolesMessage.tone === "error" ? "text-rose-600" : "text-emerald-600"}`}
                 >
                   {rolesMessage.text}
                 </p>

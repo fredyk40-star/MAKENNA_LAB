@@ -33,7 +33,7 @@ export default function CurriculumTaxonomyPage() {
           return (
             <DeveloperCard key={key} title={config.title} description={config.description}>
               <details open={index < 2}>
-                <summary className="cursor-pointer text-sm font-medium text-emerald-200">Manage {config.title.toLowerCase()}</summary>
+                <summary className="cursor-pointer text-sm font-medium text-emerald-600">Manage {config.title.toLowerCase()}</summary>
                 <div className="mt-4">
                   <ResourceManager config={config} />
                 </div>

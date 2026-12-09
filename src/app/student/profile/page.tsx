@@ -47,21 +47,21 @@ export default async function StudentProfilePage() {
             </div>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+            <div className="rounded-xl border border-foreground/10 bg-surface p-3">
               <dt className="text-xs text-foreground/45">Learning level</dt>
               <dd className="mt-1 font-semibold text-foreground">Level {profile.level.level}</dd>
             </div>
-            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+            <div className="rounded-xl border border-foreground/10 bg-surface p-3">
               <dt className="text-xs text-foreground/45">Total XP</dt>
               <dd className="mt-1 font-semibold text-foreground">{profile.level.xpTotal}</dd>
             </div>
-            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+            <div className="rounded-xl border border-foreground/10 bg-surface p-3">
               <dt className="text-xs text-foreground/45">Stars</dt>
               <dd className="mt-1 flex items-center gap-1.5 font-semibold text-foreground">
-                <Star className="size-4 text-amber-300" aria-hidden /> {profile.level.stars}
+                <Star className="size-4 text-amber-600" aria-hidden /> {profile.level.stars}
               </dd>
             </div>
-            <div className="rounded-xl border border-foreground/10 bg-black/20 p-3">
+            <div className="rounded-xl border border-foreground/10 bg-surface p-3">
               <dt className="text-xs text-foreground/45">Parent</dt>
               <dd className="mt-1 truncate font-semibold text-foreground">{profile.parentName ?? "Not available"}</dd>
             </div>
@@ -84,9 +84,9 @@ export default async function StudentProfilePage() {
           <StudentCard title="Parent permissions" description="Your parent controls which learning areas you can use." icon={ShieldCheck} tone="violet">
             <ul className="space-y-2">
               {permissions.map((permission) => (
-                <li key={permission.label} className="flex items-center justify-between rounded-xl border border-foreground/10 bg-black/20 px-4 py-3">
+                <li key={permission.label} className="flex items-center justify-between rounded-xl border border-foreground/10 bg-surface px-4 py-3">
                   <span className="text-sm text-foreground/75">{permission.label}</span>
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${permission.enabled ? "text-emerald-300" : "text-foreground/40"}`}>
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${permission.enabled ? "text-emerald-600" : "text-foreground/40"}`}>
                     {permission.enabled ? <CheckCircle2 className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}
                     {permission.enabled ? "Enabled" : "Disabled"}
                   </span>
@@ -99,7 +99,7 @@ export default async function StudentProfilePage() {
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-foreground/50">Parent consent</dt>
-                <dd className="font-semibold text-emerald-300">{profile.consent.status}</dd>
+                <dd className="font-semibold text-emerald-600">{profile.consent.status}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-foreground/50">Consent version</dt>

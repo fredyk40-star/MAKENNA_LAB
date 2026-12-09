@@ -31,7 +31,7 @@ export default async function TeacherQuizzesPage() {
       description="Create quizzes, then open each quiz to edit its questions and answers."
     >
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Link href="/teacher/quizzes/builder" className="inline-flex items-center rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
+        <Link href="/teacher/quizzes/builder" className="inline-flex items-center rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-400">
           Open Quiz Builder
         </Link>
         <p className="text-sm text-foreground/55">Use the builder for a faster setup, or create/edit manually below.</p>

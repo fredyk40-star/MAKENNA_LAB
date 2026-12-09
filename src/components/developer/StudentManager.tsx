@@ -362,7 +362,7 @@ export function StudentManager() {
         <button
           type="button"
           onClick={() => void openCreate()}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#1e3a5f] bg-[#0b1b33] px-3 py-2.5 text-sm font-medium text-slate-100 hover:bg-[#123054]"
+          className="inline-flex items-center gap-2 rounded-xl border border-card-border bg-surface px-3 py-2.5 text-sm font-medium text-foreground hover:bg-surface"
         >
           <Plus className="size-4" aria-hidden /> Create child account
         </button>
@@ -371,7 +371,7 @@ export function StudentManager() {
       <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-400/10 text-amber-200">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-400/10 text-amber-600">
               <Inbox className="size-5" aria-hidden />
             </span>
             <div>
@@ -384,7 +384,7 @@ export function StudentManager() {
           </div>
           <div className="flex items-center gap-2">
             {requests.length > 0 && (
-              <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+              <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-600">
                 {requests.length} waiting
               </span>
             )}
@@ -398,7 +398,7 @@ export function StudentManager() {
           </div>
         </div>
 
-        {requestsError && <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">{requestsError}</p>}
+        {requestsError && <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-600">{requestsError}</p>}
 
         {requestsLoading ? (
           <div className="mt-4 space-y-2">
@@ -408,10 +408,10 @@ export function StudentManager() {
           </div>
         ) : requests.length === 0 ? (
           <p className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-foreground/15 px-3 py-3 text-xs text-foreground/50">
-            <Check className="size-4 text-emerald-300" aria-hidden /> No pending requests. New parent submissions appear here.
+            <Check className="size-4 text-emerald-600" aria-hidden /> No pending requests. New parent submissions appear here.
           </p>
         ) : (
-          <ul className="mt-4 divide-y divide-foreground/10 rounded-xl border border-foreground/10 bg-black/15">
+          <ul className="mt-4 divide-y divide-foreground/10 rounded-xl border border-foreground/10 bg-surface">
             {requests.map((request) => (
               <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
@@ -429,7 +429,7 @@ export function StudentManager() {
                 <button
                   type="button"
                   onClick={() => openRequest(request)}
-                  className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-100"
+                  className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-600"
                 >
                   Review request
                 </button>
@@ -441,7 +441,7 @@ export function StudentManager() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-white/[0.03]">
+      <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="h-10 animate-pulse rounded-lg bg-foreground/5" />)}</div>
         ) : items.length === 0 ? (
@@ -449,14 +449,14 @@ export function StudentManager() {
         ) : (
           <div className="overflow-x-auto">
             <table className="responsive-table w-full min-w-[680px] text-left text-sm">
-              <thead className="border-b border-foreground/10 bg-white/[0.04] text-xs uppercase tracking-wide text-foreground/45">
+              <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr><th className="px-4 py-3">Student</th><th className="px-4 py-3">Age group</th><th className="px-4 py-3">Class</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th></tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((student) => (
-                  <tr key={student.id} className="hover:bg-white/[0.03]">
+                  <tr key={student.id} className="hover:bg-surface">
                     <td data-label="Student" className="px-4 py-3">
-                      <button type="button" onClick={() => void openDetail(student.id)} className="font-medium text-foreground hover:text-emerald-200">
+                      <button type="button" onClick={() => void openDetail(student.id)} className="font-medium text-foreground hover:text-emerald-600">
                         {student.fullName || `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || student.username || "Student"}
                       </button>
                       <p className="text-xs text-foreground/45">{student.username ? `@${student.username}` : "No username"}</p>
@@ -495,79 +495,79 @@ export function StudentManager() {
 
       {createOpen && (
         <Modal onClose={closeCreate} labelledBy="child-customization-title">
-          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0b1b33] p-6 text-slate-100 shadow-2xl">
+          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-card-border bg-surface p-6 text-foreground shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                   {activeRequest ? "Parent request" : "Child customization"}
                 </p>
                 <h2 id="child-customization-title" className="mt-1 text-xl font-semibold">
                   {activeRequest ? "Review child account request" : "Create a child account"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {activeRequest
                     ? `${activeRequest.parentName} · ${activeRequest.parentEmail}`
                     : "We generate a kid- ID and 8-digit PIN, then email both to the parent."}
                 </p>
               </div>
-              <button type="button" onClick={closeCreate} aria-label="Close" className="rounded-lg border border-white/15 p-2 text-slate-300">
+              <button type="button" onClick={closeCreate} aria-label="Close" className="rounded-lg border border-card-border p-2 text-foreground">
                 <X className="size-4" aria-hidden />
               </button>
             </div>
 
             {created ? (
               <div className="mt-6 space-y-4">
-                <div className="rounded-2xl border border-white/15 bg-white/5 p-5">
-                  <p className="text-sm text-slate-300">Account created for <span className="font-semibold text-white">{created.firstName}</span>.</p>
-                  <p className="mt-3 text-xs uppercase tracking-wide text-slate-400">Child ID</p>
-                  <p className="font-mono text-2xl font-semibold text-white">{created.username}</p>
-                  <p className="mt-3 text-sm text-slate-300">
+                <div className="rounded-2xl border border-card-border bg-card p-5">
+                  <p className="text-sm text-foreground">Account created for <span className="font-semibold text-foreground">{created.firstName}</span>.</p>
+                  <p className="mt-3 text-xs uppercase tracking-wide text-muted-foreground">Child ID</p>
+                  <p className="font-mono text-2xl font-semibold text-foreground">{created.username}</p>
+                  <p className="mt-3 text-sm text-foreground">
                     {created.emailDelivered
                       ? `The 8-digit PIN was emailed to ${created.parentEmail}.`
                       : `Email delivery is not configured, so share the PIN below with ${created.parentEmail}.`}
                   </p>
                   {!created.emailDelivered && created.pinPreview && (
-                    <p className="mt-2 font-mono text-2xl font-semibold tracking-widest text-white">{created.pinPreview}</p>
+                    <p className="mt-2 font-mono text-2xl font-semibold tracking-widest text-foreground">{created.pinPreview}</p>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <button type="button" onClick={() => { setCreated(null); setActiveRequest(null); setShowReject(false); setRejectNote(""); setForm(emptyForm); }} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm text-slate-200">Create another</button>
-                  <button type="button" onClick={closeCreate} className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0b1b33]">Done</button>
+                  <button type="button" onClick={() => { setCreated(null); setActiveRequest(null); setShowReject(false); setRejectNote(""); setForm(emptyForm); }} className="rounded-xl border border-card-border px-4 py-2.5 text-sm text-foreground">Create another</button>
+                  <button type="button" onClick={closeCreate} className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background">Done</button>
                 </div>
               </div>
             ) : (
               <form onSubmit={submitChild} className="mt-6 space-y-4" noValidate>
-                {classesError && <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{classesError}</p>}
+                {classesError && <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-600">{classesError}</p>}
 
                 <label className="block space-y-2">
-                  <span className="text-sm font-medium text-slate-200">Child full name</span>
+                  <span className="text-sm font-medium text-foreground">Child full name</span>
                   <input
                     value={form.fullName}
                     onChange={(event) => setForm({ ...form, fullName: event.target.value })}
                     placeholder="e.g. Ama Mensah"
-                    className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300"
+                    className="w-full rounded-xl border border-card-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-card-border"
                     required
                   />
-                  {formErrors.fullName && <span className="text-xs text-rose-300">{formErrors.fullName}</span>}
+                  {formErrors.fullName && <span className="text-xs text-rose-600">{formErrors.fullName}</span>}
                 </label>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block space-y-2">
-                    <span className="text-sm font-medium text-slate-200">Gender</span>
+                    <span className="text-sm font-medium text-foreground">Gender</span>
                     <select
                       value={form.gender}
                       onChange={(event) => setForm({ ...form, gender: event.target.value })}
-                      className="w-full rounded-xl border border-white/15 bg-[#10233d] px-4 py-3 text-sm text-white outline-none focus:border-slate-300"
+                      className="w-full rounded-xl border border-card-border bg-surface px-4 py-3 text-sm text-foreground outline-none focus:border-card-border"
                     >
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
                     </select>
-                    {formErrors.gender && <span className="text-xs text-rose-300">{formErrors.gender}</span>}
+                    {formErrors.gender && <span className="text-xs text-rose-600">{formErrors.gender}</span>}
                   </label>
 
                   <label className="block space-y-2">
-                    <span className="text-sm font-medium text-slate-200">Age</span>
+                    <span className="text-sm font-medium text-foreground">Age</span>
                     <input
                       type="number"
                       min={3}
@@ -575,15 +575,15 @@ export function StudentManager() {
                       value={form.age}
                       onChange={(event) => setForm({ ...form, age: event.target.value })}
                       placeholder="e.g. 8"
-                      className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300"
+                      className="w-full rounded-xl border border-card-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-card-border"
                       required
                     />
-                    {formErrors.age && <span className="text-xs text-rose-300">{formErrors.age}</span>}
+                    {formErrors.age && <span className="text-xs text-rose-600">{formErrors.age}</span>}
                   </label>
                 </div>
 
                 <label className="block space-y-2">
-                  <span className="text-sm font-medium text-slate-200">Class</span>
+                  <span className="text-sm font-medium text-foreground">Class</span>
                   <AdaptiveSelect
                     id="developer-student-class"
                     label="Class"
@@ -594,42 +594,42 @@ export function StudentManager() {
                       label: `${schoolClass.name}${schoolClass.levelName ? ` · ${schoolClass.levelName}` : ""}`,
                     }))}
                     placeholder="Choose a class…"
-                    className="w-full rounded-xl border border-white/15 bg-[#10233d] px-4 py-3 text-sm text-white outline-none focus:border-slate-300"
+                    className="w-full rounded-xl border border-card-border bg-surface px-4 py-3 text-sm text-foreground outline-none focus:border-card-border"
                     required
                   />
-                  {formErrors.classId && <span className="text-xs text-rose-300">{formErrors.classId}</span>}
+                  {formErrors.classId && <span className="text-xs text-rose-600">{formErrors.classId}</span>}
                 </label>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block space-y-2">
-                    <span className="text-sm font-medium text-slate-200">Parent name</span>
+                    <span className="text-sm font-medium text-foreground">Parent name</span>
                     <input
                       value={form.parentName}
                       onChange={(event) => setForm({ ...form, parentName: event.target.value })}
                       placeholder="Parent's full name"
                       readOnly={Boolean(activeRequest)}
-                      className={`w-full rounded-xl border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300 ${activeRequest ? "bg-white/[0.03] text-slate-300" : "bg-white/5"}`}
+                      className={`w-full rounded-xl border border-card-border px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-card-border ${activeRequest ? "bg-card text-foreground" : "bg-card"}`}
                       required
                     />
-                    {formErrors.parentName && <span className="text-xs text-rose-300">{formErrors.parentName}</span>}
+                    {formErrors.parentName && <span className="text-xs text-rose-600">{formErrors.parentName}</span>}
                   </label>
 
                   <label className="block space-y-2">
-                    <span className="text-sm font-medium text-slate-200">Parent email</span>
+                    <span className="text-sm font-medium text-foreground">Parent email</span>
                     <input
                       type="email"
                       value={form.parentEmail}
                       onChange={(event) => setForm({ ...form, parentEmail: event.target.value })}
                       placeholder="parent@example.com"
                       readOnly={Boolean(activeRequest)}
-                      className={`w-full rounded-xl border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-slate-300 ${activeRequest ? "bg-white/[0.03] text-slate-300" : "bg-white/5"}`}
+                      className={`w-full rounded-xl border border-card-border px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-card-border ${activeRequest ? "bg-card text-foreground" : "bg-card"}`}
                       required
                     />
-                    {formErrors.parentEmail && <span className="text-xs text-rose-300">{formErrors.parentEmail}</span>}
+                    {formErrors.parentEmail && <span className="text-xs text-rose-600">{formErrors.parentEmail}</span>}
                   </label>
                 </div>
 
-                <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-relaxed text-slate-400">
+                <p className="rounded-xl border border-card-border bg-card px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                   {activeRequest
                     ? "These details were submitted by the parent and are prefilled. Adjust the child details if needed; the parent name and email stay tied to the verified parent account."
                     : "The parent must already have a verified account. The child signs in from the child login page using the kid- ID digits and the 8-digit PIN."}
@@ -638,25 +638,25 @@ export function StudentManager() {
                 {activeRequest && showReject && (
                   <div className="space-y-3 rounded-xl border border-rose-400/30 bg-rose-400/10 p-4">
                     <label className="block space-y-2">
-                      <span className="text-sm font-medium text-rose-100">Reason for rejection (optional)</span>
+                      <span className="text-sm font-medium text-rose-600">Reason for rejection (optional)</span>
                       <textarea
                         value={rejectNote}
                         onChange={(event) => setRejectNote(event.target.value)}
                         maxLength={1000}
                         rows={2}
                         placeholder="e.g. The class or age needs correcting."
-                        className="w-full rounded-xl border border-rose-400/25 bg-[#2a1220] px-4 py-3 text-sm text-white placeholder:text-rose-200/40 outline-none focus:border-rose-300"
+                        className="w-full rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-rose-300"
                       />
                     </label>
                     <div className="flex flex-wrap justify-end gap-2">
-                      <button type="button" onClick={() => setShowReject(false)} className="rounded-lg border border-white/20 px-3 py-2 text-xs text-slate-200">
+                      <button type="button" onClick={() => setShowReject(false)} className="rounded-lg border border-card-border px-3 py-2 text-xs text-foreground">
                         Keep reviewing
                       </button>
                       <button
                         type="button"
                         disabled={!ready || rejecting}
                         onClick={() => void rejectRequest()}
-                        className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                        className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"
                       >
                         {rejecting ? "Rejecting…" : "Confirm rejection"}
                       </button>
@@ -670,18 +670,18 @@ export function StudentManager() {
                       <button
                         type="button"
                         onClick={() => setShowReject((current) => !current)}
-                        className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-4 py-2.5 text-sm font-medium text-rose-100"
+                        className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-4 py-2.5 text-sm font-medium text-rose-600"
                       >
                         Reject request
                       </button>
                     )}
                   </div>
                   <div className="flex gap-3">
-                    <button type="button" onClick={closeCreate} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm text-slate-200">Cancel</button>
+                    <button type="button" onClick={closeCreate} className="rounded-xl border border-card-border px-4 py-2.5 text-sm text-foreground">Cancel</button>
                     <button
                       type="submit"
                       disabled={!ready || creating || showReject}
-                      className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0b1b33] disabled:opacity-50"
+                      className="rounded-xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background disabled:opacity-50"
                     >
                       {creating ? "Creating…" : activeRequest ? "Create account & approve" : "Create account"}
                     </button>
@@ -722,11 +722,11 @@ export function StudentManager() {
             </dl>
 
             {String(detail.username ?? "").startsWith("kid-") && (
-              <div className="mt-5 rounded-2xl border border-white/10 bg-[#0b1b33] p-4 text-slate-100">
+              <div className="mt-5 rounded-2xl border border-card-border bg-surface p-4 text-foreground">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold">Reset PIN</p>
-                    <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-400">
+                    <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
                       Generates a new 8-digit PIN, emails it to the parent, and signs out any active child sessions.
                     </p>
                   </div>
@@ -734,21 +734,21 @@ export function StudentManager() {
                     type="button"
                     disabled={!ready || resettingPin}
                     onClick={() => void resetPin()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0b1b33] disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background disabled:opacity-50"
                   >
                     <KeyRound className="size-4" aria-hidden />
                     {resettingPin ? "Resetting…" : "Reset PIN"}
                   </button>
                 </div>
                 {pinReset && (
-                  <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs uppercase tracking-wide text-slate-400">New PIN for {pinReset.username}</p>
+                  <div className="mt-4 rounded-xl border border-card-border bg-card p-4">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">New PIN for {pinReset.username}</p>
                     {pinReset.emailDelivered ? (
-                      <p className="mt-2 text-sm text-slate-200">Emailed to {pinReset.parentEmail}.</p>
+                      <p className="mt-2 text-sm text-foreground">Emailed to {pinReset.parentEmail}.</p>
                     ) : (
                       <>
-                        <p className="mt-2 font-mono text-2xl font-semibold tracking-widest text-white">{pinReset.pinPreview}</p>
-                        <p className="mt-2 text-xs text-slate-400">
+                        <p className="mt-2 font-mono text-2xl font-semibold tracking-widest text-foreground">{pinReset.pinPreview}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">
                           Email delivery is not configured, so share this PIN with {pinReset.parentEmail}.
                         </p>
                       </>

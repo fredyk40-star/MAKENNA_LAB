@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 function Count({ lessons, quizzes }: { lessons: number; quizzes: number }) {
   if (lessons === 0 && quizzes === 0) {
-    return <span className="text-amber-200/80">—</span>;
+    return <span className="text-amber-600/80">—</span>;
   }
   return (
     <span className="whitespace-nowrap text-foreground/80">
@@ -41,16 +41,16 @@ export default async function ContentCoveragePage() {
             { label: "Subjects with content", value: coverage.totals.subjectsWithContent },
             { label: "Subjects with no content", value: coverage.totals.subjectsWithoutContent },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-4">
+            <div key={stat.label} className="rounded-2xl border border-foreground/10 bg-card p-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">{stat.label}</p>
-              <p className={`mt-1 text-2xl font-bold ${stat.label.includes("no content") && stat.value > 0 ? "text-amber-200" : "text-foreground"}`}>
+              <p className={`mt-1 text-2xl font-bold ${stat.label.includes("no content") && stat.value > 0 ? "text-amber-600" : "text-foreground"}`}>
                 {stat.value}
               </p>
             </div>
           ))}
         </section>
 
-        <section className="rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+        <section className="rounded-2xl border border-foreground/10 bg-card p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="text-lg font-semibold text-foreground">Coverage by subject and level</h2>
@@ -93,7 +93,7 @@ export default async function ContentCoveragePage() {
                         <td key={cell.levelId} className="py-3 pr-4 text-xs">
                           <Count lessons={cell.lessonCount} quizzes={cell.quizCount} />
                           {!cell.available && (
-                            <span className="mt-1 block text-[11px] text-rose-200/75">switched off</span>
+                            <span className="mt-1 block text-[11px] text-rose-600/75">switched off</span>
                           )}
                           {cell.available && cell.displayName && (
                             <span className="mt-1 block text-[11px] text-foreground/40">{cell.displayName}</span>
@@ -113,7 +113,7 @@ export default async function ContentCoveragePage() {
 
         {zeroContent.length > 0 && (
           <section className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5">
-            <h2 className="text-sm font-semibold text-amber-100">
+            <h2 className="text-sm font-semibold text-amber-600">
               {zeroContent.length} subject{zeroContent.length === 1 ? "" : "s"} with no published content
             </h2>
             <p className="mt-1 text-sm text-foreground/60">

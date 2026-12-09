@@ -51,7 +51,7 @@ export function AuthShell({
           className={`relative w-full overflow-hidden ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10`}
         >
           <div className="mb-6 flex flex-col items-center text-center">
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
               <Sparkles className="size-3.5" /> {eyebrow}
             </span>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
@@ -64,11 +64,11 @@ export function AuthShell({
           {children}
           <p className="mt-6 border-t border-foreground/10 pt-6 text-center text-xs text-foreground/45">
             By continuing you agree to MAKENNA LAB&apos;s{" "}
-            <Link href="/terms" className="text-emerald-300 hover:underline">
+            <Link href="/terms" className="text-emerald-600 hover:underline">
               Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-emerald-300 hover:underline">
+            <Link href="/privacy" className="text-emerald-600 hover:underline">
               Privacy Policy
             </Link>
             .
@@ -94,7 +94,7 @@ export function AuthShell({
                 onAnimationComplete={() => {
                   setCurtainKey((current) => current === curtainKey ? 0 : current);
                 }}
-                className="absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-linear-to-br from-emerald-500 via-teal-500 to-indigo-600 shadow-[0_0_70px_rgba(52,211,153,0.3)]"
+                className="absolute inset-y-0 left-0 w-1/2 border-r border-card-border bg-linear-to-br from-emerald-500 via-teal-500 to-indigo-600 shadow-[0_0_70px_rgba(52,211,153,0.3)]"
               />
               <motion.div
                 initial={{ x: "105%" }}
@@ -108,7 +108,7 @@ export function AuthShell({
                   times: [0, 0.42, 0.58, 1],
                   ease: "easeInOut",
                 }}
-                className="absolute inset-y-0 right-0 w-1/2 border-l border-white/15 bg-linear-to-bl from-indigo-600 via-teal-500 to-emerald-500 shadow-[0_0_70px_rgba(99,102,241,0.3)]"
+                className="absolute inset-y-0 right-0 w-1/2 border-l border-card-border bg-linear-to-bl from-indigo-600 via-teal-500 to-emerald-500 shadow-[0_0_70px_rgba(99,102,241,0.3)]"
               />
               <span className="absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80 shadow-[0_0_24px_rgba(255,255,255,0.8)]" />
             </div>

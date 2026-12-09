@@ -83,7 +83,7 @@ function Field({
       <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-foreground/55">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-foreground/40">{hint}</span>}
-      {error && <span className="mt-1 block text-xs text-rose-300">{error}</span>}
+      {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
     </label>
   );
 }
@@ -515,7 +515,7 @@ export function AlphabetManager() {
                       type="button"
                       onClick={() => void deleteLetter()}
                       disabled={!ready || busyLetter}
-                      className="ml-auto rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm font-medium text-rose-200 disabled:opacity-40"
+                      className="ml-auto rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm font-medium text-rose-600 disabled:opacity-40"
                     >
                       Delete letter
                     </button>
@@ -536,7 +536,7 @@ export function AlphabetManager() {
               description="Add the words children see in vocabulary, phonics and letter pages."
             >
               {selected.examples.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-foreground/15 bg-white/[0.02] p-4 text-sm text-foreground/50">
+                <p className="rounded-xl border border-dashed border-foreground/15 bg-card p-4 text-sm text-foreground/50">
                   No example words yet. Add one below.
                 </p>
               ) : (
@@ -569,7 +569,7 @@ export function AlphabetManager() {
                           type="button"
                           onClick={() => void deleteExample(example)}
                           disabled={!ready || busyExample}
-                          className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs text-rose-200 disabled:opacity-40"
+                          className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs text-rose-600 disabled:opacity-40"
                         >
                           Delete
                         </button>

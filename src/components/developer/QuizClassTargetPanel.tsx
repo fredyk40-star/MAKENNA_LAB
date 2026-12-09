@@ -112,14 +112,14 @@ export function QuizClassTargetPanel() {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+    <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
       <div>
         <h2 className="text-lg font-semibold text-foreground">Quiz availability by class</h2>
         <p className="mt-1 text-sm text-foreground/55">
           Target a quiz to exact classes. Students must match both a selected class and the quiz age range. No class selection keeps age-based access.
         </p>
       </div>
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
       {loadingOptions ? (
         <p className="text-sm text-foreground/50">Loading quizzes and classes…</p>
       ) : (
@@ -158,7 +158,7 @@ export function QuizClassTargetPanel() {
             type="button"
             onClick={() => void save()}
             disabled={!quizId || loadingTargets || saving}
-            className="min-h-11 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             {saving ? "Saving…" : saved ? "Saved" : "Save classes"}
           </button>

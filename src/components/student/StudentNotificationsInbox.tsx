@@ -192,7 +192,7 @@ export function StudentNotificationsInbox({
             type="button"
             onClick={() => void markAllRead()}
             disabled={!ready || markingAll || state.unreadCount === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-400/10 disabled:opacity-50"
           >
             <CheckCheck className="size-3.5" aria-hidden /> {markingAll ? "Marking…" : "Read all"}
           </button>
@@ -234,7 +234,7 @@ export function StudentNotificationsInbox({
                   } ${unread ? "cursor-pointer" : "cursor-default"}`}
                   aria-label={unread ? `Mark notification as read: ${item.title}` : item.title}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600">
                     <Bell className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -244,7 +244,7 @@ export function StudentNotificationsInbox({
                       <Link
                         href={`/student/${item.contentKind === "quiz" ? "quizzes" : "lessons"}/${encodeURIComponent(item.contentId)}`}
                         onClick={(event) => event.stopPropagation()}
-                        className="mt-2 inline-flex text-xs font-semibold text-emerald-300 hover:underline"
+                        className="mt-2 inline-flex text-xs font-semibold text-emerald-600 hover:underline"
                       >
                         Open {item.contentKind}
                       </Link>
@@ -254,7 +254,7 @@ export function StudentNotificationsInbox({
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${
                       unread
-                        ? "border-emerald-400/30 text-emerald-200"
+                        ? "border-emerald-400/30 text-emerald-600"
                         : "border-foreground/10 text-foreground/40"
                     }`}
                   >
@@ -269,7 +269,7 @@ export function StudentNotificationsInbox({
       )}
 
       <div className="pt-2">
-        <Link href={homeHref} className="text-sm font-semibold text-emerald-300 hover:underline">
+        <Link href={homeHref} className="text-sm font-semibold text-emerald-600 hover:underline">
           {homeLabel}
         </Link>
       </div>

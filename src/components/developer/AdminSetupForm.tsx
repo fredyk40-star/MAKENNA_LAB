@@ -92,11 +92,11 @@ export function AdminSetupForm({ setupToken }: { setupToken: string }) {
         </Alert>
         <div className="rounded-2xl border border-foreground/15 bg-card p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Authenticator secret</p>
-          <p className="mt-2 break-all font-mono text-sm text-emerald-200">{material.secret}</p>
+          <p className="mt-2 break-all font-mono text-sm text-emerald-600">{material.secret}</p>
           {material.otpUri && (
             <a
               href={material.otpUri}
-              className="mt-2 inline-block break-all text-xs text-emerald-300 underline"
+              className="mt-2 inline-block break-all text-xs text-emerald-600 underline"
             >
               Open enrolment link
             </a>

@@ -34,7 +34,7 @@ export function ParentCard({
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             {Icon && (
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 text-emerald-300">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 text-emerald-600">
                 <Icon className="size-5" aria-hidden />
               </span>
             )}

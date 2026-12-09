@@ -69,7 +69,7 @@ export default async function StudentCertificatesPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       {item.earned ? (
-                        <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-200">Earned</span>
+                        <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600">Earned</span>
                       ) : (
                         <span className="inline-flex items-center rounded-full border border-foreground/15 bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/60">Locked</span>
                       )}

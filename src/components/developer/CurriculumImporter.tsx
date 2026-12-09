@@ -59,7 +59,7 @@ export function CurriculumImporter() {
     <div className="space-y-5">
       <DeveloperCsrfNotice csrfError={csrfError} />
 
-      <form onSubmit={submit} className="space-y-5 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+      <form onSubmit={submit} className="space-y-5 rounded-2xl border border-foreground/10 bg-card p-5">
         <div>
           <label htmlFor="curriculum-csv" className="block text-sm font-medium text-foreground/80">
             Controlled curriculum CSV
@@ -119,7 +119,7 @@ export function CurriculumImporter() {
 
       {result && (
         <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
-          <p className="font-semibold text-emerald-200">
+          <p className="font-semibold text-emerald-600">
             {dryRun ? "Validation complete" : "Import complete"}
           </p>
           <dl className="mt-3 grid gap-3 text-sm text-foreground/70 sm:grid-cols-4">
@@ -129,7 +129,7 @@ export function CurriculumImporter() {
             <div><dt className="text-foreground/40">Errors</dt><dd>{result.errorCount}</dd></div>
           </dl>
           {result.errors.length > 0 && (
-            <ul className="mt-4 space-y-1 text-sm text-rose-200">
+            <ul className="mt-4 space-y-1 text-sm text-rose-600">
               {result.errors.slice(0, 25).map((item, index) => (
                 <li key={`${item.row}-${index}`}>Row {item.row}: {item.message}</li>
               ))}

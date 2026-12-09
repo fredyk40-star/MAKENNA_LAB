@@ -152,7 +152,7 @@ export function SubjectEducationLevelPanel() {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-foreground/10 bg-white/[0.03] p-5">
+    <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
       <div>
         <h2 className="text-lg font-semibold text-foreground">Subject availability by school level</h2>
         <p className="mt-1 text-sm text-foreground/55">
@@ -161,7 +161,7 @@ export function SubjectEducationLevelPanel() {
           the level that matches their age. Subjects with no published lessons or quizzes are hidden here.
         </p>
       </div>
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
       {!data && !error && <p className="text-sm text-foreground/50">Loading subject and level settings…</p>}
       {data && (
         <div className="space-y-3">
@@ -173,7 +173,7 @@ export function SubjectEducationLevelPanel() {
                   {subject.code} · {subject.lessonCount} lessons · {subject.quizCount} quizzes
                 </p>
                 {!subject.configured && (
-                  <p className="mt-1 text-xs text-amber-200/75">Currently uses age-based availability</p>
+                  <p className="mt-1 text-xs text-amber-600/75">Currently uses age-based availability</p>
                 )}
               </div>
               <fieldset className="flex flex-wrap gap-x-4 gap-y-3">
@@ -199,7 +199,7 @@ export function SubjectEducationLevelPanel() {
                           onChange={(event) => setName(subject.id, level.id, event.target.value)}
                           maxLength={120}
                           placeholder={subject.name}
-                          className="mt-1 w-full min-w-40 rounded-lg border border-foreground/15 bg-black/25 px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-emerald-400/50"
+                          className="mt-1 w-full min-w-40 rounded-lg border border-foreground/15 bg-surface px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-emerald-400/50"
                         />
                       )}
                     </div>
@@ -210,7 +210,7 @@ export function SubjectEducationLevelPanel() {
                 type="button"
                 onClick={() => void save(subject.id)}
                 disabled={savingId === subject.id}
-                className="min-h-10 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-slate-950 disabled:opacity-50"
+                className="min-h-10 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
                 {savingId === subject.id ? "Saving…" : savedId === subject.id ? "Saved" : "Save levels"}
               </button>

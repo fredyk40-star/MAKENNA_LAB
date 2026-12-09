@@ -36,10 +36,10 @@ export function TeacherShell({
       description={description}
       icon={GraduationCap}
       actions={
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-black/20 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-surface px-4 py-3">
           <p className="text-sm text-foreground/70">
             <span className="font-semibold text-foreground">{user.fullName ?? user.email}</span>
-            <span className="ml-2 inline-flex items-center gap-1.5 text-xs text-emerald-200">
+            <span className="ml-2 inline-flex items-center gap-1.5 text-xs text-emerald-600">
               <ShieldCheck className="size-3.5" aria-hidden /> Teacher account
             </span>
           </p>

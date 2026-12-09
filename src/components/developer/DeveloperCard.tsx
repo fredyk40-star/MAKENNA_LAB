@@ -34,7 +34,7 @@ export function DeveloperCard({
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             {Icon && (
-              <span className="mt-0.5 flex size-9 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-emerald-300">
+              <span className="mt-0.5 flex size-9 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-emerald-600">
                 <Icon className="size-4" aria-hidden />
               </span>
             )}
@@ -53,7 +53,7 @@ export function DeveloperCard({
 
 export function DeveloperEmptyState({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-foreground/15 bg-white/[0.02] p-8 text-center">
+    <div className="rounded-2xl border border-dashed border-foreground/15 bg-card p-8 text-center">
       <p className="text-sm font-medium text-foreground/80">{title}</p>
       <p className="mt-2 text-sm text-foreground/50">{description}</p>
     </div>

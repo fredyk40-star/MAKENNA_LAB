@@ -65,12 +65,12 @@ export default async function StudentRewardsPage() {
         </StudentCard>
 
         <StudentCard title="Stars" description="Collect stars for great results." icon={Star} tone="amber">
-          <p className="text-3xl font-bold text-amber-100">{rewards.stars} ★</p>
+          <p className="text-3xl font-bold text-amber-600">{rewards.stars} ★</p>
           <p className="mt-3 text-xs text-foreground/50">Perfect assessment scores and challenge rewards add stars.</p>
         </StudentCard>
 
         <StudentCard title="Learning streak" description="Visit and learn a little every day." icon={Flame} tone="emerald">
-          <p className="text-3xl font-bold text-emerald-100">
+          <p className="text-3xl font-bold text-emerald-600">
             {rewards.currentStreak} {rewards.currentStreak === 1 ? "day" : "days"}
           </p>
           <p className="mt-3 text-xs text-foreground/50">
@@ -93,10 +93,10 @@ export default async function StudentRewardsPage() {
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {dashboard.dailyChallenges.map((challenge) => (
-              <li key={challenge.id} className={`rounded-2xl border p-4 ${challenge.completed ? "border-emerald-400/30 bg-emerald-400/10" : "border-foreground/10 bg-black/20"}`}>
+              <li key={challenge.id} className={`rounded-2xl border p-4 ${challenge.completed ? "border-emerald-400/30 bg-emerald-400/10" : "border-foreground/10 bg-surface"}`}>
                 <p className="font-semibold text-foreground">{challenge.title}</p>
                 <p className="mt-1 text-xs text-foreground/50">{challenge.description}</p>
-                <p className="mt-3 text-xs text-emerald-200">
+                <p className="mt-3 text-xs text-emerald-600">
                   {challenge.progress}/{challenge.targetValue} · +{challenge.rewardXp} XP · +{challenge.rewardStars} ★
                 </p>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10">
@@ -121,9 +121,9 @@ export default async function StudentRewardsPage() {
             {rewards.badges.map((badge) => {
               const earned = badge.unlockedAt !== null;
               return (
-                <li key={badge.code} className={`rounded-2xl border p-5 ${earned ? "border-amber-400/30 bg-amber-400/10" : "border-foreground/10 bg-black/20 opacity-75"}`}>
+                <li key={badge.code} className={`rounded-2xl border p-5 ${earned ? "border-amber-400/30 bg-amber-400/10" : "border-foreground/10 bg-surface opacity-75"}`}>
                   <div className="flex items-start gap-3">
-                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${earned ? "bg-amber-400/20 text-amber-200" : "bg-foreground/5 text-foreground/35"}`}>
+                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${earned ? "bg-amber-400/20 text-amber-600" : "bg-foreground/5 text-foreground/35"}`}>
                       {earned ? <Award className="size-5" aria-hidden /> : <LockKeyhole className="size-5" aria-hidden />}
                     </span>
                     <div className="min-w-0">
@@ -132,7 +132,7 @@ export default async function StudentRewardsPage() {
                     </div>
                   </div>
                   <p className="mt-3 text-xs text-foreground/45">{criteriaLabel(badge.criteria)}</p>
-                  <p className={`mt-3 inline-flex items-center gap-1.5 text-xs ${earned ? "text-emerald-200" : "text-foreground/40"}`}>
+                  <p className={`mt-3 inline-flex items-center gap-1.5 text-xs ${earned ? "text-emerald-600" : "text-foreground/40"}`}>
                     {earned ? <CheckCircle2 className="size-3.5" aria-hidden /> : <LockKeyhole className="size-3.5" aria-hidden />}
                     {earned ? `Unlocked ${formatDate(badge.unlockedAt)}` : `+${badge.rewardXp} XP · +${badge.rewardStars} ★`}
                   </p>
@@ -149,7 +149,7 @@ export default async function StudentRewardsPage() {
         icon={ShieldCheck}
         tone="emerald"
         action={
-          <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${rewards.ledger.valid ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-100" : "border-rose-400/25 bg-rose-400/10 text-rose-100"}`}>
+          <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${rewards.ledger.valid ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-600" : "border-rose-400/25 bg-rose-400/10 text-rose-600"}`}>
             {rewards.ledger.valid ? `Verified · ${rewards.ledger.checked} entries` : "Verification failed"}
           </span>
         }
@@ -165,7 +165,7 @@ export default async function StudentRewardsPage() {
                   <p className="text-xs text-foreground/45">{formatDate(transaction.createdAt)}</p>
                 </div>
                 <div className="text-right">
-                  <p className={`font-bold ${transaction.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                  <p className={`font-bold ${transaction.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                     {transaction.amount >= 0 ? "+" : ""}{transaction.amount} XP
                   </p>
                   <p className="text-xs text-foreground/45">Balance {transaction.balanceAfter}</p>

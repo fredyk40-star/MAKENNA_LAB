@@ -5,6 +5,7 @@ import "./globals.css";
 import { PwaRuntime } from "@/components/pwa/PwaRuntime";
 import { TelemetryRuntime } from "@/components/pwa/TelemetryRuntime";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -63,6 +64,10 @@ export default function RootLayout({
       suppressHydrationWarning
       data-theme="ember"
     >
+      <head>
+        {/* Applies the visitor's stored theme before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
         className="flex min-h-full flex-col bg-background font-sans text-foreground"
         suppressHydrationWarning

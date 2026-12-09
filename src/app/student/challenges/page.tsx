@@ -27,9 +27,9 @@ export default async function StudentChallengesPage() {
         ) : (
           <ul className="space-y-3">
             {data.dailyChallenges.map((challenge) => (
-              <li key={challenge.id} className="rounded-xl border border-foreground/10 bg-black/20 p-4">
+              <li key={challenge.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
                 <div className="flex items-start gap-3">
-                  <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${challenge.completed ? "bg-emerald-400/20 text-emerald-300" : "bg-foreground/10 text-foreground/50"}`}>
+                  <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${challenge.completed ? "bg-emerald-400/20 text-emerald-600" : "bg-foreground/10 text-foreground/50"}`}>
                     {challenge.completed ? <CheckCircle2 className="size-4" aria-hidden /> : <Target className="size-3.5" aria-hidden />}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -38,7 +38,7 @@ export default async function StudentChallengesPage() {
                     {!challenge.completed && (
                       <Link
                         href={challenge.type === "game" ? "/student/games" : "/student/subjects"}
-                        className="mt-3 inline-flex rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-400/15"
+                        className="mt-3 inline-flex rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600 hover:bg-emerald-400/15"
                       >
                         Find an activity
                       </Link>

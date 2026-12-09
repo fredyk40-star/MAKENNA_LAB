@@ -384,7 +384,7 @@ export function QuizQuestionEditor({
           return (
             <article key={questionIndex} className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-600">
                   <ListChecks className="size-3.5" aria-hidden /> Question {questionIndex + 1}
                 </span>
 
@@ -423,7 +423,7 @@ export function QuizQuestionEditor({
                       onClick={() => setQuestions((current) => moveQuestion(current, questionIndex, -1))}
                       disabled={questionIndex === 0}
                       aria-label="Move question up"
-                      className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-30"
+                      className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-30"
                     >
                       <ArrowUp className="size-4" aria-hidden />
                     </button>
@@ -432,7 +432,7 @@ export function QuizQuestionEditor({
                       onClick={() => setQuestions((current) => moveQuestion(current, questionIndex, 1))}
                       disabled={questionIndex === questions.length - 1}
                       aria-label="Move question down"
-                      className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-30"
+                      className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-30"
                     >
                       <ArrowDown className="size-4" aria-hidden />
                     </button>
@@ -440,7 +440,7 @@ export function QuizQuestionEditor({
                       type="button"
                       onClick={() => removeQuestion(questionIndex)}
                       aria-label="Remove question"
-                      className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-rose-400/40 hover:text-rose-200"
+                      className="rounded-lg border border-foreground/15 p-2 text-foreground/60 transition hover:border-rose-400/40 hover:text-rose-600"
                     >
                       <Trash2 className="size-4" aria-hidden />
                     </button>
@@ -481,7 +481,7 @@ export function QuizQuestionEditor({
                       type="button"
                       onClick={() => addMatch(questionIndex)}
                       disabled={question.matches.length >= 10}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 px-3 py-1.5 text-xs text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 px-3 py-1.5 text-xs text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-40"
                     >
                       <Plus className="size-3.5" aria-hidden /> Add pair
                     </button>
@@ -509,7 +509,7 @@ export function QuizQuestionEditor({
                           onClick={() => removeMatch(questionIndex, matchIndex)}
                           disabled={question.matches.length <= 2}
                           aria-label="Remove matching pair"
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-30"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-600 disabled:opacity-30"
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>
@@ -534,7 +534,7 @@ export function QuizQuestionEditor({
                       type="button"
                       onClick={() => addOption(questionIndex)}
                       disabled={question.options.length >= 10}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 px-3 py-1.5 text-xs text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 px-3 py-1.5 text-xs text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-40"
                     >
                       <Plus className="size-3.5" aria-hidden /> Add option
                     </button>
@@ -563,7 +563,7 @@ export function QuizQuestionEditor({
                           onClick={() => removeOption(questionIndex, optionIndex)}
                           disabled={question.options.length <= (isChoice ? 2 : 1)}
                           aria-label="Remove option"
-                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-200 disabled:opacity-30"
+                          className="rounded-lg border border-foreground/15 p-2 text-foreground/50 transition hover:border-rose-400/40 hover:text-rose-600 disabled:opacity-30"
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>
@@ -585,7 +585,7 @@ export function QuizQuestionEditor({
             type="button"
             onClick={addQuestion}
             disabled={questions.length >= 100}
-            className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-2.5 text-sm text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-200 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-2.5 text-sm text-foreground/70 transition hover:border-emerald-400/40 hover:text-emerald-600 disabled:opacity-40"
           >
             <Plus className="size-4" aria-hidden /> Add question
           </button>
@@ -612,7 +612,7 @@ export function QuizQuestionEditor({
             </span>
           )}
           {canEdit && dirty && !busy && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600">
               Unsaved changes
             </span>
           )}

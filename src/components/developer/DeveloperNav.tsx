@@ -155,7 +155,7 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
               className={cn(
                 "flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition",
                 active
-                  ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
+                  ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-600"
                   : "border-foreground/10 bg-foreground/5 text-foreground/60",
               )}
             >

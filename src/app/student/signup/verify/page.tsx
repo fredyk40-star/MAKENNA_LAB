@@ -72,7 +72,7 @@ export default async function StudentVerifyEmailPage({
                 : "Email verified. Your student account is now active."}
             </Alert>
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/80">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600/80">
                 Your username
               </p>
               <p className="mt-2 break-all text-2xl font-extrabold text-foreground">

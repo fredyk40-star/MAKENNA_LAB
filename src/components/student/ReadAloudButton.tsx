@@ -51,16 +51,16 @@ export function ReadAloudButton({
         title={speaking ? "Stop reading" : label}
         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
           speaking
-            ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-100"
+            ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-600"
             : "border-foreground/15 bg-foreground/5 text-foreground/65 hover:bg-foreground/10"
         } ${className}`}
       >
         {speaking ? <Square className="size-3.5" aria-hidden /> : <Volume2 className="size-3.5" aria-hidden />}
         {speaking ? "Stop" : label}
       </button>
-      {voiceStatus && <span className="text-xs text-amber-200" role="status">{voiceStatus}</span>}
+      {voiceStatus && <span className="text-xs text-amber-600" role="status">{voiceStatus}</span>}
       {playbackError && (
-        <span className="text-xs text-amber-200" role="status">
+        <span className="text-xs text-amber-600" role="status">
           {!voiceAvailable
             ? "No offline voice is ready. Check your device's text-to-speech settings."
             : "Speech did not start. Check your device's media volume and try again."}

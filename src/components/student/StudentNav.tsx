@@ -105,7 +105,7 @@ export function StudentNav({
         {open && (
           <div
             id="student-mobile-more"
-            className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-white/15 bg-[#0f1f35]/98 p-3 shadow-2xl backdrop-blur-xl"
+            className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-card-border bg-surface p-3 shadow-2xl backdrop-blur-xl"
           >
             {moreLinks.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
@@ -117,8 +117,8 @@ export function StudentNav({
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
                     active
-                      ? "border-emerald-400/30 bg-emerald-400/20 text-emerald-100"
-                      : "border-white/10 bg-white/10 text-white/85 hover:bg-white/15"
+                      ? "border-emerald-400/30 bg-emerald-400/20 text-emerald-600"
+                      : "border-card-border bg-card text-foreground hover:bg-surface"
                   }`}
                 >
                   <Icon className="size-4" aria-hidden />
@@ -139,7 +139,7 @@ export function StudentNav({
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
-                active ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55 hover:text-foreground"
+                active ? "bg-emerald-400/15 text-emerald-600" : "text-foreground/55 hover:text-foreground"
               }`}
             >
               <span className="relative">
@@ -160,7 +160,7 @@ export function StudentNav({
           aria-expanded={open}
           aria-controls={open ? "student-mobile-more" : undefined}
           className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
-            moreActive || open ? "bg-emerald-400/15 text-emerald-200" : "text-foreground/55"
+            moreActive || open ? "bg-emerald-400/15 text-emerald-600" : "text-foreground/55"
           }`}
         >
           {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
@@ -187,7 +187,7 @@ export function StudentNav({
           <nav
             id="student-tablet-navigation"
             aria-label="Student portal navigation"
-            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-foreground/10 bg-black/30 p-3"
+            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-foreground/10 bg-surface p-3"
           >
             {links.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
@@ -199,7 +199,7 @@ export function StudentNav({
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
                     active
-                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
+                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-600"
                       : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:text-foreground"
                   }`}
                 >
@@ -246,7 +246,7 @@ export function StudentNav({
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
                     active
-                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-200"
+                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-600"
                       : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:text-foreground"
                   }`}
                 >
