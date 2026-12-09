@@ -14,6 +14,7 @@ import {
   aiSafetyEvents,
   aiTutorSettings,
   aiUsageLogs,
+  childCredentials,
 } from "@/lib/db/schema";
 import type { DeveloperContext } from "@/lib/developer/dto";
 import { recordAdminAudit } from "@/lib/developer/audit";
@@ -159,6 +160,18 @@ async function getTutorSettings(): Promise<AiTutorConfigDto> {
 
 export async function getStudentTutorConfig(): Promise<AiTutorConfigDto> {
   return getTutorSettings();
+}
+
+/**
+ * Lets the signed-in learner toggle the AI tutor for their own child profile.
+ * The flag lives on `child_credentials.ai_tutor_enabled` and is what the tutor
+ * permission gate (`assertTutorPermission`) checks on every tutor request.
+ */
+export async function setStudentAiTutorEnabled(childId: string, enabled: boolean): Promise<void> {
+  await db
+    .update(childCredentials)
+    .set({ aiTutorEnabled: enabled, updatedAt: new Date() })
+    .where(eq(childCredentials.childId, childId));
 }
 
 export async function updateStudentTutorConfig(

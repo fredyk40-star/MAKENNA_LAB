@@ -24,6 +24,10 @@ export const tutorOutputSchema = z.object({
 });
 export type TutorOutput = z.infer<typeof tutorOutputSchema>;
 
+export const tutorAccessSchema = z.object({
+  enabled: z.boolean(),
+});
+export type TutorAccessInput = z.infer<typeof tutorAccessSchema>;
 export const tutorConfigUpdateSchema = z.object({
   hourlyMessageLimit: z.number().int().min(1).max(500),
   dailyMessageLimit: z.number().int().min(1).max(2000),

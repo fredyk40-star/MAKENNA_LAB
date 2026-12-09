@@ -3,11 +3,12 @@ import { NextResponse } from "next/server";
 import { authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
 import { readJson, requireStudentUser, validationError } from "@/lib/student/api";
 import { fieldErrors } from "@/lib/validation/student";
-import { tutorMessageSchema, tutorResetSchema } from "@/lib/validation/ai-tutor";
+import { tutorAccessSchema, tutorMessageSchema, tutorResetSchema } from "@/lib/validation/ai-tutor";
 import {
   getStudentAiTutorData,
   resetStudentAiConversation,
   sendStudentAiMessage,
+  setStudentAiTutorEnabled,
 } from "@/services/ai-tutor";
 
 export const runtime = "nodejs";
@@ -67,8 +68,24 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      result: await resetStudentAiConversation(identity.id, parsed.data),
+      result: await resetStudentAiConversation(identity.id, parsed.data.conversationId),
     });
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const identity = await requireStudentUser();
+    const guarded = await rateLimitGuard(request, "student-ai-tutor-access", 30, 60 * 60 * 1000, identity.id);
+    if (guarded) return guarded;
+
+    const parsed = tutorAccessSchema.safeParse(await readJson(request));
+    if (!parsed.success) return validationError(fieldErrors(parsed.error));
+
+    await setStudentAiTutorEnabled(identity.id, parsed.data.enabled);
+    return NextResponse.json({ ok: true, aiTutorEnabled: parsed.data.enabled });
   } catch (error) {
     return authErrorResponse(error);
   }

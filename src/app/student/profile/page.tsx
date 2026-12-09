@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bell, CheckCircle2, ShieldCheck, Sparkles, Star, UserRound, XCircle } from "lucide-react";
 
 import { PushNotificationToggle } from "@/components/shared/PushNotificationToggle";
+import { AiTutorAccessToggle } from "@/components/student/AiTutorAccessToggle";
 import { StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { avatarLook, formatDate } from "@/lib/parent/format";
@@ -81,15 +82,19 @@ export default async function StudentProfilePage() {
         </StudentCard>
 
         <div className="space-y-6">
-          <StudentCard title="Parent permissions" description="Your parent controls which learning areas you can use." icon={ShieldCheck} tone="violet">
+          <StudentCard title="Parent permissions" description="Your parent controls which learning areas you can use. You can turn the AI tutor on or off below." icon={ShieldCheck} tone="violet">
             <ul className="space-y-2">
               {permissions.map((permission) => (
-                <li key={permission.label} className="flex items-center justify-between rounded-xl border border-foreground/10 bg-surface px-4 py-3">
+                <li key={permission.label} className="flex items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-surface px-4 py-3">
                   <span className="text-sm text-foreground/75">{permission.label}</span>
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${permission.enabled ? "text-emerald-600" : "text-foreground/40"}`}>
-                    {permission.enabled ? <CheckCircle2 className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}
-                    {permission.enabled ? "Enabled" : "Disabled"}
-                  </span>
+                  {permission.label === "AI Tutor" ? (
+                    <AiTutorAccessToggle enabled={permission.enabled} />
+                  ) : (
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${permission.enabled ? "text-emerald-600" : "text-foreground/40"}`}>
+                      {permission.enabled ? <CheckCircle2 className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}
+                      {permission.enabled ? "Enabled" : "Disabled"}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
