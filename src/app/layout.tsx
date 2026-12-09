@@ -61,6 +61,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
+      data-theme="ember"
     >
       <body
         className="flex min-h-full flex-col bg-background font-sans text-foreground"

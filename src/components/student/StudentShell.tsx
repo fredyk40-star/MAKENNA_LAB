@@ -34,7 +34,7 @@ export function StudentShell({
     kgLevelFromLabel(identity.schoolClass) !== null;
 
   return (
-    <div className={`min-h-screen pt-[var(--makenna-safe-top)] text-foreground ${customized ? "bg-[#081426]" : "bg-background"}`}>
+    <div className={`min-h-screen pt-[var(--makenna-safe-top)] text-foreground ${customized ? "bg-[#081426]" : "bg-background"}`} data-theme="ember">
       <StudentTopBar identity={identity} stats={stats} />
 
       {customized ? (

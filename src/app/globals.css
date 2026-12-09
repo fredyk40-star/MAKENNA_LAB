@@ -114,6 +114,26 @@ optgroup {
   --ember-panel-border: rgba(254, 150, 119, 0.22);
 }
 
+[data-theme="ember"] {
+  color-scheme: light;
+  --background: #fff8f6;
+  --foreground: #2f325a;
+  --muted: rgba(65, 67, 106, 0.78);
+  --muted-foreground: rgba(65, 67, 106, 0.82);
+  --card: #ffffff;
+  --card-border: rgba(65, 67, 106, 0.14);
+  --surface: #fff8f6;
+  --surface-border: #f64668;
+  --input: #fff8f6;
+  --primary: #f64668;
+  --primary-foreground: #ffffff;
+  --ring: #fe9677;
+  --ember-ink: #2f325a;
+  --ember-accent: #984063;
+  --ember-panel: #ffffff;
+  --ember-panel-border: rgba(65, 67, 106, 0.14);
+}
+
 [data-theme="savannah-gold"] {
   color-scheme: dark;
   --background: #2a1a08;

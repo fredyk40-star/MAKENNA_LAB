@@ -35,7 +35,7 @@ export function PortalShell({
   navMode = "portal",
 }: PortalShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
+    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground" data-theme="ember">
       <Navbar mode={navMode} />
       <main className="relative flex flex-1 flex-col items-center px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
         <div

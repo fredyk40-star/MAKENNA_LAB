@@ -26,7 +26,7 @@ export function ParentShell({
   wide?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
+    <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground" data-theme="ember">
       <div className="no-print">
         <Navbar mode="portal" />
       </div>
