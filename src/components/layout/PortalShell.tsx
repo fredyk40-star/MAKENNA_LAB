@@ -11,6 +11,8 @@ type PortalShellProps = {
   description: string;
   icon?: LucideIcon;
   actions?: ReactNode;
+  /** Optional persistent navigation rail rendered beside the content from `md` up. */
+  rail?: ReactNode;
   /** Keeps `actions` (typically portal navigation) pinned under the header. */
   stickyActions?: boolean;
   maxWidth?: "5xl" | "6xl" | "7xl";
@@ -34,6 +36,7 @@ export function PortalShell({
   description,
   icon: Icon,
   actions,
+  rail,
   stickyActions = false,
   maxWidth = "6xl",
   navMode = "portal",
@@ -51,7 +54,9 @@ export function PortalShell({
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[130px]"
         />
-        <section className={`relative w-full ${maxWidthClass[maxWidth]}`}>
+        <div className={`relative flex w-full items-start justify-center gap-6 ${maxWidthClass[maxWidth]}`}>
+          {rail}
+          <section className="min-w-0 flex-1">
           {actions && stickyActions ? (
             <div className="sticky top-[calc(var(--makenna-safe-top)+var(--header-height))] z-30 mb-5">
               {actions}
@@ -66,7 +71,8 @@ export function PortalShell({
             {actions && !stickyActions ? <div className="mt-6">{actions}</div> : null}
           </div>
           <div className="mt-6 space-y-6">{children}</div>
-        </section>
+          </section>
+        </div>
       </main>
     </div>
   );

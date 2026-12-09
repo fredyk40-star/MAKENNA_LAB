@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
+import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 import { developerNav } from "@/lib/developer/ui-config";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +66,67 @@ const icons: Record<string, LucideIcon> = {
   PenLine,
   Upload,
 };
+
+/**
+ * The developer area has 31 destinations, which is unreadable as one flat list.
+ * Sections follow the order entries appear in `developerNav`.
+ */
+const SECTIONS = [
+  { label: "Overview", hrefs: ["/developer/dashboard"] },
+  { label: "People & access", hrefs: ["/developer/users", "/developer/students", "/developer/roles"] },
+  {
+    label: "Curriculum",
+    hrefs: [
+      "/developer/curriculum",
+      "/developer/curriculum/taxonomy",
+      "/developer/curriculum/import",
+      "/developer/subjects",
+      "/developer/content-coverage",
+      "/developer/alphabet",
+    ],
+  },
+  {
+    label: "Lessons & AI",
+    hrefs: [
+      "/developer/lessons",
+      "/developer/lessons/builder",
+      "/developer/ai-studio",
+      "/developer/ai-review",
+      "/developer/ai-tutor",
+      "/developer/ai-evaluation",
+    ],
+  },
+  {
+    label: "Practice",
+    hrefs: [
+      "/developer/quizzes",
+      "/developer/quizzes/builder",
+      "/developer/games",
+      "/developer/game-questions",
+    ],
+  },
+  {
+    label: "Rewards",
+    hrefs: [
+      "/developer/achievements",
+      "/developer/badges",
+      "/developer/reward-rules",
+      "/developer/certificate-templates",
+      "/developer/certificates",
+    ],
+  },
+  {
+    label: "Insights & alerts",
+    hrefs: [
+      "/developer/analytics",
+      "/developer/notifications",
+      "/developer/support",
+      "/developer/audit-logs",
+      "/developer/telemetry",
+    ],
+  },
+  { label: "System", hrefs: ["/developer/settings"] },
+];
 
 type NavCounts = {
   pendingDeletionRequests: number;
@@ -106,6 +168,7 @@ function badgeFor(
 
 export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
   const pathname = usePathname();
+  const collapsed = useRailCollapsed();
   const [counts, setCounts] = useState<NavCounts | null>(null);
   const mobileNavRef = useRef<HTMLElement>(null);
 
@@ -169,28 +232,48 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
     );
   }
 
+  function renderLink(link: (typeof developerNav)[number]) {
+    const Icon = icons[link.icon] ?? LayoutDashboard;
+    const active = pathname === link.href;
+    const badge = badgeFor(link.href, counts);
+    return (
+      <Link
+        key={link.href}
+        href={link.href}
+        aria-current={active ? "page" : undefined}
+        aria-label={collapsed ? link.label : undefined}
+        title={collapsed ? link.label : undefined}
+        className={cn(
+          "flex items-center gap-3 rounded-xl text-sm font-medium transition",
+          collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5",
+          active
+            ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/25"
+            : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground",
+        )}
+      >
+        <span className="relative shrink-0">
+          <Icon className="size-4" aria-hidden />
+          {collapsed && badge ? (
+            <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500" aria-hidden />
+          ) : null}
+        </span>
+        {!collapsed && <span className="min-w-0 flex-1 truncate">{link.label}</span>}
+        {!collapsed && badge ? <CountBadge {...badge} /> : null}
+      </Link>
+    );
+  }
+
   return (
-    <nav aria-label="Developer navigation" className="space-y-1">
-      {developerNav.map((link) => {
-        const Icon = icons[link.icon] ?? LayoutDashboard;
-        const active = pathname === link.href;
-        const badge = badgeFor(link.href, counts);
+    <nav aria-label="Developer navigation">
+      {SECTIONS.map((section) => {
+        const sectionLinks = section.hrefs
+          .map((href) => developerNav.find((link) => link.href === href))
+          .filter((link): link is (typeof developerNav)[number] => Boolean(link));
+        if (sectionLinks.length === 0) return null;
         return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-              active
-                ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/25"
-                : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{link.label}</span>
-            {badge ? <CountBadge {...badge} /> : null}
-          </Link>
+          <RailSection key={section.label} label={section.label}>
+            {sectionLinks.map(renderLink)}
+          </RailSection>
         );
       })}
     </nav>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
+import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 
 type ParentNavLink = {
   href: string;
@@ -35,8 +36,26 @@ const LINKS: ParentNavLink[] = [
   { href: "/parent/settings", label: "Settings", icon: Settings },
 ];
 
-export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" }) {
+const SECTIONS = [
+  {
+    label: "Family",
+    hrefs: ["/parent/dashboard", "/parent/notifications", "/parent/children", "/parent/child-portal"],
+  },
+  { label: "Progress", hrefs: ["/parent/progress", "/parent/reports"] },
+  { label: "Settings", hrefs: ["/parent/ai-settings", "/parent/settings"] },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Parent navigation. `sidebar` is the persistent rail used from tablet width
+ * up (matching the other portals) and `bottom` is the phone tab bar.
+ */
+export function ParentNav({ variant = "sidebar" }: { variant?: "sidebar" | "bottom" }) {
   const pathname = usePathname();
+  const collapsed = useRailCollapsed();
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
@@ -61,7 +80,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
         className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-0.5 border-t border-foreground/10 bg-card/95 px-1.5 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
         {LINKS.map(({ href, label, mobileLabel, icon: Icon }) => {
-          const active = pathname === href || (href !== "/parent/children" && pathname.startsWith(`${href}/`)) || (href === "/parent/children" && pathname.startsWith("/parent/children"));
+          const active = isActive(pathname, href);
           return (
             <Link
               key={href}
@@ -87,28 +106,47 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
     );
   }
 
+  function renderLink({ href, label, icon: Icon }: ParentNavLink) {
+    const active = isActive(pathname, href);
+    const badge = href === "/parent/notifications" && unread > 0 ? unread : 0;
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        aria-label={collapsed ? label : undefined}
+        title={collapsed ? label : undefined}
+        className={`flex items-center gap-3 rounded-xl text-sm font-medium transition ${
+          collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5"
+        } ${
+          active
+            ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/25"
+            : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground"
+        }`}
+      >
+        <span className="relative shrink-0">
+          <Icon className="size-4" aria-hidden />
+          {collapsed && badge > 0 ? (
+            <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500" aria-hidden />
+          ) : null}
+        </span>
+        {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+        {!collapsed && badge > 0 ? <CountBadge count={badge} label="unread notifications" tone="rose" /> : null}
+      </Link>
+    );
+  }
+
   return (
-    <nav
-      aria-label="Parent portal navigation"
-      className="-mx-2 hidden snap-x snap-mandatory gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:thin] md:flex"
-    >
-      {LINKS.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || (href !== "/parent/children" && pathname.startsWith(`${href}/`)) || (href === "/parent/children" && pathname.startsWith("/parent/children"));
+    <nav aria-label="Parent portal navigation">
+      {SECTIONS.map((section) => {
+        const sectionLinks = section.hrefs
+          .map((href) => LINKS.find((link) => link.href === href))
+          .filter((link): link is ParentNavLink => Boolean(link));
+        if (sectionLinks.length === 0) return null;
         return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`inline-flex shrink-0 snap-start items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
-              active
-                ? "border-primary/40 bg-primary/15 text-foreground"
-                : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:border-foreground/25 hover:text-foreground"
-            }`}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-            {href === "/parent/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
-          </Link>
+          <RailSection key={section.label} label={section.label}>
+            {sectionLinks.map(renderLink)}
+          </RailSection>
         );
       })}
     </nav>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -22,6 +22,7 @@ import {
 
 import type { StudentPermissions } from "@/lib/student/dto";
 import { CountBadge } from "@/components/shared/CountBadge";
+import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 
 type NavLink = {
   href: string;
@@ -42,6 +43,23 @@ const LINKS: NavLink[] = [
   { href: "/student/rewards", label: "Rewards", icon: Sparkles },
   { href: "/student/notifications", label: "Notifications", icon: Bell },
   { href: "/student/profile", label: "Profile", icon: UserRound },
+];
+
+const SECTIONS = [
+  {
+    label: "Learning",
+    hrefs: [
+      "/student/dashboard",
+      "/student/kg",
+      "/student/subjects",
+      "/student/vocabulary",
+      "/student/quizzes",
+      "/student/games",
+      "/student/ai-tutor",
+    ],
+  },
+  { label: "Achievements", hrefs: ["/student/achievements", "/student/certificates", "/student/rewards"] },
+  { label: "Account", hrefs: ["/student/notifications", "/student/profile"] },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -65,8 +83,11 @@ export function StudentNav({
   variant?: "sidebar" | "bottom";
 }) {
   const pathname = usePathname();
+  const collapsed = useRailCollapsed();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const morePanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -85,6 +106,52 @@ export function StudentNav({
       window.removeEventListener("makenna:notifications-read", refreshUnread);
     };
   }, [pathname]);
+
+  // The phone "More" sheet closes on Escape and on an outside press, locks the
+  // page behind it, keeps Tab inside the sheet and returns focus to its trigger.
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    morePanelRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        moreButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !morePanelRef.current) return;
+      const focusable = Array.from(
+        morePanelRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (morePanelRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [open]);
 
   const kgLink: NavLink = { href: "/student/kg", label: "KG Lab", icon: GraduationCap };
   const links = [...LINKS.slice(0, 1), ...(showKg ? [kgLink] : []), ...LINKS.slice(1)].filter(
@@ -109,7 +176,11 @@ export function StudentNav({
       >
         {open && (
           <div
+            ref={morePanelRef}
             id="student-mobile-more"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More student sections"
             className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-card-border bg-surface p-3 shadow-2xl backdrop-blur-xl"
           >
             {moreLinks.map(({ href, label, icon: Icon }) => {
@@ -160,6 +231,7 @@ export function StudentNav({
           );
         })}
         <button
+          ref={moreButtonRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
@@ -175,28 +247,50 @@ export function StudentNav({
     );
   }
 
+  function renderLink({ href, label, icon: Icon }: NavLink) {
+    const active = isActive(pathname, href);
+    const badge = href === "/student/notifications" && unread > 0 ? unread : 0;
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        aria-label={collapsed ? label : undefined}
+        title={collapsed ? label : undefined}
+        className={`flex items-center gap-3 rounded-xl text-sm font-medium transition ${
+          collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5"
+        } ${
+          active
+            ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/30"
+            : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground"
+        }`}
+      >
+        <span className="relative shrink-0">
+          <Icon className="size-4" aria-hidden />
+          {collapsed && badge > 0 ? (
+            <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500" aria-hidden />
+          ) : null}
+        </span>
+        {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+        {!collapsed && badge > 0 ? (
+          <CountBadge count={badge} label="unread notifications" tone="rose" />
+        ) : null}
+        {!collapsed && active ? <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden /> : null}
+      </Link>
+    );
+  }
+
   return (
-    <nav aria-label="Student portal navigation" className="space-y-1">
-      {links.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+    <nav aria-label="Student portal navigation">
+      {SECTIONS.map((section) => {
+        const sectionLinks = section.hrefs
+          .map((href) => links.find((link) => link.href === href))
+          .filter((link): link is NavLink => Boolean(link));
+        if (sectionLinks.length === 0) return null;
         return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              active
-                ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/30"
-                : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground"
-            }`}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            {href === "/student/notifications" && unread > 0 ? (
-              <CountBadge count={unread} label="unread notifications" tone="rose" />
-            ) : null}
-            {active && <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />}
-          </Link>
+          <RailSection key={section.label} label={section.label}>
+            {sectionLinks.map(renderLink)}
+          </RailSection>
         );
       })}
     </nav>
