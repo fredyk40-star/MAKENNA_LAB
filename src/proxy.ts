@@ -14,7 +14,26 @@ import { getMaintenanceState } from "@/lib/maintenance";
 const PARENT_COOKIE = "makenna_session";
 const CHILD_COOKIE = "makenna_child_session";
 
-const PUBLIC_STUDENT_PATHS = new Set(["/student/login", "/api/student/login"]);
+const PUBLIC_STUDENT_PATHS = new Set([
+  "/student/login",
+  "/api/student/login",
+  "/student/welcome",
+  "/api/student/account/logout",
+]);
+
+/**
+ * Self-signup lives outside the MySQL child session by design. Its pages and
+ * API routes are public at the proxy layer; each handler/page validates the
+ * Supabase session itself.
+ */
+function isPublicStudentPath(path: string): boolean {
+  return (
+    PUBLIC_STUDENT_PATHS.has(path) ||
+    path === "/student/signup" ||
+    path.startsWith("/student/signup/") ||
+    path.startsWith("/api/student/signup")
+  );
+}
 const PUBLIC_CHILD_PATHS = new Set(["/child/login"]);
 const PUBLIC_TEACHER_PATHS = new Set(["/teacher/login", "/api/teacher/login"]);
 const PUBLIC_DEVELOPER_PATHS = new Set([
@@ -76,7 +95,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (
-    PUBLIC_STUDENT_PATHS.has(path) ||
+    isPublicStudentPath(path) ||
     PUBLIC_DEVELOPER_PATHS.has(path) ||
     PUBLIC_TEACHER_PATHS.has(path)
   ) {

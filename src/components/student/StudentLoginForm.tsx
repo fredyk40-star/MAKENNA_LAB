@@ -22,10 +22,17 @@ export function StudentLoginForm({ next }: { next?: string }) {
     try {
       const data = await post("/api/student/login", { username, pin });
       if (data.ok) {
+        const serverRedirect =
+          typeof data.redirect === "string" &&
+          data.redirect.startsWith("/student") &&
+          !data.redirect.startsWith("//")
+            ? data.redirect
+            : null;
         router.push(
-          next && next.startsWith("/student") && !next.startsWith("//")
-            ? next
-            : "/student/dashboard",
+          serverRedirect ??
+            (next && next.startsWith("/student") && !next.startsWith("//")
+              ? next
+              : "/student/dashboard"),
         );
         router.refresh();
       } else {
@@ -46,7 +53,11 @@ export function StudentLoginForm({ next }: { next?: string }) {
       {csrfError && <Alert tone="error">Could not initialise the security token. Refresh the page.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
 
-      <Field label="Username" htmlFor="student-username" hint="Your parent created this username for you.">
+      <Field
+        label="Username"
+        htmlFor="student-username"
+        hint="Use the username from your account. We generate one when you sign up."
+      >
         <TextInput
           id="student-username"
           name="username"
@@ -77,12 +88,20 @@ export function StudentLoginForm({ next }: { next?: string }) {
         Start learning
       </SubmitButton>
 
-      <p className="text-center text-sm text-foreground/55">
-        Are you a parent?{" "}
-        <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
-          Go to the parent portal
-        </Link>
-      </p>
+      <div className="space-y-3 text-center text-sm text-foreground/55">
+        <p>
+          New here?{" "}
+          <Link href="/student/signup" className="font-semibold text-emerald-300 hover:underline">
+            Create your own student account
+          </Link>
+        </p>
+        <p>
+          Are you a parent?{" "}
+          <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+            Go to the parent portal
+          </Link>
+        </p>
+      </div>
     </form>
   );
 }

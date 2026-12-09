@@ -1,0 +1,408 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
+
+import { createSelfSignupSession, revokeSelfSignupSession } from "@/lib/auth/self-signup-session";
+import { AuthError } from "@/lib/auth/errors";
+import type { SessionContext } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { childCredentials } from "@/lib/db/schema";
+import { calculateAgeYears } from "@/lib/parent/age";
+import { DEFAULT_POLICY, assertAgeEligible, getEligibilityPolicy } from "@/lib/parent/policy";
+import { pinSafetyError } from "@/lib/parent/pin-rules";
+import { DUMMY_PIN_HASH, generateToken, hashPin, hashToken, verifyPin } from "@/lib/security/password";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import type {
+  SelfSignupLoginResult,
+  SelfSignupStudent,
+  StudentAccountRow,
+  StudentVerificationTokenRow,
+  VerifyStudentEmailResult,
+} from "@/lib/student-signup/types";
+import { toSelfSignupStudent } from "@/lib/student-signup/types";
+import type { StudentLoginInput } from "@/lib/validation/student";
+import type { StudentSignupInput } from "@/lib/validation/student-signup";
+import { sendStudentVerificationEmail } from "@/services/email";
+
+/**
+ * Student self-signup backed by the Supabase database.
+ *
+ * Accounts created here are intentionally not mirrored into the MySQL
+ * lesson/XP schema. They can register, verify their email and sign in; the
+ * lesson and teacher surfaces remain for parent-created children.
+ */
+
+export const STUDENT_CONSENT_VERSION = "student-self-signup-v1";
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const PIN_FAILURE_LIMIT = 5;
+const PIN_LOCK_MS = 15 * 60 * 1000;
+
+type ExistingAccount = Pick<
+  StudentAccountRow,
+  "id" | "email" | "first_name" | "username" | "status"
+>;
+
+export type StudentSignupResult = {
+  email: string;
+  username: string;
+  emailDelivered: boolean;
+  resent: boolean;
+};
+
+function providerError(message: string, error: unknown): AuthError {
+  console.error(`[student-signup] ${message}`, error);
+  return new AuthError("provider_error", "The signup service is unavailable. Please try again.");
+}
+
+function usernameBase(firstName: string, lastName: string | null): string {
+  const source = `${firstName} ${lastName ?? ""}`;
+  const normalized = source
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 16);
+  return normalized || "learner";
+}
+
+async function usernameExists(candidate: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("student_accounts")
+    .select("id")
+    .eq("username", candidate)
+    .maybeSingle();
+  if (error) throw providerError("username lookup failed", error);
+  if (data) return true;
+
+  // Parent-created usernames live in MySQL. Keep the namespaces disjoint so a
+  // self-signup username can never shadow an existing child.
+  try {
+    const [row] = await db
+      .select({ id: childCredentials.id })
+      .from(childCredentials)
+      .where(eq(childCredentials.username, candidate))
+      .limit(1);
+    return Boolean(row);
+  } catch (error) {
+    console.error("[student-signup] MySQL username collision check unavailable", error);
+    return false;
+  }
+}
+
+async function generateUniqueUsername(firstName: string, lastName: string | null): Promise<string> {
+  const base = usernameBase(firstName, lastName);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const candidate = `${base}_${randomBytes(3).toString("hex")}`;
+    if (!(await usernameExists(candidate))) return candidate;
+  }
+  throw new AuthError("internal_error", "Could not generate a username. Please try again.");
+}
+
+async function dispatchVerificationEmail(account: ExistingAccount): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const token = generateToken();
+  const expiresAt = new Date(Date.now() + VERIFICATION_TTL_MS);
+
+  await supabase
+    .from("student_verification_tokens")
+    .delete()
+    .eq("student_id", account.id)
+    .is("used_at", null);
+
+  const { error } = await supabase.from("student_verification_tokens").insert({
+    student_id: account.id,
+    token_hash: hashToken(token),
+    expires_at: expiresAt.toISOString(),
+  });
+
+  if (error) throw providerError("verification token insert failed", error);
+
+  try {
+    const result = await sendStudentVerificationEmail(account.email, account.first_name, token);
+    return result.delivered;
+  } catch (error) {
+    // The account exists and can be verified later; never lose it because the
+    // mail provider had a bad minute.
+    console.error("[student-signup] verification email failed", error);
+    return false;
+  }
+}
+
+export async function createStudentAccount(
+  input: StudentSignupInput,
+  context: SessionContext = {},
+): Promise<StudentSignupResult> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: existing, error: existingError } = await supabase
+    .from("student_accounts")
+    .select("id, email, first_name, username, status")
+    .eq("email", input.email)
+    .maybeSingle<ExistingAccount>();
+
+  if (existingError) throw providerError("email lookup failed", existingError);
+
+  if (existing) {
+    if (existing.status === "active") {
+      throw new AuthError(
+        "email_taken",
+        "An account already exists for this email. Sign in with your username and PIN.",
+      );
+    }
+    if (existing.status === "suspended") {
+      throw new AuthError("account_suspended", "This account is suspended. Contact support.");
+    }
+    const delivered = await dispatchVerificationEmail(existing);
+    return {
+      email: existing.email,
+      username: existing.username,
+      emailDelivered: delivered,
+      resent: true,
+    };
+  }
+
+  const age = calculateAgeYears(input.dateOfBirth);
+  let policy = DEFAULT_POLICY;
+  try {
+    policy = await getEligibilityPolicy();
+  } catch (error) {
+    console.error("[student-signup] eligibility policy unavailable, using default", error);
+  }
+  try {
+    assertAgeEligible(age, policy, { kgClass: /^kg/i.test(input.schoolClass) });
+  } catch (error) {
+    throw new AuthError(
+      "age_ineligible",
+      error instanceof Error ? error.message : "This age is not currently supported.",
+    );
+  }
+
+  const safetyError = pinSafetyError(input.pin, input.dateOfBirth);
+  if (safetyError) throw new AuthError("validation_error", safetyError);
+
+  const username = await generateUniqueUsername(input.firstName, input.lastName);
+  const pinHash = await hashPin(input.pin);
+  const now = new Date().toISOString();
+
+  const { data: created, error: insertError } = await supabase
+    .from("student_accounts")
+    .insert({
+      email: input.email,
+      first_name: input.firstName,
+      last_name: input.lastName,
+      date_of_birth: input.dateOfBirth,
+      age_years: age,
+      school_class: input.schoolClass,
+      teacher_class_id: input.teacherClassId,
+      teacher_class_name: input.teacherClassName,
+      learning_language: input.learningLanguage,
+      learning_interests: input.learningInterests,
+      avatar_id: input.avatarId,
+      username,
+      pin_hash: pinHash,
+      status: "pending_verification",
+      consent_version: STUDENT_CONSENT_VERSION,
+      consent_accepted_at: now,
+      consent_ip: context.ipAddress?.slice(0, 45) ?? null,
+      email_verified_at: null,
+    })
+    .select("id, email, first_name, username, status")
+    .single<ExistingAccount>();
+
+  if (insertError || !created) {
+    if (insertError?.code === "23505") {
+      throw new AuthError("email_taken", "An account already exists for this email.");
+    }
+    throw providerError("account insert failed", insertError);
+  }
+
+  const emailDelivered = await dispatchVerificationEmail(created);
+
+  return {
+    email: created.email,
+    username: created.username,
+    emailDelivered,
+    resent: false,
+  };
+}
+
+export async function resendStudentVerification(email: string): Promise<{ delivered: boolean }> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("student_accounts")
+    .select("id, email, first_name, username, status")
+    .eq("email", email)
+    .maybeSingle<ExistingAccount>();
+
+  if (error) throw providerError("resend lookup failed", error);
+  if (!data || data.status !== "pending_verification") {
+    // Do not reveal whether an address has an account.
+    return { delivered: false };
+  }
+
+  return { delivered: await dispatchVerificationEmail(data) };
+}
+
+export async function verifyStudentEmail(token: string): Promise<VerifyStudentEmailResult> {
+  const trimmed = token.trim();
+  if (trimmed.length < 20 || trimmed.length > 200) {
+    return { ok: false, reason: "invalid" };
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: tokenRow, error } = await supabase
+    .from("student_verification_tokens")
+    .select("*")
+    .eq("token_hash", hashToken(trimmed))
+    .maybeSingle<StudentVerificationTokenRow>();
+
+  if (error) throw providerError("verification lookup failed", error);
+  if (!tokenRow) return { ok: false, reason: "invalid" };
+
+  if (tokenRow.used_at) {
+    const { data: account } = await supabase
+      .from("student_accounts")
+      .select("*")
+      .eq("id", tokenRow.student_id)
+      .maybeSingle<StudentAccountRow>();
+    if (account && account.status === "active") {
+      return { ok: true, student: toSelfSignupStudent(account), alreadyVerified: true };
+    }
+    return { ok: false, reason: "invalid" };
+  }
+
+  if (new Date(tokenRow.expires_at).getTime() < Date.now()) {
+    return { ok: false, reason: "expired" };
+  }
+
+  const now = new Date().toISOString();
+  const { data: claimed } = await supabase
+    .from("student_verification_tokens")
+    .update({ used_at: now })
+    .eq("id", tokenRow.id)
+    .is("used_at", null)
+    .select("id")
+    .maybeSingle<{ id: string }>();
+
+  if (!claimed) return { ok: false, reason: "invalid" };
+
+  const { data: account, error: accountError } = await supabase
+    .from("student_accounts")
+    .update({ status: "active", email_verified_at: now, updated_at: now })
+    .eq("id", tokenRow.student_id)
+    .select("*")
+    .single<StudentAccountRow>();
+
+  if (accountError || !account) throw providerError("account activation failed", accountError);
+
+  return { ok: true, student: toSelfSignupStudent(account), alreadyVerified: false };
+}
+
+export async function loginSelfSignupStudent(
+  input: StudentLoginInput,
+  context: SessionContext = {},
+): Promise<SelfSignupLoginResult> {
+  const supabase = getSupabaseAdmin();
+  const username = input.username.toLowerCase();
+
+  const { data: row, error } = await supabase
+    .from("student_accounts")
+    .select("*")
+    .eq("username", username)
+    .maybeSingle<StudentAccountRow>();
+
+  if (error) throw providerError("login lookup failed", error);
+
+  // Always perform one PIN verification to keep timing similar for unknown
+  // usernames.
+  let pinValid = false;
+  try {
+    pinValid = await verifyPin(row?.pin_hash ?? DUMMY_PIN_HASH, input.pin);
+  } catch {
+    pinValid = false;
+  }
+
+  if (!row) throw new AuthError("invalid_credentials", "Invalid username or PIN.");
+
+  if (row.status === "suspended") {
+    throw new AuthError("account_suspended", "This account is suspended. Contact support.");
+  }
+
+  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
+    throw new AuthError("too_many_attempts", "Too many PIN attempts. Try again in 15 minutes.");
+  }
+
+  const now = new Date();
+  if (!pinValid) {
+    const failures = row.failed_pin_attempts + 1;
+    const lock = failures >= PIN_FAILURE_LIMIT ? new Date(now.getTime() + PIN_LOCK_MS) : null;
+    await supabase
+      .from("student_accounts")
+      .update({
+        failed_pin_attempts: lock ? 0 : failures,
+        locked_until: lock ? lock.toISOString() : null,
+        updated_at: now.toISOString(),
+      })
+      .eq("id", row.id);
+
+    throw new AuthError(
+      lock ? "too_many_attempts" : "invalid_credentials",
+      lock ? "Too many PIN attempts. Try again in 15 minutes." : "Invalid username or PIN.",
+    );
+  }
+
+  if (row.status === "pending_verification") {
+    throw new AuthError(
+      "verification_required",
+      "Verify your email before signing in. Check your inbox for the activation link.",
+    );
+  }
+
+  if (!row.email_verified_at) {
+    throw new AuthError(
+      "verification_required",
+      "Verify your email before signing in. Check your inbox for the activation link.",
+    );
+  }
+
+  await supabase
+    .from("student_accounts")
+    .update({
+      failed_pin_attempts: 0,
+      locked_until: null,
+      last_login_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    })
+    .eq("id", row.id);
+
+  const session = await createSelfSignupSession(row.id, context);
+
+  return {
+    student: toSelfSignupStudent(row),
+    token: session.token,
+    expiresAt: session.expiresAt,
+  };
+}
+
+export async function logoutSelfSignupStudent(token: string): Promise<void> {
+  await revokeSelfSignupSession(token);
+}
+
+export async function getSelfSignupStudentById(id: string): Promise<SelfSignupStudent | null> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("student_accounts")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle<StudentAccountRow>();
+    if (error || !data || data.status !== "active") return null;
+    return toSelfSignupStudent(data);
+  } catch (error) {
+    console.error("[student-signup] student lookup failed", error);
+    return null;
+  }
+}

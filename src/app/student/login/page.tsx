@@ -6,7 +6,7 @@ import { StudentLoginForm } from "@/components/student/StudentLoginForm";
 
 export const metadata: Metadata = {
   title: "Student sign in",
-  description: "Sign in with the username and PIN your parent created for you.",
+  description: "Sign in with your username and PIN, or create your own student account.",
 };
 
 export default async function StudentLoginPage({
@@ -21,7 +21,7 @@ export default async function StudentLoginPage({
       <AuthShell
         eyebrow="Student portal"
         title="Ready to learn?"
-        description="Use the username and PIN your parent gave you. Your learning is saved as you go."
+        description="Use your username and PIN. Parent-created and self-created student accounts both sign in here."
       >
         <StudentLoginForm next={next} />
       </AuthShell>

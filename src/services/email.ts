@@ -148,6 +148,26 @@ export async function sendVerificationEmail(
   });
 }
 
+export async function sendStudentVerificationEmail(
+  to: string,
+  firstName: string,
+  token: string,
+): Promise<SendResult> {
+  const link = `${getEmailAppUrl()}/student/signup/verify?token=${encodeURIComponent(token)}`;
+  return send({
+    to,
+    subject: "Verify your MAKENNA LAB student account",
+    html: shell(
+      "Verify your email",
+      `Hi ${escapeHtml(firstName)}, confirm your email address to activate your student account. After verifying, sign in with the username we generated for you and the PIN you chose.`,
+      "Verify my email",
+      link,
+    ),
+    text: `Verify your MAKENNA LAB student account: ${link}`,
+    devLink: link,
+  });
+}
+
 export async function sendPasswordResetEmail(
   to: string,
   fullName: string,

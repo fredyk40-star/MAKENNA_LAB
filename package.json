@@ -55,6 +55,7 @@
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@types/nodemailer": "^8.0.2",
     "@vercel/blob": "^2.9.0",
     "argon2": "^0.45.2",
