@@ -55,7 +55,8 @@ export type StudentSignupResult = {
 };
 
 function providerError(message: string, error: unknown): AuthError {
-  console.error(`[student-signup] ${message}`, error);
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  console.error(`[student-signup] ${message}`, detail);
   return new AuthError("provider_error", "The signup service is unavailable. Please try again.");
 }
 
