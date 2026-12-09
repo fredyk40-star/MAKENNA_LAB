@@ -35,8 +35,9 @@ export function TeacherShell({
       title={title}
       description={description}
       icon={GraduationCap}
+      stickyActions
       actions={
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-surface px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-surface px-4 py-3 shadow-lg shadow-black/5">
           <p className="text-sm text-foreground/70">
             <span className="font-semibold text-foreground">{user.fullName ?? user.email}</span>
             <span className="ml-2 inline-flex items-center gap-1.5 text-xs text-emerald-600">

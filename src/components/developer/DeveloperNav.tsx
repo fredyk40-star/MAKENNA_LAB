@@ -155,7 +155,7 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
               className={cn(
                 "flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition",
                 active
-                  ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-600"
+                  ? "border-primary/40 bg-primary/15 text-foreground"
                   : "border-foreground/10 bg-foreground/5 text-foreground/60",
               )}
             >
@@ -183,7 +183,7 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
               active
-                ? "bg-linear-to-r from-emerald-500/20 to-indigo-500/10 text-foreground shadow-inner shadow-emerald-400/10"
+                ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/25"
                 : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground",
             )}
           >

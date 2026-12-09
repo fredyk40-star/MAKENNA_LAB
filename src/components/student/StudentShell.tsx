@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
+import { PortalSidebar } from "@/components/layout/PortalSidebar";
+import { SkipToContent } from "@/components/layout/SkipToContent";
 import { StudentNav } from "@/components/student/StudentNav";
+import { StudentRailAccount } from "@/components/student/StudentRailAccount";
 import { StudentTopBar } from "@/components/student/StudentTopBar";
 import { kgLevelFromLabel } from "@/lib/kg/curriculum";
 import { personalize } from "@/lib/student/personalization";
@@ -35,6 +38,7 @@ export function StudentShell({
 
   return (
     <div className={`min-h-screen pt-[var(--makenna-safe-top)] text-foreground ${customized ? "bg-surface" : "bg-background"}`}>
+      <SkipToContent />
       <StudentTopBar identity={identity} stats={stats} />
 
       {customized ? (
@@ -49,21 +53,23 @@ export function StudentShell({
         </>
       )}
 
-      <div className="relative mx-auto flex w-full max-w-[1600px] pt-16">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-foreground/10 bg-card p-4 lg:block">
-          <p className="mb-5 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/35">
-            My learning
-          </p>
-          <StudentNav permissions={identity.permissions} showKg={showKg} variant="premium" />
-          <div className={`mt-6 rounded-2xl border p-4 ${tone.cardAccent}`}>
+      <div className="relative mx-auto flex w-full max-w-[1600px] gap-6 px-4 pt-16 sm:px-6 lg:px-8">
+        <PortalSidebar label="My learning">
+          <StudentNav permissions={identity.permissions} showKg={showKg} />
+          <div className={`mt-4 rounded-2xl border p-4 ${tone.cardAccent}`}>
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="size-3.5" aria-hidden /> {identity.ageGroup.name}
             </p>
             <p className="mt-2 text-xs leading-relaxed opacity-80">{tone.tagline}</p>
           </div>
-        </aside>
+          <StudentRailAccount
+            firstName={identity.firstName}
+            schoolClass={identity.schoolClass}
+            avatarId={identity.avatarId}
+          />
+        </PortalSidebar>
 
-        <main className="min-w-0 flex-1 px-4 pb-28 pt-7 sm:px-7 md:pb-14 lg:px-10">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-28 pt-7 md:pb-14">
           <div className={wide ? "mx-auto w-full max-w-6xl" : "mx-auto w-full max-w-5xl"}>
             <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
@@ -77,9 +83,6 @@ export function StudentShell({
                     {focus}
                   </span>
                 ))}
-              </div>
-              <div className="mt-5">
-                <StudentNav permissions={identity.permissions} showKg={showKg} variant="premium" className="hidden md:block lg:hidden" />
               </div>
             </div>
 

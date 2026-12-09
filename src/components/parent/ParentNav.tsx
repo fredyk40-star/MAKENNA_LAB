@@ -68,7 +68,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
               href={href}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[10px] font-semibold transition sm:text-[11px] ${
-                active ? "bg-emerald-400/15 text-emerald-600" : "text-foreground/55 hover:text-foreground"
+                active ? "bg-primary/15 text-foreground" : "text-foreground/55 hover:text-foreground"
               }`}
             >
               <span className="relative">
@@ -101,7 +101,7 @@ export function ParentNav({ variant = "pills" }: { variant?: "pills" | "bottom" 
             aria-current={active ? "page" : undefined}
             className={`inline-flex shrink-0 snap-start items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
               active
-                ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-600"
+                ? "border-primary/40 bg-primary/15 text-foreground"
                 : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:border-foreground/25 hover:text-foreground"
             }`}
           >

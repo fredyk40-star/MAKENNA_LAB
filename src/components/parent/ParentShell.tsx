@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
 import { Navbar } from "@/components/shared/Navbar";
+import { SkipToContent } from "@/components/layout/SkipToContent";
 import { ParentAccountBar } from "@/components/parent/ParentAccountBar";
 import { ParentNav } from "@/components/parent/ParentNav";
 import type { PublicUser } from "@/lib/auth/dto";
@@ -27,23 +28,28 @@ export function ParentShell({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-background pt-[var(--makenna-safe-top)] text-foreground">
+      <SkipToContent />
       <div className="no-print">
         <Navbar mode="portal" />
       </div>
-      <main className="relative flex flex-1 flex-col items-center px-5 pb-28 pt-28 sm:px-8 sm:pt-32 md:pb-20">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative flex flex-1 flex-col items-center px-5 pb-28 pt-28 sm:px-8 sm:pt-32 md:pb-20"
+      >
         <div aria-hidden className="no-print pointer-events-none absolute left-1/2 top-24 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[130px]" />
         <div aria-hidden className="no-print pointer-events-none absolute right-0 top-64 h-[300px] w-[300px] rounded-full bg-cyan-400/10 blur-[100px]" />
 
         <section className={`relative w-full ${wide ? "max-w-6xl" : "max-w-5xl"}`}>
+          <div className="no-print sticky top-[calc(var(--makenna-safe-top)+var(--header-height))] z-30 mb-5 hidden rounded-2xl border border-foreground/10 bg-background/90 px-2 py-2 shadow-lg shadow-black/5 backdrop-blur-xl md:block">
+            <ParentNav />
+          </div>
           <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
               <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
             </span>
             <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-foreground/60">{description}</p>
-            <div className="mt-6 no-print">
-              <ParentNav />
-            </div>
             <div className="mt-6 no-print">
               <ParentAccountBar user={user} />
             </div>

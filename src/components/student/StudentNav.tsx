@@ -48,17 +48,21 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Responsive navigation: desktop sidebar, tablet collapsible, mobile tab bar. */
+/**
+ * Student navigation. `sidebar` is the persistent rail used from tablet width
+ * up and `bottom` is the phone tab bar; both share the same link set.
+ *
+ * Active states use the theme's `--primary` so the rail follows the visitor's
+ * selected theme instead of a fixed accent.
+ */
 export function StudentNav({
   permissions,
   showKg = false,
   variant = "sidebar",
-  className,
 }: {
   permissions: StudentPermissions;
   showKg?: boolean;
-  variant?: "sidebar" | "collapsible" | "bottom" | "premium";
-  className?: string;
+  variant?: "sidebar" | "bottom";
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -81,6 +85,7 @@ export function StudentNav({
       window.removeEventListener("makenna:notifications-read", refreshUnread);
     };
   }, [pathname]);
+
   const kgLink: NavLink = { href: "/student/kg", label: "KG Lab", icon: GraduationCap };
   const links = [...LINKS.slice(0, 1), ...(showKg ? [kgLink] : []), ...LINKS.slice(1)].filter(
     (link) => !link.permission || permissions[link.permission],
@@ -117,7 +122,7 @@ export function StudentNav({
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
                     active
-                      ? "border-emerald-400/30 bg-emerald-400/20 text-emerald-600"
+                      ? "border-primary/40 bg-primary/15 text-foreground"
                       : "border-card-border bg-card text-foreground hover:bg-surface"
                   }`}
                 >
@@ -139,7 +144,7 @@ export function StudentNav({
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
-                active ? "bg-emerald-400/15 text-emerald-600" : "text-foreground/55 hover:text-foreground"
+                active ? "bg-primary/15 text-foreground" : "text-foreground/55 hover:text-foreground"
               }`}
             >
               <span className="relative">
@@ -160,7 +165,7 @@ export function StudentNav({
           aria-expanded={open}
           aria-controls={open ? "student-mobile-more" : undefined}
           className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
-            moreActive || open ? "bg-emerald-400/15 text-emerald-600" : "text-foreground/55"
+            moreActive || open ? "bg-primary/15 text-foreground" : "text-foreground/55"
           }`}
         >
           {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
@@ -170,99 +175,8 @@ export function StudentNav({
     );
   }
 
-  if (variant === "collapsible") {
-    return (
-      <div className="hidden md:block lg:hidden">
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls="student-tablet-navigation"
-          className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10"
-        >
-          {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
-          Learning menu
-        </button>
-        {open && (
-          <nav
-            id="student-tablet-navigation"
-            aria-label="Student portal navigation"
-            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-foreground/10 bg-surface p-3"
-          >
-            {links.map(({ href, label, icon: Icon }) => {
-              const active = isActive(pathname, href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-                    active
-                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-600"
-                      : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="size-4" aria-hidden /> {label}
-                {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
-      </div>
-    );
-  }
-
-  if (variant === "premium") {
-    return (
-      <div className={className ?? "hidden md:block"}>
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls="student-premium-navigation"
-          className="inline-flex w-full items-center justify-between gap-2 rounded-2xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm font-semibold text-foreground/85 backdrop-blur-xl transition hover:bg-foreground/10"
-        >
-          <span className="inline-flex items-center gap-2">
-            {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
-            {open ? "Close menu" : "Learning menu"}
-          </span>
-          <span className="text-xs font-medium text-foreground/45">{open ? "Hide" : "Show"} learning links</span>
-        </button>
-        {open && (
-          <nav
-            id="student-premium-navigation"
-            aria-label="Student portal navigation"
-            className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-foreground/10 bg-foreground/5 p-3 backdrop-blur-xl"
-          >
-            {links.map(({ href, label, icon: Icon }) => {
-              const active = isActive(pathname, href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-                    active
-                      ? "border-emerald-400/30 bg-emerald-400/15 text-emerald-600"
-                      : "border-foreground/10 bg-foreground/5 text-foreground/65 hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="size-4" aria-hidden /> <span className="truncate">{label}</span>
-                  {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <nav aria-label="Student portal navigation" className="space-y-1.5">
+    <nav aria-label="Student portal navigation" className="space-y-1">
       {links.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
@@ -270,22 +184,21 @@ export function StudentNav({
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
               active
-                ? "bg-linear-to-r from-emerald-400/20 to-cyan-400/10 text-foreground ring-1 ring-emerald-300/25"
-                : "text-foreground/55 hover:bg-foreground/5 hover:text-foreground"
+                ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/30"
+                : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground"
             }`}
           >
-            <Icon className="size-5 shrink-0" aria-hidden />
-            <span className="truncate">{label}</span>
-            {href === "/student/notifications" && unread > 0 ? <CountBadge count={unread} label="unread notifications" tone="rose" /> : null}
-            {active && <span className="ml-auto size-1.5 rounded-full bg-emerald-300" aria-hidden />}
+            <Icon className="size-4 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            {href === "/student/notifications" && unread > 0 ? (
+              <CountBadge count={unread} label="unread notifications" tone="rose" />
+            ) : null}
+            {active && <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />}
           </Link>
         );
       })}
-      <p className="flex items-center gap-2 px-4 pt-5 text-[11px] uppercase tracking-widest text-foreground/25">
-        <Sparkles className="size-3" aria-hidden /> Keep exploring
-      </p>
     </nav>
   );
 }
