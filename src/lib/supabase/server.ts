@@ -33,10 +33,15 @@ export function getSupabaseAdmin(): SupabaseClient {
     );
   }
 
-  // PostgREST rejects request paths with stray slashes, so the stored value must
-  // never keep a trailing slash or path segment that breaks the `/rest/v1/<table>`
-  // URL construction.
-  const baseUrl = url.replace(/\/+$/, "");
+  // PostgREST rejects request paths with stray slashes, and the Supabase client
+  // appends its own service prefix (`/rest/v1`). A stored value that already ends
+  // with that prefix produces doubled paths such as
+  // `…/supabase.co/rest/v1/rest/v1/student_accounts`, which PostgREST rejects
+  // with PGRST125 "Invalid path specified in request URL".
+  const baseUrl = url
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/(rest|auth|storage|realtime|functions)\/v\d+$/i, "");
 
   cached = createClient(baseUrl, key, {
     auth: {
