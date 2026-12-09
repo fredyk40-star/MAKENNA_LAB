@@ -39,6 +39,7 @@ export function VocabularyClient({
   const [message, setMessage] = useState<string | null>(null);
   const [tab, setTab] = useState<"meaning" | "example" | "usage">("meaning");
   const railRef = useRef<HTMLDivElement | null>(null);
+  const detailRef = useRef<HTMLElement | null>(null);
   const { post } = useAuthFetch();
 
   const filtered = useMemo(() => {
@@ -77,6 +78,11 @@ export function VocabularyClient({
     setActiveId(id);
     setTab("meaning");
     setMessage(null);
+    // Auto-scroll to the detail card so learners never have to scroll down
+    // manually after picking a word from the rail or the word of the day.
+    requestAnimationFrame(() => {
+      detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function shuffleWord() {
@@ -104,10 +110,10 @@ export function VocabularyClient({
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-emerald-400/20 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.22),transparent_35%),linear-gradient(135deg,rgba(16,185,129,0.12),rgba(14,165,233,0.08),rgba(255,255,255,0.03))] p-5 sm:p-6">
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          <span className="absolute left-[8%] top-[18%] text-2xl text-emerald-200/20 motion-safe:animate-bounce">A</span>
-          <span className="absolute right-[12%] top-[14%] text-3xl text-cyan-200/20 motion-safe:animate-bounce">?</span>
-          <span className="absolute bottom-[16%] left-[18%] text-2xl text-amber-200/20 motion-safe:animate-pulse">✨</span>
-          <span className="absolute bottom-[18%] right-[20%] text-2xl text-sky-200/20 motion-safe:animate-bounce">📚</span>
+          <span className="absolute left-[8%] top-[18%] text-2xl text-emerald-600/20 motion-safe:animate-bounce">A</span>
+          <span className="absolute right-[12%] top-[14%] text-3xl text-cyan-600/20 motion-safe:animate-bounce">?</span>
+          <span className="absolute bottom-[16%] left-[18%] text-2xl text-amber-600/20 motion-safe:animate-pulse">✨</span>
+          <span className="absolute bottom-[18%] right-[20%] text-2xl text-sky-600/20 motion-safe:animate-bounce">📚</span>
           <div className="absolute -right-10 -top-10 size-40 rounded-full border border-emerald-300/15 motion-safe:animate-spin" />
           <div className="absolute -right-4 -top-4 size-28 rounded-full border border-cyan-300/15 motion-safe:animate-spin" />
           <div className="absolute right-10 top-10 size-3 rounded-full bg-emerald-300/30 motion-safe:animate-pulse" />
@@ -115,7 +121,7 @@ export function VocabularyClient({
 
         <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200">
+            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
               <Sparkles className="size-3.5" aria-hidden /> Word of the day
             </p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -138,14 +144,14 @@ export function VocabularyClient({
                 <button
                   type="button"
                   onClick={() => speak(`${wordOfDay.word}. ${wordOfDay.definition}`)}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15"
+                  className="inline-flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-surface"
                 >
                   <Volume2 className="size-4" aria-hidden /> Listen
                 </button>
                 <button
                   type="button"
                   onClick={() => selectWord(wordOfDay.id)}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-emerald-400"
                 >
                   <BookA className="size-4" aria-hidden /> Open word
                 </button>
@@ -155,18 +161,18 @@ export function VocabularyClient({
         </div>
 
         <div className="relative mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 bg-black/10 px-4 py-3">
+          <div className="rounded-2xl border border-card-border bg-surface px-4 py-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Learned</p>
             <p className="mt-1 text-lg font-bold text-foreground">{learnedCount} <span className="text-sm font-medium text-foreground/45">/ {total}</span></p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/10 px-4 py-3">
+          <div className="rounded-2xl border border-card-border bg-surface px-4 py-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Progress</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-card">
               <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500" style={{ width: `${progressPct}%` }} />
             </div>
             <p className="mt-1 text-xs text-foreground/50">{progressPct}%</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/10 px-4 py-3">
+          <div className="rounded-2xl border border-card-border bg-surface px-4 py-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Available words</p>
             <p className="mt-1 text-lg font-bold text-foreground">{filtered.length} <span className="text-sm font-medium text-foreground/45">shown</span></p>
           </div>
@@ -194,9 +200,9 @@ export function VocabularyClient({
           </div>
         </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          <button type="button" onClick={() => setCategory("")} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${!category ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>All</button>
+          <button type="button" onClick={() => setCategory("")} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${!category ? "bg-emerald-400/15 text-emerald-600 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>All</button>
           {categories.map((c) => (
-            <button key={c} type="button" onClick={() => setCategory(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${category === c ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>{c}</button>
+            <button key={c} type="button" onClick={() => setCategory(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${category === c ? "bg-emerald-400/15 text-emerald-600 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>{c}</button>
           ))}
         </div>
       </section>
@@ -222,8 +228,8 @@ export function VocabularyClient({
                 className={`group relative w-[220px] shrink-0 snap-start rounded-2xl border p-4 text-left transition duration-300 hover:-translate-y-1 ${isActive ? "border-emerald-400/40 bg-emerald-400/10 shadow-lg shadow-emerald-950/20" : "border-foreground/10 bg-foreground/[0.03] hover:border-foreground/20 hover:bg-foreground/[0.06]"}`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="flex size-10 items-center justify-center rounded-2xl bg-white/10 text-xl">{w.emoji ?? "🔤"}</span>
-                  {isLearned && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-200"><CheckCircle2 className="size-3" /> Learned</span>}
+                  <span className="flex size-10 items-center justify-center rounded-2xl bg-card text-xl">{w.emoji ?? "🔤"}</span>
+                  {isLearned && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-600"><CheckCircle2 className="size-3" /> Learned</span>}
                 </div>
                 <p className="mt-3 truncate text-lg font-bold text-foreground">{w.word}</p>
                 <p className="mt-0.5 text-xs capitalize text-foreground/45">{w.partOfSpeech ?? "word"}{w.category ? ` · ${w.category}` : ""}</p>
@@ -241,12 +247,12 @@ export function VocabularyClient({
       </section>
 
       {/* Detail */}
-      <section className="rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5 sm:p-6">
+      <section ref={detailRef} className="scroll-mt-24 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5 sm:p-6">
         {active ? (
           <div className="space-y-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-600">
                   <Sparkles className="size-3.5" aria-hidden /> Vocabulary card
                 </p>
                 <h2 className="mt-3 text-3xl font-bold text-foreground">{active.emoji ?? "📘"} {active.word}</h2>
@@ -269,14 +275,14 @@ export function VocabularyClient({
                 ["example", "Example"],
                 ["usage", "Usage"],
               ] as const).map(([key, label]) => (
-                <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>
+                <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-emerald-400/15 text-emerald-600 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>
                   {label}
                 </button>
               ))}
             </div>
 
             <div key={`${active.id}-${tab}`} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] motion-safe:animate-in fade-in duration-200">
-              <div className="rounded-2xl border border-foreground/10 bg-black/10 p-5">
+              <div className="rounded-2xl border border-foreground/10 bg-surface p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">
                   {tab === "meaning" ? "Definition" : tab === "example" ? "Example sentence" : "Usage tip"}
                 </p>
@@ -286,7 +292,7 @@ export function VocabularyClient({
                   {tab === "usage" && (active.usageTip ?? "Try using this word in your own sentence today.")}
                 </p>
               </div>
-              <div className="rounded-2xl border border-foreground/10 bg-black/10 p-5">
+              <div className="rounded-2xl border border-foreground/10 bg-surface p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Synonyms</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {active.synonyms.length > 0 ? active.synonyms.map((s) => (
@@ -305,7 +311,7 @@ export function VocabularyClient({
                 type="button"
                 disabled={pending || learned.has(active.id)}
                 onClick={() => markLearned(active.id)}
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <CheckCircle2 className="size-4" aria-hidden />
                 {learned.has(active.id) ? "Learned" : pending ? "Saving..." : "Mark as learned"}
