@@ -33,7 +33,12 @@ export function getSupabaseAdmin(): SupabaseClient {
     );
   }
 
-  cached = createClient(url, key, {
+  // PostgREST rejects request paths with stray slashes, so the stored value must
+  // never keep a trailing slash or path segment that breaks the `/rest/v1/<table>`
+  // URL construction.
+  const baseUrl = url.replace(/\/+$/, "");
+
+  cached = createClient(baseUrl, key, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
