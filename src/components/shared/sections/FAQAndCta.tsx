@@ -83,8 +83,8 @@ export function FAQAndCta() {
               Ready to spark a love of learning?
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/85 sm:text-base">
-              Create a parent account to set up your child, or talk to us about bringing
-              MAKENNA LAB to your school.
+              Create a parent account to set up your child yourself, let your child sign up for
+              a self-created account, or talk to us about bringing MAKENNA LAB to your school.
             </p>
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
@@ -100,6 +100,13 @@ export function FAQAndCta() {
               >
                 For schools & teachers
               </MagneticLink>
+              <Link
+                href="/student/signup"
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-white/40 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+              >
+                Create a student account
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
             </div>
             <p className="mt-4 text-sm text-white/75">
               Already have an account?{" "}
