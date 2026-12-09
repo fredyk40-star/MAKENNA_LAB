@@ -1,20 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  /* Bright Lab (default): warm, kid-friendly light base with Makenna green brand. */
-  --background: #f7fafc;
-  --foreground: #0f172a;
-  --muted: rgba(15, 23, 42, 0.78);
-  --muted-foreground: rgba(51, 65, 85, 0.82);
-  --card: rgba(255, 255, 255, 0.78);
-  --card-border: rgba(15, 23, 42, 0.1);
-  /* Opaque surfaces for dialogs and form controls. --card stays translucent for page panels. */
+  /* Embers (default): warm, bright base with indigo, plum, coral and peach. */
+  --background: #fff8f6;
+  --foreground: #2f325a;
+  --muted: rgba(65, 67, 106, 0.78);
+  --muted-foreground: rgba(65, 67, 106, 0.82);
+  --card: #ffffff;
+  --card-border: rgba(65, 67, 106, 0.14);
+  /* Opaque surfaces for dialogs and form controls. */
   --surface: #ffffff;
-  --surface-border: #cbd5e1;
+  --surface-border: #d8d3d8;
   --input: #ffffff;
-  --primary: #10b981;
+  --primary: #f64668;
   --primary-foreground: #ffffff;
-  --ring: #34d399;
+  --ring: #fe9677;
+  /* Theme-aware Embers roles. These keep headings, accents and panels
+     readable when the optional dark theme is enabled. */
+  --ember-ink: #2f325a;
+  --ember-accent: #984063;
+  --ember-panel: #ffffff;
+  --ember-panel-border: rgba(65, 67, 106, 0.14);
   /* iOS safe insets. viewport-fit=cover lets content reach the screen edge,
      so fixed headers and their page shells consume these exactly once. */
   --makenna-safe-top: env(safe-area-inset-top, 0px);
@@ -37,6 +43,16 @@
   --color-ring: var(--ring);
   --color-navy: #050816;
   --color-abyss: #0a1030;
+  /* Embers brand palette. */
+  --color-ember-indigo: #41436a;
+  --color-ember-plum: #984063;
+  --color-ember-coral: #f64668;
+  --color-ember-peach: #fe9677;
+  --color-ember-cream: #fff8f6;
+  --color-ember-ink: var(--ember-ink);
+  --color-ember-accent: var(--ember-accent);
+  --color-ember-panel: var(--ember-panel);
+  --color-ember-panel-border: var(--ember-panel-border);
   /* Phase 12 brand blends used by the PWA shell and install screens. */
   --theme-pearl-ink: color-mix(in srgb, #f5f2ff 60%, #0a0618 40%);
   --theme-graphite-ice: color-mix(in srgb, #4b5563 60%, #d8f3ff 40%);
@@ -61,37 +77,41 @@ optgroup {
   color: var(--foreground);
 }
 
-/* Bright Lab theme (kid-friendly light) — also the default root. */
+/* Embers light theme — also the default root. */
 [data-theme="light"] {
   color-scheme: light;
-  --background: #f7fafc;
-  --foreground: #0f172a;
-  --muted: rgba(15, 23, 42, 0.78);
-  --muted-foreground: rgba(51, 65, 85, 0.82);
-  --card: rgba(255, 255, 255, 0.82);
-  --card-border: rgba(15, 23, 42, 0.1);
+  --background: #fff8f6;
+  --foreground: #2f325a;
+  --muted: rgba(65, 67, 106, 0.78);
+  --muted-foreground: rgba(65, 67, 106, 0.82);
+  --card: #ffffff;
+  --card-border: rgba(65, 67, 106, 0.14);
   --surface: #ffffff;
-  --surface-border: #cbd5e1;
+  --surface-border: #d8d3d8;
   --input: #ffffff;
-  --primary: #10b981;
+  --primary: #f64668;
   --primary-foreground: #ffffff;
-  --ring: #34d399;
+  --ring: #fe9677;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0a0618;
-  --foreground: #f5f2ff;
-  --muted: rgba(245, 242, 255, 0.72);
-  --muted-foreground: rgba(245, 242, 255, 0.62);
-  --card: rgba(255, 255, 255, 0.06);
-  --card-border: rgba(255, 255, 255, 0.14);
-  --surface: #0b0f17;
-  --surface-border: #334155;
-  --input: #0f172a;
-  --primary: #34d399;
-  --primary-foreground: #064e3b;
-  --ring: #6ee7b7;
+  --background: #1c1d34;
+  --foreground: #fff8f6;
+  --muted: rgba(255, 248, 246, 0.74);
+  --muted-foreground: rgba(255, 248, 246, 0.64);
+  --card: rgba(254, 150, 119, 0.08);
+  --card-border: rgba(254, 150, 119, 0.22);
+  --surface: #2a2b4b;
+  --surface-border: #5a5b7a;
+  --input: #2a2b4b;
+  --primary: #fe9677;
+  --primary-foreground: #3a1b25;
+  --ring: #f64668;
+  --ember-ink: #fff8f6;
+  --ember-accent: #fe9677;
+  --ember-panel: rgba(254, 150, 119, 0.08);
+  --ember-panel-border: rgba(254, 150, 119, 0.22);
 }
 
 [data-theme="savannah-gold"] {
@@ -162,9 +182,9 @@ body {
   background-color: var(--background);
   transition: background-color 500ms ease, color 500ms ease;
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.18), transparent),
-    radial-gradient(ellipse 55% 40% at 90% 0%, rgba(56, 189, 248, 0.16), transparent),
-    radial-gradient(ellipse 60% 45% at 10% 100%, rgba(251, 191, 36, 0.12), transparent);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(254, 150, 119, 0.28), transparent),
+    radial-gradient(ellipse 55% 40% at 90% 0%, rgba(246, 70, 104, 0.12), transparent),
+    radial-gradient(ellipse 60% 45% at 10% 100%, rgba(152, 64, 99, 0.1), transparent);
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
@@ -175,9 +195,9 @@ body {
 [data-theme="dark"] body,
 :root[data-theme="dark"] body {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(52, 211, 153, 0.35), transparent),
-    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(56, 189, 248, 0.22), transparent),
-    radial-gradient(ellipse 70% 50% at 50% 110%, rgba(34, 211, 238, 0.16), transparent);
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(254, 150, 119, 0.18), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(246, 70, 104, 0.12), transparent),
+    radial-gradient(ellipse 70% 50% at 50% 110%, rgba(65, 67, 106, 0.34), transparent);
 }
 
 /* iOS Safari zooms any focused control smaller than 16px. Keep touch inputs
@@ -341,7 +361,7 @@ button:not(:disabled):active::after,
   z-index: 0;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(120deg, rgb(45 212 191 / 75%), rgb(129 140 248 / 80%));
+  background: linear-gradient(120deg, rgb(246 70 104 / 85%), rgb(254 150 119 / 90%));
   content: "";
   pointer-events: none;
   transform: scaleY(0);

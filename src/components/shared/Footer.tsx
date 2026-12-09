@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer
       id="contact"
-      className="border-t border-foreground/10 bg-emerald-950/5 text-foreground"
+      className="border-t border-ember-indigo/10 bg-ember-indigo/5 text-foreground"
     >
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
@@ -25,18 +25,18 @@ export function Footer() {
             </h3>
             <ul className="mt-5 flex flex-col gap-3">
               <li>
-                <a href="#learning" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
-                  Learning
-                </a>
-              </li>
-              <li>
-                <a href="#labs" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
-                  Learning Labs
-                </a>
-              </li>
-              <li>
                 <a href="#how" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
                   How It Works
+                </a>
+              </li>
+              <li>
+                <a href="#explore" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
+                  What Kids Explore
+                </a>
+              </li>
+              <li>
+                <a href="#parents" className="text-sm text-foreground/60 transition-colors hover:text-foreground">
+                  For Parents
                 </a>
               </li>
               <li>

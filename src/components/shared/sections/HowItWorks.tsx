@@ -7,58 +7,62 @@ const STEPS = [
   {
     icon: MousePointerClick,
     step: "01",
-    title: "Create child profiles",
-    text: "Parents create a child profile and get a friendly username and PIN for safe sign-in.",
+    title: "Create a child profile",
+    text: "Parents set up a friendly username and PIN for safe, independent sign-in.",
+    accent: "from-ember-coral to-ember-peach",
   },
   {
     icon: BookOpenCheck,
     step: "02",
-    title: "Learn, practice, check",
-    text: "Children follow age-matched lessons with examples and quick checks, then practice with quizzes and games.",
+    title: "Learn by exploring",
+    text: "Age-matched lessons, quizzes, games and an AI tutor turn practice into play.",
+    accent: "from-ember-plum to-ember-coral",
   },
   {
     icon: Trophy,
     step: "03",
-    title: "See progress and earn milestones",
-    text: "XP, streaks, and printable certificates show real progress that parents can follow.",
+    title: "Celebrate progress",
+    text: "XP, streaks and printable certificates show real growth parents can follow.",
+    accent: "from-ember-indigo to-ember-plum",
   },
 ];
 
 export function HowItWorks() {
   return (
-    <section id="how" className="relative bg-emerald-50/70 px-6 py-20 sm:py-24">
+    <section id="how" className="relative scroll-mt-20 bg-ember-peach/10 px-5 py-16 sm:px-6 sm:py-20">
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 backdrop-blur-md">
-            How It Works
+          <span className="inline-flex items-center gap-2 rounded-full border border-ember-panel-border bg-ember-panel px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-ember-accent shadow-sm">
+            How it works
           </span>
-          <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ember-ink sm:text-4xl">
             From curious to confident
           </h2>
-          <p className="mt-4 text-base leading-7 text-muted-foreground">
-            Three simple steps stand between your child and a lifelong love of
-            learning.
+          <p className="mt-3 text-base leading-7 text-muted-foreground">
+            Three simple steps stand between your child and a lifelong love of learning.
           </p>
         </div>
 
-        <div className="mt-16 grid gap-6 md:grid-cols-3">
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <motion.div
               key={step.step}
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.5, delay: index * 0.1, ease: "easeOut" }}
-              className="relative rounded-3xl border border-emerald-900/10 bg-white p-8 shadow-lg shadow-emerald-900/5 backdrop-blur-xl"
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.45, delay: index * 0.08, ease: "easeOut" }}
+              className="relative rounded-3xl border border-ember-panel-border bg-ember-panel p-6 shadow-lg shadow-black/5 sm:p-7"
             >
-              <span className="text-5xl font-extrabold bg-linear-to-r from-emerald-600 to-sky-500 bg-clip-text text-transparent">
-                {step.step}
-              </span>
-              <span className="mt-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-cyan-400">
-                <step.icon className="h-7 w-7 text-foreground" aria-hidden />
-              </span>
-              <h3 className="mt-5 text-xl font-bold text-foreground">{step.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{step.text}</p>
+              <div className="flex items-start justify-between gap-4">
+                <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br ${step.accent} shadow-md`}>
+                  <step.icon className="h-6 w-6 text-white" aria-hidden />
+                </span>
+                <span className="bg-linear-to-r from-ember-coral to-ember-plum bg-clip-text text-4xl font-extrabold text-transparent">
+                  {step.step}
+                </span>
+              </div>
+              <h3 className="mt-5 text-lg font-bold text-ember-ink">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.text}</p>
             </motion.div>
           ))}
         </div>

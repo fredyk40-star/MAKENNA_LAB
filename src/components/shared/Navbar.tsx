@@ -10,10 +10,10 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "About", href: "#about" },
-  { label: "Learning", href: "#learning" },
-  { label: "Curriculum", href: "#curriculum" },
-  { label: "Contact", href: "/contact" },
+  { label: "How it works", href: "#how" },
+  { label: "Explore", href: "#explore" },
+  { label: "For parents", href: "#parents" },
+  { label: "FAQ", href: "#faq" },
 ];
 
 type AuthState = {
@@ -121,8 +121,8 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
               href={action.href}
               className={
                 action.primary
-                  ? "ripple-button inline-flex h-10 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition-colors hover:from-emerald-600 hover:to-teal-600"
-                  : "inline-flex h-10 items-center justify-center rounded-full border border-card-border bg-card px-5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-emerald-500/10"
+                  ? "ripple-button inline-flex h-10 items-center justify-center rounded-full bg-linear-to-r from-ember-coral to-ember-plum px-5 text-sm font-semibold text-white shadow-lg shadow-ember-coral/25 transition-colors hover:from-ember-plum hover:to-ember-coral"
+                  : "inline-flex h-10 items-center justify-center rounded-full border border-card-border bg-card px-5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-ember-peach/10"
               }
             >
               {action.label}
@@ -160,7 +160,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
                 key={link.label}
                 href={link.href}
                 onClick={close}
-                className="rounded-xl px-4 py-3 text-base font-medium text-foreground/85 transition-colors hover:bg-emerald-500/10 hover:text-foreground"
+                className="rounded-xl px-4 py-3 text-base font-medium text-foreground/85 transition-colors hover:bg-ember-peach/10 hover:text-foreground"
               >
                 {link.label}
               </a>
@@ -174,7 +174,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
                 onClick={close}
                 className={
                   action.primary
-                    ? "ripple-button inline-flex h-12 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-5 text-base font-semibold text-white shadow-lg shadow-emerald-500/30"
+                    ? "ripple-button inline-flex h-12 items-center justify-center rounded-full bg-linear-to-r from-ember-coral to-ember-plum px-5 text-base font-semibold text-white shadow-lg shadow-ember-coral/25"
                     : "inline-flex h-12 items-center justify-center rounded-full border border-card-border bg-card px-5 text-base font-semibold text-foreground shadow-sm"
                 }
               >

@@ -2,111 +2,95 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { ArrowRight, FlaskConical, Sigma, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { MagneticLink } from "@/components/shared/MagneticLink";
 
+const TRUST_POINTS = [
+  { icon: Star, label: "Ages 5–15" },
+  { icon: Sparkles, label: "Ghana curriculum" },
+  { icon: ShieldCheck, label: "Parent-managed" },
+];
+
 export function Hero() {
   return (
-    <section id="home" className="relative overflow-hidden bg-gradient-to-b from-emerald-100 via-sky-50 to-amber-50/40">
+    <section id="home" className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-24 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-emerald-300/40 blur-3xl" />
-        <div className="absolute top-10 right-0 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
-        <div className="absolute bottom-0 left-0 h-80 w-80 rounded-full bg-amber-200/50 blur-3xl" />
+        <div className="absolute -top-28 left-1/2 h-[26rem] w-[46rem] -translate-x-1/2 rounded-full bg-ember-peach/30 blur-3xl" />
+        <div className="absolute right-0 top-8 h-72 w-72 rounded-full bg-ember-coral/15 blur-3xl" />
+        <div className="absolute -bottom-20 left-0 h-80 w-80 rounded-full bg-ember-plum/15 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-6 py-20 sm:py-28 lg:grid-cols-2 lg:gap-8 lg:py-32">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:py-20">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
+          transition={{ duration: 0.65, ease: "easeOut" }}
           className="relative z-10 text-center lg:text-left"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-white/90 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-800 shadow-sm backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-ember-panel-border bg-ember-panel px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-ember-accent shadow-sm">
             <Sparkles className="h-4 w-4" aria-hidden />
-            AI-Powered Learning Lab
+            AI-powered learning lab
           </span>
 
-          <h1 className="mt-6 bg-linear-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">
-            Discover. Learn. Experiment. Create.
+          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-ember-ink sm:text-5xl lg:text-6xl">
+            Big discoveries
+            <span className="block bg-linear-to-r from-ember-coral via-ember-plum to-ember-accent bg-clip-text text-transparent">
+              start with play.
+            </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-muted lg:mx-0">
-            MAKENNA LAB is an AI-powered educational playground that turns play
-            into learning for children aged 5-15, aligned with the Ghanaian
-            curriculum.
+          <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8 lg:mx-0">
+            MAKENNA LAB turns lessons into hands-on adventures for curious kids
+            aged 5–15, aligned with the Ghanaian curriculum and guided by a safe
+            AI tutor.
           </p>
 
-          <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
             <Link
               href="/register"
-              className="ripple-button liquid-fill inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-500/30"
+              className="ripple-button liquid-fill inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-ember-coral to-ember-plum px-7 text-base font-semibold text-white shadow-lg shadow-ember-coral/25"
             >
               <span className="relative z-10 inline-flex items-center gap-2">
-                Get Started
+                Start learning
                 <ArrowRight className="h-5 w-5" aria-hidden />
               </span>
             </Link>
             <MagneticLink
               href="/sample-lesson"
-              className="h-14 rounded-full border border-emerald-300 bg-white px-8 text-base font-semibold text-emerald-800 border-emerald-300 shadow-sm backdrop-blur-xl hover:bg-emerald-50"
+              className="h-14 rounded-full border border-ember-panel-border bg-ember-panel px-7 text-base font-semibold text-ember-ink shadow-sm hover:bg-ember-peach/10"
             >
               See a sample lesson
               <ArrowRight className="h-5 w-5" aria-hidden />
             </MagneticLink>
           </div>
 
-          <p className="mt-6 text-sm font-medium text-muted-foreground">
-            Ages 5–15 · AI tutor · Safe parent-managed accounts
-          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 lg:justify-start">
+            {TRUST_POINTS.map((point) => (
+              <span key={point.label} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                <point.icon className="h-4 w-4 text-ember-coral" aria-hidden />
+                {point.label}
+              </span>
+            ))}
+          </div>
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 32 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
-          className="relative mx-auto w-full max-w-md"
+          transition={{ duration: 0.75, delay: 0.12, ease: "easeOut" }}
+          className="relative mx-auto w-full max-w-sm lg:max-w-md"
         >
           <motion.div
-            animate={{ y: [0, -12, 0] }}
+            animate={{ y: [0, -10, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
             className="relative"
           >
             <div
               aria-hidden
-              className="absolute inset-0 rounded-full bg-linear-to-br from-emerald-600/40 to-cyan-400/30 blur-3xl"
+              className="absolute inset-4 rounded-full bg-linear-to-br from-ember-coral/25 via-ember-peach/30 to-ember-plum/20 blur-3xl"
             />
-            <RobotMascot className="relative h-auto w-full" />
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            className="absolute -left-4 top-8 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xl backdrop-blur-xl sm:-left-10"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-emerald-500 to-teal-500">
-              <FlaskConical className="h-5 w-5 text-foreground" aria-hidden />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-foreground">Science Lab</p>
-              <p className="text-xs text-muted-foreground">Experiment safely</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.65 }}
-            className="absolute -bottom-6 -right-2 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xl backdrop-blur-xl sm:-right-6"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-blue-500">
-              <Sigma className="h-5 w-5 text-foreground" aria-hidden />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-foreground">Math Lab</p>
-              <p className="text-xs text-muted-foreground">Numbers unlocked</p>
-            </div>
+            <RobotMascot className="relative h-auto w-full drop-shadow-2xl" />
           </motion.div>
         </motion.div>
       </div>

@@ -24,7 +24,7 @@ export function SimplePage({ eyebrow, title, children }: SimplePageProps) {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="w-full max-w-2xl rounded-3xl border border-foreground/15 bg-foreground/5 p-10 text-center shadow-2xl backdrop-blur-xl sm:p-14"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-ember-plum/20 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-ember-plum shadow-sm">
             <Sparkles className="h-4 w-4" aria-hidden />
             {eyebrow}
           </span>

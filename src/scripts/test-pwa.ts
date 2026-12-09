@@ -34,8 +34,8 @@ async function main() {
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.scope, "/");
   assert.match(manifest.start_url, /^\/student\/login\?pwa=1$/);
-  assert.equal(manifest.background_color, "#050816");
-  assert.equal(manifest.theme_color, "#0A0618");
+  assert.equal(manifest.background_color, "#FFF8F6");
+  assert.equal(manifest.theme_color, "#41436A");
   assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192"));
   assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512"));
   assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"));

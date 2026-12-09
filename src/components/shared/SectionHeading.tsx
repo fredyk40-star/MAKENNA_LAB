@@ -21,7 +21,7 @@ export function SectionHeading({
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
     >
-      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 shadow-sm">
+      <span className="inline-flex items-center gap-2 rounded-full border border-ember-plum/25 bg-ember-plum/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-ember-plum shadow-sm">
         {eyebrow}
       </span>
       <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">

@@ -42,14 +42,14 @@ export const metadata: Metadata = {
   },
 };
 
-/** Bright Lab default: warm light base with Makenna green brand. */
+/** Embers default: warm light base with indigo, plum, coral and peach. */
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0618" },
+    { media: "(prefers-color-scheme: light)", color: "#fff8f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1d34" },
   ],
 };
 

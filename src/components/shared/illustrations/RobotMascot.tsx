@@ -19,17 +19,17 @@ export function RobotMascot({ className }: RobotMascotProps) {
     >
       <defs>
         <linearGradient id={bodyId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#34d399" />
-          <stop offset="100%" stopColor="#6366f1" />
+          <stop offset="0%" stopColor="#f64668" />
+          <stop offset="100%" stopColor="#984063" />
         </linearGradient>
         <linearGradient id={visorId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#22d3ee" />
-          <stop offset="100%" stopColor="#3b82f6" />
+          <stop offset="0%" stopColor="#fe9677" />
+          <stop offset="100%" stopColor="#f64668" />
         </linearGradient>
       </defs>
 
-      <circle cx="120" cy="120" r="104" fill="#34d399" fillOpacity="0.12" />
-      <circle cx="120" cy="120" r="88" fill="#34d399" fillOpacity="0.06" />
+      <circle cx="120" cy="120" r="104" fill="#fe9677" fillOpacity="0.18" />
+      <circle cx="120" cy="120" r="88" fill="#fe9677" fillOpacity="0.1" />
 
       {/* arms */}
       <rect x="62" y="112" width="18" height="62" rx="9" fill={`url(#${bodyId})`} />
@@ -59,13 +59,13 @@ export function RobotMascot({ className }: RobotMascotProps) {
       />
 
       {/* antenna */}
-      <line x1="120" y1="36" x2="120" y2="20" stroke="#34d399" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="120" cy="16" r="11" fill="#fbbf24" fillOpacity="0.25" />
-      <circle cx="120" cy="16" r="7" fill="#fbbf24" />
+      <line x1="120" y1="36" x2="120" y2="20" stroke="#f64668" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="120" cy="16" r="11" fill="#fe9677" fillOpacity="0.3" />
+      <circle cx="120" cy="16" r="7" fill="#fe9677" />
 
       {/* cheeks */}
-      <circle cx="88" cy="80" r="5" fill="#f472b6" fillOpacity="0.5" />
-      <circle cx="152" cy="80" r="5" fill="#f472b6" fillOpacity="0.5" />
+      <circle cx="88" cy="80" r="5" fill="#fe9677" fillOpacity="0.7" />
+      <circle cx="152" cy="80" r="5" fill="#fe9677" fillOpacity="0.7" />
     </svg>
   );
 }

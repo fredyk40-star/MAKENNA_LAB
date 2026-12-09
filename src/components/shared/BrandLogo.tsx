@@ -40,7 +40,7 @@ export function BrandLogo({
       </span>
       {showWordmark ? (
         <span className="truncate text-lg font-bold tracking-tight text-foreground">
-          MAKENNA<span className="text-emerald-300">LAB</span>
+          MAKENNA<span className="text-ember-coral">LAB</span>
         </span>
       ) : null}
     </span>

@@ -15,7 +15,7 @@ const steps = [
     label: "Step 1 of 4",
     title: "Learn",
     icon: BookOpen,
-    tone: "border-sky-400/25 bg-sky-400/10 text-sky-100",
+    tone: "border-ember-indigo/25 bg-ember-indigo/10 text-ember-indigo",
     body: "Fractions help us share fairly. A fraction shows equal parts of one whole.",
     example: "Goal: I can explain what 1/2 means. Example: If 1 pizza is cut into 2 equal parts, 1 part is 1/2.",
   },
@@ -31,7 +31,7 @@ const steps = [
     label: "Step 3 of 4",
     title: "Guided practice",
     icon: PencilLine,
-    tone: "border-amber-400/25 bg-amber-400/10 text-amber-100",
+    tone: "border-ember-plum/25 bg-ember-plum/10 text-ember-plum",
     body: "Try this now: A circle is cut into 2 equal parts. You shade 1 part. What fraction is shaded?",
     example: "Tip: Count the shaded parts, then count all equal parts.",
     practice: "Answer: 1/2",
@@ -40,7 +40,7 @@ const steps = [
     label: "Step 4 of 4",
     title: "Quick check",
     icon: Target,
-    tone: "border-emerald-400/25 bg-emerald-400/10 text-emerald-100",
+    tone: "border-ember-coral/25 bg-ember-coral/10 text-ember-plum",
     body: "You are ready. Answer the check question to finish the lesson and earn XP.",
     example: "Remember: I can explain what 1/2 means.",
     practice: "Check: A rectangle is split into 4 equal parts and 1 part is shaded. What fraction is shaded? (1/4)",
@@ -53,7 +53,7 @@ export default function SampleLessonPage() {
       <Navbar />
       <main className="flex-1 px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-5xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-ember-plum/20 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-ember-plum shadow-sm">
             Sample lesson
           </span>
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
@@ -65,13 +65,13 @@ export default function SampleLessonPage() {
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-foreground/55">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-100"><BookOpen className="size-3.5" aria-hidden /> Learn</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ember-indigo/25 bg-ember-indigo/10 px-3 py-1.5 text-ember-indigo"><BookOpen className="size-3.5" aria-hidden /> Learn</span>
             <span className="text-foreground/30" aria-hidden>→</span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-100"><Lightbulb className="size-3.5" aria-hidden /> See</span>
             <span className="text-foreground/30" aria-hidden>→</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-amber-100"><PencilLine className="size-3.5" aria-hidden /> Try</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ember-plum/25 bg-ember-plum/10 px-3 py-1.5 text-ember-plum"><PencilLine className="size-3.5" aria-hidden /> Try</span>
             <span className="text-foreground/30" aria-hidden>→</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100"><Target className="size-3.5" aria-hidden /> Check</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ember-coral/25 bg-ember-coral/10 px-3 py-1.5 text-ember-plum"><Target className="size-3.5" aria-hidden /> Check</span>
           </div>
 
           <div className="mt-10 space-y-5">
@@ -92,8 +92,8 @@ export default function SampleLessonPage() {
                   <p className="mt-2 text-sm leading-6 text-foreground/70">{step.example}</p>
                 </div>
                 {step.practice ? (
-                  <div className="mt-4 rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4">
-                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-100">
+                  <div className="mt-4 rounded-2xl border border-ember-coral/25 bg-ember-coral/5 p-4">
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ember-plum">
                       <PencilLine className="size-3.5" aria-hidden /> Try it
                     </p>
                     <p className="mt-2 text-sm text-foreground/75">{step.practice}</p>
@@ -103,9 +103,9 @@ export default function SampleLessonPage() {
             ))}
           </div>
 
-          <div className="mt-10 rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-6 sm:p-8">
+          <div className="mt-10 rounded-3xl border border-ember-coral/20 bg-ember-coral/5 p-6 sm:p-8">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 size-5 text-emerald-300" aria-hidden />
+              <CheckCircle2 className="mt-0.5 size-5 text-ember-coral" aria-hidden />
               <div>
                 <h2 className="text-xl font-bold text-foreground">What happens after a lesson?</h2>
                 <p className="mt-2 text-sm leading-7 text-foreground/70">
@@ -117,7 +117,7 @@ export default function SampleLessonPage() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/register"
-                className="ripple-button liquid-fill inline-flex h-12 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/30"
+                className="ripple-button liquid-fill inline-flex h-12 items-center justify-center gap-2 rounded-full bg-linear-to-r from-ember-coral to-ember-plum px-6 text-sm font-semibold text-white shadow-lg shadow-ember-coral/25"
               >
                 <span className="relative z-10 inline-flex items-center gap-2">Create parent account <ArrowRight className="size-4" aria-hidden /></span>
               </Link>
