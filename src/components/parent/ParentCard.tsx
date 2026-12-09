@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 /** Reusable glass card used across the parent portal. */
 export function ParentCard({
@@ -9,6 +10,7 @@ export function ParentCard({
   action,
   children,
   tone = "default",
+  href,
 }: {
   title?: string;
   description?: string;
@@ -16,6 +18,8 @@ export function ParentCard({
   action?: ReactNode;
   children: ReactNode;
   tone?: "default" | "emerald" | "violet" | "rose";
+  /** When set, the whole card becomes a link that opens the full page. */
+  href?: string;
 }) {
   const tones = {
     default: "border-foreground/12 bg-foreground/5",
@@ -24,7 +28,7 @@ export function ParentCard({
     rose: "border-rose-400/20 bg-rose-400/5",
   };
 
-  return (
+  const content = (
     <section className={`overflow-hidden rounded-2xl border p-5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-6 ${tones[tone]}`}>
       {(title || action) && (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
@@ -45,4 +49,14 @@ export function ParentCard({
       {children}
     </section>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60">
+        {content}
+      </Link>
+    );
+  }
+
+  return content;
 }

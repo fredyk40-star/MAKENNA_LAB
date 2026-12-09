@@ -141,7 +141,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <ParentCard title="Recently completed lessons" description="The latest learning wins across your children." icon={BookOpenCheck}>
+        <ParentCard title="Recently completed lessons" description="The latest learning wins across your children." icon={BookOpenCheck} href="/parent/progress">
           {data.recentLessons.length === 0 ? (
             <p className="text-sm text-foreground/50">No completed lessons yet.</p>
           ) : (
@@ -160,7 +160,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
           )}
         </ParentCard>
 
-        <ParentCard title="Quiz performance" description="Recent scores and achievements." icon={Target}>
+        <ParentCard title="Quiz performance" description="Recent scores and achievements." icon={Target} href="/parent/reports">
           {data.quizPerformance.length === 0 && data.achievements.length === 0 ? (
             <p className="text-sm text-foreground/50">Quiz results and badges will show up here.</p>
           ) : (
