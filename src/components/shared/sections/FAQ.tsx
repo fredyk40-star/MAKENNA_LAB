@@ -75,11 +75,11 @@ export function FAQ() {
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-foreground marker:content-none">
                 <span>{faq.question}</span>
                 <ChevronDown
-                  className="h-5 w-5 shrink-0 text-emerald-300 transition-transform group-open:rotate-180"
+                  className="h-5 w-5 shrink-0 text-emerald-600 transition-transform group-open:rotate-180"
                   aria-hidden
                 />
               </summary>
-              <p className="mt-4 text-sm leading-7 text-foreground/70">{faq.answer}</p>
+              <p className="mt-4 text-sm leading-7 text-muted-foreground">{faq.answer}</p>
             </motion.details>
           ))}
         </div>

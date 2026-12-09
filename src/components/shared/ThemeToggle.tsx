@@ -18,12 +18,12 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot(): ThemeName {
-  if (typeof window === "undefined") return "dark";
-  return window.localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark";
+  if (typeof window === "undefined") return "light";
+  return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
 }
 
 function getServerSnapshot(): ThemeName {
-  return "dark";
+  return "light";
 }
 
 function emitChange() {

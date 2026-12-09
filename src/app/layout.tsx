@@ -42,13 +42,13 @@ export const metadata: Metadata = {
   },
 };
 
-/** Brand blends: Pearl/Ink, Graphite/Ice and Asphalt/Olive on dark navy. */
+/** Bright Lab default: warm light base with Makenna green brand. */
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#9794a3" },
+    { media: "(prefers-color-scheme: light)", color: "#f7fafc" },
     { media: "(prefers-color-scheme: dark)", color: "#0a0618" },
   ],
 };

@@ -18,13 +18,13 @@ export function CTASection() {
         <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
           Ready to spark your child&rsquo;s love of learning?
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-foreground/70">
+        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted-foreground">
           Create a parent account to set up your child, or sign in as a school/teacher to support learners.
         </p>
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link
             href="/register"
-            className="ripple-button liquid-fill inline-flex h-14 items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-8 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
+            className="ripple-button liquid-fill inline-flex h-14 items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-500/30"
           >
             <span className="relative z-10 inline-flex items-center gap-2">
               Create parent account
@@ -33,13 +33,13 @@ export function CTASection() {
           </Link>
           <MagneticLink
             href="/school/login"
-            className="h-14 rounded-full border border-foreground/20 bg-foreground/10 px-8 text-base font-semibold text-foreground backdrop-blur-xl"
+            className="h-14 rounded-full border border-emerald-200 bg-card/80 px-8 text-base font-semibold text-emerald-800 dark:text-emerald-200 shadow-sm backdrop-blur-xl hover:bg-emerald-500/10"
           >
             For schools & teachers
           </MagneticLink>
         </div>
-        <p className="mt-5 text-sm text-foreground/55">
-          Already have an account? <Link href="/login" className="text-emerald-300 hover:underline">Sign in</Link>
+        <p className="mt-5 text-sm text-muted-foreground">
+          Already have an account? <Link href="/login" className="font-medium text-emerald-700 dark:text-emerald-300 underline-offset-4 hover:underline">Sign in</Link>
         </p>
       </motion.div>
     </section>

@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0618;
-  --foreground: #f5f2ff;
-  --muted: rgba(245, 242, 255, 0.72);
-  --muted-foreground: rgba(245, 242, 255, 0.62);
-  --card: rgba(255, 255, 255, 0.06);
-  --card-border: rgba(255, 255, 255, 0.14);
+  /* Bright Lab (default): warm, kid-friendly light base with Makenna green brand. */
+  --background: #f7fafc;
+  --foreground: #0f172a;
+  --muted: rgba(15, 23, 42, 0.78);
+  --muted-foreground: rgba(51, 65, 85, 0.82);
+  --card: rgba(255, 255, 255, 0.78);
+  --card-border: rgba(15, 23, 42, 0.1);
   /* Opaque surfaces for dialogs and form controls. --card stays translucent for page panels. */
-  --surface: #0b0f17;
-  --surface-border: #334155;
-  --input: #0f172a;
-  --primary: #34d399;
-  --primary-foreground: #064e3b;
-  --ring: #6ee7b7;
+  --surface: #ffffff;
+  --surface-border: #cbd5e1;
+  --input: #ffffff;
+  --primary: #10b981;
+  --primary-foreground: #ffffff;
+  --ring: #34d399;
   /* iOS safe insets. viewport-fit=cover lets content reach the screen edge,
      so fixed headers and their page shells consume these exactly once. */
   --makenna-safe-top: env(safe-area-inset-top, 0px);
@@ -49,7 +50,7 @@ html {
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* Keep native form controls (selects, date pickers) readable in both themes. */
@@ -60,21 +61,21 @@ optgroup {
   color: var(--foreground);
 }
 
-/* Light brand theme (Graphite/Ink blends) for the theme toggle. */
+/* Bright Lab theme (kid-friendly light) — also the default root. */
 [data-theme="light"] {
   color-scheme: light;
-  --background: #d9d9e2;
-  --foreground: #0a0618;
-  --muted: rgba(10, 6, 24, 0.72);
-  --muted-foreground: rgba(10, 6, 24, 0.62);
-  --card: rgba(255, 255, 255, 0.6);
-  --card-border: rgba(10, 6, 24, 0.14);
+  --background: #f7fafc;
+  --foreground: #0f172a;
+  --muted: rgba(15, 23, 42, 0.78);
+  --muted-foreground: rgba(51, 65, 85, 0.82);
+  --card: rgba(255, 255, 255, 0.82);
+  --card-border: rgba(15, 23, 42, 0.1);
   --surface: #ffffff;
-  --surface-border: #334155;
-  --input: #f8fafc;
-  --primary: #4b5563;
-  --primary-foreground: #f5f2ff;
-  --ring: #4b5563;
+  --surface-border: #cbd5e1;
+  --input: #ffffff;
+  --primary: #10b981;
+  --primary-foreground: #ffffff;
+  --ring: #34d399;
 }
 
 [data-theme="dark"] {
@@ -161,14 +162,22 @@ body {
   background-color: var(--background);
   transition: background-color 500ms ease, color 500ms ease;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(52, 211, 153, 0.35), transparent),
-    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(56, 189, 248, 0.22), transparent),
-    radial-gradient(ellipse 70% 50% at 50% 110%, rgba(34, 211, 238, 0.16), transparent);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.18), transparent),
+    radial-gradient(ellipse 55% 40% at 90% 0%, rgba(56, 189, 248, 0.16), transparent),
+    radial-gradient(ellipse 60% 45% at 10% 100%, rgba(251, 191, 36, 0.12), transparent);
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   min-height: 100vh;
   overflow-x: clip;
+}
+
+[data-theme="dark"] body,
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(52, 211, 153, 0.35), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(56, 189, 248, 0.22), transparent),
+    radial-gradient(ellipse 70% 50% at 50% 110%, rgba(34, 211, 238, 0.16), transparent);
 }
 
 /* iOS Safari zooms any focused control smaller than 16px. Keep touch inputs

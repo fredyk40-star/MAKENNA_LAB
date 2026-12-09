@@ -22,14 +22,14 @@ export function AILab() {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="order-2 lg:order-1"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-200 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-card/80 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-300 backdrop-blur-md">
             <Brain className="h-4 w-4" aria-hidden />
             AI-Powered Learning
           </span>
           <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             Your AI learning companion
           </h2>
-          <p className="mt-4 text-base leading-7 text-foreground/70">
+          <p className="mt-4 text-base leading-7 text-muted-foreground">
             MAKENNA LAB&rsquo;s AI tutor helps children discover answers through
             curiosity-driven questions, then turns exploration into structured
             lessons.
@@ -48,7 +48,7 @@ export function AILab() {
 
           <Link
             href="/register"
-            className="mt-10 inline-flex h-12 items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30 transition-transform hover:-translate-y-0.5"
+            className="mt-10 inline-flex h-12 items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-6 text-base font-semibold text-white shadow-lg shadow-emerald-500/30 transition-transform hover:-translate-y-0.5"
           >
             Try the AI tutor
             <ArrowRight className="h-5 w-5" aria-hidden />

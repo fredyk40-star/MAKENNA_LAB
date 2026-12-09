@@ -40,13 +40,13 @@ export function ParentBenefits() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: index * 0.1, ease: "easeOut" }}
-              className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl"
+              className="rounded-3xl border border-card-border bg-card/80 p-8 shadow-lg shadow-emerald-900/5 backdrop-blur-xl"
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-cyan-400 to-blue-500">
                 <benefit.icon className="h-7 w-7 text-foreground" aria-hidden />
               </span>
               <h3 className="mt-5 text-xl font-bold text-foreground">{benefit.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-foreground/70">{benefit.text}</p>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{benefit.text}</p>
             </motion.div>
           ))}
         </div>

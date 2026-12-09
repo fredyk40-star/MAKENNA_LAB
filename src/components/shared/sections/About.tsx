@@ -25,7 +25,7 @@ const POINTS = [
 
 export function About() {
   return (
-    <section id="about" className="relative px-6 py-20 sm:py-24">
+    <section id="about" className="relative bg-amber-50/40 px-6 py-20 sm:py-24">
       <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -66,19 +66,19 @@ export function About() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="rounded-3xl border border-foreground/10 bg-foreground/5 p-8 shadow-xl backdrop-blur-xl"
+            className="rounded-3xl border border-card-border bg-card/80 p-8 shadow-lg shadow-emerald-900/5 backdrop-blur-xl"
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-indigo-600">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500 to-teal-500">
               <point.icon className="h-6 w-6 text-foreground" aria-hidden />
             </span>
             <h3 className="mt-5 text-xl font-bold text-foreground">{point.title}</h3>
-            <p className="mt-3 text-sm leading-6 text-foreground/70">{point.text}</p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{point.text}</p>
           </motion.div>
         ))}
       </div>
 
-      <div className="mx-auto mt-12 flex max-w-7xl items-center justify-center gap-2 text-sm text-foreground/60">
-        <Check className="h-4 w-4 text-emerald-400" aria-hidden />
+      <div className="mx-auto mt-12 flex max-w-7xl items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Check className="h-4 w-4 text-emerald-600" aria-hidden />
         <span>No prior school experience required — playful onboarding for absolute beginners.</span>
       </div>
     </section>

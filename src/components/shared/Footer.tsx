@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer
       id="contact"
-      className="border-t border-foreground/10 bg-background text-foreground"
+      className="border-t border-foreground/10 bg-emerald-950/5 text-foreground"
     >
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">

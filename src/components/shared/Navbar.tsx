@@ -93,7 +93,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
   })();
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-foreground/10 bg-background/70 pt-[var(--makenna-safe-top)] backdrop-blur-xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-card-border bg-background/85 pt-[var(--makenna-safe-top)] backdrop-blur-xl">
       <nav
         className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-6"
         aria-label="Main navigation"
@@ -107,7 +107,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
             <a
               key={link.label}
               href={link.href}
-              className="text-sm font-medium text-foreground/70 transition-colors hover:text-foreground"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {link.label}
             </a>
@@ -121,8 +121,8 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
               href={action.href}
               className={
                 action.primary
-                  ? "ripple-button inline-flex h-10 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 text-sm font-semibold text-foreground shadow-lg shadow-emerald-500/30 transition-colors hover:from-emerald-600 hover:to-indigo-700"
-                  : "inline-flex h-10 items-center justify-center rounded-full border border-foreground/20 bg-foreground/5 px-5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/10"
+                  ? "ripple-button inline-flex h-10 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition-colors hover:from-emerald-600 hover:to-teal-600"
+                  : "inline-flex h-10 items-center justify-center rounded-full border border-card-border bg-card px-5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-emerald-500/10"
               }
             >
               {action.label}
@@ -132,7 +132,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
 
         <button
           type="button"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/5 text-foreground md:hidden"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-card-border bg-card text-foreground shadow-sm md:hidden"
           aria-expanded={open}
           aria-controls="mobile-navigation-menu"
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
@@ -149,7 +149,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
       {open ? (
         <motion.div
           id="mobile-navigation-menu"
-          className="border-t border-foreground/10 bg-background/95 px-5 pb-[var(--makenna-safe-bottom)] pt-4 backdrop-blur-xl md:hidden"
+          className="border-t border-card-border bg-background/95 px-5 pb-[var(--makenna-safe-bottom)] pt-4 backdrop-blur-xl md:hidden"
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
           transition={{ duration: 0.25, ease: "easeOut" }}
@@ -160,7 +160,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
                 key={link.label}
                 href={link.href}
                 onClick={close}
-                className="rounded-xl px-4 py-3 text-base font-medium text-foreground/80 transition-colors hover:bg-foreground/5 hover:text-foreground"
+                className="rounded-xl px-4 py-3 text-base font-medium text-foreground/85 transition-colors hover:bg-emerald-500/10 hover:text-foreground"
               >
                 {link.label}
               </a>
@@ -174,8 +174,8 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
                 onClick={close}
                 className={
                   action.primary
-                    ? "ripple-button inline-flex h-12 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 text-base font-semibold text-foreground shadow-lg shadow-emerald-500/30"
-                    : "inline-flex h-12 items-center justify-center rounded-full border border-foreground/20 bg-foreground/5 px-5 text-base font-semibold text-foreground"
+                    ? "ripple-button inline-flex h-12 items-center justify-center rounded-full bg-linear-to-r from-emerald-500 to-teal-500 px-5 text-base font-semibold text-white shadow-lg shadow-emerald-500/30"
+                    : "inline-flex h-12 items-center justify-center rounded-full border border-card-border bg-card px-5 text-base font-semibold text-foreground shadow-sm"
                 }
               >
                 {action.label}
