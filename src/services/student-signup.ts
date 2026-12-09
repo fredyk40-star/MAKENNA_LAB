@@ -55,9 +55,22 @@ export type StudentSignupResult = {
 };
 
 function providerError(message: string, error: unknown): AuthError {
-  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const detail = errorDetail(error);
   console.error(`[student-signup] ${message}`, detail);
   return new AuthError("provider_error", "The signup service is unavailable. Please try again.");
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  if (error && typeof error === "object") {
+    const candidate = error as { message?: unknown; code?: unknown; error?: unknown };
+    const parts: string[] = [];
+    if (typeof candidate.message === "string") parts.push(candidate.message);
+    if (typeof candidate.error === "string") parts.push(candidate.error);
+    if (typeof candidate.code === "string") parts.push(candidate.code);
+    if (parts.length > 0) return parts.join(" | ");
+  }
+  return String(error);
 }
 
 /**
