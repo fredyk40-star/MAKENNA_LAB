@@ -16,7 +16,6 @@ import {
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { StudentHeroCarousel, type StudentSlide } from "@/components/student/StudentHeroCarousel";
 import { StudentInviteCard } from "@/components/student/StudentInviteCard";
-import { avatarLook } from "@/lib/parent/format";
 import type { StudentDashboardData } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 
@@ -50,9 +49,7 @@ export function StudentDashboardOverview({
   quizSummary?: { total: number; pending: number; completed: number };
 }) {
   const { identity, stats } = data;
-  const look = avatarLook(identity.avatarId);
   const tone = personalize(identity.ageGroup);
-  const levelProgress = Math.max(0, Math.min(100, 100 - stats.xpToNext));
   const maxXp = Math.max(1, ...data.activity.map((point) => point.xp));
   const pendingQuizzes = quizSummary?.pending ?? 0;
   const completedChallenges = data.dailyChallenges.filter((challenge) => challenge.completed).length;
@@ -109,48 +106,8 @@ export function StudentDashboardOverview({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <StudentHeroCarousel slides={slides.slice(0, 4)} />
-
-      <StudentCard tone="emerald">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <span className={`flex size-20 shrink-0 items-center justify-center rounded-3xl bg-linear-to-br text-4xl ring-4 ${look.gradient} ${look.ring}`}>
-            {look.emoji}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
-              Welcome back, {identity.firstName}!
-            </p>
-            <h2 className="mt-1 text-2xl font-bold text-foreground">
-              {tone.tagline}
-            </h2>
-            <p className="mt-2 text-sm text-foreground/60">{tone.instructions}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">
-                Level {stats.level}
-              </span>
-              <span className="rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-xs font-semibold text-sky-600">
-                {stats.xpTotal} XP
-              </span>
-              <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600">
-                {stats.stars} stars
-              </span>
-              <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs text-foreground/60">
-                {identity.ageGroup.name} · Age {identity.ageYears}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="mt-5">
-          <div className="mb-1.5 flex justify-between text-xs text-foreground/55">
-            <span>Progress to Level {stats.level + 1}</span>
-            <span>{stats.xpToNext} XP to go</span>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-valuenow={levelProgress} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-linear-to-r from-emerald-400 via-cyan-300 to-emerald-400" style={{ width: `${levelProgress}%` }} />
-          </div>
-        </div>
-      </StudentCard>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile icon={BookOpen} label="Lessons done" value={stats.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-600" />
@@ -160,14 +117,6 @@ export function StudentDashboardOverview({
         <StatTile icon={Star} label="Stars" value={stats.stars} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
         <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-600" />
       </div>
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-xl font-bold text-foreground">Invite friends</h2>
-          <p className="text-sm text-foreground/55">Share your personal link. When 10 friends verify their accounts, you get an airtime reward.</p>
-        </div>
-        <StudentInviteCard />
-      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         <Link href="/student/subjects" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 hover:border-sky-400/35 hover:bg-sky-400/10">
@@ -252,6 +201,14 @@ export function StudentDashboardOverview({
           <p className="mt-4 text-xs font-semibold text-orange-200">View leaderboard →</p>
         </Link>
       </div>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Invite friends</h2>
+          <p className="text-sm text-foreground/55">Share your personal link. When 10 friends verify their accounts, you get an airtime reward.</p>
+        </div>
+        <StudentInviteCard />
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <StudentCard

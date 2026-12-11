@@ -59,16 +59,23 @@ export function useRailCollapsed() {
  * offset accounts for the fixed header plus the iOS safe-area inset, so the
  * rail never slides underneath the header on notched devices.
  *
+ * On desktop the rail fills the space from under the header to the bottom of
+ * the viewport, with the links at the top and an optional `footer` pinned to
+ * the bottom, so navigating never lands on a half-scrolled rail.
+ *
  * On desktop the rail can collapse to an icon strip; the choice is remembered
  * in localStorage.
  */
 export function PortalSidebar({
   label,
   children,
+  footer,
   className,
 }: {
   label?: string;
   children: ReactNode;
+  /** Pinned to the bottom of the rail (theme picker, account, etc.). */
+  footer?: ReactNode;
   className?: string;
 }) {
   const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
@@ -77,8 +84,8 @@ export function PortalSidebar({
     <aside
       className={cn("hidden shrink-0 md:block", collapsed ? "w-16" : "w-56 lg:w-60", className)}
     >
-      <div className="sticky top-[calc(var(--makenna-safe-top)+var(--header-height)+1rem)] max-h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-foreground/15 bg-card/90 p-3 shadow-2xl shadow-black/20 backdrop-blur-xl [scrollbar-width:thin] lg:p-4">
-        <div className={cn("mb-3 flex items-center gap-1 px-2", collapsed && "justify-center px-0")}>
+      <div className="sticky top-[calc(var(--makenna-safe-top)+var(--header-height)+1rem)] flex h-[calc(100dvh-var(--makenna-safe-top)-var(--header-height)-2rem)] flex-col overflow-hidden rounded-3xl border border-foreground/15 bg-card/90 p-3 shadow-2xl shadow-black/20 backdrop-blur-xl lg:p-4">
+        <div className={cn("mb-3 flex shrink-0 items-center gap-1 px-2", collapsed && "justify-center px-0")}>
           {label && !collapsed ? (
             <p className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/35">
               {label}
@@ -99,7 +106,12 @@ export function PortalSidebar({
             )}
           </button>
         </div>
-        <RailCollapseContext.Provider value={collapsed}>{children}</RailCollapseContext.Provider>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <RailCollapseContext.Provider value={collapsed}>{children}</RailCollapseContext.Provider>
+        </div>
+        {footer ? (
+          <div className="mt-3 shrink-0 border-t border-foreground/10 pt-3">{footer}</div>
+        ) : null}
       </div>
     </aside>
   );

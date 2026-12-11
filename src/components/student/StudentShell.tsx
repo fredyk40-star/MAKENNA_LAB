@@ -5,7 +5,6 @@ import { PortalSidebar } from "@/components/layout/PortalSidebar";
 import { SkipToContent } from "@/components/layout/SkipToContent";
 import { StudentNav } from "@/components/student/StudentNav";
 import { StudentDelight } from "@/components/student/StudentDelight";
-import { StudentRailAccount } from "@/components/student/StudentRailAccount";
 import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 import { StudentTopBar } from "@/components/student/StudentTopBar";
 import { kgLevelFromLabel } from "@/lib/kg/curriculum";
@@ -19,6 +18,7 @@ export function StudentShell({
   title,
   description,
   stats,
+  heroAction,
   children,
   wide = false,
 }: {
@@ -26,7 +26,9 @@ export function StudentShell({
   eyebrow: string;
   title: string;
   description: string;
-  stats?: { level: number; xpTotal: number; stars: number } | null;
+  stats?: { level: number; xpTotal: number; stars: number; xpToNext?: number } | null;
+  /** Optional call to action shown in the page hero (e.g. continue learning). */
+  heroAction?: ReactNode;
   children: ReactNode;
   wide?: boolean;
 }) {
@@ -56,7 +58,15 @@ export function StudentShell({
       )}
 
       <div className="relative mx-auto flex w-full max-w-[1600px] gap-6 px-4 pt-16 sm:px-6 lg:px-8">
-        <PortalSidebar label="My learning">
+        <PortalSidebar
+          label="My learning"
+          footer={
+            <div className="flex items-center justify-between rounded-2xl border border-foreground/10 bg-foreground/5 px-3 py-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-foreground/55">Theme</span>
+              <PortalThemePicker role="student" />
+            </div>
+          }
+        >
           <StudentNav permissions={identity.permissions} showKg={showKg} />
           <div className={`mt-4 rounded-2xl border p-4 ${tone.cardAccent}`}>
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
@@ -64,32 +74,46 @@ export function StudentShell({
             </p>
             <p className="mt-2 text-xs leading-relaxed opacity-80">{tone.tagline}</p>
           </div>
-          <div className="mt-4 flex items-center justify-between rounded-2xl border border-foreground/10 bg-foreground/5 px-4 py-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-foreground/55">Theme</span>
-            <PortalThemePicker role="student" />
-          </div>
-          <StudentRailAccount
-            firstName={identity.firstName}
-            schoolClass={identity.schoolClass}
-            avatarId={identity.avatarId}
-          />
         </PortalSidebar>
 
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-28 pt-7 md:pb-14">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-28 pt-6 md:pb-14">
           <div className={wide ? "mx-auto w-full max-w-6xl" : "mx-auto w-full max-w-5xl"}>
-            <div className="student-pop-in rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
+            <div className="student-pop-in rounded-3xl border border-foreground/15 bg-foreground/5 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-6">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
                 <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
               </span>
-              <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/60">{description}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-foreground/60">{description}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 {tone.focus.map((focus) => (
                   <span key={focus} className="rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-[11px] text-foreground/55">
                     {focus}
                   </span>
                 ))}
+                {heroAction ? <div className="sm:ml-auto">{heroAction}</div> : null}
               </div>
+              {stats && typeof stats.xpToNext === "number" ? (
+                <div className="mt-4">
+                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-foreground/55">
+                    <span className="font-semibold text-foreground/75">
+                      Progress to level {stats.level + 1}
+                    </span>
+                    <span>{stats.xpToNext} XP to go</span>
+                  </div>
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-foreground/10"
+                    role="progressbar"
+                    aria-valuenow={Math.max(0, Math.min(100, 100 - stats.xpToNext))}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="h-full rounded-full bg-linear-to-r from-emerald-400 via-cyan-300 to-emerald-400"
+                      style={{ width: `${Math.max(0, Math.min(100, 100 - stats.xpToNext))}%` }}
+                    />
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <StudentDelight className="mt-6 space-y-6">{children}</StudentDelight>

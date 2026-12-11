@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PlayCircle } from "lucide-react";
 
 import { ChildWelcomeVoice } from "@/components/student/ChildWelcomeVoice";
 import { StudentDashboardOverview } from "@/components/student/StudentDashboardOverview";
@@ -35,7 +37,19 @@ export default async function StudentDashboardPage() {
         level: data.stats.level,
         xpTotal: data.stats.xpTotal,
         stars: data.stats.stars,
+        xpToNext: data.stats.xpToNext,
       }}
+      heroAction={
+        data.continueLearning[0] ? (
+          <Link
+            href="/student/continue"
+            data-student-sound="tap"
+            className="inline-flex items-center gap-1.5 rounded-full bg-linear-to-r from-emerald-500 to-cyan-500 px-4 py-1.5 text-xs font-semibold text-foreground transition hover:-translate-y-0.5 active:scale-95"
+          >
+            <PlayCircle className="size-3.5" aria-hidden /> Continue learning
+          </Link>
+        ) : undefined
+      }
       wide
     >
       <ChildWelcomeVoice childId={identity.id} firstName={identity.firstName} />
