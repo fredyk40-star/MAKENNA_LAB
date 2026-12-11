@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, like, or, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
-import { studentNotifications, vocabularyProgress, vocabularyWords } from "@/lib/db/schema";
+import { notificationEvents, studentNotifications, vocabularyProgress, vocabularyWords } from "@/lib/db/schema";
+import { isDuplicateKeyError } from "@/lib/notifications/idempotency";
 import { sendPushToChild } from "@/services/push";
 
 export type VocabularyWordDto = {
@@ -209,12 +210,37 @@ export async function ensureDailyWordNotification(childId: string): Promise<void
   const word = await getWordOfDay();
   if (!word) return;
   const contentId = `word-of-day:${dayKey()}`;
+  const eventKey = `word-of-day:${childId}:${dayKey()}`;
+
+  // Fast path: already delivered for this child/day.
   const existing = await db
     .select({ id: studentNotifications.id })
     .from(studentNotifications)
     .where(and(eq(studentNotifications.childId, childId), eq(studentNotifications.contentKind, "vocabulary"), eq(studentNotifications.contentId, contentId)))
     .limit(1);
   if (existing[0]) return;
+
+  // Atomic claim prevents duplicate sends when dashboard/vocabulary load together.
+  try {
+    await db.insert(notificationEvents).values({
+      eventKey: eventKey.slice(0, 160),
+      kind: "vocabulary",
+      parentCount: 0,
+      childCount: 1,
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) return;
+    console.error("[vocabulary] word-of-day idempotency log failed", error);
+    // Continue without claim; missing the daily word is worse than a rare duplicate.
+  }
+
+  // Re-check after claim (covers races around the fast path).
+  const existingAfterClaim = await db
+    .select({ id: studentNotifications.id })
+    .from(studentNotifications)
+    .where(and(eq(studentNotifications.childId, childId), eq(studentNotifications.contentKind, "vocabulary"), eq(studentNotifications.contentId, contentId)))
+    .limit(1);
+  if (existingAfterClaim[0]) return;
 
   const title = `Word of the day: ${word.word}`;
   const body = `${word.emoji ? `${word.emoji} ` : ""}${word.definition}${word.exampleSentence ? ` Example: ${word.exampleSentence}` : ""}`;

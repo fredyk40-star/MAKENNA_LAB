@@ -37,7 +37,7 @@ function StatTile({
   tone: string;
 }) {
   return (
-    <div className="min-h-24 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+    <div className="student-card-lift min-h-24 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
       <span className={`flex size-10 items-center justify-center rounded-xl border ${tone}`}>
         <Icon className="size-5" aria-hidden />
       </span>
@@ -48,7 +48,7 @@ function StatTile({
 }
 
 const PILL =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10 motion-reduce:transition-none";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 text-xs font-semibold text-foreground/75 transition hover:-translate-y-0.5 hover:bg-foreground/10 active:scale-95 motion-reduce:transition-none";
 
 export function KgDashboard({
   level,
@@ -84,16 +84,20 @@ export function KgDashboard({
               <li key={area.id}>
                 <Link
                   href={`/student/kg/${area.id}`}
-                  className={`flex min-h-28 items-center gap-4 rounded-2xl border p-4 transition hover:bg-foreground/10 motion-reduce:transition-none ${style.border}`}
+                  data-student-sound="tap"
+                  className={`student-card-lift group flex min-h-28 items-center gap-4 rounded-2xl border p-4 hover:bg-foreground/10 motion-reduce:transition-none ${style.border}`}
                 >
-                  <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-foreground/10 text-3xl" aria-hidden>
+                  <span
+                    className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-foreground/10 text-3xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+                    aria-hidden
+                  >
                     {style.glyph}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-lg font-bold text-foreground">{area.title}</span>
                     <span className={`mt-1 block text-xs ${style.text}`}>{area.topics.length} things to try</span>
                   </span>
-                  <ArrowRight className={`size-5 shrink-0 ${style.text}`} aria-hidden />
+                  <ArrowRight className={`size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${style.text}`} aria-hidden />
                 </Link>
               </li>
             );
@@ -115,7 +119,7 @@ export function KgDashboard({
               const areaId = kgThematicUnitAreaId(unit.id);
               const area = areaId ? level.areas.find((item) => item.id === areaId) : undefined;
               return (
-                <li key={unit.id} className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+                <li key={unit.id} className="student-card-lift rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
                   <p className="text-sm font-semibold text-foreground">{unit.strand}</p>
                   <p className="mt-0.5 text-xs text-foreground/60">{unit.subStrand}</p>
                   <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground/45">
@@ -123,7 +127,7 @@ export function KgDashboard({
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {area ? (
-                      <Link href={`/student/kg/${area.id}`} className={PILL}>
+                      <Link href={`/student/kg/${area.id}`} data-student-sound="tap" className={PILL}>
                         Practise in {area.title} <ArrowRight className="size-4" aria-hidden />
                       </Link>
                     ) : null}
@@ -144,7 +148,7 @@ export function KgDashboard({
               {dailyChallenges.slice(0, 2).map((challenge) => {
                 const percent = Math.min(100, Math.round((challenge.progress / Math.max(1, challenge.targetValue)) * 100));
                 return (
-                  <li key={challenge.id} className="rounded-2xl border border-foreground/10 bg-black/20 p-4">
+                  <li key={challenge.id} className="student-card-lift rounded-2xl border border-foreground/10 bg-black/20 p-4">
                     <div className="flex items-start gap-3">
                       <span className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ${challenge.completed ? "bg-emerald-400/20 text-emerald-300" : "bg-foreground/10 text-foreground/50"}`}>
                         {challenge.completed ? <CheckCircle2 className="size-5" aria-hidden /> : <Target className="size-4" aria-hidden />}
@@ -172,7 +176,7 @@ export function KgDashboard({
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/student/rewards" className={PILL}>
+            <Link href="/student/rewards" data-student-sound="tap" className={PILL}>
               <Award className="size-4" aria-hidden /> My rewards
             </Link>
           </div>
@@ -207,10 +211,10 @@ export function KgDashboard({
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/student/dashboard" className={PILL}>
+            <Link href="/student/dashboard" data-student-sound="tap" className={PILL}>
               <BookOpen className="size-4" aria-hidden /> Full dashboard
             </Link>
-            <Link href="/student/achievements" className={PILL}>
+            <Link href="/student/achievements" data-student-sound="tap" className={PILL}>
               <Award className="size-4" aria-hidden /> My badges
             </Link>
           </div>

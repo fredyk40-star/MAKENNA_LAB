@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CloudUpload, Filter, Gamepad2, RotateCcw, Search, Sparkles, Star, Trophy } from "lucide-react";
@@ -15,6 +15,7 @@ import type { AnswerMap, ResponseValue } from "@/components/student/game-views/t
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
+import { playStudentSound } from "@/lib/student/sound";
 import type { GameItem, GameResultDto, GameSessionDto, StudentGamesCatalog } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
@@ -68,6 +69,10 @@ export function GamesClient({
   const clientSessionIdRef = useRef<string | null>(null);
   // Remount key in page.tsx resets this when catalog query changes.
   const [searchValue, setSearchValue] = useState(catalog.query);
+
+  useEffect(() => {
+    if (result) playStudentSound(result.score >= 50 ? "success" : "error");
+  }, [result]);
 
   const games = catalog.items;
   const orderedGames = recommendedGameId
@@ -299,9 +304,9 @@ export function GamesClient({
             <>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {orderedGames.map((game) => (
-                  <li key={game.id} className="rounded-2xl border border-foreground/10 bg-surface p-5">
+                  <li key={game.id} className="student-card-lift group animate-stagger-in rounded-2xl border border-foreground/10 bg-surface p-5 hover:border-emerald-400/30">
                     <div className="flex items-start gap-3">
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-600">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                         <Gamepad2 className="size-5" aria-hidden />
                       </span>
                       <div className="min-w-0">
@@ -330,7 +335,8 @@ export function GamesClient({
                       type="button"
                       onClick={() => void start(game)}
                       disabled={busy || !ready}
-                      className={`mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+                      data-student-sound="tap"
+                      className={`student-cta-sheen mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:-translate-y-0.5 hover:from-emerald-600 hover:to-indigo-700 active:scale-95 disabled:opacity-40 ${tone.buttonSize}`}
                     >
                       {busy ? "Starting…" : "Play now"}
                     </button>
@@ -407,9 +413,9 @@ export function GamesClient({
               </div>
             </div>
           ) : result ? (
-            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
+            <div className="student-pop-in rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
               <p className="flex items-center gap-2 text-lg font-bold text-emerald-600">
-                <Trophy className="size-5" aria-hidden /> You scored {result.score}%!
+                <Trophy className="size-5 student-twinkle" aria-hidden /> You scored {result.score}%!
               </p>
               <p className="mt-2 flex items-center gap-2 text-sm text-emerald-600/80">
                 <Star className="size-4" aria-hidden /> {result.correctCount} of {result.totalCount} correct · +{result.xpAwarded} XP
@@ -432,7 +438,8 @@ export function GamesClient({
                   setActive(null);
                   setSession(null);
                 }}
-                className="mt-4 rounded-full border border-emerald-300/30 px-4 py-2 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-400/15"
+                data-student-sound="tap"
+                className="mt-4 rounded-full border border-emerald-300/30 px-4 py-2 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-400/15 active:scale-95"
               >
                 Back to games
               </button>
@@ -462,7 +469,8 @@ export function GamesClient({
                   busy ||
                   items.some((item) => !isAnswerComplete(item, session.engine, answers[item.itemId]))
                 }
-                className={`mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+                data-student-sound="tap"
+                className={`mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:-translate-y-0.5 hover:from-emerald-600 hover:to-indigo-700 active:scale-95 disabled:opacity-40 ${tone.buttonSize}`}
               >
                 <Trophy className="size-4" aria-hidden /> {busy ? "Checking…" : "Finish game"}
               </button>

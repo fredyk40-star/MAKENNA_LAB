@@ -20,6 +20,16 @@ export default async function DeveloperSupportChatsPage() {
     status: c.status,
     updatedAt: c.updatedAt.toISOString(),
     expiresAt: c.expiresAt.toISOString(),
+    unreadCount: c.unreadCount,
+    childProfile: c.childProfile,
+    lastMessage: c.lastMessage
+      ? {
+          body: c.lastMessage.body,
+          senderType: c.lastMessage.senderType,
+          senderName: c.lastMessage.senderName,
+          createdAt: c.lastMessage.createdAt.toISOString(),
+        }
+      : null,
   }));
   return (
     <DeveloperShell
@@ -28,7 +38,7 @@ export default async function DeveloperSupportChatsPage() {
       title="Student messages"
       description="Messages and problem reports sent by students from the in-app help button. Chats expire after 3 days."
     >
-      <DeveloperCard title={`Student chats${unreadCount > 0 ? ` (${unreadCount} new)` : ""}`} description="Reply to students. Old chats are auto-removed after 3 days to save storage." icon={MessageCircle} tone="sky">
+      <DeveloperCard title={`Student chats${unreadCount > 0 ? ` (${unreadCount} new)` : ""}`} description="Every conversation shows the learner's name, class and latest message. Old chats are auto-removed after 3 days." icon={MessageCircle} tone="sky">
         <SupportChatInbox initialChats={initialChats} />
       </DeveloperCard>
     </DeveloperShell>

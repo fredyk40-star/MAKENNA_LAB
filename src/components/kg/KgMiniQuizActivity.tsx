@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CloudUpload, RotateCcw, Sparkles, Square, Star, Volume2 } from "lucide-react";
 
 import { StudentCard } from "@/components/student/StudentCard";
+import { StudentCelebration } from "@/components/student/StudentCelebration";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { KgLevelId } from "@/lib/kg/curriculum";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
-import { playSound } from "@/lib/pwa/sound";
+import { playStudentSound } from "@/lib/student/sound";
 import { useReadAloud } from "@/lib/pwa/speech";
 import { AGE_GROUPS } from "@/lib/parent/age";
 import type { LanguageCode } from "@/lib/learning/language";
@@ -56,6 +57,7 @@ export function KgMiniQuizActivity({
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState<QuizResult | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
@@ -69,6 +71,7 @@ export function KgMiniQuizActivity({
     setBusy(true);
     setError(null);
     setResult(null);
+    setCelebrate(false);
     setQueued(false);
     stop();
     try {
@@ -134,7 +137,8 @@ export function KgMiniQuizActivity({
       }
       const graded = data.result as QuizResult;
       setResult(graded);
-      playSound(graded.passed ? "success" : "error");
+      if (graded.passed) setCelebrate(true);
+      else playStudentSound("error");
       router.refresh();
     } catch {
       setError("Your answers could not be saved. Please try again.");
@@ -173,6 +177,17 @@ export function KgMiniQuizActivity({
 
   if (result) {
     return (
+      <>
+      <StudentCelebration
+        open={celebrate}
+        onClose={() => setCelebrate(false)}
+        title="Mini-quiz complete!"
+        subtitle={`You got ${result.correctAnswers} of ${result.totalQuestions} right · ${result.score}%`}
+        emoji={result.passed ? "🏆" : "🌱"}
+        badges={(result.badges ?? []).map((badge) => ({ code: badge.code, title: badge.title }))}
+        xp={result.xpAwarded}
+        stars={result.starsAwarded ?? 0}
+      />
       <StudentCard title="Mini-Quiz & Rewards" description={title} icon={Sparkles} tone="emerald">
         <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
           <p className="text-4xl" aria-hidden>
@@ -247,6 +262,7 @@ export function KgMiniQuizActivity({
           </Link>
         </div>
       </StudentCard>
+      </>
     );
   }
 

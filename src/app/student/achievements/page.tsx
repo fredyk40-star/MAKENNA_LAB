@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Award, CheckCircle2, LockKeyhole } from "lucide-react";
 
+import { AchievementsCelebration } from "@/components/student/AchievementsCelebration";
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { formatDate } from "@/lib/parent/format";
@@ -31,6 +32,9 @@ export default async function StudentAchievementsPage() {
   const identity = await requireStudentPageUser();
   const achievements = await getStudentAchievements(identity.id);
   const unlocked = achievements.filter((item) => item.unlockedAt !== null).length;
+  const newlyEarned = achievements
+    .filter((item) => item.unlockedAt !== null)
+    .map((item) => ({ id: item.id, title: item.title, description: item.description ?? "" }));
 
   return (
     <StudentShell
@@ -39,6 +43,7 @@ export default async function StudentAchievementsPage() {
       title="My achievements"
       description="Achievements are earned from real learning activity and clearly show which subject milestone to reach."
     >
+      <AchievementsCelebration earned={newlyEarned} />
       <StudentCard
         title={`${unlocked} of ${achievements.length} achievements unlocked`}
         description="Keep learning to fill your collection."
@@ -54,7 +59,7 @@ export default async function StudentAchievementsPage() {
               return (
                 <li
                   key={achievement.id}
-                  className={`rounded-2xl border p-5 ${earned ? "border-amber-400/30 bg-amber-400/10" : "border-foreground/10 bg-surface opacity-70"}`}
+                  className={`student-card-lift rounded-2xl border p-5 ${earned ? "border-amber-400/30 bg-amber-400/10" : "border-foreground/10 bg-surface opacity-70"}`}
                 >
                   <div className="flex items-start gap-3">
                     <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${earned ? "bg-amber-400/20 text-amber-600" : "bg-foreground/5 text-foreground/35"}`}>

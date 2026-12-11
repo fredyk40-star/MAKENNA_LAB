@@ -14,10 +14,10 @@ import { buildTraceWriteSession } from "@/lib/kg/trace-write";
 import type { StudentIdentity } from "@/lib/student/dto";
 
 const PILL =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10 motion-reduce:transition-none";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 text-xs font-semibold text-foreground/75 transition hover:-translate-y-0.5 hover:bg-foreground/10 active:scale-95 motion-reduce:transition-none";
 
 const ACTIVITY_PILL =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition motion-reduce:transition-none";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 motion-reduce:transition-none";
 
 export function KgAreaView({
   identity,
@@ -39,7 +39,7 @@ export function KgAreaView({
       wide
     >
       <div className="flex flex-wrap gap-2">
-        <Link href="/student/kg" className={PILL}>
+        <Link href="/student/kg" data-student-sound="tap" className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to my classroom
         </Link>
         <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 text-xs font-semibold text-emerald-100">
@@ -75,9 +75,9 @@ export function KgAreaView({
                 return (
                   <li
                     key={topic}
-                    className="flex min-h-24 items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4"
+                    className="student-card-lift group flex min-h-24 items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4"
                   >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-sm font-bold text-emerald-200">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-sm font-bold text-emerald-200 transition-transform duration-300 group-hover:scale-110">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -86,6 +86,7 @@ export function KgAreaView({
                         {listenReady && (
                           <Link
                             href={`/student/kg/${area.id}/listen-tap/${index}`}
+                            data-student-sound="tap"
                             className={`${ACTIVITY_PILL} border-sky-400/35 bg-sky-400/10 text-sky-100 hover:bg-sky-400/15`}
                           >
                             🎧 Listen &amp; Tap
@@ -94,6 +95,7 @@ export function KgAreaView({
                         {speakReady && (
                           <Link
                             href={`/student/kg/${area.id}/pronounce-speak/${index}`}
+                            data-student-sound="tap"
                             className={`${ACTIVITY_PILL} border-rose-400/35 bg-rose-400/10 text-rose-100 hover:bg-rose-400/15`}
                           >
                             🎤 Pronounce &amp; Speak
@@ -102,6 +104,7 @@ export function KgAreaView({
                         {traceReady && (
                           <Link
                             href={`/student/kg/${area.id}/trace-write/${index}`}
+                            data-student-sound="tap"
                             className={`${ACTIVITY_PILL} border-emerald-400/35 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/15`}
                           >
                             ✏️ Trace &amp; Write
@@ -110,6 +113,7 @@ export function KgAreaView({
                         {matchReady && (
                           <Link
                             href={`/student/kg/${area.id}/match-sort/${index}`}
+                            data-student-sound="tap"
                             className={`${ACTIVITY_PILL} border-amber-400/35 bg-amber-400/10 text-amber-100 hover:bg-amber-400/15`}
                           >
                             🧩 Match &amp; Sort
@@ -118,6 +122,7 @@ export function KgAreaView({
                         {buildReady && (
                           <Link
                             href={`/student/kg/${area.id}/build-spell/${index}`}
+                            data-student-sound="tap"
                             className={`${ACTIVITY_PILL} border-teal-400/35 bg-teal-400/10 text-teal-100 hover:bg-teal-400/15`}
                           >
                             🔤 Build &amp; Spell
@@ -126,6 +131,7 @@ export function KgAreaView({
                         {quizReady && (
                           <Link
                             href={`/student/kg/${area.id}/mini-quiz/${index}`}
+                            data-student-sound="tap"
                             className={`${ACTIVITY_PILL} border-rose-400/35 bg-rose-400/10 text-rose-100 hover:bg-rose-400/15`}
                           >
                             ⭐ Mini-Quiz &amp; Rewards
@@ -152,7 +158,7 @@ export function KgAreaView({
         <StudentCard title="How we will practise" description="The fun ways you will learn here." icon={Sparkles} tone="emerald">
           <ul className="space-y-3">
             {modes.map((mode) => (
-              <li key={mode.id} className="flex items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
+              <li key={mode.id} className="student-card-lift flex items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-xl" aria-hidden>
                   {mode.glyph}
                 </span>

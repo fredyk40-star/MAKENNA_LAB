@@ -9,7 +9,7 @@ import { StudentCard } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { KgLevelId } from "@/lib/kg/curriculum";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
-import { playSound } from "@/lib/pwa/sound";
+import { playStudentSound } from "@/lib/student/sound";
 import { useReadAloud } from "@/lib/pwa/speech";
 import { AGE_GROUPS } from "@/lib/parent/age";
 import type { LanguageCode } from "@/lib/learning/language";
@@ -133,7 +133,7 @@ export function KgListenTapActivity({
       }
       const graded = data.result as QuizResult;
       setResult(graded);
-      playSound(graded.passed ? "success" : "error");
+      playStudentSound(graded.passed ? "success" : "error");
       router.refresh();
     } catch {
       setError("Your answers could not be saved. Please try again.");

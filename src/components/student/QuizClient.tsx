@@ -20,9 +20,10 @@ import {
 import { Alert } from "@/components/auth/AuthFields";
 import { ReadAloudButton } from "@/components/student/ReadAloudButton";
 import { StudentCard } from "@/components/student/StudentCard";
+import { StudentCelebration } from "@/components/student/StudentCelebration";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { enqueueSubmission } from "@/lib/pwa/offline-queue";
-import { playSound } from "@/lib/pwa/sound";
+import { playStudentSound } from "@/lib/student/sound";
 import { quizQuestionReadAloudText } from "@/lib/assessment/read-aloud";
 import type {
   QuizAttemptDto,
@@ -112,15 +113,7 @@ export function QuizClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
-
-  useEffect(() => {
-    if (!result) return;
-    if (result.passed) playSound("success");
-    else playSound("error");
-    if (result.badges?.length) {
-      setTimeout(() => playSound("notify"), 400);
-    }
-  }, [result]);
+  const [celebrate, setCelebrate] = useState(false);
   const [queued, setQueued] = useState(false);
   const submittingRef = useRef(false);
   const finishRef = useRef<() => Promise<void>>(async () => {});
@@ -144,6 +137,7 @@ export function QuizClient({
       setAnswers(readDraft(started.attemptId));
       setIndex(0);
       setResult(null);
+      setCelebrate(false);
       setQueued(false);
       submittingRef.current = false;
       submitKeyRef.current = newIdempotencyKey("quiz-submit");
@@ -196,7 +190,10 @@ export function QuizClient({
         submittingRef.current = false;
         return;
       }
-      setResult(data.result as QuizResult);
+      const graded = data.result as QuizResult;
+      setResult(graded);
+      if (graded.passed) setCelebrate(true);
+      else playStudentSound("error");
       clearDraft(attempt.attemptId);
       setSecondsLeft(null);
       router.refresh();
@@ -241,6 +238,17 @@ export function QuizClient({
 
   if (result) {
     return (
+      <>
+      <StudentCelebration
+        open={celebrate}
+        onClose={() => setCelebrate(false)}
+        title={result.passed ? "Fantastic work!" : "Keep practising"}
+        subtitle={`You scored ${result.score}% — ${result.correctAnswers} of ${result.totalQuestions} correct.`}
+        emoji={result.passed ? "🎉" : "🌱"}
+        badges={(result.badges ?? []).map((badge) => ({ code: badge.code, title: badge.title }))}
+        xp={result.xpAwarded}
+        stars={result.starsAwarded ?? 0}
+      />
       <StudentCard
         title={result.passed ? "Great work!" : "Keep practising"}
         description="Your result has been saved to your learning record."
@@ -326,6 +334,7 @@ export function QuizClient({
           </button>
         </div>
       </StudentCard>
+      </>
     );
   }
 

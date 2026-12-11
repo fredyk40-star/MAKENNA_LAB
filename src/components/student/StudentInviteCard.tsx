@@ -123,49 +123,49 @@ export function StudentInviteCard() {
 
   return (
     <>
-      <div className="rounded-2xl border border-foreground/10 bg-white p-5">
+      <div className="rounded-2xl border border-foreground/10 bg-card p-5 text-foreground">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl border border-cyan-200 bg-cyan-50 text-cyan-700">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">
               <Gift className="size-5" aria-hidden />
             </span>
             <div>
               <p className="text-sm font-bold text-foreground">Invite friends, get airtime</p>
-              <p className="text-xs text-foreground/55">Invite 10 friends who verify their accounts and get an airtime reward.</p>
+              <p className="text-xs text-foreground/60">Invite 10 friends who verify their accounts and get an airtime reward.</p>
             </div>
           </div>
         </div>
 
         {loading ? (
-          <p className="mt-4 text-sm text-foreground/55">Loading your invite link...</p>
+          <p className="mt-4 text-sm text-foreground/60">Loading your invite link...</p>
         ) : status ? (
           <>
             <div className="mt-4">
-              <div className="flex items-center justify-between text-xs text-foreground/60">
+              <div className="flex items-center justify-between text-xs text-foreground/65">
                 <span className="inline-flex items-center gap-1"><Users className="size-3.5" aria-hidden />Verified invites</span>
                 <span className="font-semibold text-foreground">{status.qualifiedCount} / {status.goal}</span>
               </div>
               <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-foreground/10">
                 <div className="h-full rounded-full bg-cyan-500 transition-all" style={{ width: `${progressPct}%` }} />
               </div>
-              <p className="mt-2 text-xs text-foreground/55">
+              <p className="mt-2 text-xs text-foreground/60">
                 {status.reward
                   ? status.reward.status === "sent"
                     ? "Airtime reward sent. Enjoy!"
-                    : "Reward claimed — your airtime is being processed."
+                    : "Reward claimed - your airtime is being processed."
                   : status.eligibleForReward
                     ? "You reached 10 invites! Claim your airtime reward."
                     : `${status.remaining} more verified friend${status.remaining === 1 ? "" : "s"} to go.`}
               </p>
             </div>
 
-            <div className="mt-4 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-foreground/45">Your invite link</p>
-              <p className="mt-1 break-all text-xs text-foreground/75">{inviteUrl || status.invitePath}</p>
+            <div className="mt-4 rounded-xl border border-foreground/10 bg-foreground/[0.04] p-3">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-foreground/50">Your invite link</p>
+              <p className="mt-1 break-all text-xs text-foreground/80">{inviteUrl || status.invitePath}</p>
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={copyLink} className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-white px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-foreground/5">
+              <button type="button" onClick={copyLink} className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/60 px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-foreground/5">
                 {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                 {copied ? "Copied" : "Copy link"}
               </button>
@@ -174,7 +174,7 @@ export function StudentInviteCard() {
                 Share invite
               </button>
               {status.eligibleForReward && !status.reward && (
-                <button type="button" onClick={() => setClaimOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                <button type="button" onClick={() => setClaimOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-500/15">
                   <Gift className="size-3.5" aria-hidden />
                   Claim airtime
                 </button>
@@ -182,23 +182,23 @@ export function StudentInviteCard() {
             </div>
 
             {status.reward && (
-              <p className="mt-3 text-xs text-foreground/55">Reward phone number: <span className="font-medium text-foreground/75">{status.reward.phoneNumber}</span></p>
+              <p className="mt-3 text-xs text-foreground/60">Reward phone number: <span className="font-medium text-foreground/80">{status.reward.phoneNumber}</span></p>
             )}
-            {notice && <p className="mt-3 text-xs font-medium text-emerald-700">{notice}</p>}
-            {error && !claimOpen && <p className="mt-3 text-xs font-medium text-red-600">{error}</p>}
+            {notice && <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>}
+            {error && !claimOpen && <p className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
           </>
         ) : (
-          <p className="mt-4 text-sm text-foreground/55">Your invite link is not available right now.</p>
+          <p className="mt-4 text-sm text-foreground/60">Your invite link is not available right now.</p>
         )}
 
-        <p className="mt-4 text-[11px] text-foreground/45">Only friends who create an account with your link and verify their email count.</p>
+        <p className="mt-4 text-[11px] text-foreground/50">Only friends who create an account with your link and verify their email count.</p>
       </div>
 
       {claimOpen && status && !status.reward && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Claim airtime reward">
-          <div className="w-full max-w-md rounded-2xl border border-foreground/10 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl border border-foreground/10 bg-card p-6 text-foreground shadow-xl">
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
                 <Gift className="size-5" aria-hidden />
               </span>
               <div>
@@ -222,12 +222,12 @@ export function StudentInviteCard() {
                   placeholder="e.g. 0241234567 or +233241234567"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-foreground/15 bg-white px-3 py-2.5 text-sm text-foreground outline-none ring-brand/30 focus:ring-2"
+                  className="mt-1 w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none ring-brand/30 focus:ring-2"
                   required
                   maxLength={20}
                 />
               </label>
-              {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+              {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
               <div className="flex flex-wrap gap-2 pt-1">
                 <button type="submit" disabled={claiming || phone.trim().length < 8} className="inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60">
                   {claiming ? "Saving..." : "Claim my airtime"}
@@ -236,7 +236,7 @@ export function StudentInviteCard() {
                   Not now
                 </button>
               </div>
-              <p className="text-[11px] text-foreground/45">By submitting, you confirm this number can receive airtime. We&apos;ll only use it for this reward.</p>
+              <p className="text-[11px] text-foreground/50">By submitting, you confirm this number can receive airtime. We&apos;ll only use it for this reward.</p>
             </form>
           </div>
         </div>

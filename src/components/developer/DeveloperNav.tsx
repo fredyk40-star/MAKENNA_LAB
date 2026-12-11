@@ -135,6 +135,7 @@ type NavCounts = {
   unresolvedSafetyEvents: number;
   unreadNotifications: number;
   unreadSupportMessages: number;
+  unreadSupportChats?: number;
   draftLessons: number;
   pendingChildRequests: number;
   auditLogsTotal: number;
@@ -161,8 +162,9 @@ function badgeFor(
   if (href === "/developer/notifications" && counts.unreadNotifications > 0) {
     return { count: counts.unreadNotifications, label: "unread notifications", tone: "rose" };
   }
-  if (href === "/developer/support" && counts.unreadSupportMessages > 0) {
-    return { count: counts.unreadSupportMessages, label: "new support messages", tone: "sky" };
+  if (href === "/developer/support") {
+    const supportCount = counts.unreadSupportMessages + (counts.unreadSupportChats ?? 0);
+    if (supportCount > 0) return { count: supportCount, label: "new support messages", tone: "sky" };
   }
   return null;
 }

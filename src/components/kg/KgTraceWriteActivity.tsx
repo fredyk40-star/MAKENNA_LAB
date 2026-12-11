@@ -15,7 +15,7 @@ import {
 } from "@/lib/kg/trace-write";
 import type { LanguageCode } from "@/lib/learning/language";
 import { AGE_GROUPS } from "@/lib/parent/age";
-import { playSound } from "@/lib/pwa/sound";
+import { playStudentSound } from "@/lib/student/sound";
 import { useReadAloud } from "@/lib/pwa/speech";
 import { personalize } from "@/lib/student/personalization";
 
@@ -120,7 +120,7 @@ export function KgTraceWriteActivity({
 
     const result = evaluateTraceStroke(stroke.points, pointsRef.current);
     if (result.passed) {
-      playSound("success");
+      playStudentSound("success");
       setStrokeIndex((value) => value + 1);
       resetStroke(strokeIndex + 1 >= item.strokes.length ? "You finished this one!" : "Lovely! Next stroke.");
       return;
