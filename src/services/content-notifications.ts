@@ -56,6 +56,15 @@ export async function getActiveParentUserIds(): Promise<string[]> {
   return [...new Set(rows.map((row) => row.id))];
 }
 
+/**
+ * Active learners whose family consent is current — the same set catalogue
+ * publishes notify. Used by the developer broadcast's student audience.
+ */
+export async function getActiveChildIds(): Promise<string[]> {
+  const rows = await eligibleChildRows();
+  return [...new Set(rows.map((row) => row.childId))];
+}
+
 export async function resolveAllParentAudience(): Promise<AudienceRecipients> {
   const parentUserIds = await getActiveParentUserIds();
   const childRows = await eligibleChildRows();

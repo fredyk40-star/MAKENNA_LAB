@@ -10,11 +10,20 @@ import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { resourceConfigs } from "@/lib/developer/ui-config";
 import { CheckCheck, Send } from "lucide-react";
 
+type Audience = "all_active_parents" | "all_active_students" | "all_families";
+
+const AUDIENCE_OPTIONS: Array<{ value: Audience; label: string }> = [
+  { value: "all_active_parents", label: "All active parents" },
+  { value: "all_active_students", label: "All active learners" },
+  { value: "all_families", label: "Parents and learners" },
+];
+
 export function NotificationManager() {
   const { post, ready, csrfError } = useAuthFetch();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [userId, setUserId] = useState("");
+  const [audience, setAudience] = useState<Audience>("all_active_parents");
   const [busy, setBusy] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [markAllFeedback, setMarkAllFeedback] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -47,7 +56,8 @@ export function NotificationManager() {
     const result = await post("/api/developer/notifications/broadcast", {
       title,
       body,
-      ...(userId ? { userId } : {}),
+      // An explicit account ID takes precedence over the audience on the server.
+      ...(userId ? { userId } : { audience }),
     });
     setBusy(false);
     if (!result.ok) {
@@ -57,13 +67,25 @@ export function NotificationManager() {
     setTitle("");
     setBody("");
     setUserId("");
-    const delivery = (result.result ?? {}) as { sent?: number };
-    setMessage({ tone: "success", text: `Notification delivered to ${delivery.sent ?? "selected accounts"} account(s).` });
+    const delivery = (result.result ?? {}) as { sent?: number; parentCount?: number; childCount?: number };
+    const parts: string[] = [];
+    if (delivery.parentCount) {
+      parts.push(`${delivery.parentCount} parent${delivery.parentCount === 1 ? "" : "s"}`);
+    }
+    if (delivery.childCount) {
+      parts.push(`${delivery.childCount} learner${delivery.childCount === 1 ? "" : "s"}`);
+    }
+    setMessage({
+      tone: "success",
+      text: parts.length
+        ? `Notification delivered to ${parts.join(" and ")}.`
+        : `Notification delivered to ${delivery.sent ?? "the selected accounts"} account(s).`,
+    });
   }
 
   return (
     <div className="space-y-6">
-      <DeveloperCard title="Broadcast a notification" description="Send a message to all active parent accounts, or to one account by ID.">
+      <DeveloperCard title="Broadcast a notification" description="Send a message to every active parent, every active learner, both, or one account by ID.">
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         <DeveloperCsrfNotice csrfError={csrfError} />
         <form onSubmit={broadcast} className="grid gap-4 sm:grid-cols-2" suppressHydrationWarning>
@@ -78,13 +100,30 @@ export function NotificationManager() {
             />
           </label>
           <label className="text-sm text-foreground/60">
+            Audience
+            <select
+              value={audience}
+              onChange={(event) => setAudience(event.target.value as Audience)}
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+            >
+              {AUDIENCE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm text-foreground/60 sm:col-span-2">
             Specific user ID (optional)
             <input
               value={userId}
               onChange={(event) => setUserId(event.target.value)}
-              placeholder="Leave blank for all active parents"
+              placeholder="Leave blank to use the audience above"
               className="mt-1 w-full rounded-xl border border-foreground/15 bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
             />
+            <span className="mt-1 block text-xs text-foreground/45">
+              Entering an ID overrides the audience and targets only that account.
+            </span>
           </label>
           <label className="text-sm text-foreground/60 sm:col-span-2">
             Message
@@ -110,7 +149,7 @@ export function NotificationManager() {
 
       <DeveloperCard
         title="Notification records"
-        description="All notification rows stored in the platform database."
+        description="Parent-account notifications stored in the platform database."
         action={
           <button
             type="button"

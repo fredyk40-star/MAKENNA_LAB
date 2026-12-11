@@ -63,9 +63,7 @@ export function DeveloperShell({
         </div>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 md:hidden">
-        <DeveloperNav variant="mobile" />
-      </div>
+      <DeveloperNav variant="bottom" />
     </div>
   );
 }

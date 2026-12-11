@@ -12,12 +12,13 @@ import { publishedContentChildUrl } from "@/lib/notifications/publish";
 import { publishEventKey } from "@/lib/notifications/idempotency";
 import { resolveAiProvider } from "@/services/ai-provider";
 import {
+  getActiveChildIds,
   getActiveParentUserIds,
   getLessonAudienceRecipients,
   notifyPublishedContent,
   type ContentNotificationSummary,
 } from "@/services/content-notifications";
-import { sendPushToUsers } from "@/services/push";
+import { sendPushToChildren, sendPushToUsers } from "@/services/push";
 import {
   achievements,
   adminPermissions,
@@ -55,6 +56,7 @@ import {
   sessions,
   studentAchievements,
   studentLevels,
+  studentNotifications,
   subjects,
   systemSettings,
   teacherClassLinks,
@@ -440,18 +442,28 @@ export type DeveloperSettingsDto = {
   featureFlags: Array<FeatureFlagDto | RedactedDto>;
 };
 
+export type BroadcastAudience =
+  | "all_active_parents"
+  | "all_active_students"
+  | "all_families";
+
 export type BroadcastNotificationInput = {
   title: string;
   body?: string;
   type?: string;
   userId?: string;
+  /** Defaults to parents only; ignored when a `userId` is supplied. */
+  audience?: BroadcastAudience;
 };
 
 export type BroadcastResult = {
   ok: true;
   sent: number;
-  audience: "all_active_parents" | "single_user";
+  audience: BroadcastAudience | "single_user";
   userId?: string;
+  /** Accounts written to, split by inbox. */
+  parentCount: number;
+  childCount: number;
 };
 
 function toNumber(value: unknown): number {
@@ -3278,21 +3290,32 @@ export async function broadcastNotification(
   input: BroadcastNotificationInput,
   context: DeveloperContext,
 ): Promise<BroadcastResult> {
-  let recipients: string[];
-  let audience: BroadcastResult["audience"];
-  if (input.userId) {
-    await requireUser(input.userId);
-    recipients = [input.userId];
-    audience = "single_user";
-  } else {
-    recipients = await getActiveParentUserIds();
-    audience = "all_active_parents";
-  }
-
   const type = input.type?.trim() || "announcement";
   const body = input.body?.trim() || null;
-  for (let index = 0; index < recipients.length; index += 100) {
-    const batch = recipients.slice(index, index + 100);
+  let parentUserIds: string[] = [];
+  let childIds: string[] = [];
+  let audience: BroadcastResult["audience"];
+
+  if (input.userId) {
+    // A single account always wins; the audience selector is ignored so an
+    // explicit ID can never fan out to a whole role.
+    await requireUser(input.userId);
+    parentUserIds = [input.userId];
+    audience = "single_user";
+  } else {
+    audience = input.audience ?? "all_active_parents";
+    const wantsParents = audience === "all_active_parents" || audience === "all_families";
+    const wantsStudents = audience === "all_active_students" || audience === "all_families";
+    [parentUserIds, childIds] = await Promise.all([
+      wantsParents ? getActiveParentUserIds() : Promise.resolve([]),
+      wantsStudents ? getActiveChildIds() : Promise.resolve([]),
+    ]);
+  }
+
+  // Parents read `notifications`; learners read their own `studentNotifications`
+  // inbox, so each audience gets rows in the table its portal actually queries.
+  for (let index = 0; index < parentUserIds.length; index += 100) {
+    const batch = parentUserIds.slice(index, index + 100);
     await db.insert(notifications).values(
       batch.map((userId) => ({
         userId,
@@ -3303,27 +3326,54 @@ export async function broadcastNotification(
       })),
     );
   }
+  for (let index = 0; index < childIds.length; index += 100) {
+    const batch = childIds.slice(index, index + 100);
+    await db.insert(studentNotifications).values(
+      batch.map((childId) => ({
+        childId,
+        type,
+        title: input.title,
+        body,
+        read: false,
+      })),
+    );
+  }
 
-  void sendPushToUsers(recipients, {
-    title: input.title,
-    body: body ?? undefined,
-    url: "/parent/notifications",
-    tag: "makenna-broadcast",
-    eventType: type,
-  }).catch(() => undefined);
+  if (parentUserIds.length > 0) {
+    void sendPushToUsers(parentUserIds, {
+      title: input.title,
+      body: body ?? undefined,
+      url: "/parent/notifications",
+      tag: "makenna-broadcast",
+      eventType: type,
+    }).catch(() => undefined);
+  }
+  if (childIds.length > 0) {
+    void sendPushToChildren(childIds, {
+      title: input.title,
+      body: body ?? undefined,
+      url: "/student/notifications",
+      tag: "makenna-broadcast",
+      eventType: type,
+    }).catch(() => undefined);
+  }
 
   await recordAdminAudit(context, "developer.notification.broadcast", "notification", input.userId ?? "all", {
     audience,
     type,
     title: input.title,
-    recipientCount: recipients.length,
+    recipientCount: parentUserIds.length + childIds.length,
+    parentCount: parentUserIds.length,
+    childCount: childIds.length,
     ...(input.userId ? { userId: input.userId } : {}),
   });
 
   return {
     ok: true,
-    sent: recipients.length,
+    sent: parentUserIds.length + childIds.length,
     audience,
+    parentCount: parentUserIds.length,
+    childCount: childIds.length,
     ...(input.userId ? { userId: input.userId } : {}),
   };
 }

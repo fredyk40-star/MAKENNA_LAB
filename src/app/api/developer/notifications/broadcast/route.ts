@@ -15,6 +15,7 @@ const broadcastSchema = z.object({
   body: z.string().trim().max(20_000).optional(),
   type: z.string().trim().min(1).max(40).optional(),
   userId: z.string().trim().min(1).max(80).optional(),
+  audience: z.enum(["all_active_parents", "all_active_students", "all_families"]).optional(),
 });
 
 export async function POST(request: Request) {

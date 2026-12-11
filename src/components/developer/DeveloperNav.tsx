@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   Library,
   ListChecks,
+  Menu,
   MessageSquare,
   Network,
   PenLine,
@@ -30,10 +31,12 @@ import {
   Trophy,
   Upload,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
+import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 import { useNavBadgeCounts } from "@/hooks/use-nav-badge-counts";
 import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 import { developerNav } from "@/lib/developer/ui-config";
@@ -169,9 +172,28 @@ function badgeFor(
   return null;
 }
 
-export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
+/**
+ * Phone tab bar. Four highest-traffic destinations plus a "More" sheet that
+ * holds every other section, mirroring the parent and student portals.
+ */
+const BOTTOM_TABS = [
+  { href: "/developer/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/developer/users", label: "Users", icon: Users },
+  { href: "/developer/curriculum", label: "Content", icon: BookOpen },
+  { href: "/developer/support", label: "Inbox", icon: MessageSquare },
+] as const;
+
+function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "bottom" }) {
   const pathname = usePathname();
   const collapsed = useRailCollapsed();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [lastPath, setLastPath] = useState(pathname);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const morePanelRef = useRef<HTMLDivElement>(null);
   const counts = useNavBadgeCounts<NavCounts>({
     url: "/api/developer/nav-counts",
     select: (data) => {
@@ -181,44 +203,150 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
     events: ["makenna:support-read", "makenna:developer-notifications-read", "makenna:notifications-read"],
     refreshKey: pathname,
   });
-  const mobileNavRef = useRef<HTMLElement>(null);
+  // Close the phone "More" sheet whenever the route changes. Adjusting state
+  // during render is React's recommended alternative to a reset effect.
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    if (moreOpen) setMoreOpen(false);
+  }
 
   useEffect(() => {
-    if (variant !== "mobile") return;
-    mobileNavRef.current
-      ?.querySelector<HTMLElement>('[aria-current="page"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  }, [pathname, variant]);
+    if (!moreOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+      }
+    }
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (morePanelRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
+      setMoreOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [moreOpen]);
 
-  if (variant === "mobile") {
+  if (variant === "bottom") {
+    const primaryHrefs = new Set<string>(BOTTOM_TABS.map((tab) => tab.href));
+    const moreLinks = developerNav.filter((link) => !primaryHrefs.has(link.href));
+    const moreActive = moreLinks.some((link) => isActivePath(pathname, link.href));
+    const moreBadgeTotal = moreLinks.reduce(
+      (total, link) => total + (badgeFor(link.href, counts)?.count ?? 0),
+      0,
+    );
+
     return (
       <nav
-        ref={mobileNavRef}
         aria-label="Developer navigation"
-        className="flex gap-2 overflow-x-auto border-t border-foreground/10 bg-background/95 px-3 pt-2 pb-[calc(0.5rem+var(--makenna-safe-bottom))] backdrop-blur-xl lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-0.5 border-t border-foreground/10 bg-card/95 px-1.5 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
-        {developerNav.map((link) => {
-          const Icon = icons[link.icon] ?? LayoutDashboard;
-          const active = pathname === link.href;
-          const badge = badgeFor(link.href, counts);
+        {moreOpen && (
+          <div
+            ref={morePanelRef}
+            id="developer-mobile-more"
+            role="dialog"
+            aria-modal="true"
+            aria-label="All developer sections"
+            className="absolute inset-x-2 bottom-full mb-2 max-h-[70vh] overflow-y-auto overscroll-contain rounded-2xl border border-card-border bg-surface p-2 shadow-2xl shadow-black/30 backdrop-blur-xl [scrollbar-width:thin]"
+          >
+            {SECTIONS.map((section) => {
+              const sectionLinks = section.hrefs
+                .filter((href) => !primaryHrefs.has(href))
+                .map((href) => developerNav.find((link) => link.href === href))
+                .filter((link): link is (typeof developerNav)[number] => Boolean(link));
+              if (sectionLinks.length === 0) return null;
+              return (
+                <div key={section.label} className="mb-1 last:mb-0">
+                  <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-foreground/40">
+                    {section.label}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {sectionLinks.map((link) => {
+                      const Icon = icons[link.icon] ?? LayoutDashboard;
+                      const active = pathname === link.href;
+                      const badge = badgeFor(link.href, counts);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={() => setMoreOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2.5 text-xs font-medium transition active:scale-95",
+                            active
+                              ? "border-primary/40 bg-primary/15 text-foreground"
+                              : "border-card-border bg-card text-foreground hover:bg-surface",
+                          )}
+                        >
+                          <Icon className="size-4 shrink-0" aria-hidden />
+                          <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                          {badge ? <CountBadge {...badge} /> : null}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="mt-2 flex items-center justify-between border-t border-card-border px-2 pt-3">
+              <span className="text-sm font-medium text-foreground/75">Theme</span>
+              <PortalThemePicker role="developer" menuPlacement="up" />
+            </div>
+          </div>
+        )}
+
+        {BOTTOM_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = isActivePath(pathname, tab.href);
+          const badge = badgeFor(tab.href, counts);
           return (
             <Link
-              key={link.href}
-              href={link.href}
+              key={tab.href}
+              href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition",
-                active
-                  ? "border-primary/40 bg-primary/15 text-foreground"
-                  : "border-foreground/10 bg-foreground/5 text-foreground/60",
+                "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[10px] font-semibold transition sm:text-[11px]",
+                active ? "bg-primary/15 text-foreground" : "text-foreground/55 hover:text-foreground",
               )}
             >
-              <Icon className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{link.label}</span>
-              {badge ? <CountBadge {...badge} /> : null}
+              <span className="relative">
+                <Icon className="size-5" aria-hidden />
+                {badge ? (
+                  <span className="absolute -right-2 -top-1">
+                    <CountBadge {...badge} />
+                  </span>
+                ) : null}
+              </span>
+              <span className="truncate">{tab.label}</span>
             </Link>
           );
         })}
+
+        <button
+          ref={moreButtonRef}
+          type="button"
+          onClick={() => setMoreOpen((value) => !value)}
+          aria-expanded={moreOpen}
+          aria-controls={moreOpen ? "developer-mobile-more" : undefined}
+          className={cn(
+            "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[10px] font-semibold transition sm:text-[11px]",
+            moreActive || moreOpen ? "bg-primary/15 text-foreground" : "text-foreground/55",
+          )}
+        >
+          <span className="relative">
+            {moreOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+            {!moreOpen && moreBadgeTotal > 0 ? (
+              <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500 ring-2 ring-card" aria-hidden />
+            ) : null}
+          </span>
+          <span>More</span>
+        </button>
       </nav>
     );
   }

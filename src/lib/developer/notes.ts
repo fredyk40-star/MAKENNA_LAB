@@ -815,22 +815,31 @@ Metadata (JSON): {"source":"manual","note":"Backfilled by developer"}`,
       "Broadcast announcements and manage stored notification records.",
     steps: [
       "Open Notifications and fill in the Broadcast a notification form.",
-      "Enter a title and message, and optionally a specific user ID.",
-      "Leave the user ID blank to deliver to all active parent accounts, or enter one ID to target that account.",
+      "Enter a title and message, then choose an audience: all active parents, all active learners, or both.",
+      "Leave the specific user ID blank to use the audience, or enter one ID to target only that account.",
       "Select Send notification, then review the stored rows in Notification records below.",
     ],
     notes: [
-      "A blank user ID broadcasts to every active parent account; the success message reports how many were delivered.",
-      "Only parent accounts receive the broadcast form's message.",
+      "The audience selector defaults to all active parent accounts and reports the split of parents and learners delivered to.",
+      "Learner broadcasts reach active children whose family consent is current; they land in the student portal inbox, not the parent one.",
+      "A specific user ID overrides the audience and writes only to that account.",
       "Notification records below are database rows; editing a row does not send a new notification.",
+      "The records table lists parent-account notifications only; learner inbox rows live in the student notifications table.",
       "The records table supports Export CSV of the visible page but has no CSV import.",
     ],
     examples: [
       {
         title: "Broadcast to all parents",
         body: `Title: New lessons this week
+Audience: All active parents
 Specific user ID: (leave blank)
 Message: Ten new lessons were added to Mathematics and Reading. Open the student portal to try them.`,
+      },
+      {
+        title: "Announce to every family",
+        body: `Title: Holiday schedule
+Audience: Parents and learners
+Message: Lessons pause on Friday and resume on Monday. Have a restful break!`,
       },
       {
         title: "Target one account",
