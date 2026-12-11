@@ -235,6 +235,7 @@ export function PortalThemePicker({
             isDesktop ? (
               <div
                 ref={panelRef}
+                data-portal-theme-picker=""
                 role="menu"
                 aria-label="Choose a theme"
                 style={{ left: position?.left ?? VIEWPORT_MARGIN, top: position?.top, bottom: position?.bottom, maxHeight: position?.maxHeight }}
@@ -246,7 +247,7 @@ export function PortalThemePicker({
                 {options}
               </div>
             ) : (
-              <div className="fixed inset-0 z-[100] md:hidden">
+              <div data-portal-theme-picker="" className="fixed inset-0 z-[100] md:hidden">
                 <button
                   type="button"
                   aria-label="Close theme picker"

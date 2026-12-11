@@ -4,25 +4,27 @@ type PeriodicSyncRegistration = {
   register(tag: string, options: { minInterval: number }): Promise<void>;
 };
 
-type ServiceWorkerRegistrationWithPeriodicSync = ServiceWorkerRegistration & {
+type SyncManager = {
+  register(tag: string): Promise<void>;
+};
+
+type ServiceWorkerRegistrationWithSync = ServiceWorkerRegistration & {
   periodicSync?: PeriodicSyncRegistration;
+  sync?: SyncManager;
 };
 
 let started = false;
-let refreshing = false;
-// A first install claims the page and fires `controllerchange`. Reloading then
-// would interrupt whatever the visitor is doing, so only updates reload.
 let hadController = false;
+let reloadingForUpdate = false;
 
 async function checkForUpdate(): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
   const registration = (await navigator.serviceWorker.getRegistration("/")) as
-    | ServiceWorkerRegistrationWithPeriodicSync
+    | ServiceWorkerRegistrationWithSync
     | undefined;
   if (!registration) return;
   try {
     await registration.update();
-    registration.waiting?.postMessage({ type: "SKIP_WAITING" });
 
     if (registration.periodicSync && "permissions" in navigator) {
       const permission = await navigator.permissions.query({
@@ -50,16 +52,8 @@ async function syncPending(): Promise<void> {
 }
 
 function handleUpdateReady(): void {
-  if (refreshing) return;
-  refreshing = true;
+  if (!hadController) return;
   window.dispatchEvent(new CustomEvent("makenna:pwa-update-ready"));
-  if (
-    hadController &&
-    navigator.onLine &&
-    !sessionStorage.getItem("makenna:pwa-syncing")
-  ) {
-    window.location.reload();
-  }
 }
 
 /** Registers the service worker and keeps the installed app quietly up to date. */
@@ -68,10 +62,6 @@ export async function registerPwa(): Promise<void> {
   started = true;
 
   if (process.env.NODE_ENV !== "production") {
-    // The dev worker caches unhashed /_next/static chunks cache-first, so a
-    // stale bundle can keep serving old UI (including the old modal stacking)
-    // long after a fix. Never run it outside production, and clear what earlier
-    // dev sessions left behind.
     try {
       const registrations = await navigator.serviceWorker.getRegistrations();
       await Promise.all(registrations.map((registration) => registration.unregister()));
@@ -88,7 +78,11 @@ export async function registerPwa(): Promise<void> {
   }
 
   hadController = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.addEventListener("controllerchange", handleUpdateReady);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloadingForUpdate) return;
+    reloadingForUpdate = true;
+    window.location.reload();
+  });
   navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
     if (event.data?.type === "UPDATE_READY") handleUpdateReady();
   });
@@ -115,13 +109,39 @@ export async function registerPwa(): Promise<void> {
   }, 15 * 60 * 1000);
 
   try {
-    await navigator.serviceWorker.register("/sw.js", {
+    const registration = await navigator.serviceWorker.register("/sw.js", {
       scope: "/",
       updateViaCache: "none",
     });
+    (window as unknown as { __makennaSwRegistration?: ServiceWorkerRegistration }).__makennaSwRegistration = registration;
     await checkForUpdate();
     await syncPending();
   } catch {
     started = false;
+  }
+}
+
+export async function applyPwaUpdate(): Promise<void> {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  const reg =
+    (window as unknown as { __makennaSwRegistration?: ServiceWorkerRegistration }).__makennaSwRegistration ??
+    (await navigator.serviceWorker.getRegistration("/"));
+  if (reg?.waiting) {
+    reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    return;
+  }
+  await reg?.update().catch(() => undefined);
+  window.location.reload();
+}
+
+export async function registerBackgroundSync(): Promise<void> {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  try {
+    const registration = (await navigator.serviceWorker.ready) as ServiceWorkerRegistrationWithSync;
+    if (registration.sync) {
+      await registration.sync.register("makenna-sync-pending");
+    }
+  } catch {
+    // Not supported; online/focus sync remains.
   }
 }

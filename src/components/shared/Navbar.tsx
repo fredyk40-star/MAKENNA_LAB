@@ -59,15 +59,12 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
     ? NAV_LINKS
     : NAV_LINKS.filter((link) => link.label === "Contact");
 
-  // Signed-in staff and parents get a palette picker in their portal header.
-  // The child portal keeps its per-child theme, so it is excluded here.
+  // Signed-in parents get a palette picker in their portal header. The child
+  // portal keeps its per-child theme, and the developer portal keeps its picker
+  // in the rail and phone "More" sheet, so both are excluded here.
   const themeRole =
-    auth?.authenticated && !pathname.startsWith("/child")
-      ? pathname.startsWith("/developer")
-        ? ("developer" as const)
-        : pathname.startsWith("/parent")
-          ? ("parent" as const)
-          : null
+    auth?.authenticated && pathname.startsWith("/parent")
+      ? ("parent" as const)
       : null;
 
   const actions: HeaderAction[] = (() => {

@@ -13,7 +13,6 @@ import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { nextCodeFromPattern } from "@/lib/developer/code-suggestions";
 import {
   LESSON_BUILDER_NUMBER_FIELDS,
-  LESSON_DRAFT_PROMPT_EXAMPLE,
   lines,
   nextSectionPosition,
   parseLessonBuilderNumbers,
@@ -724,24 +723,131 @@ export function LessonBuilder() {
     setDraftJson("");
   }
 
-  async function copyAiPrompt() {
+  function buildAiPrompt() {
     const count = Math.min(10, Math.max(1, Number(aiSectionCount) || 3));
-    const prompt = [
-      "You are drafting a MAKENNA LAB lesson for children.",
-      "Return ONLY a JSON object, with no markdown fences or commentary, using this shape:",
-      LESSON_DRAFT_PROMPT_EXAMPLE,
-      "",
-      `Create ${count} section${count === 1 ? "" : "s"} with age-appropriate content, at least one example and one exercise per section where sensible.`,
-      "Resources must be optional; never invent unsafe links. Allowed resource types: image, audio, video, pdf, text.",
-      "",
-      "Lesson brief:",
-      aiNotes.trim() || "A short foundational lesson appropriate for the selected age band.",
-    ].join("\n");
+    const subject = subjects.find((item) => item.id === subjectId);
+    const curriculumSubject = taxonomy.curriculumSubjects.find((item) => item.id === mappings[0]?.curriculumSubjectId);
+    const selectedClasses = classes
+      .filter((option) => classIds.includes(option.id))
+      .map((option) => option.label);
+    const mappingSummary = mappings
+      .filter((mapping) =>
+        [
+          mapping.curriculumSubjectId,
+          mapping.strandId,
+          mapping.subStrandId,
+          mapping.contentStandardId,
+          mapping.curriculumIndicatorId,
+          mapping.learningObjectiveId,
+          mapping.sourceReference,
+        ].some((value) => value.trim()),
+      )
+      .map((mapping, index) => {
+        const pick = (items: TaxonomyOption[], id: string) => items.find((item) => item.id === id)?.label ?? "";
+        const parts = [
+          pick(taxonomy.curriculumSubjects, mapping.curriculumSubjectId),
+          pick(taxonomy.strands, mapping.strandId),
+          pick(taxonomy.subStrands, mapping.subStrandId),
+          pick(taxonomy.contentStandards, mapping.contentStandardId),
+          pick(taxonomy.indicators, mapping.curriculumIndicatorId),
+          pick(taxonomy.learningObjectives, mapping.learningObjectiveId),
+        ].filter(Boolean);
+        const ref = mapping.sourceReference.trim();
+        return `- Mapping ${index + 1}: ${parts.join(" > ") || "(not selected)"}${ref ? ` [ref: ${ref}]` : ""}`;
+      });
+    const objectiveSummary = objectives
+      .map((objective) => objective.description.trim())
+      .filter(Boolean)
+      .map((objective) => `- ${objective}`);
+    const sectionSummary = sections
+      .filter((section) => section.title.trim() || section.content.trim() || section.examples.trim() || section.exercises.some((e) => e.prompt.trim()) || section.resources.some((r) => r.url.trim() || r.title.trim()))
+      .map((section, index) => {
+        const exampleLines = lines(section.examples);
+        const exerciseLines = section.exercises
+          .map((exercise) => exercise.prompt.trim())
+          .filter(Boolean)
+          .map((prompt, promptIndex) => {
+            const answer = section.exercises[promptIndex]?.expectedAnswer.trim();
+            return `    - ${prompt}${answer ? ` (expected: ${answer})` : ""}`;
+          });
+        const resourceLines = section.resources
+          .filter((resource) => resource.url.trim() || resource.title.trim())
+          .map((resource) => `    - ${resource.type}: ${resource.title.trim() || resource.url.trim()}${resource.url.trim() ? ` (${resource.url.trim()})` : ""}`);
+        return [
+          `- Section ${index + 1}: ${section.title.trim() || "(untitled)"}`,
+          section.content.trim() ? `  Content: ${section.content.trim()}` : "",
+          exampleLines.length ? `  Examples: ${exampleLines.join(" | ")}` : "",
+          exerciseLines.length ? "  Exercises:\n" + exerciseLines.join("\n") : "",
+          resourceLines.length ? "  Resources:\n" + resourceLines.join("\n") : "",
+        ].filter(Boolean).join("\n");
+      });
 
+    const details = [
+      `Title: ${title.trim() || "(not set)"}`,
+      `Subject: ${subject?.label ?? subject?.name ?? "(not selected)"}`,
+      curriculumSubject ? `Curriculum subject: ${curriculumSubject.label}` : "",
+      selectedClasses.length ? `Classes/levels: ${selectedClasses.join(", ")}` : "",
+      `Age range: ${minAge || "?"}-${maxAge || "?"}`,
+      `Difficulty: ${difficulty || "?"} (1-5)`,
+      `Estimated minutes: ${estimatedMinutes || "?"}`,
+      `XP reward: ${xpReward || "?"}`,
+      description.trim() ? `Description: ${description.trim()}` : "",
+    ].filter(Boolean);
+
+    const shapeExample = {
+      title: title.trim() || "Lesson title",
+      description: description.trim() || "Short child-friendly description.",
+      minAge: Number(minAge) || 7,
+      maxAge: Number(maxAge) || 9,
+      difficulty: Number(difficulty) || 2,
+      estimatedMinutes: Number(estimatedMinutes) || 15,
+      xpReward: Number(xpReward) || 20,
+      objectives: objectiveSummary.length
+        ? objectives.map((o) => o.description.trim()).filter(Boolean)
+        : ["State one clear learning objective."],
+      sections: [
+        {
+          title: "Section title",
+          content: "Child-friendly explanation that matches the lesson details above.",
+          examples: ["A concrete example that matches this lesson topic."],
+          resources: [],
+          exercises: [{ prompt: "A question that checks understanding of this section.", expectedAnswer: "Short answer" }],
+        },
+      ],
+    };
+
+    return [
+      "You are drafting a MAKENNA LAB lesson for children.",
+      "Use the lesson details below as the source of truth. Do NOT invent a different topic or subject.",
+      "Return ONLY a JSON object, with no markdown fences or commentary.",
+      "",
+      "Lesson details (from the developer form):",
+      ...details.map((line) => `- ${line}`),
+      objectiveSummary.length ? "- Learning objectives:" : "",
+      ...objectiveSummary,
+      mappingSummary.length ? "- Curriculum mappings:" : "",
+      ...mappingSummary,
+      sectionSummary.length ? "- Existing section draft/content to respect and improve:" : "",
+      ...sectionSummary,
+      "",
+      "Task:",
+      `Create or refine ${count} section${count === 1 ? "" : "s"} for this exact lesson. Keep the topic aligned to the title/description/details above.`,
+      "Each section should include age-appropriate content. Include at least one example and one exercise per section where sensible.",
+      "Resources are optional; never invent unsafe links. Allowed resource types: image, audio, video, pdf, text.",
+      "Use the same JSON field names shown in this shape:",
+      JSON.stringify(shapeExample, null, 2),
+      "",
+      "Developer notes / extra instructions:",
+      aiNotes.trim() || "(none)",
+    ].filter((line, index, arr) => !(line === "" && arr[index - 1] === "")).join("\n");
+  }
+
+  async function copyAiPrompt() {
+    const prompt = buildAiPrompt();
     try {
       await navigator.clipboard.writeText(prompt);
       setDraftError(null);
-      setDraftNotice("AI drafting prompt copied. Paste it into your AI tool, then paste the JSON response below.");
+      setDraftNotice("AI drafting prompt copied. It includes the lesson details you entered. Paste the AI's JSON reply below.");
     } catch {
       setDraftError("The prompt could not be copied. Allow clipboard access or copy it from the preview.");
     }
@@ -987,9 +1093,9 @@ export function LessonBuilder() {
               <Copy className="size-4" aria-hidden /> Copy AI drafting prompt
             </button>
             <details className="rounded-xl border border-foreground/12 bg-foreground/[0.03] px-3 py-2 text-xs text-foreground/55">
-              <summary className="cursor-pointer select-none">Preview the prompt and accepted JSON rules</summary>
+              <summary className="cursor-pointer select-none">Preview the prompt (includes your lesson details) and JSON shape</summary>
               <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-foreground/55">
-                {LESSON_DRAFT_PROMPT_EXAMPLE}
+                {buildAiPrompt()}
               </pre>
             </details>
           </div>

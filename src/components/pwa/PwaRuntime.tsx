@@ -1,17 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CheckCircle2, CloudUpload, WifiOff } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, CloudUpload, Download, RefreshCw, WifiOff, X } from "lucide-react";
 
-import { registerPwa } from "@/lib/pwa/register";
+import { applyPwaUpdate, registerPwa } from "@/lib/pwa/register";
 import { playSound } from "@/lib/pwa/sound";
 import {
+  clearBlockedSubmissions,
+  listPendingSubmissions,
   pendingSubmissionCount,
   syncPendingQueue,
+  type QueuedSubmission,
   type SyncResult,
 } from "@/lib/pwa/offline-queue";
 
 type ConnectivityDetail = { online: boolean };
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
 
 function subscribeToConnectivity(callback: () => void): () => void {
   window.addEventListener("online", callback);
@@ -28,19 +36,37 @@ function getOnlineSnapshot(): boolean {
   return navigator.onLine;
 }
 
-/** Registers the service worker and surfaces offline/sync state without blocking content. */
+function kindLabel(kind: QueuedSubmission["kind"]): string {
+  if (kind === "lesson") return "Lesson";
+  if (kind === "quiz") return "Quiz";
+  if (kind === "game") return "Game";
+  return "Activity";
+}
+
+/** Registers the service worker and surfaces offline/sync/install/update state. */
 export function PwaRuntime() {
   const online = useSyncExternalStore(subscribeToConnectivity, getOnlineSnapshot, () => true);
   const [pending, setPending] = useState(0);
+  const [pendingItems, setPendingItems] = useState<QueuedSubmission[]>([]);
+  const [showPending, setShowPending] = useState(false);
   const [synced, setSynced] = useState<number | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installDismissed, setInstallDismissed] = useState(false);
   const noticeTimer = useRef<number | null>(null);
 
   useEffect(() => {
     void registerPwa();
 
     async function refreshPending() {
-      setPending(await pendingSubmissionCount());
+      try {
+        const items = await listPendingSubmissions();
+        setPendingItems(items);
+        setPending(items.filter((item) => !item.blocked).length);
+      } catch {
+        setPending(await pendingSubmissionCount());
+      }
     }
 
     async function refreshBadge() {
@@ -122,12 +148,29 @@ export function PwaRuntime() {
       if (event.data?.type === "PLAY_SOUND") {
         playSound((event.data.name as "success" | "notify" | "error" | "tap") ?? "notify");
       }
+      if (event.data?.type === "PWA_SYNC_RESULT" && event.data.detail) {
+        window.dispatchEvent(new CustomEvent("makenna:pwa-sync", { detail: event.data.detail as SyncResult }));
+      }
+    }
+
+    function onUpdateReady() {
+      setUpdateReady(true);
+    }
+    function onBeforeInstall(event: Event) {
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
+    }
+    function onInstalled() {
+      setInstallEvent(null);
     }
 
     void refreshPending();
     void refreshBadge();
     window.addEventListener("makenna:connectivity", onConnectivity);
     window.addEventListener("makenna:pwa-sync", onSync);
+    window.addEventListener("makenna:pwa-update-ready", onUpdateReady);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     window.addEventListener("online", onBrowserOnline);
     window.addEventListener("focus", refreshBadge);
@@ -147,6 +190,9 @@ export function PwaRuntime() {
     return () => {
       window.removeEventListener("makenna:connectivity", onConnectivity);
       window.removeEventListener("makenna:pwa-sync", onSync);
+      window.removeEventListener("makenna:pwa-update-ready", onUpdateReady);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
       window.removeEventListener("online", onBrowserOnline);
       window.removeEventListener("focus", refreshBadge);
@@ -165,50 +211,123 @@ export function PwaRuntime() {
     }
   }
 
-  const showOffline = !online;
-  // A zero-answer background sync must not raise a "back online" toast: that
-  // used to cover content on every ordinary page load.
-  const showSynced = online && synced !== null && synced > 0;
-  const showPending = online && pending > 0 && synced === null;
+  async function installApp() {
+    if (!installEvent) return;
+    await installEvent.prompt();
+    const choice = await installEvent.userChoice;
+    if (choice.outcome === "accepted") setInstallEvent(null);
+  }
 
-  if (!showOffline && !showSynced && !showPending) return null;
+  async function clearBlocked() {
+    await clearBlockedSubmissions();
+    const items = await listPendingSubmissions().catch(() => []);
+    setPendingItems(items);
+    setPending(items.filter((item) => !item.blocked).length);
+  }
+
+  const isStandalone =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true);
+
+  const showOffline = !online;
+  const showSynced = online && synced !== null && synced > 0;
+  const showPendingBanner = online && pendingItems.length > 0 && synced === null;
+  const showInstall = Boolean(installEvent) && !installDismissed && !isStandalone && !showOffline;
+  const hasBlocked = pendingItems.some((item) => item.blocked);
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed inset-x-3 bottom-[calc(var(--makenna-safe-bottom)+5.25rem)] z-[80] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-foreground/15 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl md:bottom-4"
-    >
-      {showOffline ? (
-        <>
-          <WifiOff className="size-4 shrink-0 text-amber-300" aria-hidden />
-          <span className="flex-1 leading-snug">
-            You&apos;re offline. Saved activities still work and your learning progress will sync later.
-          </span>
-        </>
-      ) : showSynced ? (
-        <>
-          <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-hidden />
-          <span className="flex-1 leading-snug">
-            {synced > 0 ? `${synced} learning update${synced === 1 ? "" : "s"} synced.` : "You're back online."}
-          </span>
-        </>
-      ) : (
-        <>
-          <CloudUpload className="size-4 shrink-0 text-sky-300" aria-hidden />
-          <span className="flex-1 leading-snug">
-            {pending} learning update{pending === 1 ? "" : "s"} waiting to sync.
-          </span>
-          <button
-            type="button"
-            onClick={() => void syncNow()}
-            disabled={syncing}
-            className="rounded-full border border-foreground/20 px-3 py-1.5 text-xs font-semibold text-foreground/85 transition hover:bg-foreground/10 disabled:opacity-40"
-          >
-            {syncing ? "Syncing…" : "Sync now"}
-          </button>
-        </>
+    <>
+      {updateReady && (
+        <div className="fixed inset-x-3 top-[calc(var(--makenna-safe-top)+4.5rem)] z-[85] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-sky-400/25 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl backdrop-blur-xl">
+          <RefreshCw className="size-4 shrink-0 text-sky-300" aria-hidden />
+          <span className="flex-1">A new version of Makenna Lab is ready.</span>
+          <button type="button" onClick={() => void applyPwaUpdate()} className="rounded-full bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white">Refresh</button>
+        </div>
       )}
-    </div>
+
+      {showInstall && (
+        <div className="fixed inset-x-3 bottom-[calc(var(--makenna-safe-bottom)+5.25rem)] z-[80] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-foreground/15 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl backdrop-blur-xl md:bottom-4">
+          <Download className="size-4 shrink-0 text-emerald-300" aria-hidden />
+          <span className="flex-1 leading-snug">Install Makenna Lab for faster access and offline learning.</span>
+          <button type="button" onClick={() => void installApp()} className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white">Install</button>
+          <button type="button" onClick={() => setInstallDismissed(true)} aria-label="Dismiss install prompt" className="rounded-full p-1 text-foreground/60 hover:bg-foreground/10"><X className="size-4" aria-hidden /></button>
+        </div>
+      )}
+
+      {(showOffline || showSynced || showPendingBanner) && !showInstall && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-3 bottom-[calc(var(--makenna-safe-bottom)+5.25rem)] z-[80] mx-auto max-w-sm rounded-2xl border border-foreground/15 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl md:bottom-4"
+        >
+          <div className="flex items-center gap-3">
+            {showOffline ? (
+              <>
+                <WifiOff className="size-4 shrink-0 text-amber-300" aria-hidden />
+                <span className="flex-1 leading-snug">
+                  You&apos;re offline. Saved activities still work and your learning progress will sync later.
+                </span>
+              </>
+            ) : showSynced ? (
+              <>
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-hidden />
+                <span className="flex-1 leading-snug">
+                  {synced} learning update{synced === 1 ? "" : "s"} synced.
+                </span>
+              </>
+            ) : (
+              <>
+                <CloudUpload className="size-4 shrink-0 text-sky-300" aria-hidden />
+                <span className="flex-1 leading-snug">
+                  {pendingItems.length} learning update{pendingItems.length === 1 ? "" : "s"} waiting to sync.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void syncNow()}
+                  disabled={syncing}
+                  className="rounded-full border border-foreground/20 px-3 py-1.5 text-xs font-semibold text-foreground/85 transition hover:bg-foreground/10 disabled:opacity-40"
+                >
+                  {syncing ? "Syncing." : "Sync now"}
+                </button>
+              </>
+            )}
+          </div>
+
+          {showPendingBanner && (
+            <div className="mt-2 border-t border-foreground/10 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" onClick={() => setShowPending((v) => !v)} className="text-xs font-semibold text-foreground/70 underline underline-offset-2">
+                  {showPending ? "Hide details" : "View pending uploads"}
+                </button>
+                <Link href="/offline/lessons" className="text-xs font-semibold text-emerald-500 underline underline-offset-2">Saved lessons</Link>
+              </div>
+              {showPending && (
+                <div className="mt-2 space-y-2">
+                  <ul className="space-y-1.5 text-xs text-foreground/70">
+                    {pendingItems.slice(0, 8).map((item) => (
+                      <li key={item.id} className="flex items-start justify-between gap-2 rounded-lg bg-foreground/5 px-2 py-1.5">
+                        <span>
+                          <span className="font-medium text-foreground/85">{kindLabel(item.kind)}</span>
+                          {item.blocked ? <span className="ml-2 text-amber-500">Needs sign-in</span> : <span className="ml-2 text-foreground/45">Queued</span>}
+                          {item.lastError ? <span className="block text-[11px] text-foreground/45">{item.lastError}</span> : null}
+                        </span>
+                        <span className="shrink-0 text-foreground/40">{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {hasBlocked && (
+                    <button type="button" onClick={() => void clearBlocked()} className="text-[11px] font-semibold text-rose-400 underline underline-offset-2">
+                      Clear blocked uploads
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </>
   );
 }
+

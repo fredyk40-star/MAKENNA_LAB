@@ -1,9 +1,9 @@
-/* MAKENNA LAB service worker — app shell, approved lesson cache, safe sync. */
-/* global self, caches, clients, fetch */
+/* MAKENNA LAB service worker - app shell, approved lesson cache, safe sync. */
+/* global self, caches, clients, fetch, indexedDB */
 
 /* Keep the cache name stable so a service-worker update does not evict the
    lesson packs a child already saved. New shell entries are added on install. */
-const VERSION = "makenna-lab-pwa-v26";
+const VERSION = "makenna-lab-pwa-v27";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const LESSON_CACHE = `${VERSION}-lessons`;
@@ -33,6 +33,7 @@ const PRECACHE = [
   url("./contact"),
   url("./offline"),
   url("./offline/lessons"),
+  url("./offline/lessons/read"),
   url("./offline/tutor"),
   url("./install"),
   url("./manifest.webmanifest"),
@@ -84,6 +85,12 @@ const PRECACHE = [
 const OFFLINE_FALLBACK = url("./offline");
 const LESSON_PREFIX = "/api/offline/lessons/";
 const ALPHABET_API_PREFIX = "/api/learning/";
+const QUEUE_DB_NAME = "makenna-pwa";
+const QUEUE_STORE = "pending-submissions";
+const QUEUE_DB_VERSION = 1;
+const QUEUE_SYNC_TAG = "makenna-sync-pending";
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_DAILY_ACTIVITY_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Check if URL is an alphabet learning page */
 function isAlphabetPage(pathname) {
@@ -163,7 +170,7 @@ function isPublicShell(pathname) {
     pathname === "/child/login" ||
     pathname === "/contact" ||
     pathname === "/offline" ||
-    pathname === "/offline/lessons" ||
+    pathname === "/offline/lessons" || pathname === "/offline/lessons/read" ||
     pathname === "/offline/tutor" ||
     pathname === "/install" ||
     pathname === "/manifest.webmanifest" ||
@@ -326,6 +333,156 @@ async function clearLessonCache() {
   await caches.delete(LESSON_CACHE);
 }
 
+async function getOfflineStatus() {
+  let lessonCount = 0;
+  try {
+    const cache = await caches.open(LESSON_CACHE);
+    const requests = await cache.keys();
+    lessonCount = requests.filter((request) => new URL(request.url).pathname.startsWith(LESSON_PREFIX)).length;
+  } catch {
+    lessonCount = 0;
+  }
+  const childPack = await getChildPackStatus();
+  return { lessonCount, childPack, version: VERSION };
+}
+
+function openQueueDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(QUEUE_DB_NAME, QUEUE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(QUEUE_STORE)) {
+        const store = database.createObjectStore(QUEUE_STORE, { keyPath: "id" });
+        store.createIndex("createdAt", "createdAt");
+        store.createIndex("idempotencyKey", "idempotencyKey", { unique: true });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open queue"));
+  });
+}
+
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Queue request failed"));
+  });
+}
+
+function transactionDone(transaction) {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error || new Error("Queue transaction failed"));
+    transaction.onabort = () => reject(transaction.error || new Error("Queue transaction aborted"));
+  });
+}
+
+async function listPendingSubmissions() {
+  const database = await openQueueDatabase();
+  try {
+    const transaction = database.transaction(QUEUE_STORE, "readonly");
+    const records = await requestResult(transaction.objectStore(QUEUE_STORE).getAll());
+    return records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  } finally {
+    database.close();
+  }
+}
+
+async function putSubmission(database, record) {
+  const transaction = database.transaction(QUEUE_STORE, "readwrite");
+  transaction.objectStore(QUEUE_STORE).put(record);
+  await transactionDone(transaction);
+}
+
+async function removeSubmission(database, id) {
+  const transaction = database.transaction(QUEUE_STORE, "readwrite");
+  transaction.objectStore(QUEUE_STORE).delete(id);
+  await transactionDone(transaction);
+}
+
+async function freshCsrfToken() {
+  const response = await fetch(url("./api/auth/csrf"), { method: "GET", credentials: "include", cache: "no-store" });
+  if (!response.ok) return null;
+  const body = await response.json().catch(() => ({}));
+  return body.csrfToken || null;
+}
+
+async function notifyClients(message) {
+  const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const client of windows) {
+    client.postMessage(message);
+  }
+}
+
+async function syncPendingQueueInWorker() {
+  const result = { sent: 0, failed: 0, blocked: 0, syncedLessons: [] };
+  if (!self.registration.active) return result;
+  const pending = await listPendingSubmissions();
+  if (pending.length === 0) {
+    await notifyClients({ type: "PWA_SYNC_RESULT", detail: result });
+    return result;
+  }
+  const database = await openQueueDatabase();
+  try {
+    const now = Date.now();
+    for (const record of pending) {
+      if (record.blocked) {
+        result.blocked += 1;
+        continue;
+      }
+      const maxAge = String(record.url || "").startsWith("/api/child/daily-learning/") ? MAX_DAILY_ACTIVITY_AGE_MS : MAX_AGE_MS;
+      if (now - (record.createdAt || 0) > maxAge) {
+        await removeSubmission(database, record.id);
+        continue;
+      }
+      const token = await freshCsrfToken();
+      if (!token) {
+        result.blocked += 1;
+        await putSubmission(database, { ...record, blocked: true, lastError: "Sign in again to synchronise this answer." });
+        break;
+      }
+      try {
+        const response = await fetch(new URL(record.url, ROOT).toString(), {
+          method: record.method || "POST",
+          credentials: "include",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+          body: JSON.stringify(record.body || {}),
+        });
+        if (response.ok) {
+          const lessonResponse = record.kind === "lesson" ? await response.clone().json().catch(() => undefined) : undefined;
+          await removeSubmission(database, record.id);
+          result.sent += 1;
+          if (record.kind === "lesson") {
+            result.syncedLessons.push({
+              id: record.id,
+              url: record.url,
+              progressPercent: typeof record.body?.progressPercent === "number" ? record.body.progressPercent : 100,
+              response: lessonResponse,
+            });
+          }
+          continue;
+        }
+        if (response.status === 401 || response.status === 403) {
+          await putSubmission(database, { ...record, blocked: true, lastAttemptAt: now, lastError: "Sign in again to synchronise this answer." });
+          result.blocked += 1;
+          break;
+        }
+        await putSubmission(database, { ...record, attempts: (record.attempts || 0) + 1, lastAttemptAt: now, lastError: `Server returned ${response.status}.`, blocked: (record.attempts || 0) + 1 >= 5 });
+        result.failed += 1;
+      } catch {
+        await putSubmission(database, { ...record, attempts: (record.attempts || 0) + 1, lastAttemptAt: now, lastError: "Connection lost while synchronising." });
+        result.failed += 1;
+        break;
+      }
+    }
+  } finally {
+    database.close();
+  }
+  await notifyClients({ type: "PWA_SYNC_RESULT", detail: result });
+  return result;
+}
+
 /** Removes authenticated child pages after sign-out; shared shell stays cached. */
 async function clearChildPages() {
   const cache = await caches.open(SHELL_CACHE);
@@ -353,7 +510,7 @@ self.addEventListener("install", (event) => {
           }
         }),
       );
-      await self.skipWaiting();
+      // Do not skipWaiting here; the page will prompt and send SKIP_WAITING.
     })(),
   );
 });
@@ -372,6 +529,11 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("periodicsync", (event) => {
   if (event.tag === "makenna-update") event.waitUntil(self.registration.update());
+  if (event.tag === QUEUE_SYNC_TAG) event.waitUntil(syncPendingQueueInWorker());
+});
+
+self.addEventListener("sync", (event) => {
+  if (event.tag === QUEUE_SYNC_TAG) event.waitUntil(syncPendingQueueInWorker());
 });
 
 self.addEventListener("message", (event) => {
@@ -394,6 +556,10 @@ self.addEventListener("message", (event) => {
     work = prefetchChildPack(event.ports?.[0]);
   } else if (message.type === "CHILD_PACK_STATUS") {
     work = getChildPackStatus();
+  } else if (message.type === "GET_OFFLINE_STATUS") {
+    work = getOfflineStatus();
+  } else if (message.type === "SYNC_PENDING") {
+    work = syncPendingQueueInWorker();
   }
 
   event.waitUntil(
@@ -418,7 +584,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* Alphabet learning API – network-first with cache fallback */
+  /* Alphabet learning API - network-first with cache fallback */
   if (isAlphabetApi(requestUrl.pathname) && request.method === "GET") {
     event.respondWith(alphabetNetworkFirst(request));
     return;
@@ -438,7 +604,7 @@ self.addEventListener("fetch", (event) => {
     if (isPublicShell(requestUrl.pathname)) {
       event.respondWith(networkFirstShell(request));
     } else if (isAlphabetPage(requestUrl.pathname)) {
-      /* ABC Learning World pages – network-first with offline shell fallback */
+      /* ABC Learning World pages - network-first with offline shell fallback */
       event.respondWith(
         networkFirstShell(request)
       );
@@ -507,3 +673,4 @@ self.addEventListener("notificationclick", (event) => {
     })(),
   );
 });
+

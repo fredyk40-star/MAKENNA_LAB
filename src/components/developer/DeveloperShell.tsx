@@ -6,6 +6,7 @@ import { DeveloperNav } from "@/components/developer/DeveloperNav";
 import { PortalSidebar } from "@/components/layout/PortalSidebar";
 import { SkipToContent } from "@/components/layout/SkipToContent";
 import { Navbar } from "@/components/shared/Navbar";
+import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 import type { DeveloperUser } from "@/lib/developer/dto";
 
 /**
@@ -38,7 +39,14 @@ export function DeveloperShell({
         <div aria-hidden className="pointer-events-none absolute right-0 top-72 h-[320px] w-[320px] rounded-full bg-indigo-500/10 blur-[120px]" />
 
         <div className="relative flex w-full max-w-[1500px] gap-6">
-          <PortalSidebar>
+          <PortalSidebar
+            footer={
+              <div className="flex items-center justify-between rounded-2xl border border-foreground/10 bg-foreground/5 px-3 py-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-foreground/55">Theme</span>
+                <PortalThemePicker role="developer" />
+              </div>
+            }
+          >
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
               <ShieldCheck className="size-3" aria-hidden /> Super admin
             </span>

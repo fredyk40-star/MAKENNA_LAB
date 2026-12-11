@@ -221,6 +221,9 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "b
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node | null;
       if (!target) return;
+      // The theme picker renders in a portal outside this sheet; presses there
+      // must not dismiss the sheet before the option's click fires.
+      if (target instanceof Element && target.closest("[data-portal-theme-picker]")) return;
       if (morePanelRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
       setMoreOpen(false);
     }

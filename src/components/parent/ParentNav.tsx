@@ -85,6 +85,9 @@ export function ParentNav({ variant = "sidebar" }: { variant?: "sidebar" | "bott
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node | null;
       if (!target) return;
+      // The theme picker is portaled to the body; presses inside it must not
+      // dismiss this sheet before the option's click fires.
+      if (target instanceof Element && target.closest("[data-portal-theme-picker]")) return;
       if (morePanelRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
       setMoreOpen(false);
     }

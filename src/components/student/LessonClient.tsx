@@ -330,7 +330,7 @@ export function LessonClient({
           />
           {offlineState === "saved" && (
             <div className="flex flex-wrap items-center gap-3">
-              <Link href={`/offline/lessons?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-600 hover:underline">
+              <Link href={`/offline/lessons/read?id=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-600 hover:underline">
                 Open saved copy →
               </Link>
               <Link href={`/offline/tutor?lesson=${encodeURIComponent(lesson.id)}`} className="text-xs font-semibold text-emerald-600 hover:underline">
@@ -505,3 +505,4 @@ export function LessonClient({
     </div>
   );
 }
+

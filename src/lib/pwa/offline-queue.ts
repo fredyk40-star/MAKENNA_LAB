@@ -145,6 +145,12 @@ export async function enqueueSubmission(
     };
     store.put(record);
     await transactionDone(transaction);
+    try {
+      const { registerBackgroundSync } = await import("./register");
+      await registerBackgroundSync();
+    } catch {
+      // Foreground sync fallback remains.
+    }
     return record.id;
   } finally {
     database.close();
@@ -317,6 +323,22 @@ export async function clearPendingSubmissions(): Promise<void> {
   try {
     const transaction = database.transaction(STORE_NAME, "readwrite");
     transaction.objectStore(STORE_NAME).clear();
+    await transactionDone(transaction);
+  } finally {
+    database.close();
+  }
+}
+
+export async function clearBlockedSubmissions(): Promise<void> {
+  if (typeof window === "undefined" || !window.indexedDB) return;
+  const database = await openDatabase();
+  try {
+    const pending = await listPendingSubmissions();
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    for (const item of pending) {
+      if (item.blocked) store.delete(item.id);
+    }
     await transactionDone(transaction);
   } finally {
     database.close();
