@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { PortalSidebar } from "@/components/layout/PortalSidebar";
 import { SkipToContent } from "@/components/layout/SkipToContent";
 import { StudentNav } from "@/components/student/StudentNav";
+import { StudentDelight } from "@/components/student/StudentDelight";
 import { StudentRailAccount } from "@/components/student/StudentRailAccount";
 import { StudentTopBar } from "@/components/student/StudentTopBar";
 import { kgLevelFromLabel } from "@/lib/kg/curriculum";
@@ -71,7 +72,7 @@ export function StudentShell({
 
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-28 pt-7 md:pb-14">
           <div className={wide ? "mx-auto w-full max-w-6xl" : "mx-auto w-full max-w-5xl"}>
-            <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">
+            <div className="student-pop-in rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
                 <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
               </span>
@@ -86,7 +87,7 @@ export function StudentShell({
               </div>
             </div>
 
-            <div className="mt-6 space-y-6">{children}</div>
+            <StudentDelight className="mt-6 space-y-6">{children}</StudentDelight>
           </div>
         </main>
       </div>

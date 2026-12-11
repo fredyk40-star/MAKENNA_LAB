@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
+import { StudentHeroCarousel, type StudentSlide } from "@/components/student/StudentHeroCarousel";
 import { StudentInviteCard } from "@/components/student/StudentInviteCard";
 import { avatarLook } from "@/lib/parent/format";
 import type { StudentDashboardData } from "@/lib/student/dto";
@@ -31,7 +32,7 @@ function StatTile({
   tone: string;
 }) {
   return (
-    <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+    <div className="student-card-lift rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
       <span className={`flex size-9 items-center justify-center rounded-xl border ${tone}`}>
         <Icon className="size-4.5" aria-hidden />
       </span>
@@ -53,9 +54,64 @@ export function StudentDashboardOverview({
   const tone = personalize(identity.ageGroup);
   const levelProgress = Math.max(0, Math.min(100, 100 - stats.xpToNext));
   const maxXp = Math.max(1, ...data.activity.map((point) => point.xp));
+  const pendingQuizzes = quizSummary?.pending ?? 0;
+  const completedChallenges = data.dailyChallenges.filter((challenge) => challenge.completed).length;
+  const nextLesson = data.continueLearning[0];
+  const slides: StudentSlide[] = [];
+
+  if (nextLesson) {
+    slides.push({
+      id: "continue",
+      emoji: "📚",
+      eyebrow: "Keep going",
+      title: nextLesson.title,
+      description: "Your next lesson is ready. A few minutes now keeps your streak alive.",
+      href: "/student/continue",
+      cta: "Continue learning",
+      tone: "sky",
+    });
+  }
+  slides.push({
+    id: "quizzes",
+    emoji: pendingQuizzes > 0 ? "✏️" : "🎯",
+    eyebrow: pendingQuizzes > 0 ? "Waiting for you" : "Practice",
+    title: pendingQuizzes > 0 ? `${pendingQuizzes} quiz${pendingQuizzes === 1 ? "" : "zes"} to try` : "Sharpen your skills",
+    description: pendingQuizzes > 0 ? "Answer a few questions and earn XP for every correct one." : "A quick quiz is a fun way to see what you have mastered.",
+    href: "/student/quizzes",
+    cta: pendingQuizzes > 0 ? "Start a quiz" : "Browse quizzes",
+    tone: pendingQuizzes > 0 ? "rose" : "emerald",
+  });
+  if (data.dailyChallenges.length > 0) {
+    const remaining = data.dailyChallenges.length - completedChallenges;
+    slides.push({
+      id: "challenges",
+      emoji: "⚡",
+      eyebrow: "Daily mission",
+      title: remaining > 0 ? `${remaining} challenge${remaining === 1 ? "" : "s"} left today` : "All challenges complete!",
+      description: remaining > 0 ? "Small missions, real rewards. Finish today's set to collect stars." : "Great work. Come back tomorrow for a fresh set of missions.",
+      href: "/student/challenges",
+      cta: remaining > 0 ? "View challenges" : "See my stars",
+      tone: "violet",
+    });
+  }
+  slides.push({
+    id: "badges",
+    emoji: "🏆",
+    eyebrow: "Badge shelf",
+    title: data.achievements.length > 0 ? `${data.achievements.length} badge${data.achievements.length === 1 ? "" : "s"} earned` : "Your first badge awaits",
+    description:
+      data.achievements.length > 0
+        ? "Look at everything you have unlocked so far — and what is next."
+        : "Finish a lesson, quiz or game to unlock a shiny new badge.",
+    href: "/student/achievements",
+    cta: "Open badges",
+    tone: "amber",
+  });
 
   return (
     <div className="space-y-6">
+      <StudentHeroCarousel slides={slides.slice(0, 4)} />
+
       <StudentCard tone="emerald">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <span className={`flex size-20 shrink-0 items-center justify-center rounded-3xl bg-linear-to-br text-4xl ring-4 ${look.gradient} ${look.ring}`}>
@@ -114,9 +170,9 @@ export function StudentDashboardOverview({
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-        <Link href="/student/subjects" className="group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/10">
+        <Link href="/student/subjects" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 hover:border-sky-400/35 hover:bg-sky-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-600"><BookOpen className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><BookOpen className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">My subjects</h3>
@@ -124,9 +180,9 @@ export function StudentDashboardOverview({
           <p className="mt-4 text-xs font-semibold text-sky-600">{data.subjects.length} subject{data.subjects.length === 1 ? "" : "s"} available</p>
         </Link>
 
-        <Link href="/student/challenges" className="group block rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5 transition hover:-translate-y-0.5 hover:border-violet-400/35 hover:bg-violet-400/10">
+        <Link href="/student/challenges" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5 hover:border-violet-400/35 hover:bg-violet-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-violet-400/15 text-violet-300"><Target className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-violet-400/15 text-violet-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Target className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">Daily challenges</h3>
@@ -136,9 +192,9 @@ export function StudentDashboardOverview({
           </p>
         </Link>
 
-        <Link href="/student/continue" className="group block rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5 transition hover:-translate-y-0.5 hover:border-cyan-400/35 hover:bg-cyan-400/10">
+        <Link href="/student/continue" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5 hover:border-cyan-400/35 hover:bg-cyan-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-600"><Clock3 className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Clock3 className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">Continue learning</h3>
@@ -148,9 +204,9 @@ export function StudentDashboardOverview({
           </p>
         </Link>
 
-        <Link href="/student/recommended" className="group block rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 transition hover:-translate-y-0.5 hover:border-amber-400/35 hover:bg-amber-400/10">
+        <Link href="/student/recommended" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 hover:border-amber-400/35 hover:bg-amber-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-600"><Sparkles className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Sparkles className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">Recommended for you</h3>
@@ -158,7 +214,7 @@ export function StudentDashboardOverview({
           <p className="mt-4 text-xs font-semibold text-amber-600">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
         </Link>
 
-        <Link href="/student/quizzes" className={`group relative block overflow-hidden rounded-2xl border p-5 transition hover:-translate-y-0.5 ${(quizSummary?.pending ?? 0) > 0 ? "border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/15" : "border-emerald-400/20 bg-emerald-400/5 hover:border-emerald-400/35 hover:bg-emerald-400/10"}`}>
+        <Link href="/student/quizzes" data-student-sound="tap" className={`student-card-lift animate-stagger-in group relative block overflow-hidden rounded-2xl border p-5 ${(quizSummary?.pending ?? 0) > 0 ? "border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/15" : "border-emerald-400/20 bg-emerald-400/5 hover:border-emerald-400/35 hover:bg-emerald-400/10"}`}>
           {(quizSummary?.pending ?? 0) > 0 && (
             <>
               <span className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-rose-400/50 animate-pulse" aria-hidden />
@@ -186,9 +242,9 @@ export function StudentDashboardOverview({
           </div>
         </Link>
 
-        <Link href="/student/rewards" className="group block rounded-2xl border border-orange-400/20 bg-orange-400/5 p-5 transition hover:-translate-y-0.5 hover:border-orange-400/35 hover:bg-orange-400/10">
+        <Link href="/student/rewards" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-orange-400/20 bg-orange-400/5 p-5 hover:border-orange-400/35 hover:bg-orange-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-orange-400/15 text-orange-300"><Trophy className="size-5" aria-hidden /></span>
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-orange-400/15 text-orange-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Trophy className="size-5" aria-hidden /></span>
             <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
           </div>
           <h3 className="mt-4 text-lg font-semibold text-foreground">Weekly challenge</h3>
@@ -249,7 +305,7 @@ export function StudentDashboardOverview({
               <p className="text-sm leading-relaxed text-foreground/60">
                 Your tutor explains things in a way that fits your learning level and never makes up your progress.
               </p>
-              <Link href="/student/ai-tutor" className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 font-semibold text-foreground ${tone.buttonSize}`}>
+              <Link href="/student/ai-tutor" data-student-sound="tap" className={`student-cta-sheen inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 font-semibold text-foreground transition hover:-translate-y-0.5 active:scale-95 ${tone.buttonSize}`}>
                 <Bot className="size-4" aria-hidden /> Chat with tutor
               </Link>
             </div>

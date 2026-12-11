@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import type { StudentPermissions } from "@/lib/student/dto";
+import { playStudentSound } from "@/lib/student/sound";
 import { CountBadge } from "@/components/shared/CountBadge";
 import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 
@@ -183,8 +184,9 @@ export function StudentNav({
                   key={href}
                   href={href}
                   onClick={() => setOpen(false)}
+                  data-student-sound="tap"
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition hover:-translate-y-0.5 active:scale-95 ${
                     active
                       ? "border-primary/40 bg-primary/15 text-foreground"
                       : "border-card-border bg-card text-foreground hover:bg-surface"
@@ -206,13 +208,20 @@ export function StudentNav({
             <Link
               key={href}
               href={href}
+              data-student-sound="tap"
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
+              className={`student-tab relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold sm:text-[11px] ${
                 active ? "bg-primary/15 text-foreground" : "text-foreground/55 hover:text-foreground"
               }`}
             >
+              <span
+                aria-hidden
+                className={`student-tab-underline absolute -top-1 h-1 w-7 rounded-full bg-primary ${
+                  active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
+                }`}
+              />
               <span className="relative">
-                <Icon className="size-5" aria-hidden />
+                <Icon className="student-tab-icon size-5" aria-hidden />
                 {href === "/student/notifications" && unread > 0 ? (
                   <span className="absolute -right-2 -top-1">
                     <CountBadge count={unread} label="unread notifications" tone="rose" />
@@ -226,15 +235,24 @@ export function StudentNav({
         <button
           ref={moreButtonRef}
           type="button"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            playStudentSound("tap");
+            setOpen((value) => !value);
+          }}
           aria-expanded={open}
           aria-controls={open ? "student-mobile-more" : undefined}
-          className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition sm:text-[11px] ${
+          className={`student-tab relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold sm:text-[11px] ${
             moreActive || open ? "bg-primary/15 text-foreground" : "text-foreground/55"
           }`}
         >
+          <span
+            aria-hidden
+            className={`student-tab-underline absolute -top-1 h-1 w-7 rounded-full bg-primary ${
+              moreActive || open ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
+            }`}
+          />
           <span className="relative">
-            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+            {open ? <X className="student-tab-icon size-5" aria-hidden /> : <Menu className="student-tab-icon size-5" aria-hidden />}
             {!open && unread > 0 && moreLinks.some(({ href }) => href === "/student/notifications") ? (
               <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500" aria-hidden />
             ) : null}
@@ -255,16 +273,17 @@ export function StudentNav({
         aria-current={active ? "page" : undefined}
         aria-label={collapsed ? label : undefined}
         title={collapsed ? label : undefined}
-        className={`flex items-center gap-3 rounded-xl text-sm font-medium transition ${
+        data-student-sound="tap"
+        className={`group flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 active:scale-[0.98] ${
           collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5"
         } ${
           active
             ? "bg-linear-to-r from-primary/20 to-primary/5 text-foreground ring-1 ring-primary/30"
-            : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground"
+            : "text-foreground/60 hover:translate-x-0.5 hover:bg-foreground/5 hover:text-foreground"
         }`}
       >
         <span className="relative shrink-0">
-          <Icon className="size-4" aria-hidden />
+          <Icon className="size-4 transition-transform duration-200 group-hover:scale-110" aria-hidden />
           {collapsed && badge > 0 ? (
             <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500" aria-hidden />
           ) : null}
