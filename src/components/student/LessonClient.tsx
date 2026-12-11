@@ -17,7 +17,7 @@ import type { LessonCompletionResult, LessonDetailDto } from "@/lib/student/dto"
 import { personalize } from "@/lib/student/personalization";
 import type { AgeGroup } from "@/lib/parent/age";
 
-type Exercise = { id: string; position: number; prompt: string };
+type Exercise = { id: string; position: number; prompt: string; options?: string[]; exerciseType?: string };
 type ExerciseFeedback = LessonCompletionResult["exerciseFeedback"][number]["state"];
 
 function newLessonIdempotencyKey(lessonId: string): string {
@@ -46,6 +46,8 @@ export function LessonClient({
   const [exerciseAnswers, setExerciseAnswers] = useState<Record<string, string>>({});
   const [exerciseFeedback, setExerciseFeedback] = useState<Record<string, ExerciseFeedback>>({});
   const [queuedSubmissionId, setQueuedSubmissionId] = useState<string | null>(null);
+  const [checkingExerciseId, setCheckingExerciseId] = useState<string | null>(null);
+  const [exerciseCorrectAnswers, setExerciseCorrectAnswers] = useState<Record<string, string | null>>({});
   const queuedSubmissionIdRef = useRef<string | null>(null);
   const tone = personalize(ageGroup);
   const unassignedExercises = lesson.unassignedExercises ?? [];
@@ -53,6 +55,15 @@ export function LessonClient({
     ...lesson.sections.flatMap((section) => section.exercises),
     ...unassignedExercises,
   ];
+  const answeredExerciseCount = allExercises.filter(
+    (exercise) => (exerciseAnswers[exercise.id] ?? "").trim().length > 0,
+  ).length;
+  const progressLabel =
+    lesson.status === "completed"
+      ? "Lesson completed — well done!"
+      : allExercises.length > 0
+        ? `${answeredExerciseCount} of ${allExercises.length} answers ready`
+        : "No practice questions in this lesson";
   const fullLessonText = [
     lesson.title,
     lesson.description ?? "",
@@ -234,55 +245,266 @@ export function LessonClient({
     }
   }
 
+  async function checkExercise(exerciseId: string) {
+    const response = exerciseAnswers[exerciseId] ?? "";
+    setCheckingExerciseId(exerciseId);
+    setError(null);
+    try {
+      const data = await post(`/api/student/lessons/${lesson.id}/check`, { exerciseId, response });
+      if (!data.ok) {
+        setError(data.error?.message ?? "Could not check this answer.");
+        return;
+      }
+      const result = data.result as { state: ExerciseFeedback; correctAnswer: string | null };
+      setExerciseFeedback((current) => ({ ...current, [exerciseId]: result.state }));
+      setExerciseCorrectAnswers((current) => ({ ...current, [exerciseId]: result.correctAnswer }));
+    } catch {
+      setError("Could not check this answer.");
+    } finally {
+      setCheckingExerciseId(null);
+    }
+  }
+
   function renderExercise(exercise: Exercise, index: number) {
     const feedback = exerciseFeedback[exercise.id];
+    const options = exercise.options ?? [];
+    const hasOptions = options.length > 0;
+    const exerciseType = exercise.exerciseType ?? "single";
     return (
       <li key={exercise.id}>
         <p className="font-semibold text-foreground/90">{index + 1}. {exercise.prompt}</p>
-        <label htmlFor={`exercise-answer-${exercise.id}`} className="mt-2 block text-xs text-foreground/55">
-          Your answer
-        </label>
-        <input
-          id={`exercise-answer-${exercise.id}`}
-          type="text"
-          value={exerciseAnswers[exercise.id] ?? ""}
-          maxLength={2000}
-          aria-invalid={feedback === "missing" || feedback === "incorrect"}
-          aria-describedby={feedback ? `exercise-feedback-${exercise.id}` : undefined}
-          onChange={(event) => {
-            setExerciseAnswers((current) => ({ ...current, [exercise.id]: event.target.value }));
-            setExerciseFeedback((current) => {
-              const next = { ...current };
-              delete next[exercise.id];
-              return next;
-            });
-          }}
-          className="mt-1 w-full rounded-xl border border-foreground/15 bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
-        />
-        {feedback && (
-          <p
-            id={`exercise-feedback-${exercise.id}`}
-            className={`mt-1 text-xs ${feedback === "incorrect" || feedback === "missing" ? "text-rose-600" : "text-emerald-600"}`}
-          >
-            {feedback === "correct"
-              ? "Answer checked."
-              : feedback === "incorrect"
-                ? "Not quite. Try another answer."
-                : feedback === "missing"
-                  ? "Add an answer before finishing."
-                  : "This question has no answer key and will not count toward completion XP."}
-          </p>
+        {exerciseType === "multi" ? (
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose all correct answers">
+            {options.map((option) => {
+              const selected = (exerciseAnswers[exercise.id] ?? "").split("|").includes(option);
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    const current = (exerciseAnswers[exercise.id] ?? "").split("|").filter(Boolean);
+                    const next = selected ? current.filter((item) => item !== option) : [...current, option];
+                    setExerciseAnswers((state) => ({ ...state, [exercise.id]: next.join("|") }));
+                    setExerciseFeedback((state) => {
+                      const nextFeedback = { ...state };
+                      delete nextFeedback[exercise.id];
+                      return nextFeedback;
+                    });
+                  }}
+                  className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                    selected
+                      ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-600"
+                      : "border-foreground/15 bg-surface text-foreground/75 hover:bg-foreground/10"
+                  }`}
+                  aria-pressed={selected}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+        ) : exerciseType === "order" ? (
+          <div className="mt-2 space-y-2">
+            <p className="text-xs text-foreground/55">Tap items to build the correct order.</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Available items">
+              {options.map((option) => {
+                const used = (exerciseAnswers[exercise.id] ?? "").split("|").includes(option);
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    disabled={used}
+                    onClick={() => {
+                      const current = (exerciseAnswers[exercise.id] ?? "").split("|").filter(Boolean);
+                      if (current.includes(option)) return;
+                      setExerciseAnswers((state) => ({ ...state, [exercise.id]: [...current, option].join("|") }));
+                      setExerciseFeedback((state) => {
+                        const next = { ...state };
+                        delete next[exercise.id];
+                        return next;
+                      });
+                    }}
+                    className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                      used
+                        ? "border-foreground/10 bg-foreground/5 text-foreground/30"
+                        : "border-foreground/15 bg-surface text-foreground/75 hover:bg-foreground/10"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+            {(exerciseAnswers[exercise.id] ?? "").trim() && (
+              <ol className="space-y-1 rounded-xl border border-foreground/10 bg-foreground/5 p-2 text-sm text-foreground/80">
+                {(exerciseAnswers[exercise.id] ?? "").split("|").filter(Boolean).map((item, itemIndex) => (
+                  <li key={`${item}-${itemIndex}`} className="flex items-center justify-between gap-2">
+                    <span>{itemIndex + 1}. {item}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const current = (exerciseAnswers[exercise.id] ?? "").split("|").filter(Boolean);
+                        const next = current.filter((_, index) => index !== itemIndex);
+                        setExerciseAnswers((state) => ({ ...state, [exercise.id]: next.join("|") }));
+                        setExerciseFeedback((state) => {
+                          const nextFeedback = { ...state };
+                          delete nextFeedback[exercise.id];
+                          return nextFeedback;
+                        });
+                      }}
+                      className="text-xs text-rose-600 hover:underline"
+                    >
+                      remove
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ) : hasOptions ? (
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose an answer">
+            {options.map((option) => {
+              const selected = (exerciseAnswers[exercise.id] ?? "") === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    setExerciseAnswers((current) => ({ ...current, [exercise.id]: option }));
+                    setExerciseFeedback((current) => {
+                      const next = { ...current };
+                      delete next[exercise.id];
+                      return next;
+                    });
+                  }}
+                  className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                    selected
+                      ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-600"
+                      : "border-foreground/15 bg-surface text-foreground/75 hover:bg-foreground/10"
+                  }`}
+                  aria-pressed={selected}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            <label htmlFor={`exercise-answer-${exercise.id}`} className="mt-2 block text-xs text-foreground/55">
+              Your answer
+            </label>
+            <input
+              id={`exercise-answer-${exercise.id}`}
+              type="text"
+              value={exerciseAnswers[exercise.id] ?? ""}
+              maxLength={2000}
+              aria-invalid={feedback === "missing" || feedback === "incorrect"}
+              aria-describedby={feedback ? `exercise-feedback-${exercise.id}` : undefined}
+              onChange={(event) => {
+                setExerciseAnswers((current) => ({ ...current, [exercise.id]: event.target.value }));
+                setExerciseFeedback((current) => {
+                  const next = { ...current };
+                  delete next[exercise.id];
+                  return next;
+                });
+              }}
+              className="mt-1 w-full rounded-xl border border-foreground/15 bg-surface px-3 py-2.5 text-sm text-foreground outline-none focus:border-emerald-400/50"
+            />
+          </>
         )}
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void checkExercise(exercise.id)}
+            disabled={checkingExerciseId === exercise.id || !(exerciseAnswers[exercise.id] ?? "").trim()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 px-3 py-1.5 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10 disabled:opacity-40"
+          >
+            {checkingExerciseId === exercise.id ? "Checking…" : "Check answer"}
+          </button>
+          {feedback && (
+            <span
+              id={`exercise-feedback-${exercise.id}`}
+              className={`text-xs font-medium ${feedback === "incorrect" || feedback === "missing" ? "text-rose-600" : "text-emerald-600"}`}
+            >
+              {feedback === "correct"
+                ? "Correct!"
+                : feedback === "incorrect"
+                  ? "Not quite."
+                  : feedback === "missing"
+                    ? "Add an answer."
+                    : "No answer key (won't count for XP)."}
+            </span>
+          )}
+          {feedback && feedback !== "correct" && exerciseCorrectAnswers[exercise.id] && (
+            <span className="text-xs text-foreground/55">
+              Answer: {exerciseCorrectAnswers[exercise.id]}
+            </span>
+          )}
+        </div>
       </li>
     );
   }
 
   return (
     <div className="space-y-6">
+      <div className="sticky top-[calc(var(--makenna-safe-top)+4.75rem)] z-30 rounded-2xl border border-foreground/15 bg-background/90 p-3 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground/40">Lesson progress</p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-foreground/80">{progressLabel}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => finish(50)}
+              disabled={busy || !ready || Boolean(queuedSubmissionId) || lesson.status === "completed"}
+              className="rounded-full border border-foreground/20 px-4 py-2 text-xs font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
+            >
+              Save progress
+            </button>
+            <button
+              type="button"
+              onClick={() => finish(100)}
+              disabled={busy || !ready || Boolean(queuedSubmissionId) || lesson.status === "completed"}
+              className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 font-semibold text-foreground shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
+            >
+              <CheckCircle2 className="size-4" aria-hidden />
+              {lesson.status === "completed" ? "Lesson completed" : "Finish lesson"}
+            </button>
+          </div>
+        </div>
+        {lesson.sections.length > 1 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Lesson steps">
+            {lesson.sections.map((section, index) => (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => {
+                  document.getElementById(`lesson-section-${section.id}`)?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+                }}
+                className="group inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/5 px-2.5 py-1 text-[11px] font-semibold text-foreground/60 transition hover:bg-foreground/10"
+                aria-label={`Jump to step ${index + 1}: ${section.title}`}
+              >
+                <span className="flex size-4 items-center justify-center rounded-full bg-foreground/10 text-[10px] font-bold text-foreground/70 group-hover:bg-emerald-400/20 group-hover:text-emerald-600">
+                  {index + 1}
+                </span>
+                <span className="hidden max-w-24 truncate sm:inline">{section.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+        {message && <div className="mt-3"><Alert tone={queuedSubmissionId ? "info" : "success"}>{message}</Alert></div>}
+      </div>
+
       <StudentCard
-        title={lesson.title}
-        description={lesson.description ?? undefined}
-        icon={BookOpen}
+        title="Listen & save"
+        description="Hear the whole lesson, or keep a copy for offline practice."
+        icon={Sparkles}
         tone="sky"
         action={
           <div className="flex flex-wrap gap-2 text-xs">
@@ -295,8 +517,6 @@ export function LessonClient({
           </div>
         }
       >
-        {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
-        {message && <div className="mb-4"><Alert tone={queuedSubmissionId ? "info" : "success"}>{message}</Alert></div>}
         <p className="text-xs font-semibold uppercase tracking-widest text-foreground/40">
           {tone.instructions}
         </p>
@@ -355,6 +575,7 @@ export function LessonClient({
               text={lesson.objectives.map((objective) => objective.description).join(". ")}
               language={language}
               label="Read objectives"
+              compact
             />
           }
         >
@@ -379,7 +600,7 @@ export function LessonClient({
               <BookOpen className="size-3.5" aria-hidden /> Learn
             </span>
             <span className="text-foreground/30" aria-hidden>→</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1.5 text-violet-600">
               <Lightbulb className="size-3.5" aria-hidden /> See
             </span>
             <span className="text-foreground/30" aria-hidden>→</span>
@@ -400,20 +621,24 @@ export function LessonClient({
             return (
               <StudentCard
                 key={section.id}
+                id={`lesson-section-${section.id}`}
                 title={section.title}
                 description={stepLabel}
                 icon={hasExercises ? PencilLine : index === 0 ? BookOpen : Lightbulb}
                 tone={tone}
-                action={
+                                  action={
                   <ReadAloudButton
                     id={`section-${section.id}`}
                     text={[section.title, section.content ?? "", ...section.examples].filter(Boolean).join(". ")}
                     language={language}
                     label="Read section"
+                    compact
                   />
                 }
               >
-                <p className="text-sm leading-relaxed text-foreground/75">{section.content}</p>
+                {section.content?.trim() ? (
+                  <p className="text-base leading-relaxed text-foreground/85">{section.content}</p>
+                ) : null}
 
                 {section.examples.length > 0 && (
                   <div className={`mt-4 rounded-2xl border p-4 ${isPractice ? "border-amber-400/20 bg-amber-400/5" : "border-foreground/10 bg-foreground/[0.03]"}`}>
@@ -471,37 +696,11 @@ export function LessonClient({
         </StudentCard>
       )}
 
-      <StudentCard
-        title="Ready to finish?"
-        description={allExercises.length
-          ? "Answer every practice question correctly to complete this lesson and earn its XP."
-          : "You can complete this lesson, but it has no practice questions to verify for completion XP."}
-        icon={CheckCircle2}
-        tone="emerald"
-      >
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => finish(50)}
-            disabled={busy || !ready || Boolean(queuedSubmissionId) || lesson.status === "completed"}
-            className="rounded-full border border-foreground/20 px-5 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-foreground/10 disabled:opacity-40"
-          >
-            Save progress
-          </button>
-          <button
-            type="button"
-            onClick={() => finish(100)}
-            disabled={busy || !ready || Boolean(queuedSubmissionId) || lesson.status === "completed"}
-            className={`inline-flex items-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 px-6 py-3 font-semibold text-foreground shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-indigo-700 disabled:opacity-40 ${tone.buttonSize}`}
-          >
-            <CheckCircle2 className="size-4" aria-hidden />
-            {lesson.status === "completed" ? "Lesson completed" : "Finish lesson"}
-          </button>
-        </div>
-        {lesson.status === "completed" && (
-          <p className="mt-4 text-sm text-emerald-600">You have already completed this lesson. Well done!</p>
-        )}
-      </StudentCard>
+      {lesson.status === "completed" && (
+        <StudentCard title="Lesson complete" icon={CheckCircle2} tone="emerald">
+          <p className="text-sm text-emerald-600">You have already completed this lesson. Well done!</p>
+        </StudentCard>
+      )}
     </div>
   );
 }

@@ -43,6 +43,12 @@ export const lessonCompleteSchema = z.object({
 });
 export type LessonCompleteInput = z.infer<typeof lessonCompleteSchema>;
 
+export const lessonExerciseCheckSchema = z.object({
+  exerciseId: z.string().trim().min(1).max(36),
+  response: z.string().trim().max(2000),
+});
+export type LessonExerciseCheckInput = z.infer<typeof lessonExerciseCheckSchema>;
+
 export const quizAttemptSchema = z.object({
   answers: z
     .array(

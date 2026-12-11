@@ -125,6 +125,8 @@ export const lessonExercises = mysqlTable(
     position: int("position").notNull(),
     prompt: text("prompt").notNull(),
     expectedAnswer: text("expected_answer"),
+    options: json("options").$type<string[]>(),
+    exerciseType: varchar("exercise_type", { length: 20 }).notNull().default("single"),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (table) => [

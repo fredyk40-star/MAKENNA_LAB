@@ -82,7 +82,7 @@ export type LessonDraftSection = {
   content?: string;
   examples: string[];
   resources: LessonDraftResource[];
-  exercises: Array<{ prompt: string; expectedAnswer?: string }>;
+  exercises: Array<{ prompt: string; expectedAnswer?: string; options?: string[]; exerciseType?: string }>;
 };
 
 export type LessonDraft = {
@@ -159,7 +159,7 @@ function normalizeResources(value: unknown): LessonDraftResource[] {
     .slice(0, 20);
 }
 
-function normalizeExercises(value: unknown): Array<{ prompt: string; expectedAnswer?: string }> {
+function normalizeExercises(value: unknown): Array<{ prompt: string; expectedAnswer?: string; options?: string[] }> {
   if (!Array.isArray(value)) return [];
   return value
     .map((item) => {
@@ -171,19 +171,66 @@ function normalizeExercises(value: unknown): Array<{ prompt: string; expectedAns
       const record = item as Record<string, unknown>;
       const prompt = text(record.prompt);
       const expectedAnswer = text(record.expectedAnswer);
-      return prompt ? { prompt, ...(expectedAnswer ? { expectedAnswer } : {}) } : null;
+      const options = stringList(record.options, 10);
+      const exerciseType = text(record.exerciseType);
+      return prompt
+        ? {
+            prompt,
+            ...(expectedAnswer ? { expectedAnswer } : {}),
+            ...(options.length ? { options } : {}),
+            ...(exerciseType ? { exerciseType } : {}),
+          }
+        : null;
     })
-    .filter((item): item is { prompt: string; expectedAnswer?: string } => item !== null)
+    .filter((item): item is { prompt: string; expectedAnswer?: string; options?: string[]; exerciseType?: string } => item !== null)
     .slice(0, 20);
+}
+
+function stripCodeFences(source: string): string {
+  const trimmed = source.trim().replace(/^\uFEFF/, "");
+  const fence = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fence ? fence[1].trim() : trimmed;
+}
+
+function extractJsonObject(source: string): string {
+  const start = source.indexOf("{");
+  const end = source.lastIndexOf("}");
+  if (start >= 0 && end > start) return source.slice(start, end + 1);
+  return source;
+}
+
+function normalizeJsonText(source: string): string {
+  return source
+    .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')
+    .replace(/,\s*([}\]])/g, "$1");
+}
+
+function parseJsonLoose(source: string): unknown {
+  const base = stripCodeFences(source);
+  const attempts = [base, extractJsonObject(base), normalizeJsonText(base), normalizeJsonText(extractJsonObject(base))];
+  let lastError: unknown;
+  for (const attempt of attempts) {
+    if (!attempt.trim()) continue;
+    try {
+      return JSON.parse(attempt);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error("Invalid JSON");
 }
 
 /** Parses an AI-generated or hand-written lesson draft into form values. */
 export function parseLessonDraftJson(source: string): LessonDraftResult {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(source);
-  } catch {
-    return { ok: false, error: "That is not valid JSON. Check the brackets and commas, then try again." };
+    parsed = parseJsonLoose(source);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "Invalid JSON";
+    return {
+      ok: false,
+      error: `That is not valid JSON (${detail}). Remove any text/markdown fences around it and check brackets, quotes, and commas.`,
+    };
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return { ok: false, error: "The draft must be a JSON object with a title and a sections array." };

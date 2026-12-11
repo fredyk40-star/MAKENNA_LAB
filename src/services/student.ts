@@ -205,6 +205,28 @@ function parseStringArray(value: string | null): string[] {
   }
 }
 
+function parseExerciseOptions(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+  }
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+      }
+    } catch {
+      // Fall through to comma/newline splitting for plain-text storage.
+    }
+    return value.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeExerciseType(value: unknown): "single" | "multi" | "order" {
+  return value === "multi" || value === "order" ? value : "single";
+}
+
 function startOfToday(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -1012,6 +1034,8 @@ export async function getStudentLesson(
           id: exercise.id,
           position: exercise.position,
           prompt: exercise.prompt,
+          options: parseExerciseOptions(exercise.options),
+          exerciseType: normalizeExerciseType(exercise.exerciseType),
         })),
     })),
     unassignedExercises: exerciseRows
@@ -1020,6 +1044,8 @@ export async function getStudentLesson(
         id: exercise.id,
         position: exercise.position,
         prompt: exercise.prompt,
+        options: parseExerciseOptions(exercise.options),
+        exerciseType: normalizeExerciseType(exercise.exerciseType),
       })),
   };
 }
@@ -1146,6 +1172,44 @@ export async function completeLesson(
     completed,
     xpEligible: grading?.xpEligible ?? false,
     exerciseFeedback: grading?.feedback ?? [],
+  };
+}
+
+export async function checkLessonExercise(
+  childId: string,
+  lessonId: string,
+  exerciseId: string,
+  response: string,
+): Promise<{ state: "missing" | "correct" | "incorrect" | "ungraded"; correctAnswer: string | null }> {
+  const identity = await getStudentIdentity(childId);
+  assertPermission(identity, "lessonsEnabled");
+  const found = (await lessonList(identity)).find((lesson) => lesson.id === lessonId);
+  if (!found) {
+    throw new AuthError("not_found", "Lesson not found.");
+  }
+  const [row] = await db
+    .select({
+      id: lessonExercises.id,
+      expectedAnswer: lessonExercises.expectedAnswer,
+      exerciseType: lessonExercises.exerciseType,
+    })
+    .from(lessonExercises)
+    .where(and(eq(lessonExercises.id, exerciseId), eq(lessonExercises.lessonId, lessonId)))
+    .limit(1);
+  if (!row) {
+    throw new AuthError("not_found", "Exercise not found.");
+  }
+  const grading = gradeLessonExercises(
+    [{ id: row.id, expectedAnswer: row.expectedAnswer, exerciseType: normalizeExerciseType(row.exerciseType) }],
+    [{ exerciseId: row.id, response }],
+  );
+  const state = grading.feedback[0]?.state ?? "missing";
+  const accepted = row.expectedAnswer
+    ? row.expectedAnswer.split("|").map((item) => item.trim()).filter(Boolean)
+    : [];
+  return {
+    state,
+    correctAnswer: state === "correct" ? null : accepted.length ? accepted.join(", ") : null,
   };
 }
 

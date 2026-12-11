@@ -38,7 +38,7 @@ type MappingRow = {
 };
 type ResourceType = "image" | "audio" | "video" | "pdf" | "text";
 type ResourceRow = { type: ResourceType; url: string; title: string };
-type ExerciseRow = { prompt: string; expectedAnswer: string };
+type ExerciseRow = { prompt: string; expectedAnswer: string; options: string; exerciseType: string };
 type SectionRow = {
   position: number;
   title: string;
@@ -63,7 +63,7 @@ const emptyMapping: MappingRow = {
   sourceReference: "",
 };
 const emptyResource = (): ResourceRow => ({ type: "text", url: "", title: "" });
-const emptyExercise = (): ExerciseRow => ({ prompt: "", expectedAnswer: "" });
+const emptyExercise = (): ExerciseRow => ({ prompt: "", expectedAnswer: "", options: "", exerciseType: "single" });
 const emptySection = (position: number): SectionRow => ({
   position,
   title: "",
@@ -241,6 +241,12 @@ function readSnapshot(snapshot: BuilderSnapshot): BuilderSnapshot {
             ? row.exercises.map((exercise) => ({
                 prompt: typeof exercise?.prompt === "string" ? exercise.prompt : "",
                 expectedAnswer: typeof exercise?.expectedAnswer === "string" ? exercise.expectedAnswer : "",
+                options: Array.isArray(exercise?.options)
+                  ? exercise.options.join(", ")
+                  : typeof exercise?.options === "string"
+                    ? exercise.options
+                    : "",
+                exerciseType: typeof exercise?.exerciseType === "string" ? exercise.exerciseType : "single",
               }))
             : [],
         }))
@@ -671,7 +677,12 @@ export function LessonBuilder() {
             .map((exercise) => ({
               prompt: exercise.prompt.trim(),
               expectedAnswer: exercise.expectedAnswer.trim() || undefined,
-            })),
+                             options: exercise.options
+                 .split(/[\n,]/)
+                 .map((item) => item.trim())
+                 .filter(Boolean),
+               exerciseType: exercise.exerciseType || "single",
+             })),
         })),
     };
   }
@@ -699,10 +710,12 @@ export function LessonBuilder() {
         url: resource.url,
         title: resource.title ?? "",
       })),
-      exercises: section.exercises.map((exercise) => ({
-        prompt: exercise.prompt,
-        expectedAnswer: exercise.expectedAnswer ?? "",
-      })),
+                    exercises: section.exercises.map((exercise) => ({
+                prompt: exercise.prompt,
+                expectedAnswer: exercise.expectedAnswer ?? "",
+                options: Array.isArray(exercise.options) ? exercise.options.join(", ") : (exercise.options ?? ""),
+                exerciseType: exercise.exerciseType ?? "single",
+              })),
     })));
     setError(null);
     setErrorFields({});
@@ -1375,7 +1388,7 @@ export function LessonBuilder() {
                 {section.exercises.length === 0 ? (
                   <p className="text-xs text-foreground/40">No practice questions yet.</p>
                 ) : section.exercises.map((exercise, exerciseIndex) => (
-                  <div key={exerciseIndex} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                  <div key={exerciseIndex} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
                     <label className="space-y-1">
                       <span className="text-[11px] text-foreground/45">Prompt</span>
                       <input
@@ -1393,6 +1406,27 @@ export function LessonBuilder() {
                         placeholder="Answer"
                         className={inputClass}
                       />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">Options (comma-separated, optional)</span>
+                      <input
+                        value={exercise.options}
+                        onChange={(event) => updateExercise(index, exerciseIndex, { options: event.target.value })}
+                        placeholder="A, B, C"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-foreground/45">Type</span>
+                      <select
+                        value={exercise.exerciseType}
+                        onChange={(event) => updateExercise(index, exerciseIndex, { exerciseType: event.target.value })}
+                        className={inputClass}
+                      >
+                        <option value="single">Single choice</option>
+                        <option value="multi">Multiple choice</option>
+                        <option value="order">Ordering</option>
+                      </select>
                     </label>
                     <button
                       type="button"

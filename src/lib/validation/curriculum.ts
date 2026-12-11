@@ -64,6 +64,8 @@ export const lessonCreateSchema = z.object({
             z.object({
               prompt: shortText(2000),
               expectedAnswer: optionalText(2000),
+              options: z.array(shortText(500)).max(10).default([]),
+              exerciseType: z.enum(["single", "multi", "order"]).default("single"),
             }),
           )
           .max(20)

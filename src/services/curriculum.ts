@@ -306,6 +306,8 @@ export async function createLesson(
             position: index + 1,
             prompt: exercise.prompt,
             expectedAnswer: clean(exercise.expectedAnswer),
+            options: Array.isArray(exercise.options) && exercise.options.length ? exercise.options : null,
+            exerciseType: exercise.exerciseType === "multi" || exercise.exerciseType === "order" ? exercise.exerciseType : "single",
           })),
         );
       }

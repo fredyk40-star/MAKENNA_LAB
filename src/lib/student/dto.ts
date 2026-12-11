@@ -68,6 +68,8 @@ export type LessonSectionDto = {
     id: string;
     position: number;
     prompt: string;
+    options: string[];
+    exerciseType: "single" | "multi" | "order";
   }>;
 };
 
@@ -90,7 +92,7 @@ export type LessonDetailDto = LessonListItem & {
     sourceReference: string | null;
   }>;
   sections: LessonSectionDto[];
-  unassignedExercises: Array<{ id: string; position: number; prompt: string }>;
+  unassignedExercises: Array<{ id: string; position: number; prompt: string; options: string[]; exerciseType: "single" | "multi" | "order" }>;
 };
 
 export type QuizListItem = {

@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 /** Reusable glass card for student-portal content. */
 export function StudentCard({
+  id,
   title,
   description,
   icon: Icon,
@@ -10,6 +11,7 @@ export function StudentCard({
   children,
   tone = "default",
 }: {
+  id?: string;
   title?: string;
   description?: string;
   icon?: LucideIcon;
@@ -20,14 +22,14 @@ export function StudentCard({
   const tones = {
     default: "border-foreground/12 bg-foreground/5",
     emerald: "border-emerald-400/20 bg-emerald-400/5",
-    violet: "border-emerald-400/20 bg-emerald-400/5",
+    violet: "border-violet-400/20 bg-violet-400/5",
     amber: "border-amber-400/20 bg-amber-400/5",
     rose: "border-rose-400/20 bg-rose-400/5",
     sky: "border-sky-400/20 bg-sky-400/5",
   };
 
   return (
-    <section className={`overflow-hidden rounded-2xl border p-5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-6 ${tones[tone]}`}>
+    <section id={id} className={`overflow-hidden rounded-2xl border p-5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-6 ${tones[tone]}`}>
       {(title || action) && (
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">

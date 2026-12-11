@@ -1881,7 +1881,7 @@ async function syncLessonSectionResourceRows(
 export async function syncLessonSectionExercises(
   sectionId: string,
   lessonId: string,
-  exercises: Array<{ prompt: string; expectedAnswer?: string }> | undefined,
+  exercises: Array<{ prompt: string; expectedAnswer?: string; options?: string[]; exerciseType?: string }> | undefined,
 ): Promise<void> {
   await db.delete(lessonExercises).where(eq(lessonExercises.sectionId, sectionId));
   if (!exercises?.length) return;
@@ -1892,6 +1892,8 @@ export async function syncLessonSectionExercises(
       position: index + 1,
       prompt: exercise.prompt,
       expectedAnswer: exercise.expectedAnswer ?? null,
+      options: exercise.options && exercise.options.length ? exercise.options : null,
+      exerciseType: exercise.exerciseType ?? "single",
     })),
   );
 }
@@ -1941,6 +1943,8 @@ async function getLessonSectionDto(sectionId: string): Promise<LessonSectionDto>
         position: lessonExercises.position,
         prompt: lessonExercises.prompt,
         expectedAnswer: lessonExercises.expectedAnswer,
+        options: lessonExercises.options,
+        exerciseType: lessonExercises.exerciseType,
       })
       .from(lessonExercises)
       .where(eq(lessonExercises.sectionId, sectionId))
@@ -1951,7 +1955,13 @@ async function getLessonSectionDto(sectionId: string): Promise<LessonSectionDto>
     ...section,
     examples: parseExamples(section.examples),
     resources,
-    exercises,
+    exercises: exercises.map((exercise) => ({
+      ...exercise,
+      options: Array.isArray(exercise.options)
+        ? exercise.options.filter((item): item is string => typeof item === "string")
+        : [],
+      exerciseType: exercise.exerciseType === "multi" || exercise.exerciseType === "order" ? exercise.exerciseType : "single",
+    })),
   };
 }
 

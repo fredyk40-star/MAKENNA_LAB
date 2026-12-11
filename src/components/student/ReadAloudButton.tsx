@@ -17,12 +17,15 @@ export function ReadAloudButton({
   language,
   label = "Read aloud",
   className = "",
+  compact = false,
 }: {
   id: string;
   text: string;
   language: unknown;
   label?: string;
   className?: string;
+  /** Icon-only control, for placing beside dense section headings. */
+  compact?: boolean;
 }) {
   const { supported, speakingId, voiceFallback, voiceAvailable, voicesReady, speak, stop } = useReadAloud(language);
   const [playbackError, setPlaybackError] = useState(false);
@@ -49,14 +52,16 @@ export function ReadAloudButton({
         aria-label={speaking ? "Stop reading" : label}
         aria-pressed={speaking}
         title={speaking ? "Stop reading" : label}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+        className={`inline-flex items-center gap-1.5 rounded-full border transition ${
+          compact ? "size-9 justify-center p-0" : "px-3 py-1.5 text-xs font-semibold"
+        } ${
           speaking
             ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-600"
             : "border-foreground/15 bg-foreground/5 text-foreground/65 hover:bg-foreground/10"
         } ${className}`}
       >
         {speaking ? <Square className="size-3.5" aria-hidden /> : <Volume2 className="size-3.5" aria-hidden />}
-        {speaking ? "Stop" : label}
+        {compact ? null : speaking ? "Stop" : label}
       </button>
       {voiceStatus && <span className="text-xs text-amber-600" role="status">{voiceStatus}</span>}
       {playbackError && (

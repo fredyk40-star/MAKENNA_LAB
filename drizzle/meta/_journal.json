@@ -211,6 +211,20 @@
       "when": 1796574999250,
       "tag": "0029_acoustic_klaw",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1796973436491,
+      "tag": "0030_lesson_exercise_options",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1796973436492,
+      "tag": "0031_lesson_exercise_type",
+      "breakpoints": true
     }
   ]
 }
