@@ -668,6 +668,50 @@ button:not(:disabled):active::after,
   padding-bottom: var(--makenna-safe-bottom);
 }
 
+/* Parent portal: cards collapse to a compact accordion on phones so long
+   report pages stay scannable. From tablet width up they are always open. */
+.parent-collapse > summary {
+  list-style: none;
+}
+
+.parent-collapse > summary::-webkit-details-marker {
+  display: none;
+}
+
+.parent-collapse-chevron {
+  transition: transform 200ms ease;
+}
+
+.parent-collapse[open] > summary .parent-collapse-chevron {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 768px) {
+  .parent-collapse > summary {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .parent-collapse > summary .parent-collapse-chevron {
+    display: none;
+  }
+
+  .parent-collapse:not([open]) > div {
+    display: block;
+  }
+}
+
+/* Printing a report must include every collapsed section. */
+@media print {
+  .parent-collapse:not([open]) > div {
+    display: block;
+  }
+
+  .parent-collapse-chevron {
+    display: none;
+  }
+}
+
 /* Student portal delight: page slides, press feedback, carousel and playful accents. */
 @keyframes student-page-enter {
   0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.995); }

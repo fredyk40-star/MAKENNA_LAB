@@ -32,12 +32,12 @@ function StatCard({
   tone: string;
 }) {
   return (
-    <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-      <div className={`flex size-10 items-center justify-center rounded-xl border ${tone}`}>
-        <Icon className="size-5" aria-hidden />
+    <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:p-4">
+      <div className={`flex size-8 items-center justify-center rounded-xl border sm:size-10 ${tone}`}>
+        <Icon className="size-4 sm:size-5" aria-hidden />
       </div>
-      <p className="mt-4 text-2xl font-bold text-foreground">{value}</p>
-      <p className="mt-1 text-xs text-foreground/55">{label}</p>
+      <p className="mt-2 text-lg font-bold leading-tight text-foreground sm:mt-4 sm:text-2xl">{value}</p>
+      <p className="mt-0.5 text-[11px] leading-snug text-foreground/55 sm:mt-1 sm:text-xs">{label}</p>
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
         <StatCard icon={Users} label="Registered children" value={data.summary.childCount} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
         <StatCard icon={BookOpenCheck} label="Lessons completed" value={data.summary.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-600" />
         <StatCard icon={Target} label="Average quiz score" value={data.summary.averageQuizScore === null ? "—" : `${data.summary.averageQuizScore}%`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
@@ -67,7 +67,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
         <StatCard icon={Headphones} label="KG phonics progress" value={`${data.summary.kgPhonicsProgress.completedSoundGroups.length}/${data.summary.kgPhonicsProgress.totalSoundGroups} sound groups`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <ParentCard
             title="Your learners"
@@ -140,7 +140,7 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
         </ParentCard>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <ParentCard title="Recently completed lessons" description="The latest learning wins across your children." icon={BookOpenCheck} href="/parent/progress">
           {data.recentLessons.length === 0 ? (
             <p className="text-sm text-foreground/50">No completed lessons yet.</p>
@@ -201,6 +201,8 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
         description="Updates about your children's learning activity."
         icon={BellRing}
         tone="rose"
+        collapsible
+        defaultOpen={data.notifications.some((item) => !item.read)}
         action={
           <Link href="/parent/notifications" className="rounded-full border border-foreground/15 px-4 py-2 text-xs font-semibold text-foreground/75 transition hover:bg-foreground/10">
             View all

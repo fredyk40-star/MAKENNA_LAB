@@ -69,21 +69,21 @@ export default async function ReportsPage({ searchParams }: Props) {
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <Target className="size-5 text-emerald-600" aria-hidden />
-            <p className="mt-4 text-2xl font-bold text-foreground">{average === null ? "—" : `${average}%`}</p>
-            <p className="mt-1 text-xs text-foreground/55">Average quiz score</p>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:p-4">
+            <Target className="size-4 text-emerald-600 sm:size-5" aria-hidden />
+            <p className="mt-2 text-lg font-bold leading-tight text-foreground sm:mt-4 sm:text-2xl">{average === null ? "—" : `${average}%`}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-foreground/55 sm:mt-1 sm:text-xs">Average quiz score</p>
           </div>
-          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <Award className="size-5 text-amber-600" aria-hidden />
-            <p className="mt-4 text-2xl font-bold text-foreground">{rows.reduce((sum, row) => Math.max(sum, row.achievements), 0)}</p>
-            <p className="mt-1 text-xs text-foreground/55">Most badges by one child</p>
+          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:p-4">
+            <Award className="size-4 text-amber-600 sm:size-5" aria-hidden />
+            <p className="mt-2 text-lg font-bold leading-tight text-foreground sm:mt-4 sm:text-2xl">{rows.reduce((sum, row) => Math.max(sum, row.achievements), 0)}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-foreground/55 sm:mt-1 sm:text-xs">Most badges by one child</p>
           </div>
-          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-            <Flame className="size-5 text-emerald-600" aria-hidden />
-            <p className="mt-4 text-2xl font-bold text-foreground">{rows.reduce((sum, row) => Math.max(sum, row.xpTotal), 0)}</p>
-            <p className="mt-1 text-xs text-foreground/55">Highest XP total</p>
+          <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:p-4">
+            <Flame className="size-4 text-emerald-600 sm:size-5" aria-hidden />
+            <p className="mt-2 text-lg font-bold leading-tight text-foreground sm:mt-4 sm:text-2xl">{rows.reduce((sum, row) => Math.max(sum, row.xpTotal), 0)}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-foreground/55 sm:mt-1 sm:text-xs">Highest XP total</p>
           </div>
         </div>
 
@@ -138,7 +138,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           )}
         </ParentCard>
 
-        <ParentCard title="Rewards snapshot" description="Levels, stars, streaks and badges earned through real activity." icon={Star} tone="violet">
+        <ParentCard title="Rewards snapshot" description="Levels, stars, streaks and badges earned through real activity." icon={Star} tone="violet" collapsible>
           {insights.length === 0 ? (
             <p className="text-sm text-foreground/50">Add a child profile to start tracking rewards.</p>
           ) : (
@@ -176,7 +176,7 @@ export default async function ReportsPage({ searchParams }: Props) {
           )}
         </ParentCard>
 
-        <ParentCard title="Assessment details" description="Graded results with correct-answer counts and revision guidance." icon={FileBarChart} tone="violet">
+        <ParentCard title="Assessment details" description="Graded results with correct-answer counts and revision guidance." icon={FileBarChart} tone="violet" collapsible>
           {insights.every((insight) => insight.quizResults.length === 0) ? (
             <p className="text-sm text-foreground/50">Detailed results will appear after an assessment is submitted.</p>
           ) : (

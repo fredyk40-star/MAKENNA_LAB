@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { BookA, CheckCircle2, ChevronLeft, ChevronRight, Search, Shuffle, Sparkles, Volume2 } from "lucide-react";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { useReadAloud } from "@/lib/pwa/speech";
 
 type Word = {
   id: string;
@@ -41,6 +42,9 @@ export function VocabularyClient({
   const railRef = useRef<HTMLDivElement | null>(null);
   const detailRef = useRef<HTMLElement | null>(null);
   const { post } = useAuthFetch();
+  // Shared engine: picks the best installed device voice and respects the
+  // learner's read-aloud preference, unlike a bare SpeechSynthesisUtterance.
+  const { speak: speakWithEngine, stop: stopSpeech, speakingId } = useReadAloud("en");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -53,12 +57,12 @@ export function VocabularyClient({
 
   const active = filtered.find((w) => w.id === activeId) ?? filtered[0] ?? wordOfDay ?? initialWords[0] ?? null;
 
-  function speak(text: string) {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
+  function speak(id: string, text: string) {
+    if (speakingId === id) {
+      stopSpeech(id);
+      return;
+    }
+    speakWithEngine(id, text);
   }
 
   function markLearned(wordId: string) {
@@ -143,10 +147,12 @@ export function VocabularyClient({
               <>
                 <button
                   type="button"
-                  onClick={() => speak(`${wordOfDay.word}. ${wordOfDay.definition}`)}
+                  onClick={() => speak("vocab-word-of-day", `${wordOfDay.word}. ${wordOfDay.definition}`)}
+                  aria-pressed={speakingId === "vocab-word-of-day"}
                   className="inline-flex items-center gap-2 rounded-full border border-card-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-surface"
                 >
-                  <Volume2 className="size-4" aria-hidden /> Listen
+                  <Volume2 className="size-4" aria-hidden />
+                  {speakingId === "vocab-word-of-day" ? "Stop" : "Listen"}
                 </button>
                 <button
                   type="button"
@@ -263,8 +269,19 @@ export function VocabularyClient({
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => stepWord(-1)} className="rounded-full border border-foreground/15 bg-foreground/5 p-2.5 text-foreground/75 hover:bg-foreground/10" aria-label="Previous word"><ChevronLeft className="size-4" /></button>
                 <button type="button" onClick={() => stepWord(1)} className="rounded-full border border-foreground/15 bg-foreground/5 p-2.5 text-foreground/75 hover:bg-foreground/10" aria-label="Next word"><ChevronRight className="size-4" /></button>
-                <button type="button" onClick={() => speak(`${active.word}. ${active.definition}. Example: ${active.exampleSentence ?? ""}`)} className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-foreground/10">
-                  <Volume2 className="size-4" aria-hidden /> Listen
+                <button
+                  type="button"
+                  onClick={() =>
+                    speak(
+                      `vocab-${active.id}`,
+                      `${active.word}. ${active.definition}. Example: ${active.exampleSentence ?? ""}`,
+                    )
+                  }
+                  aria-pressed={speakingId === `vocab-${active.id}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-foreground/10"
+                >
+                  <Volume2 className="size-4" aria-hidden />
+                  {speakingId === `vocab-${active.id}` ? "Stop" : "Listen"}
                 </button>
               </div>
             </div>

@@ -92,6 +92,7 @@ export function ChildNotificationPreferences({
       description={`Choose which alerts ${childName} receives and whether they can change them.`}
       icon={BellRing}
       tone="emerald"
+      collapsible
     >
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading notification preferences…</p>

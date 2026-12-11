@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { speakText } from "@/components/child/SpeakButton";
 import { READ_ALONG_SENTENCES, type ReadAlongLevel } from "@/constants/sentences";
 import { getInstalledVoices } from "@/lib/speech/engine";
+import { isSpeechEnabled } from "@/lib/speech/preferences";
 import { pickVoice } from "@/lib/speech/voices";
 
 const LEVELS = [...new Set(READ_ALONG_SENTENCES.map((sentence) => sentence.level))];
@@ -84,6 +85,10 @@ export function KaraokeReader() {
 
     stopReading();
     setReaderMessage("");
+    if (!isSpeechEnabled()) {
+      setReaderMessage("Read-aloud is turned off. Tap the Voice button at the top to turn it back on.");
+      return;
+    }
     const voice = pickVoice("en-GB", getInstalledVoices());
     if (!voice) {
       setReaderMessage("No offline English voice is installed. Install a device voice to read aloud.");
@@ -147,6 +152,11 @@ export function KaraokeReader() {
     stopReading();
     setReaderMessage("");
     setActiveWordIndex(index);
+    if (!isSpeechEnabled()) {
+      setActiveWordIndex(null);
+      setReaderMessage("Read-aloud is turned off. Tap the Voice button at the top to turn it back on.");
+      return;
+    }
     if (!speakText(rawWord.replace(/[.,!?]/g, ""))) {
       setActiveWordIndex(null);
       setReaderMessage("No offline English voice is installed. Install a device voice to read aloud.");

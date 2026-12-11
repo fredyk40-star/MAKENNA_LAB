@@ -36,12 +36,12 @@ export function ChildPortalShell({
 
   return (
     <div
-      className="min-h-screen bg-background pb-20 md:pb-6"
+      className="min-h-screen bg-background pb-[calc(4.5rem+var(--makenna-safe-bottom))] md:pb-6"
       data-child-portal
       data-theme={theme}
     >
       <Navbar mode="portal" />
-      <main className="animate-fade-in-up flex-1 px-4 pb-6 pt-20">
+      <main className="animate-fade-in-up flex-1 px-3.5 pb-6 pt-[calc(var(--header-height)+var(--makenna-safe-top)+0.75rem)] sm:px-4">
         {showSignedInChrome && (
           <>
             <ChildWorldSwitcher avatarId={avatarId} firstName={firstName} />

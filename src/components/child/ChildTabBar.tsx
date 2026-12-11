@@ -33,7 +33,7 @@ export function ChildTabBar() {
 
   return (
     <nav
-      className="pb-safe fixed bottom-0 left-0 right-0 z-50 flex min-h-16 items-center justify-around border-t border-card-border bg-background/95 px-1 shadow-2xl shadow-black/25 backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 flex min-h-16 items-stretch justify-around gap-0.5 border-t border-card-border bg-background/95 px-1 pb-[var(--makenna-safe-bottom)] pt-1 shadow-2xl shadow-black/25 backdrop-blur-xl md:hidden"
       aria-label="Child portal main navigation"
     >
       {tabs.map((tab) => {
@@ -50,7 +50,7 @@ export function ChildTabBar() {
             href={tab.href}
             onClick={() => playChildFeedback("tap")}
             className={cn(
-              "relative flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-all duration-200",
+              "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition-all duration-200",
               isActive
                 ? "scale-105 text-primary"
                 : "text-foreground/60 hover:text-foreground active:scale-95",

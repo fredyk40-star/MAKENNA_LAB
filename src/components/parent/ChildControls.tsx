@@ -144,7 +144,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
       <ParentCard
@@ -222,7 +222,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
         </button>
       </ParentCard>
 
-      <ParentCard title="Reset child PIN" description="Only the Argon2id hash is stored; the raw PIN is never saved." icon={KeyRound} tone="violet">
+      <ParentCard title="Reset child PIN" description="Only the Argon2id hash is stored; the raw PIN is never saved." icon={KeyRound} tone="violet" collapsible>
         <p className="mb-4 text-xs text-foreground/45">Last PIN change: {formatDate(child.pinUpdatedAt)}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="New PIN" htmlFor="reset-pin" hint="4–6 digits; never the child's birth date.">
@@ -242,7 +242,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
         </button>
       </ParentCard>
 
-      <ParentCard title="Parent consent" description="Consent is required for child sign-in. Withdrawing it immediately revokes child sessions." icon={ShieldCheck} tone="emerald">
+      <ParentCard title="Parent consent" description="Consent is required for child sign-in. Withdrawing it immediately revokes child sessions." icon={ShieldCheck} tone="emerald" collapsible>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-foreground/10 bg-foreground/5 p-4">
           <div>
             <p className="text-sm font-medium text-foreground">
@@ -268,7 +268,7 @@ export function ChildControls({ child }: { child: ChildDto }) {
         </div>
       </ParentCard>
 
-      <ParentCard title="Request profile deletion" description="Requests are reviewed by an administrator; nothing is deleted automatically." icon={Trash2} tone="rose">
+      <ParentCard title="Request profile deletion" description="Requests are reviewed by an administrator; nothing is deleted automatically." icon={Trash2} tone="rose" collapsible>
         <Field label="Reason" htmlFor="delete-reason">
           <textarea
             id="delete-reason"

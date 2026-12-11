@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -57,6 +58,17 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
   const visibleLinks = showMarketingLinks
     ? NAV_LINKS
     : NAV_LINKS.filter((link) => link.label === "Contact");
+
+  // Signed-in staff and parents get a palette picker in their portal header.
+  // The child portal keeps its per-child theme, so it is excluded here.
+  const themeRole =
+    auth?.authenticated && !pathname.startsWith("/child")
+      ? pathname.startsWith("/developer")
+        ? ("developer" as const)
+        : pathname.startsWith("/parent")
+          ? ("parent" as const)
+          : null
+      : null;
 
   const actions: HeaderAction[] = (() => {
     if (auth?.authenticated) {
@@ -115,6 +127,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
+          {themeRole ? <PortalThemePicker role={themeRole} /> : null}
           {actions.map((action) => (
             <Link
               key={action.href}
@@ -166,6 +179,12 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
               </a>
             ))}
           </div>
+          {themeRole ? (
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-card-border bg-card/60 px-4 py-2.5">
+              <span className="text-sm font-medium text-foreground/80">Theme</span>
+              <PortalThemePicker role={themeRole} />
+            </div>
+          ) : null}
           <div className="mt-4 flex flex-col gap-3">
             {actions.map((action) => (
               <Link

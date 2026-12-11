@@ -6,6 +6,7 @@ import { SkipToContent } from "@/components/layout/SkipToContent";
 import { StudentNav } from "@/components/student/StudentNav";
 import { StudentDelight } from "@/components/student/StudentDelight";
 import { StudentRailAccount } from "@/components/student/StudentRailAccount";
+import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 import { StudentTopBar } from "@/components/student/StudentTopBar";
 import { kgLevelFromLabel } from "@/lib/kg/curriculum";
 import { personalize } from "@/lib/student/personalization";
@@ -62,6 +63,10 @@ export function StudentShell({
               <Sparkles className="size-3.5" aria-hidden /> {identity.ageGroup.name}
             </p>
             <p className="mt-2 text-xs leading-relaxed opacity-80">{tone.tagline}</p>
+          </div>
+          <div className="mt-4 flex items-center justify-between rounded-2xl border border-foreground/10 bg-foreground/5 px-4 py-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-foreground/55">Theme</span>
+            <PortalThemePicker role="student" />
           </div>
           <StudentRailAccount
             firstName={identity.firstName}

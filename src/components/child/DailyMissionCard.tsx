@@ -7,6 +7,7 @@ import { CalendarCheck2, CheckCircle2, Flame, Sparkles, Volume2 } from "lucide-r
 
 import { DAILY_LEARNING_CACHE_KEY, getUtcDateKey } from "@/lib/daily-learning";
 import { enqueueSubmission, syncPendingQueue } from "@/lib/pwa/offline-queue";
+import { speakText } from "@/lib/speech/engine";
 
 type Assignment = {
   id: string;
@@ -101,16 +102,9 @@ async function queueCompletion(assignmentId: string): Promise<void> {
 }
 
 function speakMission(text: string) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95;
-    utterance.pitch = 1.05;
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Speech is optional; ignore unsupported browsers.
-  }
+  // Route through the shared engine so the best installed device voice is
+  // used and the child's speech on/off and speed preferences apply.
+  speakText(text);
 }
 
 function friendlyWorld(world: string): string {

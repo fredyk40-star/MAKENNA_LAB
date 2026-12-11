@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,13 +9,16 @@ import {
   Bot,
   FileBarChart,
   LayoutDashboard,
+  Menu,
   MonitorSmartphone,
   Settings,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
+import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 import { useNavBadgeCounts } from "@/hooks/use-nav-badge-counts";
 import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 
@@ -36,6 +40,8 @@ const LINKS: ParentNavLink[] = [
   { href: "/parent/settings", label: "Settings", icon: Settings },
 ];
 
+const MOBILE_PRIMARY = ["/parent/dashboard", "/parent/notifications", "/parent/children", "/parent/progress"];
+
 const SECTIONS = [
   {
     label: "Family",
@@ -56,6 +62,39 @@ function isActive(pathname: string, href: string): boolean {
 export function ParentNav({ variant = "sidebar" }: { variant?: "sidebar" | "bottom" }) {
   const pathname = usePathname();
   const collapsed = useRailCollapsed();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [lastPath, setLastPath] = useState(pathname);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const morePanelRef = useRef<HTMLDivElement>(null);
+
+  // Close the phone "More" sheet whenever the route changes. Adjusting state
+  // during render is React's recommended alternative to a reset effect.
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    if (moreOpen) setMoreOpen(false);
+  }
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+      }
+    }
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (morePanelRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
+      setMoreOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [moreOpen]);
   const unread =
     useNavBadgeCounts<number>({
       url: "/api/parent/nav-counts",
@@ -68,12 +107,53 @@ export function ParentNav({ variant = "sidebar" }: { variant?: "sidebar" | "bott
     }) ?? 0;
 
   if (variant === "bottom") {
+    const primary = LINKS.filter(({ href }) => MOBILE_PRIMARY.includes(href));
+    const moreLinks = LINKS.filter(({ href }) => !MOBILE_PRIMARY.includes(href));
+    const moreActive = moreLinks.some(({ href }) => isActive(pathname, href));
+
     return (
       <nav
         aria-label="Parent portal navigation"
         className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-0.5 border-t border-foreground/10 bg-card/95 px-1.5 pb-[var(--makenna-safe-bottom)] pt-1 backdrop-blur-xl md:hidden"
       >
-        {LINKS.map(({ href, label, mobileLabel, icon: Icon }) => {
+        {moreOpen && (
+          <div
+            ref={morePanelRef}
+            id="parent-mobile-more"
+            role="dialog"
+            aria-modal="false"
+            aria-label="More parent sections"
+            className="absolute inset-x-2 bottom-full mb-2 rounded-2xl border border-card-border bg-surface shadow-2xl shadow-black/25 backdrop-blur-xl"
+          >
+            <div className="grid grid-cols-2 gap-1.5 p-2">
+              {moreLinks.map(({ href, label, mobileLabel, icon: Icon }) => {
+                const active = isActive(pathname, href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition active:scale-95 ${
+                      active
+                        ? "border-primary/40 bg-primary/15 text-foreground"
+                        : "border-card-border bg-card text-foreground hover:bg-surface"
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden />
+                    <span className="truncate">{mobileLabel ?? label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-between border-t border-card-border px-4 py-2.5">
+              <span className="text-sm font-medium text-foreground/75">Theme</span>
+              <PortalThemePicker role="parent" menuPlacement="up" />
+            </div>
+          </div>
+        )}
+
+        {primary.map(({ href, label, mobileLabel, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link
@@ -96,6 +176,22 @@ export function ParentNav({ variant = "sidebar" }: { variant?: "sidebar" | "bott
             </Link>
           );
         })}
+
+        <button
+          ref={moreButtonRef}
+          type="button"
+          onClick={() => setMoreOpen((value) => !value)}
+          aria-expanded={moreOpen}
+          aria-controls={moreOpen ? "parent-mobile-more" : undefined}
+          className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[10px] font-semibold transition sm:text-[11px] ${
+            moreActive || moreOpen ? "bg-primary/15 text-foreground" : "text-foreground/55"
+          }`}
+        >
+          <span className="relative">
+            {moreOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          </span>
+          <span>More</span>
+        </button>
       </nav>
     );
   }

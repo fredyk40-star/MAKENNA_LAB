@@ -188,9 +188,12 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
 
   const runSpeech = useCallback(
     (session: number, text: string, totalMs: number) => {
+      // A child who turned read-aloud off still gets the timed page turn, but
+      // no voice — the same rule every other Listen control follows.
+      const preferences = getSpeechPreferencesSnapshot();
       const synth =
         typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-      if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
+      if (!preferences.enabled || !synth || typeof SpeechSynthesisUtterance === "undefined") {
         setSpeechUnavailable(true);
         runTimer(session, totalMs, progressRef.current);
         return;
@@ -226,7 +229,7 @@ export function useStoryNarration({ onFinished }: UseStoryNarrationOptions) {
         finish();
       }, Math.round(totalMs * 1.5) + 3_000);
 
-      const rate = applySpeechRate(0.85, getSpeechPreferencesSnapshot().rate);
+      const rate = applySpeechRate(0.85, preferences.rate);
       let chunkIndex = 0;
       let wordOffset = 0;
 

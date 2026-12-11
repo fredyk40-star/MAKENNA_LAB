@@ -19,7 +19,7 @@ export function ParentAccountBar({ user }: { user: PublicUser }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
           Welcome back

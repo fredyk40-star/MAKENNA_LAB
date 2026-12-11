@@ -25,6 +25,7 @@ import {
 import type { StudentPermissions } from "@/lib/student/dto";
 import { playStudentSound } from "@/lib/student/sound";
 import { CountBadge } from "@/components/shared/CountBadge";
+import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 
 type NavLink = {
@@ -177,6 +178,10 @@ export function StudentNav({
             aria-label="More student sections"
             className="absolute inset-x-2 bottom-full mb-2 grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-card-border bg-surface p-3 shadow-2xl backdrop-blur-xl"
           >
+            <div className="col-span-2 flex items-center justify-between rounded-xl border border-card-border bg-card px-3 py-2">
+              <span className="text-sm font-medium text-foreground/75">Theme</span>
+              <PortalThemePicker role="student" />
+            </div>
             {moreLinks.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (
