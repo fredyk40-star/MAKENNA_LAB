@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
+import { useNavBadgeCounts } from "@/hooks/use-nav-badge-counts";
 import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 
 type ParentNavLink = {
@@ -56,22 +56,16 @@ function isActive(pathname: string, href: string): boolean {
 export function ParentNav({ variant = "sidebar" }: { variant?: "sidebar" | "bottom" }) {
   const pathname = usePathname();
   const collapsed = useRailCollapsed();
-  const [unread, setUnread] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/parent/nav-counts", { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { counts?: { unreadNotifications?: number } } | null) => {
-        if (active && data?.counts) setUnread(data.counts.unreadNotifications ?? 0);
-      })
-      .catch(() => {
-        // Badges are supplementary; navigation still works without counts.
-      });
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
+  const unread =
+    useNavBadgeCounts<number>({
+      url: "/api/parent/nav-counts",
+      select: (data) => {
+        const counts = (data as { counts?: { unreadNotifications?: number } } | null)?.counts;
+        return typeof counts?.unreadNotifications === "number" ? counts.unreadNotifications : 0;
+      },
+      events: ["makenna:notifications-read", "makenna:parent-notifications-read"],
+      refreshKey: pathname,
+    }) ?? 0;
 
   if (variant === "bottom") {
     return (

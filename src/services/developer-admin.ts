@@ -606,16 +606,50 @@ export async function markSupportMessagesRead(userId: string): Promise<number> {
 }
 
 /**
- * Marks every unread notification for a user as read. Returns the number of
- * notifications that were flipped so callers can report accurate progress.
+ * Marks every unread notification in the platform as read from the developer
+ * notification records panel, which lists rows for all accounts. Returns the
+ * number of notifications that were flipped so callers can report accurate
+ * progress.
  */
-export async function markAllDeveloperNotificationsRead(userId: string): Promise<number> {
-  const result = await db
+export async function markAllDeveloperNotificationsRead(): Promise<number> {
+  const [result] = await db
     .update(notifications)
     .set({ read: true, readAt: new Date() })
-    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)));
-  const affectedRows = (result as { affectedRows?: number | bigint }).affectedRows;
-  return Number(affectedRows ?? 0);
+    .where(eq(notifications.read, false));
+  return Number(result?.affectedRows ?? 0);
+}
+
+/** Marks or unmarks the selected notification rows shown in the developer panel. */
+export async function bulkSetDeveloperNotificationsRead(ids: string[], read: boolean): Promise<number> {
+  if (ids.length === 0) return 0;
+  const [result] = await db
+    .update(notifications)
+    .set({ read, readAt: read ? new Date() : null })
+    .where(inArray(notifications.id, ids));
+  return Number(result?.affectedRows ?? 0);
+}
+
+export async function bulkDeleteDeveloperNotifications(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const [result] = await db.delete(notifications).where(inArray(notifications.id, ids));
+  return Number(result?.affectedRows ?? 0);
+}
+
+/** Marks only the selected contact messages as reviewed. */
+export async function markSupportMessagesReadByIds(userId: string, ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const [result] = await db
+    .update(notifications)
+    .set({ read: true, readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.type, "contact"),
+        eq(notifications.read, false),
+        inArray(notifications.id, ids),
+      ),
+    );
+  return Number(result?.affectedRows ?? 0);
 }
 
 /** Counts used by navigation badges and dashboard quick actions. */

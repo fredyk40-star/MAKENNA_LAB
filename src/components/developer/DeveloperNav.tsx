@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 
 import { CountBadge } from "@/components/shared/CountBadge";
+import { useNavBadgeCounts } from "@/hooks/use-nav-badge-counts";
 import { RailSection, useRailCollapsed } from "@/components/layout/PortalSidebar";
 import { developerNav } from "@/lib/developer/ui-config";
 import { cn } from "@/lib/utils";
@@ -169,7 +170,15 @@ function badgeFor(
 export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
   const pathname = usePathname();
   const collapsed = useRailCollapsed();
-  const [counts, setCounts] = useState<NavCounts | null>(null);
+  const counts = useNavBadgeCounts<NavCounts>({
+    url: "/api/developer/nav-counts",
+    select: (data) => {
+      const next = (data as { counts?: NavCounts } | null)?.counts;
+      return next ?? null;
+    },
+    events: ["makenna:support-read", "makenna:developer-notifications-read", "makenna:notifications-read"],
+    refreshKey: pathname,
+  });
   const mobileNavRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -178,26 +187,6 @@ export function DeveloperNav({ variant = "sidebar" }: { variant?: "sidebar" | "m
       ?.querySelector<HTMLElement>('[aria-current="page"]')
       ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [pathname, variant]);
-
-  useEffect(() => {
-    let active = true;
-    function refreshCounts() {
-      fetch("/api/developer/nav-counts", { credentials: "include", cache: "no-store" })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data: { counts?: NavCounts } | null) => {
-          if (active && data?.counts) setCounts(data.counts);
-        })
-        .catch(() => {
-          // Badges are supplementary; navigation still works without counts.
-        });
-    }
-    refreshCounts();
-    window.addEventListener("makenna:support-read", refreshCounts);
-    return () => {
-      active = false;
-      window.removeEventListener("makenna:support-read", refreshCounts);
-    };
-  }, [pathname]);
 
   if (variant === "mobile") {
     return (

@@ -44,6 +44,8 @@ export function AiReviewManager() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState<Message>(null);
   const [busyId, setBusyId] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -62,6 +64,7 @@ export function AiReviewManager() {
         throw new Error(safetyData.error?.message ?? "Unable to load safety events.");
       }
       setGenerated(generatedData.items ?? []);
+      setSelectedIds((current) => current.filter((id) => (generatedData.items ?? []).some((item) => item.id === id)));
       setEvents(safetyData.items ?? []);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to load AI review data.");
@@ -90,6 +93,46 @@ export function AiReviewManager() {
     }
     setMessage({ tone: "success", text: `Content ${decision}.` });
     await load();
+  }
+
+  async function bulkReview(decision: "approved" | "rejected") {
+    if (!ready || bulkBusy || selectedIds.length === 0) return;
+    const selectedItems = generated.filter((item) => selectedIds.includes(item.id));
+    const ids = decision === "approved"
+      ? selectedItems.filter((item) => !needsRescreen(item)).map((item) => item.id)
+      : selectedItems.map((item) => item.id);
+    if (ids.length === 0) {
+      setMessage({ tone: "error", text: "Content changed after moderation. Re-screen selected items before approving." });
+      return;
+    }
+    const skipped = selectedItems.length - ids.length;
+    if (!window.confirm(`${decision === "approved" ? "Approve" : "Reject"} ${ids.length} selected item(s)?`)) return;
+    setBulkBusy(true);
+    setMessage(null);
+    const result = await post("/api/developer/ai/generated-content/bulk-review", {
+      action: decision === "approved" ? "approve" : "reject",
+      ids,
+    });
+    setBulkBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Unable to record the bulk review." });
+      return;
+    }
+    const affected = typeof result.affected === "number" ? result.affected : ids.length;
+    setMessage({
+      tone: "success",
+      text: `${affected} item(s) ${decision}${skipped > 0 ? `; ${skipped} skipped because they need re-screening` : ""}.`,
+    });
+    setSelectedIds([]);
+    await load();
+  }
+
+  function toggleRow(id: string) {
+    setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }
+
+  function toggleAll() {
+    setSelectedIds((current) => current.length === generated.length ? [] : generated.map((item) => item.id));
   }
 
   async function rescreen(item: Generated) {
@@ -138,12 +181,31 @@ export function AiReviewManager() {
           <DeveloperEmptyState title="Nothing to review" description="Generated content will appear here after an AI job completes." />
         ) : (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3">
+              <label className="flex items-center gap-2 text-xs text-foreground/65">
+                <input type="checkbox" aria-label="Select all generated content" checked={generated.length > 0 && selectedIds.length === generated.length} onChange={toggleAll} className="size-4 accent-emerald-400" />
+                Select all
+              </label>
+              <span className="text-xs text-foreground/45">{selectedIds.length} selected</span>
+              <button type="button" disabled={!ready || bulkBusy || selectedIds.length === 0} onClick={() => void bulkReview("approved")} className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-600 disabled:opacity-40">
+                {bulkBusy ? "Working…" : "Approve selected"}
+              </button>
+              <button type="button" disabled={!ready || bulkBusy || selectedIds.length === 0} onClick={() => void bulkReview("rejected")} className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40">
+                {bulkBusy ? "Working…" : "Reject selected"}
+              </button>
+              {selectedIds.length > 0 && (
+                <button type="button" onClick={() => setSelectedIds([])} className="ml-auto text-xs text-foreground/50 underline">Clear selection</button>
+              )}
+            </div>
             {generated.map((item) => (
               <div key={item.id} className="rounded-2xl border border-foreground/10 bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground/85">{item.contentType} · {item.reviewStatus} · {item.safetyStatus}</p>
-                    <p className="text-xs text-foreground/40">{new Date(item.createdAt).toLocaleString()}</p>
+                  <div className="flex items-start gap-3">
+                    <input type="checkbox" aria-label={`Select ${item.contentType} item`} checked={selectedIds.includes(item.id)} onChange={() => toggleRow(item.id)} className="mt-1 size-4 accent-emerald-400" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground/85">{item.contentType} · {item.reviewStatus} · {item.safetyStatus}</p>
+                      <p className="text-xs text-foreground/40">{new Date(item.createdAt).toLocaleString()}</p>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button

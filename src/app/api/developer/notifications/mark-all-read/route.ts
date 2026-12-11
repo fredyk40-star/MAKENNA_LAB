@@ -15,7 +15,7 @@ export async function POST(request: Request) {
       (await rateLimitGuard(request, "developer-notifications-read-all", 60, 60 * 1000, context.user.id));
     if (guarded) return guarded;
 
-    const marked = await markAllDeveloperNotificationsRead(context.user.id);
+    const marked = await markAllDeveloperNotificationsRead();
     return NextResponse.json(
       { ok: true, marked },
       { headers: { "Cache-Control": "private, no-store" } },

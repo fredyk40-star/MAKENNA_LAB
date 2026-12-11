@@ -37,6 +37,12 @@ export const listQuerySchema = z.object({
 
 export const idParamSchema = z.object({ id: z.string().min(1).max(80) });
 
+/** Bulk row selection posted by the developer tables. */
+export const bulkIdsSchema = z.object({
+  action: z.string().trim().min(1).max(40),
+  ids: z.array(z.string().trim().min(1).max(80)).min(1).max(200),
+});
+
 export const statusActionSchema = z.object({
   status: z.enum(["active", "suspended", "paused", "inactive", "pending"]),
   reason: z.string().trim().max(500).optional(),

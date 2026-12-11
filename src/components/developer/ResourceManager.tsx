@@ -70,6 +70,8 @@ export function ResourceManager({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [dynamicOptions, setDynamicOptions] = useState<Record<string, { value: string; label: string }[]>>({});
   const { post, patch, del, ready, csrfError } = useAuthFetch();
@@ -104,6 +106,7 @@ export function ResourceManager({
         throw new Error(data.error?.message ?? "Unable to load records.");
       }
       setItems(data.items);
+      setSelectedIds((current) => current.filter((id) => data.items!.some((row) => row.id === id)));
       setPagination(data.pagination ?? { page: 1, pageSize: 20, total: 0, totalPages: 1 });
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Unable to load records.");
@@ -159,6 +162,47 @@ export function ResourceManager({
     setForm({});
   }
 
+  /** Notification badges read the same records, so let them refresh too. */
+  function announceMutation() {
+    if (config.key === "notifications") {
+      window.dispatchEvent(new Event("makenna:developer-notifications-read"));
+    }
+  }
+
+  function toggleRow(id: string) {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+    );
+  }
+
+  function toggleAll() {
+    setSelectedIds((current) =>
+      current.length === items.length ? [] : items.map((row) => row.id),
+    );
+  }
+
+  async function runBulkAction(action: NonNullable<ResourceUiConfig["bulkActions"]>[number]) {
+    if (!ready || bulkBusy || selectedIds.length === 0) return;
+    if (!window.confirm(action.confirm.replace("{count}", String(selectedIds.length)))) return;
+    setBulkBusy(true);
+    setMessage(null);
+    const result = await post(`${config.api}/bulk`, { action: action.action, ids: selectedIds });
+    setBulkBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? "Bulk action failed. Please try again." });
+      return;
+    }
+    const affected = typeof result.affected === "number" ? result.affected : selectedIds.length;
+    const failed = typeof result.failed === "number" ? result.failed : 0;
+    setMessage({
+      tone: failed > 0 ? "info" : "success",
+      text: `${action.label}: ${affected} record(s) updated${failed > 0 ? `, ${failed} skipped` : ""}.`,
+    });
+    setSelectedIds([]);
+    announceMutation();
+    setRefreshKey((key) => key + 1);
+  }
+
   function payload(): Record<string, unknown> {
     const result: Record<string, unknown> = {};
     for (const field of config.fields) {
@@ -192,6 +236,7 @@ export function ResourceManager({
     }
     setMessage({ tone: "success", text: editing ? "Record updated." : "Record created." });
     closeForm();
+    announceMutation();
     setRefreshKey((key) => key + 1);
   }
 
@@ -225,6 +270,7 @@ export function ResourceManager({
     }
     setDeleting(null);
     setMessage({ tone: "success", text: "Record deleted." });
+    announceMutation();
     setRefreshKey((key) => key + 1);
   }
 
@@ -294,6 +340,34 @@ export function ResourceManager({
 
       {loadError && <Alert tone="error">{loadError}</Alert>}
 
+      {config.bulkActions && config.bulkActions.length > 0 && selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] p-3">
+          <span className="text-sm font-medium text-foreground/80">{selectedIds.length} selected</span>
+          {config.bulkActions.map((action) => (
+            <button
+              key={action.action}
+              type="button"
+              disabled={!ready || bulkBusy}
+              onClick={() => void runBulkAction(action)}
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-40 ${
+                action.tone === "danger"
+                  ? "border-rose-400/30 bg-rose-400/10 text-rose-600 hover:bg-rose-400/20"
+                  : "border-emerald-400/30 bg-emerald-400/10 text-emerald-600 hover:bg-emerald-400/20"
+              }`}
+            >
+              {bulkBusy ? "Working…" : action.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setSelectedIds([])}
+            className="ml-auto text-xs text-foreground/50 underline"
+          >
+            Clear selection
+          </button>
+        </div>
+      )}
+
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-5">
@@ -313,6 +387,17 @@ export function ResourceManager({
             <table className="responsive-table w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
+                  {config.bulkActions && config.bulkActions.length > 0 && (
+                    <th className="w-10 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all rows on this page"
+                        checked={items.length > 0 && selectedIds.length === items.length}
+                        onChange={toggleAll}
+                        className="size-4 accent-emerald-400"
+                      />
+                    </th>
+                  )}
                   {config.columns.map((column) => (
                     <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
                   ))}
@@ -322,6 +407,17 @@ export function ResourceManager({
               <tbody className="divide-y divide-white/5">
                 {items.map((row) => (
                   <tr key={row.id} className="transition hover:bg-surface">
+                    {config.bulkActions && config.bulkActions.length > 0 && (
+                      <td data-label="Select" className="px-4 py-3 align-top">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${String(row.title ?? row.id)}`}
+                          checked={selectedIds.includes(row.id)}
+                          onChange={() => toggleRow(row.id)}
+                          className="size-4 accent-emerald-400"
+                        />
+                      </td>
+                    )}
                     {config.columns.map((column) => (
                       <td key={column.key} data-label={column.label} className="px-4 py-3 align-top text-foreground/75">
                         {column.kind === "status" ? (

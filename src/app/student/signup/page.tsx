@@ -17,9 +17,10 @@ export const dynamic = "force-dynamic";
 export default async function StudentSignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pwa?: string }>;
+  searchParams: Promise<{ pwa?: string; ref?: string }>;
 }) {
-  const { pwa } = await searchParams;
+  const { pwa, ref } = await searchParams;
+  const referralCode = typeof ref === "string" ? ref.trim().slice(0, 24) : "";
 
   const [classes, teacherClasses] = await Promise.all([
     getSignupClassOptions(),
@@ -43,7 +44,14 @@ export default async function StudentSignupPage({
             </Alert>
           </div>
         )}
-        <StudentSignupForm classes={classes} teacherClasses={teacherClasses} />
+        {referralCode && (
+          <div className="mb-5">
+            <Alert tone="success">
+              You were invited by a friend. Create your account and verify your email so your friend gets credit.
+            </Alert>
+          </div>
+        )}
+        <StudentSignupForm classes={classes} teacherClasses={teacherClasses} referralCode={referralCode || null} />
       </AuthShell>
     </PwaSplash>
   );

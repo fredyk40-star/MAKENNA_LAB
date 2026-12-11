@@ -30,6 +30,7 @@ export function NotificationManager() {
     if (result.ok) {
       setMarkAllFeedback({ tone: "success", text: "All notifications marked as read." });
       setReadAllSignal((value) => value + 1);
+      window.dispatchEvent(new Event("makenna:developer-notifications-read"));
     } else {
       setMarkAllFeedback({
         tone: "error",

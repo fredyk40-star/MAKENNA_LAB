@@ -52,9 +52,11 @@ function stepForField(field: string): number {
 export function StudentSignupForm({
   classes,
   teacherClasses,
+  referralCode,
 }: {
   classes: SignupClassOption[];
   teacherClasses: SignupClassOption[];
+  referralCode?: string | null;
 }) {
   const { post, ready, csrfError } = useAuthFetch();
   const [form, setForm] = useState<SignupFormState>({
@@ -226,6 +228,7 @@ export function StudentSignupForm({
         schoolClassId: form.schoolClassId || null,
         teacherClassId: form.teacherClassId || null,
         teacherClassName: form.teacherClassName || null,
+        referralCode: referralCode ?? null,
       });
       if (data.ok) {
         setCreated({

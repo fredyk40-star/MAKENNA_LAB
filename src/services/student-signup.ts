@@ -26,6 +26,7 @@ import type { StudentLoginInput } from "@/lib/validation/student";
 import type { StudentSignupInput } from "@/lib/validation/student-signup";
 import { sendStudentVerificationEmail } from "@/services/email";
 import { linkSelfSignupStudentToMysql } from "@/services/student-signup-link";
+import { attachReferralToInvitee, qualifyReferralForInvitee, resolveReferralCode } from "@/services/student-referrals";
 
 /**
  * Student self-signup backed by the Supabase database.
@@ -219,40 +220,91 @@ export async function createStudentAccount(
   const safetyError = pinSafetyError(input.pin, input.dateOfBirth);
   if (safetyError) throw new AuthError("validation_error", safetyError);
 
+  let resolvedReferral: { inviterChildId: string; code: string } | null = null;
+  if (input.referralCode) {
+    try {
+      resolvedReferral = await resolveReferralCode(input.referralCode);
+    } catch (error) {
+      // Referral is best-effort; never block account creation.
+      console.error("[student-signup] referral resolve failed", error);
+      resolvedReferral = null;
+    }
+  }
+
   const username = await generateUniqueUsername(input.firstName, input.lastName);
   const pinHash = await hashPin(input.pin);
   const now = new Date().toISOString();
 
-  const { data: created, error: insertError } = await supabase
+  const accountPayload = {
+    email: input.email,
+    first_name: input.firstName,
+    last_name: input.lastName,
+    date_of_birth: input.dateOfBirth,
+    age_years: age,
+    school_class: input.schoolClass,
+    teacher_class_id: input.teacherClassId,
+    teacher_class_name: input.teacherClassName,
+    learning_language: input.learningLanguage,
+    learning_interests: input.learningInterests,
+    avatar_id: input.avatarId,
+    username,
+    pin_hash: pinHash,
+    status: "pending_verification" as const,
+    consent_version: STUDENT_CONSENT_VERSION,
+    consent_accepted_at: now,
+    consent_ip: context.ipAddress?.slice(0, 45) ?? null,
+    email_verified_at: null,
+  };
+
+  const insertWithReferral = resolvedReferral
+    ? {
+        ...accountPayload,
+        referred_by_code: resolvedReferral.code,
+        referred_by_child_id: resolvedReferral.inviterChildId,
+      }
+    : accountPayload;
+
+  let { data: created, error: insertError } = await supabase
     .from("student_accounts")
-    .insert({
-      email: input.email,
-      first_name: input.firstName,
-      last_name: input.lastName,
-      date_of_birth: input.dateOfBirth,
-      age_years: age,
-      school_class: input.schoolClass,
-      teacher_class_id: input.teacherClassId,
-      teacher_class_name: input.teacherClassName,
-      learning_language: input.learningLanguage,
-      learning_interests: input.learningInterests,
-      avatar_id: input.avatarId,
-      username,
-      pin_hash: pinHash,
-      status: "pending_verification",
-      consent_version: STUDENT_CONSENT_VERSION,
-      consent_accepted_at: now,
-      consent_ip: context.ipAddress?.slice(0, 45) ?? null,
-      email_verified_at: null,
-    })
+    .insert(insertWithReferral)
     .select("id, email, first_name, username, status")
     .single<ExistingAccount>();
+
+  // If the referral migration hasn't been applied yet, retry without referral columns.
+  if (insertError && resolvedReferral) {
+    const msg = `${insertError.message ?? ""} ${insertError.code ?? ""}`.toLowerCase();
+    if (msg.includes("referred_by") || msg.includes("column") || insertError.code === "42703") {
+      console.error("[student-signup] referral columns missing, retrying signup without referral", insertError);
+      const retry = await supabase
+        .from("student_accounts")
+        .insert(accountPayload)
+        .select("id, email, first_name, username, status")
+        .single<ExistingAccount>();
+      created = retry.data;
+      insertError = retry.error;
+      // don't attach referral row when schema isn't ready
+      resolvedReferral = null;
+    }
+  }
 
   if (insertError || !created) {
     if (insertError?.code === "23505") {
       throw new AuthError("email_taken", "An account already exists for this email.");
     }
     throw providerError("account insert failed", insertError);
+  }
+
+  if (resolvedReferral) {
+    try {
+      await attachReferralToInvitee({
+        inviteeStudentAccountId: created.id,
+        inviteeEmail: created.email,
+        referralCode: resolvedReferral.code,
+      });
+    } catch (error) {
+      // Referral attribution is best-effort; never block signup.
+      console.error("[student-signup] referral attach failed", error);
+    }
   }
 
   const emailDelivered = await dispatchVerificationEmail(created);
@@ -305,6 +357,12 @@ export async function verifyStudentEmail(token: string): Promise<VerifyStudentEm
       .eq("id", tokenRow.student_id)
       .maybeSingle<StudentAccountRow>();
     if (account && account.status === "active") {
+      // Idempotent: ensure a verified invitee is counted even if qualification was missed earlier.
+      try {
+        await qualifyReferralForInvitee(account.id);
+      } catch (error) {
+        console.error("[student-signup] referral qualify failed", error);
+      }
       return { ok: true, student: toSelfSignupStudent(await tryLinkAccount(account)), alreadyVerified: true };
     }
     return { ok: false, reason: "invalid" };
@@ -333,6 +391,14 @@ export async function verifyStudentEmail(token: string): Promise<VerifyStudentEm
     .single<StudentAccountRow>();
 
   if (accountError || !account) throw providerError("account activation failed", accountError);
+
+  // Qualify the referral only when the invitee actually verifies (real signup).
+  try {
+    await qualifyReferralForInvitee(account.id);
+  } catch (error) {
+    // Best-effort; verification/linking must still succeed.
+    console.error("[student-signup] referral qualify failed", error);
+  }
 
   // Linking runs after activation succeeds, so a transient MySQL problem never
   // leaves the learner unable to verify. Sign-in retries the link.

@@ -1,6 +1,7 @@
 "use client";
 
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 export const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30";
@@ -30,8 +31,33 @@ export function Field({
   );
 }
 
-export function TextInput({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`${inputClass} ${className}`} {...props} suppressHydrationWarning />;
+export function TextInput({ className = "", type, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const [revealed, setRevealed] = useState(false);
+
+  if (type !== "password") {
+    return <input type={type} className={`${inputClass} ${className}`} {...props} suppressHydrationWarning />;
+  }
+
+  return (
+    <div className="relative">
+      <input
+        type={revealed ? "text" : "password"}
+        className={`${inputClass} pr-12 ${className}`}
+        {...props}
+        suppressHydrationWarning
+      />
+      <button
+        type="button"
+        onClick={() => setRevealed((current) => !current)}
+        aria-label={revealed ? "Hide password" : "Show password"}
+        aria-pressed={revealed}
+        title={revealed ? "Hide password" : "Show password"}
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-foreground/45 transition hover:text-foreground/80"
+      >
+        {revealed ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+      </button>
+    </div>
+  );
 }
 
 export function CheckboxField({

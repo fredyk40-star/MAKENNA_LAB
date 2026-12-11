@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Alert } from "@/components/auth/AuthFields";
+import { Alert, TextInput } from "@/components/auth/AuthFields";
 import { DeveloperCsrfNotice } from "@/components/developer/DeveloperAccountBar";
 import { DeveloperEmptyState } from "@/components/developer/DeveloperCard";
 import { Modal } from "@/components/shared/Modal";
@@ -39,6 +39,8 @@ export function UserManager() {
   const [message, setMessage] = useState<Message>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [busy, setBusy] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
   const [roleOptionsError, setRoleOptionsError] = useState("");
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
@@ -90,6 +92,7 @@ export function UserManager() {
         throw new Error(data.error?.message ?? "Unable to load users.");
       }
       setItems(data.items);
+      setSelectedIds((current) => current.filter((id) => data.items!.some((row) => row.id === id)));
       setPagination(data.pagination ?? { page: 1, pageSize: 20, total: 0, totalPages: 1 });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to load users.");
@@ -182,6 +185,31 @@ export function UserManager() {
     }
     setMessage({ tone: "success", text: `Account ${status}.` });
     await load();
+  }
+
+  async function bulkStatus(action: "suspend" | "activate") {
+    if (!ready || bulkBusy || selectedIds.length === 0) return;
+    const verb = action === "suspend" ? "Suspend" : "Activate";
+    if (!window.confirm(`${verb} ${selectedIds.length} selected account(s)?`)) return;
+    setBulkBusy(true);
+    setMessage(null);
+    const result = await post("/api/developer/users/bulk", { action, ids: selectedIds });
+    setBulkBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.error?.message ?? `Unable to ${action} the selected accounts.` });
+      return;
+    }
+    setMessage({ tone: "success", text: `${verb}: ${typeof result.affected === "number" ? result.affected : selectedIds.length} account(s) updated.` });
+    setSelectedIds([]);
+    await load();
+  }
+
+  function toggleRow(id: string) {
+    setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }
+
+  function toggleAll() {
+    setSelectedIds((current) => current.length === items.length ? [] : items.map((row) => row.id));
   }
 
   async function saveRoles() {
@@ -335,6 +363,19 @@ export function UserManager() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] p-3">
+          <span className="text-sm font-medium text-foreground/80">{selectedIds.length} selected</span>
+          <button type="button" disabled={!ready || bulkBusy} onClick={() => void bulkStatus("suspend")} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-600 disabled:opacity-40">
+            <ShieldBan className="size-3.5" aria-hidden /> {bulkBusy ? "Working…" : "Suspend selected"}
+          </button>
+          <button type="button" disabled={!ready || bulkBusy} onClick={() => void bulkStatus("activate")} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-600 disabled:opacity-40">
+            <ShieldCheck className="size-3.5" aria-hidden /> {bulkBusy ? "Working…" : "Activate selected"}
+          </button>
+          <button type="button" onClick={() => setSelectedIds([])} className="ml-auto text-xs text-foreground/50 underline">Clear selection</button>
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-2xl border border-foreground/10 bg-card">
         {loading ? (
           <div className="space-y-3 p-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="h-10 animate-pulse rounded-lg bg-foreground/5" />)}</div>
@@ -345,12 +386,18 @@ export function UserManager() {
             <table className="responsive-table w-full min-w-[700px] text-left text-sm">
               <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
+                  <th className="w-10 px-4 py-3">
+                    <input type="checkbox" aria-label="Select all accounts on this page" checked={items.length > 0 && selectedIds.length === items.length} onChange={toggleAll} className="size-4 accent-emerald-400" />
+                  </th>
                   <th className="px-4 py-3">Account</th><th className="px-4 py-3">Roles</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((user) => (
                   <tr key={user.id} className="hover:bg-surface">
+                    <td data-label="Select" className="px-4 py-3 align-top">
+                      <input type="checkbox" aria-label={`Select ${user.email}`} checked={selectedIds.includes(user.id)} onChange={() => toggleRow(user.id)} className="size-4 accent-emerald-400" />
+                    </td>
                     <td data-label="Account" className="px-4 py-3">
                       <button type="button" onClick={() => void openDetail(user.id)} className="font-medium text-foreground hover:text-emerald-600">{user.fullName || "Unnamed account"}</button>
                       <p className="text-xs text-foreground/45">{user.email}</p>
@@ -461,11 +508,11 @@ export function UserManager() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-foreground/60">Password</span>
-                  <input type="password" value={createForm.password} onChange={(event) => setCreateForm((current) => ({ ...current, password: event.target.value }))} className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none" autoComplete="new-password" />
+                  <TextInput type="password" value={createForm.password} onChange={(event) => setCreateForm((current) => ({ ...current, password: event.target.value }))} autoComplete="new-password" />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-foreground/60">Confirm password</span>
-                  <input type="password" value={createForm.confirmPassword} onChange={(event) => setCreateForm((current) => ({ ...current, confirmPassword: event.target.value }))} className="w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 text-sm text-foreground outline-none" autoComplete="new-password" />
+                  <TextInput type="password" value={createForm.confirmPassword} onChange={(event) => setCreateForm((current) => ({ ...current, confirmPassword: event.target.value }))} autoComplete="new-password" />
                 </label>
               </div>
             )}

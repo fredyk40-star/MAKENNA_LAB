@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { apiError, authErrorResponse, csrfGuard, rateLimitGuard } from "@/lib/auth/api";
-import { fieldErrors, studentSignupSchema } from "@/lib/validation/student-signup";
+import { fieldErrors, studentSignupReferralSchema, studentSignupSchema } from "@/lib/validation/student-signup";
 import { createStudentAccount } from "@/services/student-signup";
 
 export const runtime = "nodejs";
@@ -35,8 +35,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const rawReferral = (body && typeof body === "object" && "referralCode" in (body as Record<string, unknown>))
+    ? (body as Record<string, unknown>).referralCode
+    : null;
+  const referralParsed = studentSignupReferralSchema.safeParse(rawReferral);
+  const referralCode = referralParsed.success ? (referralParsed.data ?? null) : null;
+
   try {
-    const result = await createStudentAccount(parsed.data, {
+    const result = await createStudentAccount({ ...parsed.data, referralCode }, {
       ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined,
       userAgent: request.headers.get("user-agent") ?? undefined,
     });

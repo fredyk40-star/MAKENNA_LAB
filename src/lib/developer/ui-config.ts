@@ -29,6 +29,15 @@ export type UiColumn = {
   kind?: "text" | "date" | "boolean" | "status" | "json";
 };
 
+export type BulkAction = {
+  /** Identifier sent to the resource's /bulk endpoint. */
+  action: string;
+  label: string;
+  /** Confirmation prompt; {count} is replaced with the number of selected rows. */
+  confirm: string;
+  tone?: "default" | "danger";
+};
+
 export type ResourceUiConfig = {
   key: string;
   title: string;
@@ -41,6 +50,8 @@ export type ResourceUiConfig = {
   allowCreate: boolean;
   allowEdit: boolean;
   allowDelete: boolean;
+  /** Optional bulk actions shown when rows are selected. */
+  bulkActions?: BulkAction[];
   /** Optional per-row link, with `{id}` replaced by the row ID. */
   rowLink?: { label: string; hrefTemplate: string };
   additionalRowLink?: { label: string; hrefTemplate: string };
@@ -325,6 +336,10 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
+    bulkActions: [
+      { action: "archive", label: "Archive selected", confirm: "Archive {count} selected lesson(s)? Published lessons stop being visible to learners." },
+      { action: "delete", label: "Delete selected", confirm: "Permanently delete {count} selected lesson(s) and their sections?", tone: "danger" },
+    ],
     additionalRowLink: {
       label: "Edit curriculum mappings",
       hrefTemplate: "/developer/lessons/{id}/curriculum",
@@ -355,6 +370,11 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     allowCreate: false,
     allowEdit: true,
     allowDelete: true,
+    bulkActions: [
+      { action: "publish", label: "Publish selected", confirm: "Publish {count} selected quiz(zes)? Family notifications follow the usual publish rules." },
+      { action: "unpublish", label: "Unpublish selected", confirm: "Unpublish {count} selected quiz(zes)?" },
+      { action: "delete", label: "Delete selected", confirm: "Permanently delete {count} selected quiz(zes)? Questions and attempts may be removed.", tone: "danger" },
+    ],
     rowLink: { label: "Edit questions", hrefTemplate: "/developer/quizzes/{id}/questions" },
     additionalRowLink: {
       label: "Edit curriculum topic",
@@ -627,6 +647,11 @@ export const resourceConfigs: Record<string, ResourceUiConfig> = {
     allowCreate: true,
     allowEdit: true,
     allowDelete: true,
+    bulkActions: [
+      { action: "mark_read", label: "Mark read", confirm: "Mark {count} selected notification(s) as read?" },
+      { action: "mark_unread", label: "Mark unread", confirm: "Mark {count} selected notification(s) as unread?" },
+      { action: "delete", label: "Delete selected", confirm: "Permanently delete {count} selected notification(s)?", tone: "danger" },
+    ],
   },
   auditLogs: {
     key: "auditLogs",

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
+import { StudentInviteCard } from "@/components/student/StudentInviteCard";
 import { avatarLook } from "@/lib/parent/format";
 import type { StudentDashboardData } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
@@ -103,6 +104,14 @@ export function StudentDashboardOverview({
         <StatTile icon={Star} label="Stars" value={stats.stars} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
         <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-600" />
       </div>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Invite friends</h2>
+          <p className="text-sm text-foreground/55">Share your personal link. When 10 friends verify their accounts, you get an airtime reward.</p>
+        </div>
+        <StudentInviteCard />
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         <Link href="/student/subjects" className="group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/10">

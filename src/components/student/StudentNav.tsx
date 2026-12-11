@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+
+import { useNavBadgeCounts } from "@/hooks/use-nav-badge-counts";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -85,27 +87,18 @@ export function StudentNav({
   const pathname = usePathname();
   const collapsed = useRailCollapsed();
   const [open, setOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const morePanelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    const refreshUnread = () => fetch("/api/student/notifications/count", { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { count?: number } | null) => {
-        if (active && data) setUnread(data.count ?? 0);
-      })
-      .catch(() => {
-        // Badges are supplementary; navigation still works without counts.
-      });
-    void refreshUnread();
-    window.addEventListener("makenna:notifications-read", refreshUnread);
-    return () => {
-      active = false;
-      window.removeEventListener("makenna:notifications-read", refreshUnread);
-    };
-  }, [pathname]);
+  const unread =
+    useNavBadgeCounts<number>({
+      url: "/api/student/notifications/count",
+      select: (data) => {
+        const count = (data as { count?: number } | null)?.count;
+        return typeof count === "number" ? count : 0;
+      },
+      events: ["makenna:notifications-read"],
+      refreshKey: pathname,
+    }) ?? 0;
 
   // The phone "More" sheet closes on Escape and on an outside press, locks the
   // page behind it, keeps Tab inside the sheet and returns focus to its trigger.
@@ -240,7 +233,12 @@ export function StudentNav({
             moreActive || open ? "bg-primary/15 text-foreground" : "text-foreground/55"
           }`}
         >
-          {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          <span className="relative">
+            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+            {!open && unread > 0 && moreLinks.some(({ href }) => href === "/student/notifications") ? (
+              <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-rose-500" aria-hidden />
+            ) : null}
+          </span>
           <span>More</span>
         </button>
       </nav>

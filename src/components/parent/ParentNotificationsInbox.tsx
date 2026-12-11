@@ -24,6 +24,7 @@ export function ParentNotificationsInbox({ initialItems }: { initialItems: Notif
     }
     setItems((current) => current.map((item) => (item.id === id ? { ...item, read: true } : item)));
     setNotice(null);
+    window.dispatchEvent(new Event("makenna:parent-notifications-read"));
   }
 
   async function markAllRead() {
@@ -36,6 +37,7 @@ export function ParentNotificationsInbox({ initialItems }: { initialItems: Notif
     }
     setItems((current) => current.map((item) => ({ ...item, read: true })));
     setNotice({ tone: "success", text: "All notifications marked as read." });
+    window.dispatchEvent(new Event("makenna:parent-notifications-read"));
   }
 
   const unreadCount = items.filter((item) => !item.read).length;

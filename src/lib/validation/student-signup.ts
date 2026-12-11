@@ -92,7 +92,18 @@ export const studentSignupSchema = z
     path: ["pin"],
   });
 
-export type StudentSignupInput = z.infer<typeof studentSignupSchema>;
+export type StudentSignupInput = z.infer<typeof studentSignupSchema> & {
+  referralCode?: string | null;
+};
+
+export const studentSignupReferralSchema = z
+  .string()
+  .trim()
+  .max(24)
+  .regex(/^[A-Za-z0-9_-]+$/, { error: "Invalid invite code." })
+  .optional()
+  .nullable()
+  .transform((value) => value?.trim() || null);
 
 export const studentSignupEmailSchema = z.object({ email });
 
