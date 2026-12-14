@@ -302,32 +302,32 @@ export function GamesClient({
             </EmptyState>
           ) : (
             <>
-              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                 {orderedGames.map((game) => (
-                  <li key={game.id} className="student-card-lift group animate-stagger-in rounded-2xl border border-foreground/10 bg-surface p-5 hover:border-emerald-400/30">
-                    <div className="flex items-start gap-3">
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                        <Gamepad2 className="size-5" aria-hidden />
+                  <li key={game.id} className="student-card-lift group animate-stagger-in flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-surface p-3 hover:border-emerald-400/30 sm:p-5">
+                    <div className="flex items-start gap-2 sm:gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 sm:size-11 sm:rounded-2xl">
+                        <Gamepad2 className="size-4 sm:size-5" aria-hidden />
                       </span>
                       <div className="min-w-0">
-                        <h3 className="font-semibold text-foreground">{game.title}</h3>
+                        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground sm:text-base">{game.title}</h3>
                         {game.id === recommendedGameId && (
-                          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-600">
-                            Recommended for you
+                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 sm:text-[11px]">
+                            Recommended
                           </p>
                         )}
-                        <p className="mt-1 text-xs leading-relaxed text-foreground/50">{game.description}</p>
-                        <p className="mt-1 text-[11px] text-foreground/35">{game.gameType}</p>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-foreground/50 sm:text-xs">{game.description}</p>
+                        <p className="mt-1 truncate text-[10px] text-foreground/35 sm:text-[11px]">{game.gameType}</p>
                       </div>
                     </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-600">
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] sm:mt-4 sm:gap-2 sm:text-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-emerald-600 sm:px-2.5 sm:py-1">
                         <Sparkles className="size-3" aria-hidden /> {game.rewardXp} XP
                       </span>
-                      <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
+                      <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2 py-0.5 text-foreground/55 sm:px-2.5 sm:py-1">
                         Best {game.bestScore ?? "—"}
                       </span>
-                      <span className="rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55">
+                      <span className="hidden rounded-full border border-foreground/12 bg-foreground/5 px-2.5 py-1 text-foreground/55 sm:inline">
                         {game.plays} plays
                       </span>
                     </div>
@@ -336,7 +336,7 @@ export function GamesClient({
                       onClick={() => void start(game)}
                       disabled={busy || !ready}
                       data-student-sound="tap"
-                      className={`student-cta-sheen mt-5 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 font-semibold text-foreground transition hover:-translate-y-0.5 hover:from-emerald-600 hover:to-indigo-700 active:scale-95 disabled:opacity-40 ${tone.buttonSize}`}
+                      className={`student-cta-sheen mt-3 w-full rounded-full bg-linear-to-r from-emerald-500 to-indigo-600 pt-2.5 pb-2.5 font-semibold text-foreground transition hover:-translate-y-0.5 hover:from-emerald-600 hover:to-indigo-700 active:scale-95 disabled:opacity-40 sm:mt-5 sm:pt-0 sm:pb-0 ${tone.buttonSize}`}
                     >
                       {busy ? "Starting…" : "Play now"}
                     </button>

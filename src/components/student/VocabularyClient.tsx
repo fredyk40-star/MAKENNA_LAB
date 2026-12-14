@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { BookA, CheckCircle2, ChevronLeft, ChevronRight, Search, Shuffle, Sparkles, Volume2 } from "lucide-react";
+import { BookA, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, Sparkles, Volume2, X } from "lucide-react";
 
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { useReadAloud } from "@/lib/pwa/speech";
@@ -34,6 +34,8 @@ export function VocabularyClient({
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [categoryQuery, setCategoryQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(wordOfDay?.id ?? initialWords[0]?.id ?? null);
   const [learned, setLearned] = useState<Set<string>>(new Set(initialWords.filter((w) => w.isLearned).map((w) => w.id)));
   const [pending, startTransition] = useTransition();
@@ -56,6 +58,17 @@ export function VocabularyClient({
   }, [initialWords, query, category]);
 
   const active = filtered.find((w) => w.id === activeId) ?? filtered[0] ?? wordOfDay ?? initialWords[0] ?? null;
+
+  const filteredCategories = useMemo(() => {
+    const q = categoryQuery.trim().toLowerCase();
+    return q ? categories.filter((c) => c.toLowerCase().includes(q)) : categories;
+  }, [categories, categoryQuery]);
+
+  function chooseCategory(next: string) {
+    setCategory(next);
+    setCategoryOpen(false);
+    setCategoryQuery("");
+  }
 
   function speak(id: string, text: string) {
     if (speakingId === id) {
@@ -205,12 +218,71 @@ export function VocabularyClient({
             <button type="button" onClick={() => scrollRail(1)} className="rounded-xl border border-foreground/10 bg-foreground/5 p-2.5 text-foreground/70 hover:bg-foreground/10" aria-label="Scroll words right"><ChevronRight className="size-4" /></button>
           </div>
         </div>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          <button type="button" onClick={() => setCategory("")} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${!category ? "bg-emerald-400/15 text-emerald-600 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>All</button>
-          {categories.map((c) => (
-            <button key={c} type="button" onClick={() => setCategory(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${category === c ? "bg-emerald-400/15 text-emerald-600 ring-1 ring-emerald-400/30" : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"}`}>{c}</button>
-          ))}
+
+        {/* One searchable drawer replaces the long horizontal category rail so
+            the active word card stays in view on phones. */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCategoryOpen((open) => !open)}
+            aria-expanded={categoryOpen}
+            aria-controls="vocabulary-categories"
+            className={`inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition ${category ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-600" : "border-foreground/15 bg-foreground/5 text-foreground/75 hover:bg-foreground/10"}`}
+          >
+            <BookA className="size-4 shrink-0" aria-hidden />
+            <span className="truncate capitalize">{category || "All categories"}</span>
+            <span className="shrink-0 rounded-full bg-foreground/10 px-2 py-0.5 text-[10px] font-bold tabular-nums text-foreground/60">{categories.length}</span>
+            <ChevronDown className={`size-4 shrink-0 transition-transform ${categoryOpen ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {category ? (
+            <button
+              type="button"
+              onClick={() => chooseCategory("")}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-foreground/10 bg-foreground/5 px-3 text-xs font-semibold text-foreground/60 hover:bg-foreground/10"
+            >
+              <X className="size-3.5" aria-hidden /> Clear
+            </button>
+          ) : null}
+          <p className="text-xs text-foreground/45">{filtered.length} word{filtered.length === 1 ? "" : "s"} shown</p>
         </div>
+
+        {categoryOpen && (
+          <div id="vocabulary-categories" className="mt-3 rounded-xl border border-foreground/10 bg-background/60 p-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" />
+              <input
+                value={categoryQuery}
+                onChange={(e) => setCategoryQuery(e.target.value)}
+                placeholder="Search categories..."
+                aria-label="Search vocabulary categories"
+                className="w-full rounded-lg border border-foreground/15 bg-background/60 py-2 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-emerald-400/40"
+              />
+            </div>
+            <div className="mt-2 max-h-56 overflow-y-auto overscroll-contain">
+              <button
+                type="button"
+                onClick={() => chooseCategory("")}
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${!category ? "bg-emerald-400/15 font-semibold text-emerald-600" : "text-foreground/70 hover:bg-foreground/5"}`}
+              >
+                <span>All categories</span>
+              </button>
+              {filteredCategories.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => chooseCategory(c)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm capitalize transition ${category === c ? "bg-emerald-400/15 font-semibold text-emerald-600" : "text-foreground/70 hover:bg-foreground/5"}`}
+                >
+                  <span className="truncate">{c}</span>
+                  {category === c ? <CheckCircle2 className="size-3.5 shrink-0" aria-hidden /> : null}
+                </button>
+              ))}
+              {filteredCategories.length === 0 && (
+                <p className="px-3 py-4 text-center text-xs text-foreground/45">No category matches that search.</p>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Sliding word cards */}

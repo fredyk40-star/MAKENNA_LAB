@@ -11,6 +11,7 @@ import {
   TextInput,
   inputClass,
 } from "@/components/auth/AuthFields";
+import { DateOfBirthPicker } from "@/components/student/DateOfBirthPicker";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { LANGUAGE_OPTIONS } from "@/lib/learning/language";
 import { avatarLook } from "@/lib/parent/format";
@@ -89,7 +90,6 @@ export function StudentSignupForm({
   const [resendNote, setResendNote] = useState<string | null>(null);
 
   const age = useMemo(() => ageFromDateOfBirthInput(form.dateOfBirth), [form.dateOfBirth]);
-  const ageValid = form.dateOfBirth.length === 0 || age !== null;
 
   function updateField<Key extends keyof SignupFormState>(key: Key, value: SignupFormState[Key]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -161,7 +161,7 @@ export function StudentSignupForm({
         nextErrors.email = "Email must be 255 characters or fewer.";
       }
       if (!normalizeDateOfBirth(form.dateOfBirth)) {
-        nextErrors.dateOfBirth = "Enter your date of birth as mm/dd/yyyy.";
+        nextErrors.dateOfBirth = "Choose your birth month, day and year.";
       }
       if (!form.schoolClass) nextErrors.schoolClass = "Choose your school class.";
     }
@@ -418,23 +418,15 @@ export function StudentSignupForm({
               label="Date of birth"
               htmlFor="signup-dob"
               error={errors.dateOfBirth}
-              hint="Format mm/dd/yyyy. Your age is calculated automatically."
+              hint="Pick your birth month, day and year. Your age is calculated automatically."
             >
-              <TextInput
+              <DateOfBirthPicker
                 id="signup-dob"
-                name="dateOfBirth"
-                inputMode="numeric"
-                autoComplete="bday"
-                placeholder="mm/dd/yyyy"
-                maxLength={10}
                 value={form.dateOfBirth}
-                onChange={(event) => updateField("dateOfBirth", event.target.value)}
-                required
+                onChange={(next) => updateField("dateOfBirth", next)}
               />
-              {form.dateOfBirth.length > 0 && (
-                <p className={`text-xs ${ageValid ? "text-foreground/55" : "text-rose-600"}`}>
-                  {age !== null ? `Age: ${age}` : "Keep typing a real date."}
-                </p>
+              {age !== null && (
+                <p className="text-xs text-foreground/55">Age: {age}</p>
               )}
             </Field>
 

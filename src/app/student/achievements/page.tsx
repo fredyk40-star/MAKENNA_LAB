@@ -5,6 +5,7 @@ import { AchievementsCelebration } from "@/components/student/AchievementsCelebr
 import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { formatDate } from "@/lib/parent/format";
+import { tidyLearnerCopy } from "@/lib/student/copy";
 import { requireStudentPageUser } from "@/lib/student/page";
 import { getStudentAchievements } from "@/services/student";
 
@@ -67,7 +68,7 @@ export default async function StudentAchievementsPage() {
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground">{achievement.title}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-foreground/50">{achievement.description}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-foreground/50">{tidyLearnerCopy(achievement.description)}</p>
                       <p className="mt-2 text-xs text-foreground/60">{achievementGoal(achievement.criteria)}</p>
                     </div>
                   </div>

@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { useShake } from "@/hooks/use-shake";
+import {
+  clearLoginFieldError,
+  loginFailureFeedback,
+  type LoginFieldErrors,
+} from "@/lib/auth/login-feedback";
 import { MFA_CHALLENGE_KEY } from "@/components/developer/DeveloperLoginForm";
 
 const AUTO_VERIFY_DELAY_MS = 250;
@@ -19,10 +25,12 @@ export function MfaVerifyForm({ next }: { next?: string }) {
       ? "Your authentication challenge is missing. Sign in again to continue."
       : null,
   );
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const verifyingRef = useRef(false);
   const autoVerifyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { shakeRef, shake } = useShake<HTMLFormElement>();
 
   function clearAutoVerify() {
     if (autoVerifyRef.current) {
@@ -46,12 +54,15 @@ export function MfaVerifyForm({ next }: { next?: string }) {
       return;
     }
     if (!submittedCode) {
-      setError("Enter your authenticator code.");
+      setError(null);
+      setFieldErrors({ code: "Enter your authenticator code." });
+      shake();
       return;
     }
 
     verifyingRef.current = true;
     setError(null);
+    setFieldErrors({});
     setNotice(null);
     setBusy(true);
     try {
@@ -69,7 +80,14 @@ export function MfaVerifyForm({ next }: { next?: string }) {
       if (result.usedRecoveryCode === true) {
         setNotice("Recovery code accepted. Generate new codes from settings if you have not already.");
       }
-      setError(result.error?.message ?? "That code was not accepted. Try again.");
+      const feedback = loginFailureFeedback(result.error, {
+        fallback: "That code was not accepted. Try again.",
+        fieldMap: { code: "code" },
+        primaryField: "code",
+      });
+      setError(feedback.summary);
+      setFieldErrors(feedback.fields);
+      if (feedback.shake) shake();
       setCode("");
     } finally {
       verifyingRef.current = false;
@@ -87,6 +105,7 @@ export function MfaVerifyForm({ next }: { next?: string }) {
     const value = event.target.value.trim().toUpperCase();
     clearAutoVerify();
     setCode(value);
+    setFieldErrors((current) => clearLoginFieldError(current, "code"));
 
     // A complete 6-digit authenticator code verifies automatically. The short
     // delay lets someone paste or continue typing a 10-character recovery code.
@@ -99,7 +118,13 @@ export function MfaVerifyForm({ next }: { next?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate suppressHydrationWarning>
+    <form
+      ref={shakeRef}
+      onSubmit={handleSubmit}
+      className="space-y-5"
+      noValidate
+      suppressHydrationWarning
+    >
       {csrfError && <Alert tone="error">Could not initialise the security token. Refresh the page.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="info">{notice}</Alert>}
@@ -108,6 +133,7 @@ export function MfaVerifyForm({ next }: { next?: string }) {
         label="Authenticator code"
         htmlFor="mfa-code"
         hint="A complete 6-digit code verifies automatically, or enter an unused 10-character recovery code."
+        error={fieldErrors.code}
       >
         <TextInput
           id="mfa-code"
@@ -118,6 +144,8 @@ export function MfaVerifyForm({ next }: { next?: string }) {
           maxLength={10}
           value={code}
           onChange={handleCodeChange}
+          invalid={Boolean(fieldErrors.code)}
+          aria-describedby={fieldErrors.code ? "mfa-code-error" : undefined}
           required
         />
       </Field>

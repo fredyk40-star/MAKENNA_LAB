@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { requireChildPageUser } from "@/lib/auth/child-page-guard";
+import { tidyLearnerCopy } from "@/lib/student/copy";
 import { listChildRewards } from "@/services/alphabet";
 
 export const metadata: Metadata = {
@@ -153,7 +154,7 @@ export default async function RewardsPage() {
                   {badge.icon}
                 </span>
                 <p className="text-sm font-bold text-primary">{badge.title}</p>
-                <p className="mt-1 text-xs text-foreground/65">{badge.description}</p>
+                <p className="mt-1 text-xs text-foreground/65">{tidyLearnerCopy(badge.description)}</p>
                 <p className="mt-2 text-xs text-foreground/45">
                   Earned {reward.earnedAt.toLocaleDateString()}
                 </p>

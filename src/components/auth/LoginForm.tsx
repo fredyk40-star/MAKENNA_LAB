@@ -7,6 +7,12 @@ import { GraduationCap, X } from "lucide-react";
 
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { useShake } from "@/hooks/use-shake";
+import {
+  clearLoginFieldError,
+  loginFailureFeedback,
+  type LoginFieldErrors,
+} from "@/lib/auth/login-feedback";
 
 export function LoginForm({
   next,
@@ -24,17 +30,24 @@ export function LoginForm({
   const [childDigits, setChildDigits] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [parentFieldErrors, setParentFieldErrors] = useState<LoginFieldErrors>({});
+  const [childFieldErrors, setChildFieldErrors] = useState<LoginFieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const { shakeRef: parentShakeRef, shake: shakeParent } = useShake<HTMLFormElement>();
+  const { shakeRef: childShakeRef, shake: shakeChild } = useShake<HTMLFormElement>();
 
   const [showTeacher, setShowTeacher] = useState(false);
   const [teacherEmail, setTeacherEmail] = useState("");
   const [teacherPassword, setTeacherPassword] = useState("");
   const [teacherError, setTeacherError] = useState<string | null>(null);
+  const [teacherFieldErrors, setTeacherFieldErrors] = useState<LoginFieldErrors>({});
   const [teacherBusy, setTeacherBusy] = useState(false);
+  const { shakeRef: teacherShakeRef, shake: shakeTeacher } = useShake<HTMLFormElement>();
 
   async function handleParentSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setParentFieldErrors({});
     setBusy(true);
     try {
       const data = await post("/api/auth/login", { email, password });
@@ -42,7 +55,14 @@ export function LoginForm({
         router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
         router.refresh();
       } else {
-        setError(data.error?.message ?? "Invalid email or password.");
+        const feedback = loginFailureFeedback(data.error, {
+          fallback: "Invalid email or password.",
+          fieldMap: { email: "email", password: "password" },
+          primaryField: "password",
+        });
+        setError(feedback.summary);
+        setParentFieldErrors(feedback.fields);
+        if (feedback.shake) shakeParent();
       }
     } finally {
       setBusy(false);
@@ -52,6 +72,7 @@ export function LoginForm({
   async function handleChildSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setChildFieldErrors({});
     setBusy(true);
     try {
       const data = await post("/api/auth/child-login", { username: `kid-${childDigits}`, pin });
@@ -59,8 +80,14 @@ export function LoginForm({
         router.push("/child/abc-learning");
         router.refresh();
       } else {
-        const fields = (data.error?.fields ?? {}) as Record<string, string>;
-        setError(Object.values(fields)[0] ?? data.error?.message ?? "That child ID or PIN did not match.");
+        const feedback = loginFailureFeedback(data.error, {
+          fallback: "That child ID or PIN did not match.",
+          fieldMap: { username: "username", pin: "pin" },
+          primaryField: "pin",
+        });
+        setError(feedback.summary);
+        setChildFieldErrors(feedback.fields);
+        if (feedback.shake) shakeChild();
       }
     } finally {
       setBusy(false);
@@ -70,6 +97,7 @@ export function LoginForm({
   async function handleTeacherSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTeacherError(null);
+    setTeacherFieldErrors({});
     setTeacherBusy(true);
     try {
       const data = await post("/api/teacher/login", { email: teacherEmail, password: teacherPassword });
@@ -77,7 +105,14 @@ export function LoginForm({
         router.push("/teacher/dashboard");
         router.refresh();
       } else {
-        setTeacherError(data.error?.message ?? "Sign-in failed. Check your details and try again.");
+        const feedback = loginFailureFeedback(data.error, {
+          fallback: "Sign-in failed. Check your details and try again.",
+          fieldMap: { email: "email", password: "password" },
+          primaryField: "password",
+        });
+        setTeacherError(feedback.summary);
+        setTeacherFieldErrors(feedback.fields);
+        if (feedback.shake) shakeTeacher();
       }
     } finally {
       setTeacherBusy(false);
@@ -86,6 +121,7 @@ export function LoginForm({
 
   function handleEmailChange(value: string) {
     setEmail(value);
+    setParentFieldErrors((current) => clearLoginFieldError(current, "email"));
     const digitsOnly = value.replace(/\D/g, "");
     if (digitsOnly.length >= 2 && !value.includes("@")) {
       onModeChange("child");
@@ -120,8 +156,14 @@ export function LoginForm({
       {error && <Alert tone="error">{error}</Alert>}
 
       {mode === "parent" ? (
-        <form onSubmit={handleParentSubmit} className="space-y-5" noValidate suppressHydrationWarning>
-          <Field label="Email" htmlFor="login-email">
+        <form
+          ref={parentShakeRef}
+          onSubmit={handleParentSubmit}
+          className="space-y-5"
+          noValidate
+          suppressHydrationWarning
+        >
+          <Field label="Email" htmlFor="login-email" error={parentFieldErrors.email}>
             <TextInput
               id="login-email"
               name="email"
@@ -130,11 +172,13 @@ export function LoginForm({
               placeholder="you@example.com"
               value={email}
               onChange={(event) => handleEmailChange(event.target.value)}
+              invalid={Boolean(parentFieldErrors.email)}
+              aria-describedby={parentFieldErrors.email ? "login-email-error" : undefined}
               required
             />
           </Field>
 
-          <Field label="Password" htmlFor="login-password">
+          <Field label="Password" htmlFor="login-password" error={parentFieldErrors.password}>
             <TextInput
               id="login-password"
               name="password"
@@ -142,7 +186,12 @@ export function LoginForm({
               autoComplete="current-password"
               placeholder="Your password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setParentFieldErrors((current) => clearLoginFieldError(current, "password"));
+              }}
+              invalid={Boolean(parentFieldErrors.password)}
+              aria-describedby={parentFieldErrors.password ? "login-password-error" : undefined}
               required
             />
           </Field>
@@ -171,8 +220,19 @@ export function LoginForm({
           </p>
         </form>
       ) : (
-        <form onSubmit={handleChildSubmit} className="space-y-4 rounded-2xl border border-card-border bg-surface p-4 text-foreground sm:space-y-5 sm:p-5" noValidate suppressHydrationWarning>
-          <Field label="Child ID" htmlFor="child-code" hint="Type the digits from your ID (the kid- prefix is added).">
+        <form
+          ref={childShakeRef}
+          onSubmit={handleChildSubmit}
+          className="space-y-4 rounded-2xl border border-card-border bg-surface p-4 text-foreground sm:space-y-5 sm:p-5"
+          noValidate
+          suppressHydrationWarning
+        >
+          <Field
+            label="Child ID"
+            htmlFor="child-code"
+            hint="Type the digits from your ID (the kid- prefix is added)."
+            error={childFieldErrors.username}
+          >
             <div className="flex items-center gap-2">
               <span className="rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-3 text-sm text-foreground/70">kid-</span>
               <TextInput
@@ -183,13 +243,23 @@ export function LoginForm({
                 placeholder="123456"
                 maxLength={6}
                 value={childDigits}
-                onChange={(event) => setChildDigits(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={(event) => {
+                  setChildDigits(event.target.value.replace(/\D/g, "").slice(0, 6));
+                  setChildFieldErrors((current) => clearLoginFieldError(current, "username"));
+                }}
+                invalid={Boolean(childFieldErrors.username)}
+                aria-describedby={childFieldErrors.username ? "child-code-error" : undefined}
                 required
               />
             </div>
           </Field>
 
-          <Field label="PIN" htmlFor="child-pin" hint="8 digits. Never share it.">
+          <Field
+            label="PIN"
+            htmlFor="child-pin"
+            hint="8 digits. Never share it."
+            error={childFieldErrors.pin}
+          >
             <TextInput
               id="child-pin"
               name="pin"
@@ -199,7 +269,12 @@ export function LoginForm({
               placeholder="••••••••"
               maxLength={8}
               value={pin}
-              onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
+              onChange={(event) => {
+                setPin(event.target.value.replace(/\D/g, "").slice(0, 8));
+                setChildFieldErrors((current) => clearLoginFieldError(current, "pin"));
+              }}
+              invalid={Boolean(childFieldErrors.pin)}
+              aria-describedby={childFieldErrors.pin ? "child-pin-error" : undefined}
               required
             />
           </Field>
@@ -274,8 +349,13 @@ export function LoginForm({
 
           <div className="flex-1 overflow-y-auto px-6 py-6">
             {teacherError && <div className="mb-4"><Alert tone="error">{teacherError}</Alert></div>}
-            <form onSubmit={handleTeacherSubmit} className="space-y-5" noValidate>
-              <Field label="Teacher email" htmlFor="teacher-email">
+            <form
+              ref={teacherShakeRef}
+              onSubmit={handleTeacherSubmit}
+              className="space-y-5"
+              noValidate
+            >
+              <Field label="Teacher email" htmlFor="teacher-email" error={teacherFieldErrors.email}>
                 <TextInput
                   id="teacher-email"
                   name="email"
@@ -283,12 +363,22 @@ export function LoginForm({
                   autoComplete="username"
                   placeholder="you@school.edu.gh"
                   value={teacherEmail}
-                  onChange={(event) => setTeacherEmail(event.target.value)}
+                  onChange={(event) => {
+                    setTeacherEmail(event.target.value);
+                    setTeacherFieldErrors((current) => clearLoginFieldError(current, "email"));
+                  }}
+                  invalid={Boolean(teacherFieldErrors.email)}
+                  aria-describedby={teacherFieldErrors.email ? "teacher-email-error" : undefined}
                   required
                 />
               </Field>
 
-              <Field label="Password" htmlFor="teacher-password" hint="Teacher accounts are created by a MAKENNA LAB administrator.">
+              <Field
+                label="Password"
+                htmlFor="teacher-password"
+                hint="Teacher accounts are created by a MAKENNA LAB administrator."
+                error={teacherFieldErrors.password}
+              >
                 <TextInput
                   id="teacher-password"
                   name="password"
@@ -296,7 +386,12 @@ export function LoginForm({
                   autoComplete="current-password"
                   placeholder="••••••••••••"
                   value={teacherPassword}
-                  onChange={(event) => setTeacherPassword(event.target.value)}
+                  onChange={(event) => {
+                    setTeacherPassword(event.target.value);
+                    setTeacherFieldErrors((current) => clearLoginFieldError(current, "password"));
+                  }}
+                  invalid={Boolean(teacherFieldErrors.password)}
+                  aria-describedby={teacherFieldErrors.password ? "teacher-password-error" : undefined}
                   required
                 />
               </Field>

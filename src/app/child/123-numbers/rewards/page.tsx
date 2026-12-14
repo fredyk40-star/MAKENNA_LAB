@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { requireChildPageUser } from "@/lib/auth/child-page-guard";
+import { tidyLearnerCopy } from "@/lib/student/copy";
 import { listChildRewards } from "@/services/alphabet";
 import { listChildNumberProgress } from "@/services/numbers";
 
@@ -77,7 +78,7 @@ export default async function NumberRewardsPage() {
             <article key={badge.key} className={`rounded-2xl border p-5 text-center shadow-sm ${earned ? "border-amber-400 bg-amber-50 dark:bg-amber-950/20" : "border-card-border bg-card opacity-75"}`}>
               <span className="text-4xl" aria-hidden="true">{badge.icon}</span>
               <h2 className="mt-2 font-extrabold text-foreground">{badge.title}</h2>
-              <p className="mt-1 text-sm text-foreground/65">{badge.description}</p>
+              <p className="mt-1 text-sm text-foreground/65">{tidyLearnerCopy(badge.description)}</p>
               <p className={`mt-3 text-sm font-bold ${earned ? "text-emerald-700 dark:text-emerald-300" : "text-foreground/50"}`}>
                 {earned ? "Unlocked!" : "Keep practising to unlock"}
               </p>

@@ -26,6 +26,8 @@
   --makenna-safe-top: env(safe-area-inset-top, 0px);
   --makenna-safe-bottom: env(safe-area-inset-bottom, 0px);
   --header-height: 4rem;
+  /* Phone tab bar: 3.5rem of tabs + 0.25rem top padding + 1px border. */
+  --bottom-nav-height: 3.8125rem;
 }
 
 @theme inline {
@@ -64,6 +66,9 @@
 html {
   /* Prevent accidental horizontal scrolling on small screens without creating a scroll container. */
   overflow-x: clip;
+  /* Anchored jumps (and router scroll restoration) must clear the fixed header. */
+  scroll-padding-top: calc(var(--header-height) + var(--makenna-safe-top) + 16px);
+  scroll-padding-bottom: calc(var(--bottom-nav-height) + var(--makenna-safe-bottom) + 24px);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   color-scheme: light;
@@ -1022,6 +1027,29 @@ body:has(.auth-liquid) {
 .auth-liquid option {
   background-color: #1a1433;
   color: #fff8f6;
+}
+
+.auth-liquid select:focus {
+  border-color: rgba(254, 150, 119, 0.65);
+  box-shadow: 0 0 0 3px rgba(246, 70, 104, 0.22);
+  outline: none;
+}
+
+/* Rejected credentials: a subtle rose border that survives the glass input
+   styles above (they out-specify Tailwind's border utilities). */
+.auth-liquid input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]),
+.auth-liquid select[aria-invalid="true"] {
+  border-color: rgba(251, 113, 133, 0.75);
+}
+
+.auth-liquid input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]):focus,
+.auth-liquid select[aria-invalid="true"]:focus {
+  border-color: rgba(251, 113, 133, 0.9);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22);
+}
+
+.auth-liquid [data-field-error] {
+  color: #fda4af;
 }
 
 /* One Embers accent for every primary submit button inside the surface. */

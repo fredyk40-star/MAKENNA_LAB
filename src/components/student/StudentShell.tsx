@@ -57,7 +57,7 @@ export function StudentShell({
         </>
       )}
 
-      <div className="relative mx-auto flex w-full max-w-[1600px] gap-6 px-4 pt-16 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex w-full max-w-[1600px] gap-6 px-4 pt-[calc(var(--header-height)+1rem)] sm:px-6 lg:px-8">
         <PortalSidebar
           label="My learning"
           footer={
@@ -76,7 +76,11 @@ export function StudentShell({
           </div>
         </PortalSidebar>
 
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-28 pt-6 md:pb-14">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 pt-6 pb-[calc(var(--bottom-nav-height)+var(--makenna-safe-bottom)+1.5rem)] md:pb-14"
+        >
           <div className={wide ? "mx-auto w-full max-w-6xl" : "mx-auto w-full max-w-5xl"}>
             <div className="student-pop-in rounded-3xl border border-foreground/15 bg-foreground/5 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-6">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">

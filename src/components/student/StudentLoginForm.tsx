@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 
 import { Alert, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { useShake } from "@/hooks/use-shake";
+import {
+  clearLoginFieldError,
+  loginFailureFeedback,
+  type LoginFieldErrors,
+} from "@/lib/auth/login-feedback";
 
 export function StudentLoginForm({ next }: { next?: string }) {
   const router = useRouter();
@@ -13,11 +19,14 @@ export function StudentLoginForm({ next }: { next?: string }) {
   const [username, setUsername] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const { shakeRef, shake } = useShake<HTMLFormElement>();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setFieldErrors({});
     setBusy(true);
     try {
       const data = await post("/api/student/login", { username, pin });
@@ -36,10 +45,14 @@ export function StudentLoginForm({ next }: { next?: string }) {
         );
         router.refresh();
       } else {
-        const fields = (data.error?.fields ?? {}) as Record<string, string>;
-        setError(
-          Object.values(fields)[0] ?? data.error?.message ?? "That username or PIN did not match.",
-        );
+        const feedback = loginFailureFeedback(data.error, {
+          fallback: "That username or PIN did not match.",
+          fieldMap: { username: "username", pin: "pin" },
+          primaryField: "pin",
+        });
+        setError(feedback.summary);
+        setFieldErrors(feedback.fields);
+        if (feedback.shake) shake();
       }
     } catch {
       setError("Sign in failed. Check your connection and try again.");
@@ -49,7 +62,13 @@ export function StudentLoginForm({ next }: { next?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5" noValidate suppressHydrationWarning>
+    <form
+      ref={shakeRef}
+      onSubmit={handleSubmit}
+      className="space-y-4 sm:space-y-5"
+      noValidate
+      suppressHydrationWarning
+    >
       {csrfError && <Alert tone="error">Could not initialise the security token. Refresh the page.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
 
@@ -57,6 +76,7 @@ export function StudentLoginForm({ next }: { next?: string }) {
         label="Username"
         htmlFor="student-username"
         hint="Use the username from your account. We generate one when you sign up."
+        error={fieldErrors.username}
       >
         <TextInput
           id="student-username"
@@ -64,12 +84,22 @@ export function StudentLoginForm({ next }: { next?: string }) {
           autoComplete="username"
           placeholder="your-username"
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={(event) => {
+            setUsername(event.target.value);
+            setFieldErrors((current) => clearLoginFieldError(current, "username"));
+          }}
+          invalid={Boolean(fieldErrors.username)}
+          aria-describedby={fieldErrors.username ? "student-username-error" : undefined}
           required
         />
       </Field>
 
-      <Field label="PIN" htmlFor="student-pin" hint="4 to 6 digits. Never share it with friends.">
+      <Field
+        label="PIN"
+        htmlFor="student-pin"
+        hint="4 to 6 digits. Never share it with friends."
+        error={fieldErrors.pin}
+      >
         <TextInput
           id="student-pin"
           name="pin"
@@ -79,7 +109,12 @@ export function StudentLoginForm({ next }: { next?: string }) {
           placeholder="••••"
           maxLength={6}
           value={pin}
-          onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+          onChange={(event) => {
+            setPin(event.target.value.replace(/\D/g, ""));
+            setFieldErrors((current) => clearLoginFieldError(current, "pin"));
+          }}
+          invalid={Boolean(fieldErrors.pin)}
+          aria-describedby={fieldErrors.pin ? "student-pin-error" : undefined}
           required
         />
       </Field>

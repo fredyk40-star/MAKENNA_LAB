@@ -3,8 +3,14 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 export const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30";
+
+/** Subtle rose border/ring for an input whose value was rejected. */
+export const invalidInputClass =
+  "border-rose-400/70 ring-1 ring-rose-400/20 focus:border-rose-400 focus:ring-rose-400/35";
 
 export function Field({
   label,
@@ -26,23 +32,48 @@ export function Field({
       </label>
       {children}
       {hint && !error && <p className="text-xs text-foreground/45">{hint}</p>}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && (
+        <p
+          id={`${htmlFor}-error`}
+          role="alert"
+          data-field-error
+          className="text-xs text-rose-600"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
-export function TextInput({ className = "", type, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function TextInput({
+  className,
+  type,
+  invalid,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   const [revealed, setRevealed] = useState(false);
+  const classes = cn(inputClass, invalid && invalidInputClass, className);
+  const invalidProps = invalid ? { "aria-invalid": true } : {};
 
   if (type !== "password") {
-    return <input type={type} className={`${inputClass} ${className}`} {...props} suppressHydrationWarning />;
+    return (
+      <input
+        type={type}
+        className={classes}
+        {...invalidProps}
+        {...props}
+        suppressHydrationWarning
+      />
+    );
   }
 
   return (
     <div className="relative">
       <input
         type={revealed ? "text" : "password"}
-        className={`${inputClass} pr-12 ${className}`}
+        className={cn(classes, "pr-12")}
+        {...invalidProps}
         {...props}
         suppressHydrationWarning
       />
@@ -125,7 +156,10 @@ export function Alert({
     success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-600",
   };
   return (
-    <div className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${tones[tone]}`}>
+    <div
+      role={tone === "error" ? "alert" : undefined}
+      className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${tones[tone]}`}
+    >
       {children}
     </div>
   );

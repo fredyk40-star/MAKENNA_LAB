@@ -4,12 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useShake } from "@/hooks/use-shake";
+import {
+  clearLoginFieldError,
+  loginFailureFeedback,
+  type LoginFieldErrors,
+} from "@/lib/auth/login-feedback";
+
 type Props = {
   initialError?: string | null;
 };
 
 type LoginErrorBody = {
   error?: {
+    code?: string;
     message?: string;
     fields?: Record<string, string>;
   };
@@ -21,18 +29,23 @@ export function ChildLoginForm({ initialError = null }: Props) {
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [loading, setLoading] = useState(false);
+  const { shakeRef, shake } = useShake<HTMLFormElement>();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setFieldErrors({});
 
     if (digits.length !== 6) {
-      setError("Enter the 6 digits from your Child ID.");
+      setFieldErrors({ username: "Enter the 6 digits from your Child ID." });
+      shake();
       return;
     }
     if (pin.length !== 8) {
-      setError("Your PIN must be 8 digits.");
+      setFieldErrors({ pin: "Your PIN must be 8 digits." });
+      shake();
       return;
     }
 
@@ -62,12 +75,26 @@ export function ChildLoginForm({ initialError = null }: Props) {
 
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as LoginErrorBody | null;
-        if (response.status === 429) {
-          setError("Too many login attempts. Please wait a few minutes and try again.");
-        } else {
-          const fieldMessage = data?.error?.fields ? Object.values(data.error.fields)[0] : undefined;
-          setError(fieldMessage ?? data?.error?.message ?? "Login failed. Please check your ID and PIN.");
-        }
+        const feedback = loginFailureFeedback(
+          response.status === 429
+            ? {
+                code: "too_many_attempts",
+                message: "Too many login attempts. Please wait a few minutes and try again.",
+              }
+            : {
+                code: data?.error?.code,
+                message: data?.error?.message,
+                fields: data?.error?.fields,
+              },
+          {
+            fallback: "Login failed. Please check your ID and PIN.",
+            fieldMap: { username: "username", pin: "pin" },
+            primaryField: "pin",
+          },
+        );
+        setError(feedback.summary);
+        setFieldErrors(feedback.fields);
+        if (feedback.shake) shake();
         return;
       }
 
@@ -83,6 +110,7 @@ export function ChildLoginForm({ initialError = null }: Props) {
   return (
     <section className="flex min-h-screen items-center justify-center bg-background p-4">
       <form
+        ref={shakeRef}
         onSubmit={handleSubmit}
         className="w-full max-w-sm rounded-2xl border border-card-border bg-card p-6 shadow"
       >
@@ -98,22 +126,39 @@ export function ChildLoginForm({ initialError = null }: Props) {
         <label htmlFor="child-id-digits" className="mb-1 block text-sm font-medium text-foreground/60">
           Child ID
         </label>
-        <div className="mb-1 flex overflow-hidden rounded border border-card-border bg-surface focus-within:border-primary">
+        <div
+          className={`mb-1 flex overflow-hidden rounded border bg-surface ${
+            fieldErrors.username
+              ? "border-rose-400/70 focus-within:border-rose-400"
+              : "border-card-border focus-within:border-primary"
+          }`}
+        >
           <span className="flex items-center bg-primary/10 px-3 font-semibold text-primary">kid-</span>
           <input
             id="child-id-digits"
             type="text"
             value={digits}
-            onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            onChange={(event) => {
+              setDigits(event.target.value.replace(/\D/g, "").slice(0, 6));
+              setFieldErrors((current) => clearLoginFieldError(current, "username"));
+            }}
             className="min-w-0 flex-1 bg-transparent p-2 text-foreground focus:outline-none"
             inputMode="numeric"
             autoComplete="username"
             placeholder="123456"
             maxLength={6}
+            aria-invalid={fieldErrors.username ? true : undefined}
+            aria-describedby={fieldErrors.username ? "child-id-digits-error" : undefined}
             required
           />
         </div>
-        <p className="mb-3 text-xs text-foreground/45">Use the 6 digits from the child&apos;s sign-in email.</p>
+        {fieldErrors.username ? (
+          <p id="child-id-digits-error" role="alert" data-field-error className="mb-3 text-xs text-rose-400">
+            {fieldErrors.username}
+          </p>
+        ) : (
+          <p className="mb-3 text-xs text-foreground/45">Use the 6 digits from the child&apos;s sign-in email.</p>
+        )}
 
         <label htmlFor="child-pin" className="mb-1 block text-sm font-medium text-foreground/60">
           PIN
@@ -123,12 +168,21 @@ export function ChildLoginForm({ initialError = null }: Props) {
             id="child-pin"
             type={showPin ? "text" : "password"}
             value={pin}
-            onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
-            className="block w-full rounded border border-card-border bg-surface p-2 pr-16 text-foreground focus:border-primary focus:outline-none"
+            onChange={(event) => {
+              setPin(event.target.value.replace(/\D/g, "").slice(0, 8));
+              setFieldErrors((current) => clearLoginFieldError(current, "pin"));
+            }}
+            className={`block w-full rounded border bg-surface p-2 pr-16 text-foreground focus:outline-none ${
+              fieldErrors.pin
+                ? "border-rose-400/70 focus:border-rose-400"
+                : "border-card-border focus:border-primary"
+            }`}
             inputMode="numeric"
             autoComplete="current-password"
             placeholder="8-digit PIN"
             maxLength={8}
+            aria-invalid={fieldErrors.pin ? true : undefined}
+            aria-describedby={fieldErrors.pin ? "child-pin-error" : undefined}
             required
           />
           <button
@@ -139,6 +193,11 @@ export function ChildLoginForm({ initialError = null }: Props) {
             {showPin ? "Hide" : "Show"}
           </button>
         </div>
+        {fieldErrors.pin && (
+          <p id="child-pin-error" role="alert" data-field-error className="-mt-3 mb-3 text-xs text-rose-400">
+            {fieldErrors.pin}
+          </p>
+        )}
 
         <button
           type="submit"

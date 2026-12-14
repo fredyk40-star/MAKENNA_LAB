@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, like, or, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { notificationEvents, studentNotifications, vocabularyProgress, vocabularyWords } from "@/lib/db/schema";
@@ -91,7 +91,7 @@ function mapWord(row: typeof vocabularyWords.$inferSelect, learned = false): Voc
     pronunciation: row.pronunciation,
     usageTip: row.usageTip,
     synonyms: Array.isArray(row.synonyms) ? row.synonyms.filter((v): v is string => typeof v === "string") : [],
-    category: row.category,
+    category: isMaintenanceCategory(row.category) ? null : row.category,
     difficultyLevel: row.difficultyLevel,
     emoji: row.emoji,
     imageUrl: row.imageUrl,
@@ -124,6 +124,28 @@ export async function ensureVocabularySeeded(): Promise<void> {
   }
 }
 
+/**
+ * Wiktionary imports carry parser bookkeeping as categories ("English entries
+ * with incorrect language header", "&lit not valid pagename", translation
+ * trackers...). They are not topics a learner should browse. Matching them in
+ * SQL over hundreds of thousands of rows costs tens of seconds, so the loader
+ * classifies the (already grouped) category list in application code.
+ */
+const MAINTENANCE_CATEGORY =
+  /\b(entries?|terms?|links?|pages?|articles?|translations?|transliterations?|etymons?|etymolog\w*|pagename|requests?|candidates?|lemmas?|lemmata|headwords?|inflections?|blends?|surnames?|given names?|coordinated pairs?|back-formations?|abbreviations?|acronyms?|initialisms?)\b/i;
+
+function isMaintenanceCategory(category: string | null): boolean {
+  if (!category) return true;
+  return (
+    MAINTENANCE_CATEGORY.test(category) ||
+    /nonstandard scripts|script codes|not valid pagename|translation boxes/i.test(category) ||
+    // Language-variety and place buckets are dictionary metadata, not topics.
+    /^english\b/i.test(category) ||
+    /\benglish$/i.test(category) ||
+    /^places? in\b/i.test(category)
+  );
+}
+
 export async function listVocabularyWords(input: {
   childId: string;
   q?: string;
@@ -149,15 +171,26 @@ export async function listVocabularyWords(input: {
     .from(vocabularyProgress)
     .where(eq(vocabularyProgress.childId, input.childId));
   const learnedSet = new Set(learnedRows.map((r) => r.wordId));
+  // Most-used topics first: alphabetical order surfaced parser bookkeeping
+  // instead of the subjects learners actually browse.
   const categoryRows = await db
-    .selectDistinct({ category: vocabularyWords.category })
+    .select({ category: vocabularyWords.category })
     .from(vocabularyWords)
-    .where(and(eq(vocabularyWords.isActive, true), sql`${vocabularyWords.category} is not null and ${vocabularyWords.category} <> ''`))
-    .orderBy(asc(vocabularyWords.category))
-    .limit(100);
+    .where(
+      and(
+        eq(vocabularyWords.isActive, true),
+        sql`${vocabularyWords.category} is not null and trim(${vocabularyWords.category}) <> ''`,
+      ),
+    )
+    .groupBy(vocabularyWords.category)
+    .orderBy(desc(sql`count(*)`), asc(vocabularyWords.category))
+    .limit(1000);
   return {
     items: rows.map((r) => mapWord(r, learnedSet.has(r.id))),
-    categories: categoryRows.map((r) => r.category).filter((c): c is string => Boolean(c)),
+    categories: categoryRows
+      .map((r) => r.category)
+      .filter((c): c is string => !isMaintenanceCategory(c))
+      .slice(0, 80),
     total: Number(countRow?.value ?? 0),
     learnedCount: learnedSet.size,
   };

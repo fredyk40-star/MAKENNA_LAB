@@ -7,6 +7,7 @@ import { EmptyState, StudentCard } from "@/components/student/StudentCard";
 import { StudentShell } from "@/components/student/StudentShell";
 import { WeeklyChallengeCard } from "@/components/student/WeeklyChallengeCard";
 import { formatDate } from "@/lib/parent/format";
+import { tidyLearnerCopy } from "@/lib/student/copy";
 import { requireStudentPageUser } from "@/lib/student/page";
 import { getWeeklyChallenge } from "@/services/challenge";
 import { getRewardDashboard } from "@/services/rewards";
@@ -128,7 +129,7 @@ export default async function StudentRewardsPage() {
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground">{badge.title}</h3>
-                      <p className="mt-1 text-xs text-foreground/50">{badge.description}</p>
+                      <p className="mt-1 text-xs text-foreground/50">{tidyLearnerCopy(badge.description)}</p>
                     </div>
                   </div>
                   <p className="mt-3 text-xs text-foreground/45">{criteriaLabel(badge.criteria)}</p>

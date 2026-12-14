@@ -21,7 +21,9 @@ function getCsrf(): string | null {
 
 export function StudentInviteCard() {
   const [status, setStatus] = useState<ReferralStatus | null>(null);
-  const [origin, setOrigin] = useState("");
+  // Read the origin lazily: the invite link is only rendered once the
+  // referral status has loaded, so this cannot cause a hydration mismatch.
+  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
@@ -30,9 +32,6 @@ export function StudentInviteCard() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -159,16 +158,25 @@ export function StudentInviteCard() {
               </p>
             </div>
 
-            <div className="mt-4 rounded-xl border border-foreground/10 bg-foreground/[0.04] p-3">
+            <div className="mt-4 min-w-0 rounded-xl border border-foreground/10 bg-foreground/[0.04] p-3">
               <p className="text-[11px] font-medium uppercase tracking-wide text-foreground/50">Your invite link</p>
-              <p className="mt-1 break-all text-xs text-foreground/80">{inviteUrl || status.invitePath}</p>
+              <div className="mt-1 flex min-w-0 items-center gap-2">
+                <p className="min-w-0 flex-1 truncate text-xs text-foreground/80" title={inviteUrl || status.invitePath}>
+                  {inviteUrl || status.invitePath}
+                </p>
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  aria-label={copied ? "Invite link copied" : "Copy invite link"}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/15 bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-foreground/5 active:scale-95"
+                >
+                  {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                  <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={copyLink} className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/60 px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-foreground/5">
-                {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-                {copied ? "Copied" : "Copy link"}
-              </button>
               <button type="button" onClick={shareLink} className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-dark">
                 <Share2 className="size-3.5" aria-hidden />
                 Share invite

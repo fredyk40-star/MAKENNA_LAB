@@ -112,7 +112,7 @@ export function StudentHeroCarousel({ slides }: { slides: StudentSlide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Highlights for you"
-      className="relative overflow-hidden rounded-3xl border border-foreground/12 bg-foreground/[0.03] p-3 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-4"
+      className="relative isolate z-0 overflow-hidden rounded-3xl border border-foreground/12 bg-foreground/[0.03] p-3 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-4"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
@@ -161,8 +161,8 @@ export function StudentHeroCarousel({ slides }: { slides: StudentSlide[] }) {
         })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose a highlight">
+      <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" role="tablist" aria-label="Choose a highlight">
           {slides.map((slide, i) => (
             <button
               key={slide.id}
@@ -179,7 +179,7 @@ export function StudentHeroCarousel({ slides }: { slides: StudentSlide[] }) {
           ))}
         </div>
         {slides.length > 1 && (
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <span className="mr-1 text-[10px] font-semibold tabular-nums text-foreground/40">
               {index + 1}/{slides.length}
             </span>

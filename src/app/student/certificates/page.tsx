@@ -32,8 +32,8 @@ export default async function StudentCertificatesPage() {
           <p className="mt-1 text-xs text-foreground/55">Certificates you have earned</p>
         </StudentCard>
         <StudentCard title="Available" icon={Sparkles} tone="emerald">
-          <p className="text-3xl font-bold text-foreground">{opportunities.length}</p>
-          <p className="mt-1 text-xs text-foreground/55">Certificate milestones to aim for</p>
+          <p className="text-3xl font-bold text-foreground">{locked.length}</p>
+          <p className="mt-1 text-xs text-foreground/55">Certificate milestones still to earn</p>
         </StudentCard>
         <StudentCard title="Next goal" icon={Lock} tone="violet">
           <p className="text-sm font-semibold text-foreground">{locked[0]?.title ?? "All certificates earned!"}</p>
