@@ -185,7 +185,7 @@ export function PlatformMaintenance() {
   const confirmationMatches = confirmation.trim().toUpperCase() === CONFIRMATION;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <DeveloperCard
         title="Maintenance mode"
         description="Close the parent, student and teacher portals while you work. The developer portal stays open."

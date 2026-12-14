@@ -56,17 +56,17 @@ export function DeveloperShell({
           </PortalSidebar>
 
           <section className="relative z-0 min-w-0 flex-1">
-            <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-7">
+            <div className="rounded-3xl border border-foreground/15 bg-foreground/5 p-4 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-7">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
                 <Sparkles className="size-3" aria-hidden /> {eyebrow}
               </span>
-              <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+              <h1 className="mt-3 text-xl font-bold tracking-tight sm:mt-4 sm:text-3xl">{title}</h1>
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-foreground/60">{description}</p>
-              <div className="mt-5">
+              <div className="mt-4 sm:mt-5">
                 <DeveloperAccountBar user={user} />
               </div>
             </div>
-            <div className="mt-6 space-y-6">{children}</div>
+            <div className="mt-4 space-y-4 sm:mt-6 sm:space-y-6">{children}</div>
           </section>
         </div>
       </main>

@@ -99,7 +99,7 @@ export function SettingsManager() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <DeveloperCard title="System settings" description="Only non-secret settings may be changed here. Secrets stay in environment variables.">
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         <DeveloperCsrfNotice csrfError={csrfError} />

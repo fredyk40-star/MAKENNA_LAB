@@ -279,7 +279,7 @@ export function ResourceManager({
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <DeveloperCsrfNotice csrfError={csrfError} />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:gap-3 sm:p-4">
         <label className="relative w-full min-w-0 flex-1 basis-full sm:w-auto sm:min-w-[220px] sm:basis-auto">
           <span className="sr-only">Search {config.title}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/35" aria-hidden />
@@ -341,7 +341,7 @@ export function ResourceManager({
       {loadError && <Alert tone="error">{loadError}</Alert>}
 
       {config.bulkActions && config.bulkActions.length > 0 && selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] p-3 sm:gap-3">
           <span className="text-sm font-medium text-foreground/80">{selectedIds.length} selected</span>
           {config.bulkActions.map((action) => (
             <button
@@ -388,7 +388,7 @@ export function ResourceManager({
               <thead className="border-b border-foreground/10 bg-card text-xs uppercase tracking-wide text-foreground/45">
                 <tr>
                   {config.bulkActions && config.bulkActions.length > 0 && (
-                    <th className="w-10 px-4 py-3">
+                    <th className="w-10 px-3 py-2.5 sm:px-4 sm:py-3">
                       <input
                         type="checkbox"
                         aria-label="Select all rows on this page"
@@ -399,16 +399,16 @@ export function ResourceManager({
                     </th>
                   )}
                   {config.columns.map((column) => (
-                    <th key={column.key} className="px-4 py-3 font-medium">{column.label}</th>
+                    <th key={column.key} className="px-3 py-2.5 font-medium sm:px-4 sm:py-3">{column.label}</th>
                   ))}
-                  {(config.allowEdit || config.allowDelete || config.rowLink || config.additionalRowLink) && <th className="px-4 py-3 text-right font-medium">Actions</th>}
+                  {(config.allowEdit || config.allowDelete || config.rowLink || config.additionalRowLink) && <th className="px-3 py-2.5 text-right font-medium sm:px-4 sm:py-3">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {items.map((row) => (
                   <tr key={row.id} className="transition hover:bg-surface">
                     {config.bulkActions && config.bulkActions.length > 0 && (
-                      <td data-label="Select" className="px-4 py-3 align-top">
+                      <td data-label="Select" className="px-3 py-2.5 align-top sm:px-4 sm:py-3">
                         <input
                           type="checkbox"
                           aria-label={`Select ${String(row.title ?? row.id)}`}
@@ -419,7 +419,7 @@ export function ResourceManager({
                       </td>
                     )}
                     {config.columns.map((column) => (
-                      <td key={column.key} data-label={column.label} className="px-4 py-3 align-top text-foreground/75">
+                      <td key={column.key} data-label={column.label} className="px-3 py-2.5 align-top text-foreground/75 sm:px-4 sm:py-3">
                         {column.kind === "status" ? (
                           <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs capitalize text-emerald-600">
                             {cell(row[column.key], column.kind).replaceAll("_", " ")}
@@ -434,7 +434,7 @@ export function ResourceManager({
                       </td>
                     ))}
                     {(config.allowEdit || config.allowDelete || config.rowLink || config.additionalRowLink) && (
-                      <td data-label="Actions" className="px-4 py-3 text-right">
+                      <td data-label="Actions" className="px-3 py-2.5 text-right sm:px-4 sm:py-3">
                         <div className="inline-flex gap-2">
                           {config.rowLink && (
                             <Link
@@ -488,7 +488,7 @@ export function ResourceManager({
       </div>
 
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 text-sm text-foreground/55">
+        <div className="flex flex-col gap-3 text-sm text-foreground/55 sm:flex-row sm:items-center sm:justify-between">
           <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} records</span>
           <div className="flex gap-2">
             <button
@@ -517,7 +517,7 @@ export function ResourceManager({
             onSubmit={submitForm}
             className="flex max-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-surface-border bg-surface shadow-2xl"
           >
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-surface-border px-6 py-5">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-surface-border px-4 py-4 sm:px-6 sm:py-5">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">
                   {editing ? `Edit ${config.title.toLowerCase()}` : `Create ${config.title.toLowerCase()}`}
@@ -533,7 +533,7 @@ export function ResourceManager({
                 <X className="size-4" aria-hidden />
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 {config.fields.map((field) =>
                   field.type === "boolean" ? (
@@ -594,7 +594,7 @@ export function ResourceManager({
                 )}
               </div>
             </div>
-            <div className="flex shrink-0 justify-end gap-3 border-t border-surface-border bg-surface px-6 py-4">
+            <div className="flex shrink-0 justify-end gap-3 border-t border-surface-border bg-surface px-4 py-4 sm:px-6">
               <button type="button" onClick={closeForm} className="rounded-xl border border-surface-border px-4 py-2.5 text-sm text-foreground/70 transition hover:text-foreground">Cancel</button>
               <button type="submit" disabled={!ready || busy} className="rounded-xl bg-linear-to-r from-emerald-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40">
                 {busy ? "Saving…" : editing ? "Save changes" : "Create record"}
@@ -606,12 +606,12 @@ export function ResourceManager({
 
       {deleting && (
         <Modal onClose={() => setDeleting(null)}>
-          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-surface p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl border border-rose-400/25 bg-surface p-5 shadow-2xl sm:p-6">
             <h2 className="text-lg font-semibold text-foreground">Delete this record?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               This permanently removes the selected {config.title.toLowerCase()} and related dependent rows. This action is audited.
             </p>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-5 flex justify-end gap-3 sm:mt-6">
               <button type="button" onClick={() => setDeleting(null)} className="rounded-xl border border-surface-border px-4 py-2.5 text-sm text-foreground/70">Cancel</button>
               <button
                 type="button"

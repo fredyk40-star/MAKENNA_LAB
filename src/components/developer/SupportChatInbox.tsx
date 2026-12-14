@@ -265,7 +265,7 @@ export function SupportChatInbox({ initialChats }: { initialChats: Chat[] }) {
               );
             })}
             {visibleChats.length === 0 && (
-              <li className="rounded-xl border border-dashed border-foreground/15 p-6 text-center text-sm text-foreground/45">
+              <li className="rounded-xl border border-dashed border-foreground/15 p-4 text-center text-sm text-foreground/45 sm:p-6">
                 {query ? "No conversations match your search." : filter === "unread" ? "No unread conversations. All caught up." : "No student chats yet."}
               </li>
             )}
@@ -276,7 +276,7 @@ export function SupportChatInbox({ initialChats }: { initialChats: Chat[] }) {
       <div className={`min-w-0 ${activeId ? "" : "hidden lg:block"}`}>
         <div className="flex h-full min-h-[420px] flex-col rounded-2xl border border-foreground/10 bg-foreground/[0.03]">
           {!activeChat ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center sm:p-8">
               <span className="flex size-14 items-center justify-center rounded-2xl bg-emerald-400/10 text-emerald-600">
                 <MessageCircle className="size-7" aria-hidden />
               </span>

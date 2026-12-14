@@ -559,7 +559,7 @@ export function LessonManager({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <ResourceManager config={{ ...resourceConfigs.lessons, api: resourceApi ?? basePath, fields: resourceConfigs.lessons.fields.map((f) => f.name === "subjectId" ? { ...f, optionsEndpoint: subjectOptionsEndpoint } : f) }} />
 
       <section className="rounded-3xl border border-indigo-400/20 bg-indigo-400/5 p-5">
@@ -1053,7 +1053,7 @@ export function LessonManager({
 
       {previewOpen && selected && (
         <Modal onClose={() => setPreviewOpen(false)}>
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-sky-400/20 bg-card p-6">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-sky-400/20 bg-card p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-sky-600">Learner preview</p>
@@ -1115,7 +1115,7 @@ export function LessonManager({
 
       {confirmAction && (
         <Modal onClose={() => setConfirmAction(null)}>
-          <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-card p-6">
+          <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-card p-4 sm:p-6">
             <h2 className="text-lg font-semibold text-foreground">Confirm {confirmAction}?</h2>
             <p className="mt-2 text-sm text-foreground/60">
               This changes the lesson state in the database and is recorded in the audit log.

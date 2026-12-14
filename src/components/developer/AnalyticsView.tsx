@@ -49,7 +49,7 @@ export function AnalyticsView() {
   const maxDay = Math.max(1, ...data.byDay.map((day) => day.parents + day.children + day.lessons + day.aiJobs));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex justify-end">
         <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-foreground/15 bg-foreground/5 px-3 py-2 text-sm text-foreground/70">
           <RefreshCw className="size-4" aria-hidden /> Refresh

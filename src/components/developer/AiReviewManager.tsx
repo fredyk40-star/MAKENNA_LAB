@@ -164,7 +164,7 @@ export function AiReviewManager() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <DeveloperCsrfNotice csrfError={csrfError} />
       {error && <Alert tone="error">{error}</Alert>}

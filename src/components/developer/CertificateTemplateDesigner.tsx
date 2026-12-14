@@ -239,7 +239,7 @@ export function CertificateTemplateDesigner() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
+      <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4 sm:p-6">
         <div className="flex items-center gap-2 text-sm text-foreground/55">
           <Loader2 className="size-4 animate-spin" aria-hidden /> Loading certificate templates…
         </div>
@@ -251,7 +251,7 @@ export function CertificateTemplateDesigner() {
 
   if (templates.length === 0) {
     return (
-      <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
+      <div className="rounded-2xl border border-foreground/10 bg-foreground/5 p-4 sm:p-6">
         <p className="text-sm text-foreground/70">
           Create a certificate template below to start designing it. The designer unlocks once the first
           template exists.

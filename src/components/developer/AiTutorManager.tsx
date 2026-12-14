@@ -78,7 +78,7 @@ export function AiTutorManager() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <DeveloperCard title="Tutor conversations" description="Inspect real AI tutor conversations for safety and quality.">
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap items-center gap-3">
@@ -149,7 +149,7 @@ export function AiTutorManager() {
       )}
 
       <DeveloperCard title="Tutor configuration" description="Prompts, models and job history are managed in AI Studio.">
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <TutorLimitsForm />
           <ResourceManager config={resourceConfigs.aiPrompts} />
           <ResourceManager config={resourceConfigs.aiModels} />

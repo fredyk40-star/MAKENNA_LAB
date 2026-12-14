@@ -544,7 +544,7 @@ export function QuizBuilder({
   const currentQuestionValidation = jsonValidationIsCurrent ? jsonValidation?.result : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label>
           <span className={labelClass}>Curriculum subject *</span>

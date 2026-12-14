@@ -437,7 +437,7 @@ export function UserManager() {
 
       {createOpen && (
       <Modal onClose={() => { if (!createBusy) setCreateOpen(false); }}>
-        <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6">
+        <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-lg font-semibold text-foreground">Create account</h2>
@@ -530,7 +530,7 @@ export function UserManager() {
 
       {detail && (
         <Modal onClose={() => setDetail(null)}>
-          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6">
+          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-4 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{String(detail.fullName ?? "Account")}</h2>

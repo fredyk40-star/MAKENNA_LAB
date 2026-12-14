@@ -108,7 +108,7 @@ export function AiEvaluationView() {
   const status = data.providerStatus;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-foreground/40">
           Last {data.windowDays} days · updated {new Date(data.generatedAt).toLocaleString()}

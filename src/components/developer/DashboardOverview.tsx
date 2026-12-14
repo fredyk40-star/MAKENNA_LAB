@@ -84,7 +84,7 @@ export function DashboardOverview() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {error && <Alert tone="error">{error}</Alert>}
       <div className="flex justify-end">
         <button
@@ -97,16 +97,16 @@ export function DashboardOverview() {
       </div>
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
-            <div key={index} className="h-28 animate-pulse rounded-2xl bg-foreground/5" />
+            <div key={index} className="h-24 animate-pulse rounded-2xl bg-foreground/5 sm:h-28" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {Object.entries(stats).map(([key, value]) => (
-            <DeveloperCard key={key} className="min-h-24">
-              <p className="text-2xl font-bold text-foreground">{Number(value).toLocaleString()}</p>
+            <DeveloperCard key={key} className="min-h-20 sm:min-h-24">
+              <p className="text-xl font-bold text-foreground sm:text-2xl">{Number(value).toLocaleString()}</p>
               <p className="mt-1 text-sm text-foreground/55">{STAT_LABELS[key] ?? key.replaceAll(/([A-Z])/g, " $1")}</p>
             </DeveloperCard>
           ))}

@@ -539,7 +539,7 @@ export function StudentManager() {
 
       {createOpen && (
         <Modal onClose={closeCreate} labelledBy="child-customization-title">
-          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-card-border bg-surface p-6 text-foreground shadow-2xl">
+          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-card-border bg-surface p-4 text-foreground shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -739,7 +739,7 @@ export function StudentManager() {
 
       {detail && (
         <Modal onClose={() => { setDetail(null); setPinReset(null); }}>
-          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-6">
+          <div className="max-h-[calc(100dvh-4rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-foreground/15 bg-card p-4 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{String(detail.fullName ?? detail.firstName ?? detail.username ?? "Student")}</h2>

@@ -29,21 +29,21 @@ export function DeveloperCard({
   className?: string;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-3xl border p-5 backdrop-blur-xl", toneClasses[tone], className)}>
+    <section className={cn("min-w-0 rounded-3xl border p-4 backdrop-blur-xl sm:p-5", toneClasses[tone], className)}>
       {(title || action) && (
-        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <header className="mb-3 flex flex-wrap items-start justify-between gap-3 sm:mb-4">
           <div className="flex items-start gap-3">
             {Icon && (
-              <span className="mt-0.5 flex size-9 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-emerald-600">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-emerald-600 sm:size-9">
                 <Icon className="size-4" aria-hidden />
               </span>
             )}
-            <div>
-              {title && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
-              {description && <p className="mt-1 text-sm text-foreground/55">{description}</p>}
+            <div className="min-w-0">
+              {title && <h2 className="text-sm font-semibold text-foreground sm:text-base">{title}</h2>}
+              {description && <p className="mt-1 text-xs text-foreground/55 sm:text-sm">{description}</p>}
             </div>
           </div>
-          {action}
+          {action ? <div className="min-w-0 max-w-full">{action}</div> : null}
         </header>
       )}
       {children}
@@ -53,9 +53,9 @@ export function DeveloperCard({
 
 export function DeveloperEmptyState({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-foreground/15 bg-card p-8 text-center">
+    <div className="rounded-2xl border border-dashed border-foreground/15 bg-card p-5 text-center sm:p-8">
       <p className="text-sm font-medium text-foreground/80">{title}</p>
-      <p className="mt-2 text-sm text-foreground/50">{description}</p>
+      <p className="mt-2 text-xs text-foreground/50 sm:text-sm">{description}</p>
     </div>
   );
 }

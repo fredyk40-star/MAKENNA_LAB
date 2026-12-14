@@ -260,7 +260,7 @@ export function NotificationManager() {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-foreground">Drop files here or browse</span>
                 <span className="mt-0.5 block text-xs text-foreground/50">
-                  Up to 3 files, 4 MB each · images, MP4/WebM video, PDF, CSV, or text. Public links—don’t upload private data.
+                  Up to 3 files, 4 MB each: images, MP4/WebM video, PDF, CSV, or text. Public links only - don't upload private data.
                 </span>
               </span>
               <input

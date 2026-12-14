@@ -75,7 +75,7 @@ export function AiStudioManager() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <DeveloperCsrfNotice csrfError={auth.csrfError} />
 
       <StudioStatusCard
