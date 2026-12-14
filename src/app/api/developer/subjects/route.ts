@@ -14,11 +14,10 @@ const RESOURCE = "subjects";
 
 export async function GET(request: Request) {
   try {
-    const context = await requireDeveloperApi(request, permissionForResource(RESOURCE, false));
-    const guarded = await rateLimitGuard(request, "developer-subjects-list", 300, 60 * 1000, context.user.id);
-    if (guarded) return guarded;
+    await requireDeveloperApi(request, permissionForResource(RESOURCE, false));
     return NextResponse.json({ ok: true, ...(await listCrudResource(RESOURCE, developerListInput(request))) });
   } catch (error) {
+    console.error("[developer.subjects.GET]", error);
     return authErrorResponse(error);
   }
 }
