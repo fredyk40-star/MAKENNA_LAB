@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { notificationAttachmentsSchema } from "@/lib/notifications/attachments";
 import { loginSchema, passwordRules } from "@/lib/validation/auth";
 
 /**
@@ -138,6 +139,51 @@ export const developerChildRequestRejectSchema = z.object({
   note: z.string().trim().max(1000).optional(),
 });
 export type DeveloperChildRequestRejectInput = z.infer<typeof developerChildRequestRejectSchema>;
+
+/** Empty optional text fields arrive from the composer as ""; treat them as absent. */
+function emptyTextToUndefined(value: unknown) {
+  return typeof value === "string" && value.trim() === "" ? undefined : value;
+}
+
+const broadcastCtaUrlSchema = z.preprocess(
+  emptyTextToUndefined,
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((value) => {
+      if (value.startsWith("/") && !value.startsWith("//")) return true;
+      try {
+        return new URL(value).protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Use an in-app path or secure HTTPS link.")
+    .optional(),
+);
+
+/**
+ * Developer notification broadcast. The composer always posts the CTA and user
+ * ID fields, so a blank value must mean "none" rather than fail validation.
+ */
+export const broadcastNotificationSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  body: z.string().trim().max(20_000).optional(),
+  type: z.string().trim().min(1).max(40).optional(),
+  userId: z.preprocess(
+    emptyTextToUndefined,
+    z.string().trim().min(1).max(80).optional(),
+  ),
+  audience: z.enum(["all_active_parents", "all_active_students", "all_families"]).optional(),
+  attachments: notificationAttachmentsSchema.optional(),
+  sendEmail: z.boolean().optional(),
+  includeLearnerFamilies: z.boolean().optional(),
+  ctaLabel: z.preprocess(
+    emptyTextToUndefined,
+    z.string().trim().min(1).max(40).optional(),
+  ),
+  ctaUrl: broadcastCtaUrlSchema,
+});
 
 export function developerFieldErrors(error: z.ZodError): Record<string, string> {
   const result: Record<string, string> = {};
