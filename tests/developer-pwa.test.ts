@@ -15,6 +15,7 @@ describe("developer PWA", () => {
     expect(appManifest.scope).toBe("/developer/");
     expect(appManifest.start_url).toBe("/developer/login");
     expect(appManifest.display).toBe("standalone");
+    expect(appManifest.background_color).toBe(appManifest.theme_color);
     expect(appManifest.icons).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ src: "/developer/icons/icon-192.png", sizes: "192x192" }),
@@ -48,6 +49,15 @@ describe("developer PWA", () => {
       expect(metadata.height, file).toBe(size);
       expect(metadata.format, file).toBe("png");
     }
+  });
+
+  it("uses the developer logo in the morphing launch splash", async () => {
+    const runtime = await readFile(
+      path.join(root, "src", "components", "developer", "DeveloperPwaRuntime.tsx"),
+      "utf8",
+    );
+
+    expect(runtime).toContain('src="/logo/developer.jpeg"');
   });
 
   it("keeps the developer worker network-only", async () => {
