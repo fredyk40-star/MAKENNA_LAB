@@ -921,3 +921,130 @@ button:not(:disabled):active::after,
     display: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Liquid auth surface
+   A dark, on-brand scope used by /login and /register. Tokens are overridden
+   here instead of on :root so the rest of the (light, Embers) app is untouched.
+   These rules sit outside Tailwind's cascade layers on purpose: they need to
+   win over the shared utility classes in AuthFields without editing every form.
+--------------------------------------------------------------------------- */
+.auth-liquid {
+  --background: #0e0b22;
+  --foreground: #fff8f6;
+  --muted: rgba(255, 248, 246, 0.74);
+  --muted-foreground: rgba(255, 248, 246, 0.72);
+  --card: rgba(255, 248, 246, 0.06);
+  --card-border: rgba(255, 248, 246, 0.14);
+  --surface: #1a1433;
+  --surface-border: rgba(255, 248, 246, 0.18);
+  --input: rgba(255, 248, 246, 0.06);
+  --primary: #fe9677;
+  --primary-foreground: #2a1220;
+  --ring: #fe9677;
+  color-scheme: dark;
+  background:
+    radial-gradient(120% 80% at 12% 0%, #2a1546 0%, transparent 55%),
+    radial-gradient(95% 75% at 88% 8%, #4a1636 0%, transparent 60%),
+    linear-gradient(160deg, #0b0a1e 0%, #14102e 46%, #1d1230 100%);
+}
+
+/* Avoid a cream overscroll flash around the dark auth canvas. */
+body:has(.auth-liquid) {
+  background-color: #0b0a1e;
+}
+
+/* Mount transition for the card contents. CSS starts it on the first paint,
+   so the form is never invisible while hydration is still in flight. */
+@keyframes auth-panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.auth-panel-enter {
+  animation: auth-panel-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Keep shared links and status text legible on the dark surface. */
+.auth-liquid .text-emerald-600,
+.auth-liquid .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+.auth-liquid .text-rose-600 {
+  color: #fda4af;
+}
+
+.auth-liquid .text-sky-600 {
+  color: #7dd3fc;
+}
+
+.auth-liquid .text-amber-600 {
+  color: #fcd34d;
+}
+
+.auth-liquid input::placeholder {
+  color: rgba(255, 248, 246, 0.42);
+}
+
+.auth-liquid input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: rgba(255, 248, 246, 0.06);
+  border-color: rgba(255, 248, 246, 0.16);
+}
+
+.auth-liquid input:not([type="checkbox"]):not([type="radio"]):focus {
+  border-color: rgba(254, 150, 119, 0.65);
+  box-shadow: 0 0 0 3px rgba(246, 70, 104, 0.22);
+  outline: none;
+}
+
+/* Browsers repaint autofilled fields with a light background by default. */
+.auth-liquid input:-webkit-autofill,
+.auth-liquid input:-webkit-autofill:hover,
+.auth-liquid input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff8f6;
+  -webkit-box-shadow: 0 0 0 1000px #1a1433 inset;
+  caret-color: #fff8f6;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.auth-liquid input[type="checkbox"] {
+  accent-color: #fe9677;
+}
+
+.auth-liquid select,
+.auth-liquid option {
+  background-color: #1a1433;
+  color: #fff8f6;
+}
+
+/* One Embers accent for every primary submit button inside the surface. */
+.auth-liquid button[type="submit"] {
+  background-image: linear-gradient(100deg, #f64668 0%, #b13f6d 55%, #984063 100%);
+  box-shadow: 0 20px 45px -20px rgba(246, 70, 104, 0.75);
+  color: #fff8f6;
+}
+
+.auth-liquid button[type="submit"]:hover:not(:disabled) {
+  background-image: linear-gradient(100deg, #ff5a7c 0%, #c04a79 55%, #a84b6c 100%);
+}
+
+/* The Parent / Child segmented control needs a visible selected state on dark. */
+.auth-liquid [role="tab"][aria-selected="true"] {
+  background-color: rgba(255, 248, 246, 0.12);
+  color: #fff8f6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-panel-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

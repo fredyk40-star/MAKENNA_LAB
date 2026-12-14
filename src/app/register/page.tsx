@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AuthModeToggle } from "@/components/auth/AuthModeToggle";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 
@@ -14,6 +15,8 @@ export default function RegisterPage() {
       eyebrow="Get started"
       title="Create your parent account"
       description="One secure account for the whole family. Verify your email to unlock child learning profiles."
+      variant="liquid"
+      headerSlot={<AuthModeToggle />}
     >
       <RegisterForm />
     </AuthShell>

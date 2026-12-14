@@ -19,6 +19,7 @@ export default async function ResetPasswordPage({
       eyebrow="Account recovery"
       title="Choose a new password"
       description="Use at least 12 characters with upper and lowercase letters, a number and a symbol."
+      variant="liquid"
     >
       <ResetPasswordForm token={token ?? null} />
     </AuthShell>

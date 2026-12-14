@@ -48,6 +48,7 @@ export default async function StudentVerifyEmailPage({
           : "Open the link from your verification email to activate your student account."
       }
       wide
+      variant="liquid"
     >
       <div className="space-y-5" aria-live="polite">
         {!token && (

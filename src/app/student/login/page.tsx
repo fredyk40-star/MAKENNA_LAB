@@ -22,6 +22,7 @@ export default async function StudentLoginPage({
         eyebrow="Student portal"
         title="Ready to learn?"
         description="Use your username and PIN. Parent-created and self-created student accounts both sign in here."
+        variant="liquid"
       >
         <StudentLoginForm next={next} />
       </AuthShell>

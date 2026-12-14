@@ -20,6 +20,7 @@ export default async function VerifyEmailPage({
       title="Verify your email"
       description="Verification activates your parent account and unlocks child learning profiles."
       wide
+      variant="liquid"
     >
       <VerifyEmailClient token={token ?? null} />
     </AuthShell>

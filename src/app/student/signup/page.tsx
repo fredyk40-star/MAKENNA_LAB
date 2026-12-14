@@ -34,6 +34,7 @@ export default async function StudentSignupPage({
         title="Create your own learning account"
         description="No parent account needed. Choose your class, interests and avatar, then set a 4-6 digit PIN. We generate your username and email you a verification link."
         wide
+        variant="liquid"
       >
         {!isSupabaseConfigured() && (
           <div className="mb-5">
