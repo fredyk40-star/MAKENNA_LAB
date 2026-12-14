@@ -173,7 +173,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate suppressHydrationWarning>
+    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5" noValidate suppressHydrationWarning>
       {csrfError && <Alert tone="error">Could not initialise the security token. Refresh the page.</Alert>}
       {message && <Alert tone="error">{message}</Alert>}
 
@@ -221,7 +221,7 @@ export function RegisterForm() {
       </div>
 
       {step === 0 && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <Field label="Parent full name" htmlFor="fullName" error={errors.fullName}>
             <TextInput
               id="fullName"

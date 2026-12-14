@@ -158,7 +158,7 @@ export function AuthShell({
     formSide === "left" ? "auth-form-enter-left" : "auth-form-enter-right";
 
   const legalFooter = (
-    <p className="mt-6 border-t border-foreground/10 pt-6 text-center text-xs text-foreground/45">
+    <p className="mt-4 border-t border-foreground/10 pt-4 text-center text-xs text-foreground/45 sm:mt-6 sm:pt-6">
       By continuing you agree to MAKENNA LAB&apos;s{" "}
       <Link href="/terms" className="text-emerald-600 hover:underline">
         Terms
@@ -185,7 +185,7 @@ export function AuthShell({
       <main
         className={
           isLiquid
-            ? "relative z-10 flex flex-1 items-center justify-center px-3 pb-16 pt-24 sm:px-6 sm:pb-20 sm:pt-32"
+            ? "relative z-10 flex flex-1 items-start justify-center px-3 pb-8 pt-20 sm:items-center sm:px-6 sm:pb-16 sm:pt-28 lg:pb-20 lg:pt-32"
             : "relative flex flex-1 items-start justify-center px-6 pb-24 pt-32 sm:pt-36"
         }
       >
@@ -198,19 +198,19 @@ export function AuthShell({
 
         {isLiquid ? (
           <section
-            className={`auth-stage relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.055] shadow-[0_40px_120px_-32px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl ${
+            className={`auth-stage relative w-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.055] shadow-[0_24px_70px_-28px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl sm:rounded-[2rem] sm:shadow-[0_40px_120px_-32px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] ${
               wide ? "max-w-7xl" : "max-w-6xl"
             }`}
           >
             <LiquidSeam />
 
             <div className="grid lg:grid-cols-2">
-              <div className={`relative flex order-1 ${illustrationOrder}`}>
+              <div className={`relative hidden order-1 lg:flex ${illustrationOrder}`}>
                 <LiquidIllustration />
               </div>
 
               <div
-                className={`relative order-2 flex flex-col justify-center px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12 ${formOrder} ${formEnterClass}`}
+                className={`relative order-2 flex w-full flex-col justify-center px-4 py-5 sm:px-8 sm:py-8 lg:px-12 lg:py-12 ${formOrder} ${formEnterClass}`}
               >
                 {/* A single liquid sweep plays when the panel changes mode or
                     route, revealing the form underneath. Decorative only. The
@@ -227,11 +227,11 @@ export function AuthShell({
                 <div className="relative">
                   {headerSlot}
 
-                  <div className="mb-6 flex flex-col items-start text-left">
+                  <div className="mb-4 flex flex-col items-start text-left sm:mb-6">
                     <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200/25 bg-emerald-300/12 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-100">
                       <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
                     </span>
-                    <h1 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h1 className="mt-3 text-balance text-2xl font-bold tracking-tight sm:mt-4 sm:text-3xl lg:text-4xl">
                       {title}
                     </h1>
                     {description && (

@@ -130,7 +130,7 @@ export function LoginForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div className="flex rounded-xl border border-foreground/15 bg-foreground/5 p-1" role="tablist" aria-label="Choose sign-in type">
         <button
           type="button"
@@ -159,7 +159,7 @@ export function LoginForm({
         <form
           ref={parentShakeRef}
           onSubmit={handleParentSubmit}
-          className="space-y-5"
+          className="space-y-4 sm:space-y-5"
           noValidate
           suppressHydrationWarning
         >

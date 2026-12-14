@@ -23,7 +23,7 @@ export function AuthModeToggle() {
   return (
     <nav
       aria-label="Account access"
-      className="mx-auto mb-6 grid w-full max-w-sm grid-cols-2 gap-1 rounded-full border border-white/10 bg-white/[0.045] p-1 backdrop-blur-md"
+      className="mx-auto mb-4 grid w-full max-w-sm grid-cols-2 gap-1 rounded-full border border-white/10 bg-white/[0.045] p-1 backdrop-blur-md sm:mb-6"
     >
       {MODES.map((mode) => {
         const active = pathname === mode.href;
