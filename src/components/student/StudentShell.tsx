@@ -79,33 +79,33 @@ export function StudentShell({
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 pt-6 pb-[calc(var(--bottom-nav-height)+var(--makenna-safe-bottom)+1.5rem)] md:pb-14"
+          className="min-w-0 flex-1 pt-4 pb-[calc(var(--bottom-nav-height)+var(--makenna-safe-bottom)+1.5rem)] sm:pt-6 md:pb-14"
         >
           <div className={wide ? "mx-auto w-full max-w-6xl" : "mx-auto w-full max-w-5xl"}>
             <div className="student-pop-in rounded-3xl border border-foreground/15 bg-foreground/5 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-6">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
-                <Sparkles className="size-3.5" aria-hidden /> {eyebrow}
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-600 sm:px-3 sm:py-1 sm:text-[11px]">
+                <Sparkles className="size-3 sm:size-3.5" aria-hidden /> {eyebrow}
               </span>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-foreground/60">{description}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-foreground/60 sm:mt-1.5 sm:text-sm sm:leading-relaxed">{description}</p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
                 {tone.focus.map((focus) => (
-                  <span key={focus} className="rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-[11px] text-foreground/55">
+                  <span key={focus} className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-0.5 text-[10px] text-foreground/55 sm:px-3 sm:py-1 sm:text-[11px]">
                     {focus}
                   </span>
                 ))}
                 {heroAction ? <div className="sm:ml-auto">{heroAction}</div> : null}
               </div>
               {stats && typeof stats.xpToNext === "number" ? (
-                <div className="mt-4">
-                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-foreground/55">
+                <div className="mt-3 sm:mt-4">
+                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] text-foreground/55 sm:text-xs">
                     <span className="font-semibold text-foreground/75">
                       Progress to level {stats.level + 1}
                     </span>
                     <span>{stats.xpToNext} XP to go</span>
                   </div>
                   <div
-                    className="h-2 overflow-hidden rounded-full bg-foreground/10"
+                    className="h-1.5 overflow-hidden rounded-full bg-foreground/10 sm:h-2"
                     role="progressbar"
                     aria-valuenow={Math.max(0, Math.min(100, 100 - stats.xpToNext))}
                     aria-valuemin={0}
@@ -120,7 +120,7 @@ export function StudentShell({
               ) : null}
             </div>
 
-            <StudentDelight className="mt-6 space-y-6">{children}</StudentDelight>
+            <StudentDelight className="mt-4 space-y-4 sm:mt-6 sm:space-y-6">{children}</StudentDelight>
           </div>
         </main>
       </div>

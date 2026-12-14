@@ -203,7 +203,7 @@ export function GamesClient({
   const showingEnd = Math.min(catalog.total, catalog.page * catalog.pageSize);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {!active || !session ? (
         <StudentCard
           title="Learning games"
@@ -391,15 +391,15 @@ export function GamesClient({
           {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
           {queued ? (
-            <div className="rounded-2xl border border-sky-400/25 bg-sky-400/10 p-5">
-              <p className="flex items-center gap-2 text-lg font-bold text-sky-600">
+            <div className="rounded-2xl border border-sky-400/25 bg-sky-400/10 p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-base font-bold text-sky-600 sm:text-lg">
                 <CloudUpload className="size-5" aria-hidden /> Score saved offline
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-sky-600/75">
+              <p className="mt-1.5 text-sm leading-relaxed text-sky-600/75 sm:mt-2">
                 We&apos;ll send it for server grading when you reconnect. XP and badges are granted
                 once, by Makenna, so this round cannot be rewarded twice.
               </p>
-              <div className="mt-4 flex flex-wrap gap-3">
+              <div className="mt-3 flex flex-wrap gap-3 sm:mt-4">
                 <button
                   type="button"
                   onClick={() => void start(active)}
@@ -413,15 +413,15 @@ export function GamesClient({
               </div>
             </div>
           ) : result ? (
-            <div className="student-pop-in rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5">
-              <p className="flex items-center gap-2 text-lg font-bold text-emerald-600">
+            <div className="student-pop-in rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-base font-bold text-emerald-600 sm:text-lg">
                 <Trophy className="size-5 student-twinkle" aria-hidden /> You scored {result.score}%!
               </p>
-              <p className="mt-2 flex items-center gap-2 text-sm text-emerald-600/80">
+              <p className="mt-1.5 flex items-center gap-2 text-sm text-emerald-600/80 sm:mt-2">
                 <Star className="size-4" aria-hidden /> {result.correctCount} of {result.totalCount} correct · +{result.xpAwarded} XP
                 {result.starsAwarded > 0 ? ` · +${result.starsAwarded} ★` : ""}
               </p>
-              <div className="mt-4 space-y-2">
+              <div className="mt-3 space-y-2 sm:mt-4">
                 {result.details.map((detail) => (
                   <div key={detail.itemId} className="rounded-xl border border-foreground/10 bg-surface p-3 text-xs">
                     <p className="font-semibold text-foreground">{detail.prompt}</p>

@@ -32,12 +32,12 @@ function StatTile({
   tone: string;
 }) {
   return (
-    <div className="student-card-lift rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
-      <span className={`flex size-9 items-center justify-center rounded-xl border ${tone}`}>
-        <Icon className="size-4.5" aria-hidden />
+    <div className="student-card-lift rounded-2xl border border-foreground/10 bg-foreground/5 p-3">
+      <span className={`flex size-8 items-center justify-center rounded-xl border ${tone}`}>
+        <Icon className="size-4" aria-hidden />
       </span>
-      <p className="mt-3 text-xl font-bold text-foreground">{value}</p>
-      <p className="mt-0.5 text-xs text-foreground/50">{label}</p>
+      <p className="mt-2 text-lg font-bold text-foreground">{value}</p>
+      <p className="mt-0.5 text-[11px] text-foreground/50 sm:text-xs">{label}</p>
     </div>
   );
 }
@@ -110,7 +110,7 @@ export function StudentDashboardOverview({
     <div className="space-y-4 sm:space-y-6">
       <StudentHeroCarousel slides={slides.slice(0, 4)} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
         <StatTile icon={BookOpen} label="Lessons done" value={stats.lessonsCompleted} tone="border-sky-400/25 bg-sky-400/10 text-sky-600" />
         <StatTile icon={Target} label="Quiz average" value={stats.averageQuizScore === null ? "—" : `${stats.averageQuizScore}%`} tone="border-emerald-400/25 bg-emerald-400/10 text-emerald-600" />
         <StatTile icon={Award} label="Badges" value={stats.achievements} tone="border-amber-400/25 bg-amber-400/10 text-amber-600" />
@@ -119,52 +119,52 @@ export function StudentDashboardOverview({
         <StatTile icon={TrendingUp} label="Total XP" value={stats.xpTotal} tone="border-cyan-400/25 bg-cyan-400/10 text-cyan-600" />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-        <Link href="/student/subjects" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-5 hover:border-sky-400/35 hover:bg-sky-400/10">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+        <Link href="/student/subjects" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-sky-400/20 bg-sky-400/5 p-3 sm:p-5 hover:border-sky-400/35 hover:bg-sky-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-400/15 text-sky-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><BookOpen className="size-5" aria-hidden /></span>
-            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl sm:size-11 bg-sky-400/15 text-sky-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><BookOpen className="size-5" aria-hidden /></span>
+            <span className="hidden rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55 sm:inline-flex">Open</span>
           </div>
-          <h3 className="mt-4 text-lg font-semibold text-foreground">My subjects</h3>
-          <p className="mt-1 text-sm text-foreground/55">Pick a subject and keep your learning streak going.</p>
-          <p className="mt-4 text-xs font-semibold text-sky-600">{data.subjects.length} subject{data.subjects.length === 1 ? "" : "s"} available</p>
+          <h3 className="mt-2.5 text-sm font-semibold text-foreground sm:mt-4 sm:text-lg">My subjects</h3>
+          <p className="mt-1 line-clamp-2 text-xs text-foreground/55 sm:text-sm">Pick a subject and keep your learning streak going.</p>
+          <p className="mt-2.5 sm:mt-4 text-xs font-semibold text-sky-600">{data.subjects.length} subject{data.subjects.length === 1 ? "" : "s"} available</p>
         </Link>
 
-        <Link href="/student/challenges" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5 hover:border-violet-400/35 hover:bg-violet-400/10">
+        <Link href="/student/challenges" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-violet-400/20 bg-violet-400/5 p-3 sm:p-5 hover:border-violet-400/35 hover:bg-violet-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-violet-400/15 text-violet-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Target className="size-5" aria-hidden /></span>
-            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl sm:size-11 bg-violet-400/15 text-violet-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Target className="size-5" aria-hidden /></span>
+            <span className="hidden rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55 sm:inline-flex">Open</span>
           </div>
-          <h3 className="mt-4 text-lg font-semibold text-foreground">Daily challenges</h3>
-          <p className="mt-1 text-sm text-foreground/55">Small missions, real rewards.</p>
-          <p className="mt-4 text-xs font-semibold text-violet-200">
+          <h3 className="mt-2.5 text-sm font-semibold text-foreground sm:mt-4 sm:text-lg">Daily challenges</h3>
+          <p className="mt-1 line-clamp-2 text-xs text-foreground/55 sm:text-sm">Small missions, real rewards.</p>
+          <p className="mt-2.5 sm:mt-4 text-xs font-semibold text-violet-200">
             {data.dailyChallenges.filter((c) => c.completed).length}/{data.dailyChallenges.length} completed
           </p>
         </Link>
 
-        <Link href="/student/continue" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5 hover:border-cyan-400/35 hover:bg-cyan-400/10">
+        <Link href="/student/continue" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-3 sm:p-5 hover:border-cyan-400/35 hover:bg-cyan-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Clock3 className="size-5" aria-hidden /></span>
-            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl sm:size-11 bg-cyan-400/15 text-cyan-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Clock3 className="size-5" aria-hidden /></span>
+            <span className="hidden rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55 sm:inline-flex">Open</span>
           </div>
-          <h3 className="mt-4 text-lg font-semibold text-foreground">Continue learning</h3>
-          <p className="mt-1 text-sm text-foreground/55">Jump back into your latest lessons.</p>
-          <p className="mt-4 truncate text-xs font-semibold text-cyan-600">
+          <h3 className="mt-2.5 text-sm font-semibold text-foreground sm:mt-4 sm:text-lg">Continue learning</h3>
+          <p className="mt-1 line-clamp-2 text-xs text-foreground/55 sm:text-sm">Jump back into your latest lessons.</p>
+          <p className="mt-2.5 sm:mt-4 truncate text-xs font-semibold text-cyan-600">
             {data.continueLearning[0] ? `Next: ${data.continueLearning[0].title}` : "No lesson in progress yet"}
           </p>
         </Link>
 
-        <Link href="/student/recommended" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 hover:border-amber-400/35 hover:bg-amber-400/10">
+        <Link href="/student/recommended" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-amber-400/20 bg-amber-400/5 p-3 sm:p-5 hover:border-amber-400/35 hover:bg-amber-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Sparkles className="size-5" aria-hidden /></span>
-            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl sm:size-11 bg-amber-400/15 text-amber-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Sparkles className="size-5" aria-hidden /></span>
+            <span className="hidden rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55 sm:inline-flex">Open</span>
           </div>
-          <h3 className="mt-4 text-lg font-semibold text-foreground">Recommended for you</h3>
-          <p className="mt-1 text-sm text-foreground/55">{`Chosen for ${identity.ageGroup.name}.`}</p>
-          <p className="mt-4 text-xs font-semibold text-amber-600">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
+          <h3 className="mt-2.5 text-sm font-semibold text-foreground sm:mt-4 sm:text-lg">Recommended for you</h3>
+          <p className="mt-1 line-clamp-2 text-xs text-foreground/55 sm:text-sm">{`Chosen for ${identity.ageGroup.name}.`}</p>
+          <p className="mt-2.5 sm:mt-4 text-xs font-semibold text-amber-600">{data.recommendations.length} suggestion{data.recommendations.length === 1 ? "" : "s"}</p>
         </Link>
 
-        <Link href="/student/quizzes" data-student-sound="tap" className={`student-card-lift animate-stagger-in group relative block overflow-hidden rounded-2xl border p-5 ${(quizSummary?.pending ?? 0) > 0 ? "border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/15" : "border-emerald-400/20 bg-emerald-400/5 hover:border-emerald-400/35 hover:bg-emerald-400/10"}`}>
+        <Link href="/student/quizzes" data-student-sound="tap" className={`student-card-lift animate-stagger-in group relative block overflow-hidden rounded-2xl border p-3 sm:p-5 ${(quizSummary?.pending ?? 0) > 0 ? "border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/15" : "border-emerald-400/20 bg-emerald-400/5 hover:border-emerald-400/35 hover:bg-emerald-400/10"}`}>
           {(quizSummary?.pending ?? 0) > 0 && (
             <>
               <span className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-rose-400/50 animate-pulse" aria-hidden />
@@ -172,7 +172,7 @@ export function StudentDashboardOverview({
             </>
           )}
           <div className="relative flex items-start justify-between gap-3">
-            <span className={`flex size-11 items-center justify-center rounded-2xl ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-400/20 text-rose-600" : "bg-emerald-400/15 text-emerald-600"}`}><ClipboardCheck className="size-5" aria-hidden /></span>
+            <span className={`flex size-9 shrink-0 items-center justify-center rounded-2xl sm:size-11 ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-400/20 text-rose-600" : "bg-emerald-400/15 text-emerald-600"}`}><ClipboardCheck className="size-5" aria-hidden /></span>
             <div className="flex items-center gap-2">
               {(quizSummary?.pending ?? 0) > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-600 ring-1 ring-rose-400/40">
@@ -180,30 +180,30 @@ export function StudentDashboardOverview({
                   {quizSummary?.pending} new
                 </span>
               )}
-              <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+              <span className="hidden rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55 sm:inline-flex">Open</span>
             </div>
           </div>
-          <h3 className="relative mt-4 text-lg font-semibold text-foreground">Quizzes</h3>
-          <p className="relative mt-1 text-sm text-foreground/55">{(quizSummary?.pending ?? 0) > 0 ? "You have quiz waiting. Tap to start!" : "Practice and test what you know."}</p>
-          <div className="relative mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+          <h3 className="relative mt-2.5 text-sm font-semibold text-foreground sm:mt-4 sm:text-lg">Quizzes</h3>
+          <p className="relative mt-1 line-clamp-2 text-xs text-foreground/55 sm:text-sm">{(quizSummary?.pending ?? 0) > 0 ? "You have a quiz waiting. Tap to start!" : "Practice and test what you know."}</p>
+          <div className="relative mt-2.5 flex flex-wrap gap-1.5 text-xs font-semibold sm:mt-4 sm:gap-2">
             <span className="rounded-full bg-foreground/10 px-2.5 py-1 text-foreground/75">{quizSummary?.total ?? 0} total</span>
             <span className={`rounded-full px-2.5 py-1 ${(quizSummary?.pending ?? 0) > 0 ? "bg-rose-500/20 text-rose-600" : "bg-emerald-500/15 text-emerald-600"}`}>{quizSummary?.pending ?? 0} to do</span>
             <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-600">{quizSummary?.completed ?? 0} done</span>
           </div>
         </Link>
 
-        <Link href="/student/rewards" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-orange-400/20 bg-orange-400/5 p-5 hover:border-orange-400/35 hover:bg-orange-400/10">
+        <Link href="/student/rewards" data-student-sound="tap" className="student-card-lift animate-stagger-in group block rounded-2xl border border-orange-400/20 bg-orange-400/5 p-3 sm:p-5 hover:border-orange-400/35 hover:bg-orange-400/10">
           <div className="flex items-start justify-between gap-3">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-orange-400/15 text-orange-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Trophy className="size-5" aria-hidden /></span>
-            <span className="rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55">Open</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl sm:size-11 bg-orange-400/15 text-orange-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Trophy className="size-5" aria-hidden /></span>
+            <span className="hidden rounded-full border border-foreground/10 bg-foreground/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/55 sm:inline-flex">Open</span>
           </div>
-          <h3 className="mt-4 text-lg font-semibold text-foreground">Weekly challenge</h3>
-          <p className="mt-1 text-sm text-foreground/55">See your rank and XP for the last 7 days in your age group.</p>
-          <p className="mt-4 text-xs font-semibold text-orange-200">View leaderboard →</p>
+          <h3 className="mt-2.5 text-sm font-semibold text-foreground sm:mt-4 sm:text-lg">Weekly challenge</h3>
+          <p className="mt-1 line-clamp-2 text-xs text-foreground/55 sm:text-sm">See your rank and XP for the last 7 days in your age group.</p>
+          <p className="mt-2.5 sm:mt-4 text-xs font-semibold text-orange-200">View leaderboard →</p>
         </Link>
       </div>
 
-      <section className="space-y-4">
+      <section className="space-y-3 sm:space-y-4">
         <div>
           <h2 className="text-xl font-bold text-foreground">Invite friends</h2>
           <p className="text-sm text-foreground/55">{`Share your personal link. When ${REFERRAL_GOAL} friends verify their accounts, you get an airtime reward.`}</p>
@@ -211,7 +211,7 @@ export function StudentDashboardOverview({
         <StudentInviteCard />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <StudentCard
           title="Achievement badges"
           description="Badges you earned."

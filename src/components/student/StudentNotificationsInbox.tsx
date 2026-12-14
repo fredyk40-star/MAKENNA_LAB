@@ -208,15 +208,15 @@ export function StudentNotificationsInbox({
       </div>
 
       {state.loading ? (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {[0, 1, 2].map((index) => (
-            <div key={index} className="h-20 animate-pulse rounded-xl bg-foreground/5" />
+            <div key={index} className="h-16 animate-pulse rounded-xl bg-foreground/5" />
           ))}
         </div>
       ) : state.notifications.length === 0 ? (
         <EmptyState icon={Bell}>No notifications yet. Activity from your learning will appear here.</EmptyState>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2.5">
           {state.notifications.map((item) => {
             const unread = !item.read;
             const focused = highlightId === item.id;
@@ -231,7 +231,7 @@ export function StudentNotificationsInbox({
                         : "border-foreground/8 bg-foreground/3"
                   }`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600 sm:size-9">
                     <Bell className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">

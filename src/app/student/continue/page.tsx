@@ -29,11 +29,11 @@ export default async function StudentContinuePage() {
               : "Lessons are currently paused by your parent."}
           </EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {data.continueLearning.map((lesson) => (
               <li key={lesson.id}>
-                <Link href={`/student/lessons/${lesson.id}`} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-4 transition hover:bg-foreground/10">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600"><BookOpen className="size-4" aria-hidden /></span>
+                <Link href={`/student/lessons/${lesson.id}`} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10 sm:p-4">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600"><BookOpen className="size-4" aria-hidden /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{lesson.title}</p>
                     <p className="text-xs text-foreground/45">{lesson.subjectName} · {lesson.xpReward} XP</p>

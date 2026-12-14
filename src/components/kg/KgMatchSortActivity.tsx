@@ -182,11 +182,11 @@ export function KgMatchSortActivity({
   if (result) {
     return (
       <StudentCard title="Matching practice" description={title} icon={Puzzle} tone="emerald">
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             {result.passed ? "🎉" : "🌱"}
           </p>
-          <h2 className="mt-3 text-2xl font-bold text-foreground">
+          <h2 className="mt-3 text-xl font-bold text-foreground sm:text-2xl">
             {result.passed ? "Well done!" : "Good try!"}
           </h2>
           <p className="mt-2 text-sm text-foreground/70">
@@ -226,8 +226,8 @@ export function KgMatchSortActivity({
         <Link href={backHref} className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to topics
         </Link>
-        <div className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             🧩
           </p>
           <h2 className="mt-3 text-xl font-bold text-foreground">Match the pairs or sort the items.</h2>

@@ -47,12 +47,12 @@ export function KgAreaView({
         </span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1.4fr_1fr]">
         <StudentCard title="Things to learn" description="Tap a ready activity when you see one." icon={BookOpen} tone="emerald">
           {area.topics.length === 0 ? (
             <EmptyState icon={BookOpen}>No topics are listed for this area yet.</EmptyState>
           ) : (
-            <ol className="grid gap-3 sm:grid-cols-2">
+            <ol className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
               {area.topics.map((topic, index) => {
                 const listenReady =
                   identity.permissions.quizzesEnabled &&
@@ -75,7 +75,7 @@ export function KgAreaView({
                 return (
                   <li
                     key={topic}
-                    className="student-card-lift group flex min-h-24 items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4"
+                    className="student-card-lift group flex min-h-24 items-start gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:p-4"
                   >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-sm font-bold text-emerald-200 transition-transform duration-300 group-hover:scale-110">
                       {index + 1}
@@ -149,7 +149,7 @@ export function KgAreaView({
               })}
             </ol>
           )}
-          <p className="mt-4 text-xs leading-relaxed text-foreground/50">
+          <p className="mt-3 text-xs leading-relaxed text-foreground/50">
             🎧, 🧩, 🔤 and ⭐ save real results through the reward ledger. ✏️ and 🎤 are practice only and record no XP or stars.
             Other activities are being added step by step.
           </p>

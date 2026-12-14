@@ -123,9 +123,9 @@ export function VocabularyClient({
   const progressPct = total > 0 ? Math.min(100, Math.round((learnedCount / total) * 100)) : 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-400/20 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.22),transparent_35%),linear-gradient(135deg,rgba(16,185,129,0.12),rgba(14,165,233,0.08),rgba(255,255,255,0.03))] p-5 sm:p-6">
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-400/20 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.22),transparent_35%),linear-gradient(135deg,rgba(16,185,129,0.12),rgba(14,165,233,0.08),rgba(255,255,255,0.03))] p-4 sm:p-6">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute left-[8%] top-[18%] text-2xl text-emerald-600/20 motion-safe:animate-bounce">A</span>
           <span className="absolute right-[12%] top-[14%] text-3xl text-cyan-600/20 motion-safe:animate-bounce">?</span>
@@ -141,11 +141,11 @@ export function VocabularyClient({
             <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
               <Sparkles className="size-3.5" aria-hidden /> Word of the day
             </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:mt-3 sm:text-4xl">
               <span className="mr-2">{wordOfDay?.emoji ?? "📘"}</span>
               {wordOfDay?.word ?? "New word coming soon"}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/70">
+            <p className="mt-1.5 max-w-2xl line-clamp-3 text-sm leading-relaxed text-foreground/70 sm:mt-2">
               {wordOfDay?.definition ?? "Discover a new word every day. Your daily word is also sent as a notification."}
             </p>
             {wordOfDay?.exampleSentence && (
@@ -179,21 +179,21 @@ export function VocabularyClient({
           </div>
         </div>
 
-        <div className="relative mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-card-border bg-surface px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Learned</p>
-            <p className="mt-1 text-lg font-bold text-foreground">{learnedCount} <span className="text-sm font-medium text-foreground/45">/ {total}</span></p>
+        <div className="relative mt-3 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
+          <div className="rounded-2xl border border-card-border bg-surface px-2.5 py-2 sm:px-4 sm:py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground/45 sm:text-[11px]">Learned</p>
+            <p className="mt-0.5 text-base font-bold text-foreground sm:mt-1 sm:text-lg">{learnedCount} <span className="text-xs font-medium text-foreground/45 sm:text-sm">/ {total}</span></p>
           </div>
-          <div className="rounded-2xl border border-card-border bg-surface px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Progress</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-card">
+          <div className="rounded-2xl border border-card-border bg-surface px-2.5 py-2 sm:px-4 sm:py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground/45 sm:text-[11px]">Progress</p>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-card sm:mt-2 sm:h-2">
               <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-500" style={{ width: `${progressPct}%` }} />
             </div>
-            <p className="mt-1 text-xs text-foreground/50">{progressPct}%</p>
+            <p className="mt-1 text-[10px] text-foreground/50 sm:text-xs">{progressPct}%</p>
           </div>
-          <div className="rounded-2xl border border-card-border bg-surface px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">Available words</p>
-            <p className="mt-1 text-lg font-bold text-foreground">{filtered.length} <span className="text-sm font-medium text-foreground/45">shown</span></p>
+          <div className="rounded-2xl border border-card-border bg-surface px-2.5 py-2 sm:px-4 sm:py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground/45 sm:text-[11px]">Available</p>
+            <p className="mt-0.5 text-base font-bold text-foreground sm:mt-1 sm:text-lg">{filtered.length} <span className="text-xs font-medium text-foreground/45 sm:text-sm">shown</span></p>
           </div>
         </div>
       </section>
@@ -325,15 +325,15 @@ export function VocabularyClient({
       </section>
 
       {/* Detail */}
-      <section ref={detailRef} className="scroll-mt-24 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5 sm:p-6">
+      <section ref={detailRef} className="scroll-mt-24 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-4 sm:p-6">
         {active ? (
-          <div className="space-y-5">
+          <div className="space-y-4 sm:space-y-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-600">
                   <Sparkles className="size-3.5" aria-hidden /> Vocabulary card
                 </p>
-                <h2 className="mt-3 text-3xl font-bold text-foreground">{active.emoji ?? "📘"} {active.word}</h2>
+                <h2 className="mt-2 text-2xl font-bold text-foreground sm:mt-3 sm:text-3xl">{active.emoji ?? "📘"} {active.word}</h2>
                 <p className="mt-1 text-sm text-foreground/55 capitalize">
                   {active.partOfSpeech ?? "word"}{active.pronunciation ? ` · ${active.pronunciation}` : ""} · Level {active.difficultyLevel}
                 </p>
@@ -371,19 +371,19 @@ export function VocabularyClient({
             </div>
 
             <div key={`${active.id}-${tab}`} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] motion-safe:animate-in fade-in duration-200">
-              <div className="rounded-2xl border border-foreground/10 bg-surface p-5">
+              <div className="rounded-2xl border border-foreground/10 bg-surface p-4 sm:p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">
                   {tab === "meaning" ? "Definition" : tab === "example" ? "Example sentence" : "Usage tip"}
                 </p>
-                <p className="mt-3 text-base leading-relaxed text-foreground/85">
+                <p className="mt-2 text-base leading-relaxed text-foreground/85 sm:mt-3">
                   {tab === "meaning" && active.definition}
                   {tab === "example" && (active.exampleSentence ?? "No example yet for this word.")}
                   {tab === "usage" && (active.usageTip ?? "Try using this word in your own sentence today.")}
                 </p>
               </div>
-              <div className="rounded-2xl border border-foreground/10 bg-surface p-5">
+              <div className="rounded-2xl border border-foreground/10 bg-surface p-4 sm:p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-foreground/45">Synonyms</p>
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">
                   {active.synonyms.length > 0 ? active.synonyms.map((s) => (
                     <span key={s} className="rounded-full bg-foreground/8 px-3 py-1.5 text-xs text-foreground/75 ring-1 ring-foreground/10">{s}</span>
                   )) : <p className="text-sm text-foreground/55">No synonyms added yet.</p>}

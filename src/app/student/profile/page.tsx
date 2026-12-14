@@ -31,10 +31,10 @@ export default async function StudentProfilePage() {
       title="My profile"
       description="Your learning profile is managed by your parent. These details come from your record."
     >
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <StudentCard title="About me" icon={UserRound} tone="emerald">
           <div className="flex items-center gap-4">
-            <span className={`flex size-16 items-center justify-center rounded-3xl bg-linear-to-br text-3xl ring-2 ${look.gradient} ${look.ring}`}>
+            <span className={`flex size-14 shrink-0 items-center justify-center rounded-3xl bg-linear-to-br text-2xl ring-2 sm:size-16 sm:text-3xl ${look.gradient} ${look.ring}`}>
               {look.emoji}
             </span>
             <div>
@@ -47,7 +47,7 @@ export default async function StudentProfilePage() {
               </p>
             </div>
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+          <dl className="mt-4 grid grid-cols-2 gap-2.5 text-sm sm:gap-3">
             <div className="rounded-xl border border-foreground/10 bg-surface p-3">
               <dt className="text-xs text-foreground/45">Learning level</dt>
               <dd className="mt-1 font-semibold text-foreground">Level {profile.level.level}</dd>
@@ -81,7 +81,7 @@ export default async function StudentProfilePage() {
           )}
         </StudentCard>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <StudentCard title="Parent permissions" description="Your parent controls which learning areas you can use. You can turn the AI tutor on or off below." icon={ShieldCheck} tone="violet">
             <ul className="space-y-2">
               {permissions.map((permission) => (

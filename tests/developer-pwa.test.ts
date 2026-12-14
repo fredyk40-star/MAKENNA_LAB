@@ -13,7 +13,7 @@ describe("developer PWA", () => {
     const appManifest = manifest();
 
     expect(appManifest.scope).toBe("/developer/");
-    expect(appManifest.start_url).toBe("/developer/dashboard");
+    expect(appManifest.start_url).toBe("/developer/login");
     expect(appManifest.display).toBe("standalone");
     expect(appManifest.icons).toEqual(
       expect.arrayContaining([
@@ -32,7 +32,7 @@ describe("developer PWA", () => {
     expect(await response.json()).toMatchObject({
       id: "/developer/",
       scope: "/developer/",
-      start_url: "/developer/dashboard",
+      start_url: "/developer/login",
     });
   });
 

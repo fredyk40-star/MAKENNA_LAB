@@ -112,7 +112,7 @@ export function StudentHeroCarousel({ slides }: { slides: StudentSlide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Highlights for you"
-      className="relative isolate z-0 overflow-hidden rounded-3xl border border-foreground/12 bg-foreground/[0.03] p-3 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-4"
+      className="relative isolate z-0 overflow-hidden rounded-3xl border border-foreground/12 bg-foreground/[0.03] p-2.5 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-4"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
@@ -131,25 +131,25 @@ export function StudentHeroCarousel({ slides }: { slides: StudentSlide[] }) {
               key={slide.id}
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${slides.length}`}
-              className={`relative w-full shrink-0 snap-center overflow-hidden rounded-2xl border p-4 sm:p-5 ${tone.card} ${
+              className={`relative w-full shrink-0 snap-center overflow-hidden rounded-2xl border p-3.5 sm:p-5 ${tone.card} ${
                 active ? "opacity-100" : "opacity-80"
               }`}
             >
               <span aria-hidden className={`pointer-events-none absolute -right-8 -top-10 size-32 rounded-full blur-3xl ${tone.glow}`} />
-              <div className="relative flex items-start gap-3">
-                <span className="student-slide-emoji flex size-12 shrink-0 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/5 text-2xl" aria-hidden>
+              <div className="relative flex items-start gap-2.5 sm:gap-3">
+                <span className="student-slide-emoji flex size-10 shrink-0 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/5 text-xl sm:size-12 sm:text-2xl" aria-hidden>
                   {slide.emoji}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${tone.badge}`}>
+                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${tone.badge}`}>
                     {slide.eyebrow}
                   </span>
-                  <h2 className="mt-2 text-lg font-bold leading-snug text-foreground sm:text-xl">{slide.title}</h2>
-                  <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-foreground/60">{slide.description}</p>
+                  <h2 className="mt-1.5 text-base font-bold leading-snug text-foreground sm:mt-2 sm:text-xl">{slide.title}</h2>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/60 sm:line-clamp-3 sm:text-sm">{slide.description}</p>
                   <Link
                     href={slide.href}
                     data-student-sound="tap"
-                    className={`group mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-lg shadow-black/20 transition hover:-translate-y-0.5 active:scale-95 ${tone.cta}`}
+                    className={`group mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-lg shadow-black/20 transition hover:-translate-y-0.5 active:scale-95 sm:mt-3 sm:px-4 sm:py-2 ${tone.cta}`}
                   >
                     {slide.cta}
                     <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -161,7 +161,7 @@ export function StudentHeroCarousel({ slides }: { slides: StudentSlide[] }) {
         })}
       </div>
 
-      <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-1">
+      <div className="relative z-10 mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-1 sm:mt-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" role="tablist" aria-label="Choose a highlight">
           {slides.map((slide, i) => (
             <button

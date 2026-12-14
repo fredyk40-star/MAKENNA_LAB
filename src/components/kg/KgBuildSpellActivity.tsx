@@ -219,11 +219,11 @@ export function KgBuildSpellActivity({
   if (result) {
     return (
       <StudentCard title="Spelling practice" description={title} icon={Puzzle} tone="emerald">
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             {result.passed ? "🎉" : "🌱"}
           </p>
-          <h2 className="mt-3 text-2xl font-bold text-foreground">
+          <h2 className="mt-3 text-xl font-bold text-foreground sm:text-2xl">
             {result.passed ? "Well done!" : "Good try!"}
           </h2>
           <p className="mt-2 text-sm text-foreground/70">
@@ -263,8 +263,8 @@ export function KgBuildSpellActivity({
         <Link href={backHref} className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to topics
         </Link>
-        <div className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             🔤
           </p>
           <h2 className="mt-3 text-xl font-bold text-foreground">Put the tiles in order.</h2>
@@ -371,7 +371,7 @@ export function KgBuildSpellActivity({
         })}
       </div>
 
-      <p className="mt-4 text-center text-2xl font-bold tracking-[0.3em] text-foreground" aria-live="polite">
+      <p className="mt-4 text-center text-xl font-bold tracking-[0.2em] text-foreground sm:text-2xl sm:tracking-[0.3em]" aria-live="polite">
         {pairs.map((pair) => questionAnswers[pair.promptText] ?? "_").join(" ")}
       </p>
 

@@ -256,7 +256,7 @@ export function QuizClient({
         tone={result.passed ? "emerald" : "amber"}
       >
         <div className="flex flex-wrap items-center gap-4">
-          <span className="text-4xl font-bold text-foreground">{result.score}%</span>
+          <span className="text-3xl font-bold text-foreground sm:text-4xl">{result.score}%</span>
           <span className="text-sm text-foreground/60">
             {result.correctAnswers} of {result.totalQuestions} correct
           </span>
@@ -277,7 +277,7 @@ export function QuizClient({
           )}
         </div>
         {result.certificate && (
-          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-600">
+          <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-600 sm:mt-5">
             <FileBadge className="size-4" aria-hidden /> Certificate earned: {result.certificate.code}
           </div>
         )}
@@ -291,12 +291,12 @@ export function QuizClient({
           </div>
         )}
         {Boolean(result.details?.length) && (
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 space-y-2.5 sm:mt-6 sm:space-y-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Lightbulb className="size-4 text-amber-600" aria-hidden /> Question-by-question feedback
             </h3>
             {result.details?.map((detail) => (
-              <div key={detail.questionId} className="rounded-2xl border border-foreground/10 bg-surface p-4">
+              <div key={detail.questionId} className="rounded-2xl border border-foreground/10 bg-surface p-3 sm:p-4">
                 <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
                   {detail.isCorrect ? (
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
@@ -314,7 +314,7 @@ export function QuizClient({
           </div>
         )}
         {Boolean(result.recommendations?.length) && (
-          <div className="mt-5 rounded-2xl border border-sky-400/20 bg-sky-400/10 p-4">
+          <div className="mt-4 rounded-2xl border border-sky-400/20 bg-sky-400/10 p-3 sm:mt-5 sm:p-4">
             <p className="text-sm font-semibold text-sky-600">What to revise next</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-sky-600/80">
               {result.recommendations?.map((recommendation) => (
@@ -323,7 +323,7 @@ export function QuizClient({
             </ul>
           </div>
         )}
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap gap-3 sm:mt-6">
           <button
             type="button"
             onClick={() => void start()}
@@ -350,7 +350,7 @@ export function QuizClient({
           We&apos;ll send them to Makenna for grading as soon as you reconnect. Your result, XP and
           badges are awarded only by the server, so this answer cannot be counted twice.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap gap-3 sm:mt-5">
           <button
             type="button"
             onClick={() => void start()}
@@ -368,7 +368,7 @@ export function QuizClient({
 
   if (!attempt) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <StudentCard
           title={quiz.title}
           description={quiz.description ?? undefined}
@@ -417,7 +417,7 @@ export function QuizClient({
   const unanswered = questions.find((item) => !isAnswered(item, answers[item.id]))?.position;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <StudentCard
         title={quiz.title}
         description={attempt.topic ?? quiz.description ?? undefined}
@@ -466,7 +466,7 @@ export function QuizClient({
         </div>
 
         {(question.questionType === "mcq" || question.questionType === "true_false") && (
-          <div className="mt-5 grid gap-3">
+          <div className="mt-3 grid gap-2.5 sm:mt-5 sm:gap-3">
             {question.options.map((option, position) => {
               const selected = answer?.optionId === option.id;
               return (
@@ -498,12 +498,12 @@ export function QuizClient({
             onChange={(event) => setForQuestion({ responseText: event.target.value })}
             placeholder="Type your answer"
             maxLength={2000}
-            className="mt-5 w-full rounded-xl border border-foreground/15 bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-400/50"
+            className="mt-3 w-full rounded-xl border border-foreground/15 bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-400/50 sm:mt-5"
           />
         )}
 
         {question.questionType === "matching" && (
-          <div className="mt-5 grid gap-3">
+          <div className="mt-3 grid gap-2.5 sm:mt-5 sm:gap-3">
             {(question.matches ?? []).map((match) => (
               <label key={match.promptText} className="block text-sm text-foreground/75">
                 {match.promptText}
@@ -526,7 +526,7 @@ export function QuizClient({
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 sm:mt-6">
           <button
             type="button"
             onClick={() => setIndex((current) => Math.max(0, current - 1))}

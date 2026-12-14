@@ -30,7 +30,7 @@ export default async function StudentLessonPage({ params }: Context) {
     >
       <Link
         href={`/student/subjects/${lesson.subjectId}`}
-        className="inline-flex w-fit items-center gap-2 rounded-full border border-card-border px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
+        className="inline-flex w-fit items-center gap-2 rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-surface sm:px-4 sm:py-2 sm:text-sm"
       >
         <ArrowLeft className="size-4" aria-hidden /> Back to subject
       </Link>

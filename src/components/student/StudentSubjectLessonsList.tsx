@@ -7,7 +7,7 @@ import { BookOpen } from "lucide-react";
 import { OfflinePackButton } from "@/components/student/OfflinePackButton";
 import type { LessonListItem } from "@/lib/student/dto";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 type StatusFilter = "all" | "not_started" | "in_progress" | "completed";
 
@@ -60,7 +60,7 @@ export function StudentSubjectLessonsList({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -112,7 +112,7 @@ export function StudentSubjectLessonsList({
           No matching lessons found. Try clearing your search filter.
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2.5">
           {pageItems.map((lesson) => (
             <li key={lesson.id}>
               <Link

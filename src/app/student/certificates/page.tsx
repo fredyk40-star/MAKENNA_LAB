@@ -26,20 +26,31 @@ export default async function StudentCertificatesPage() {
       title="My certificates"
       description="Earn certificates by reaching learning milestones. Each certificate includes your name, achievement, date, and a verification code."
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StudentCard title="Earned" icon={Award} tone="amber">
-          <p className="text-3xl font-bold text-foreground">{certificates.length}</p>
-          <p className="mt-1 text-xs text-foreground/55">Certificates you have earned</p>
-        </StudentCard>
-        <StudentCard title="Available" icon={Sparkles} tone="emerald">
-          <p className="text-3xl font-bold text-foreground">{locked.length}</p>
-          <p className="mt-1 text-xs text-foreground/55">Certificate milestones still to earn</p>
-        </StudentCard>
-        <StudentCard title="Next goal" icon={Lock} tone="violet">
-          <p className="text-sm font-semibold text-foreground">{locked[0]?.title ?? "All certificates earned!"}</p>
-          <p className="mt-1 text-xs text-foreground/55">{locked[0]?.progressLabel ?? "Great work — keep learning."}</p>
-        </StudentCard>
-      </div>
+      <StudentCard title="Certificate progress" icon={Award} tone="amber">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-2.5 sm:p-3">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-amber-600/80">
+              <Award className="size-3" aria-hidden /> Earned
+            </span>
+            <p className="mt-0.5 text-lg font-bold text-foreground sm:text-xl">{certificates.length}</p>
+            <p className="text-[10px] text-foreground/45">Certificates</p>
+          </div>
+          <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-2.5 sm:p-3">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-600/80">
+              <Sparkles className="size-3" aria-hidden /> Available
+            </span>
+            <p className="mt-0.5 text-lg font-bold text-foreground sm:text-xl">{locked.length}</p>
+            <p className="text-[10px] text-foreground/45">Still to earn</p>
+          </div>
+          <div className="rounded-xl border border-violet-400/20 bg-violet-400/5 p-2.5 sm:p-3">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-violet-500/80">
+              <Lock className="size-3" aria-hidden /> Next goal
+            </span>
+            <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-tight text-foreground">{locked[0]?.title ?? "All earned!"}</p>
+            <p className="line-clamp-1 text-[10px] text-foreground/45">{locked[0]?.progressLabel ?? "Keep learning."}</p>
+          </div>
+        </div>
+      </StudentCard>
 
       <StudentCard title="Earned certificates" icon={FileBadge} tone="emerald">
         {certificates.length === 0 ? (
@@ -47,7 +58,7 @@ export default async function StudentCertificatesPage() {
             No certificates yet. Finish lessons or reach a quiz score goal to earn your first one.
           </EmptyState>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4">
             {certificates.map((certificate) => (
               <StudentCertificateCard key={certificate.id} certificate={certificate} />
             ))}
@@ -59,11 +70,11 @@ export default async function StudentCertificatesPage() {
         {opportunities.length === 0 ? (
           <EmptyState icon={Award}>No certificate milestones are available right now.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {opportunities.map((item) => (
               <li
                 key={item.templateId}
-                className={`rounded-2xl border p-4 ${item.earned ? "border-emerald-400/25 bg-emerald-400/5" : "border-foreground/10 bg-foreground/[0.02]"}`}
+                className={`rounded-2xl border p-3 sm:p-4 ${item.earned ? "border-emerald-400/25 bg-emerald-400/5" : "border-foreground/10 bg-foreground/[0.02]"}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

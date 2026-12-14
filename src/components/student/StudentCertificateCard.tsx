@@ -31,7 +31,7 @@ export function StudentCertificateCard({ certificate }: { certificate: StudentCe
           issuedAt={issued}
         />
       </button>
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-foreground/55">
           <FileBadge className="size-4 text-amber-600" aria-hidden />
           <span>Issued {issued}</span>

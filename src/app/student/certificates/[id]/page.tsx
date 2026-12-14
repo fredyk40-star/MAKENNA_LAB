@@ -38,7 +38,7 @@ export default async function StudentCertificateDetailPage({ params }: Context) 
         </Link>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <CertificateCanvas
             design={certificate.design}

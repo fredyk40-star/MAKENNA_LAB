@@ -25,9 +25,9 @@ export default async function StudentChallengesPage() {
         {data.dailyChallenges.length === 0 ? (
           <EmptyState>No challenges are set for your age group yet.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {data.dailyChallenges.map((challenge) => (
-              <li key={challenge.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
+              <li key={challenge.id} className="rounded-xl border border-foreground/10 bg-surface p-3 sm:p-4">
                 <div className="flex items-start gap-3">
                   <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${challenge.completed ? "bg-emerald-400/20 text-emerald-600" : "bg-foreground/10 text-foreground/50"}`}>
                     {challenge.completed ? <CheckCircle2 className="size-4" aria-hidden /> : <Target className="size-3.5" aria-hidden />}

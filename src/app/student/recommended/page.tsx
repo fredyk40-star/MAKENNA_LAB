@@ -25,7 +25,7 @@ export default async function StudentRecommendedPage() {
         {data.recommendations.length === 0 ? (
           <EmptyState>More recommendations will appear as you learn.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {data.recommendations.map((item) => {
               const href = item.type === "lesson"
                 ? `/student/lessons/${item.id}`
@@ -35,8 +35,8 @@ export default async function StudentRecommendedPage() {
               const Icon = item.type === "quiz" ? Target : item.type === "game" ? Gamepad2 : BookOpen;
               return (
                 <li key={`${item.type}-${item.id}`}>
-                  <Link href={href} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-4 transition hover:bg-foreground/10">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-600"><Icon className="size-4" aria-hidden /></span>
+                  <Link href={href} className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/5 p-3 transition hover:bg-foreground/10 sm:p-4">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-600"><Icon className="size-4" aria-hidden /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
                       <p className="text-xs text-foreground/45">{item.reason}</p>

@@ -161,11 +161,11 @@ export function KgTraceWriteActivity({
   if (!stroke) {
     return (
       <StudentCard title="Trace & Write" description={session.title} icon={Pencil} tone="emerald">
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             🎉
           </p>
-          <h2 className="mt-3 text-2xl font-bold text-foreground">You finished tracing {item.label}!</h2>
+          <h2 className="mt-3 text-xl font-bold text-foreground sm:text-2xl">You finished tracing {item.label}!</h2>
           <p className="mt-2 text-sm text-foreground/70">
             {isLastItem ? "That is every guide in this topic." : "Ready for another one?"}
           </p>

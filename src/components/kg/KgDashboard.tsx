@@ -61,7 +61,7 @@ export function KgDashboard({
   const maxXp = Math.max(1, ...activity.map((point) => point.xp));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <KgLevelHero level={level} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -85,16 +85,16 @@ export function KgDashboard({
                 <Link
                   href={`/student/kg/${area.id}`}
                   data-student-sound="tap"
-                  className={`student-card-lift group flex min-h-28 items-center gap-4 rounded-2xl border p-4 hover:bg-foreground/10 motion-reduce:transition-none ${style.border}`}
+                  className={`student-card-lift group flex items-center gap-3 rounded-2xl border p-3 hover:bg-foreground/10 motion-reduce:transition-none sm:gap-4 sm:p-4 ${style.border}`}
                 >
                   <span
-                    className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-foreground/10 text-3xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-foreground/10 text-2xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 sm:size-16 sm:text-3xl"
                     aria-hidden
                   >
                     {style.glyph}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-lg font-bold text-foreground">{area.title}</span>
+                    <span className="block text-base font-bold text-foreground sm:text-lg">{area.title}</span>
                     <span className={`mt-1 block text-xs ${style.text}`}>{area.topics.length} things to try</span>
                   </span>
                   <ArrowRight className={`size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${style.text}`} aria-hidden />
@@ -119,7 +119,7 @@ export function KgDashboard({
               const areaId = kgThematicUnitAreaId(unit.id);
               const area = areaId ? level.areas.find((item) => item.id === areaId) : undefined;
               return (
-                <li key={unit.id} className="student-card-lift rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+                <li key={unit.id} className="student-card-lift rounded-2xl border border-foreground/10 bg-foreground/5 p-3 sm:p-4">
                   <p className="text-sm font-semibold text-foreground">{unit.strand}</p>
                   <p className="mt-0.5 text-xs text-foreground/60">{unit.subStrand}</p>
                   <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground/45">
@@ -139,16 +139,16 @@ export function KgDashboard({
         )}
       </StudentCard>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
         <StudentCard title="Daily challenge" description="A small mission for today." icon={Target} tone="violet">
           {dailyChallenges.length === 0 ? (
             <EmptyState icon={Target}>No challenge is set for your class today. Keep learning and check back.</EmptyState>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-2.5 sm:space-y-3">
               {dailyChallenges.slice(0, 2).map((challenge) => {
                 const percent = Math.min(100, Math.round((challenge.progress / Math.max(1, challenge.targetValue)) * 100));
                 return (
-                  <li key={challenge.id} className="student-card-lift rounded-2xl border border-foreground/10 bg-black/20 p-4">
+                  <li key={challenge.id} className="student-card-lift rounded-2xl border border-foreground/10 bg-black/20 p-3 sm:p-4">
                     <div className="flex items-start gap-3">
                       <span className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ${challenge.completed ? "bg-emerald-400/20 text-emerald-300" : "bg-foreground/10 text-foreground/50"}`}>
                         {challenge.completed ? <CheckCircle2 className="size-5" aria-hidden /> : <Target className="size-4" aria-hidden />}

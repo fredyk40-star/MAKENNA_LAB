@@ -447,7 +447,7 @@ export function LessonClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="sticky top-[calc(var(--makenna-safe-top)+4.75rem)] z-30 rounded-2xl border border-foreground/15 bg-background/90 p-3 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
@@ -594,7 +594,7 @@ export function LessonClient({
           </p>
         </StudentCard>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/55">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-sky-600">
               <BookOpen className="size-3.5" aria-hidden /> Learn

@@ -175,8 +175,8 @@ export function KgPronounceSpeakActivity({
         <Link href={backHref} className={PILL}>
           <ArrowLeft className="size-4" aria-hidden /> Back to topics
         </Link>
-        <div className="mt-5 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="mt-5 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             🎤
           </p>
           <h2 className="mt-3 text-xl font-bold text-foreground">Say it out loud.</h2>
@@ -203,11 +203,11 @@ export function KgPronounceSpeakActivity({
   if (complete) {
     return (
       <StudentCard title="Speaking practice" description={session.title} icon={Mic} tone="emerald">
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-6 text-center">
-          <p className="text-4xl" aria-hidden>
+        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-center sm:p-6">
+          <p className="text-3xl sm:text-4xl" aria-hidden>
             🌟
           </p>
-          <h2 className="mt-3 text-2xl font-bold text-foreground">You finished speaking practice!</h2>
+          <h2 className="mt-3 text-xl font-bold text-foreground sm:text-2xl">You finished speaking practice!</h2>
           <p className="mt-2 text-sm text-foreground/70">
             Keep saying the words aloud. Nothing was scored or saved.
           </p>
@@ -258,7 +258,7 @@ export function KgPronounceSpeakActivity({
       </div>
 
       <p className="mt-5 text-sm font-semibold text-foreground/70">{current.instruction}</p>
-      <p className="mt-2 text-center text-4xl font-bold text-foreground" aria-label={`Say ${current.spoken}`}>
+      <p className="mt-2 text-center text-3xl font-bold text-foreground sm:text-4xl" aria-label={`Say ${current.spoken}`}>
         {current.label}
       </p>
       <p className="mt-2 text-center text-sm text-foreground/60">{current.hint}</p>

@@ -290,8 +290,8 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
         </span>
       }
     >
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <MakennaTutorRobot className="size-24 shrink-0 drop-shadow-[0_0_18px_rgba(52,211,153,0.25)]" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+        <MakennaTutorRobot className="size-20 shrink-0 drop-shadow-[0_0_18px_rgba(52,211,153,0.25)] sm:size-24" />
         <div>
           <p className="text-base font-semibold text-foreground">Hi, I&apos;m {data.tutorName}!</p>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-foreground/60">
@@ -314,7 +314,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
           </Alert>
         </div>
       ) : (
-        <div className="mt-5 space-y-4">
+        <div className="mt-3 space-y-3 sm:mt-5 sm:space-y-4">
           {!online && (
             <Alert tone="info">
               You&apos;re offline. {data.tutorName} will answer from lessons saved on this device, and this chat is not
@@ -368,7 +368,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
             </button>
           </div>
 
-          <div aria-live="polite" aria-busy={busy} className="space-y-3 rounded-2xl border border-foreground/10 bg-surface p-4">
+          <div aria-live="polite" aria-busy={busy} className="space-y-3 rounded-2xl border border-foreground/10 bg-surface p-3 sm:p-4">
             {messages.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-foreground/50">
                 <Sparkles className="size-4" aria-hidden /> Ask a question to start your chat with {data.tutorName}.
@@ -379,7 +379,7 @@ export function AiTutorClient({ data }: { data: StudentAiTutorData }) {
                 return (
                   <div
                     key={message.id}
-                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`max-w-[88%] rounded-2xl px-3 py-2.5 text-sm leading-relaxed sm:px-4 sm:py-3 ${
                       isUser ? "ml-auto bg-emerald-400/15 text-emerald-600" : "mr-auto bg-foreground/8 text-foreground/75"
                     }`}
                   >
