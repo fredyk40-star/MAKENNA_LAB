@@ -65,6 +65,11 @@ export async function getActiveChildIds(): Promise<string[]> {
   return [...new Set(rows.map((row) => row.childId))];
 }
 
+export async function getActiveChildParentUserIds(): Promise<string[]> {
+  const rows = await eligibleChildRows();
+  return [...new Set(rows.map((row) => row.parentUserId))];
+}
+
 export async function resolveAllParentAudience(): Promise<AudienceRecipients> {
   const parentUserIds = await getActiveParentUserIds();
   const childRows = await eligibleChildRows();

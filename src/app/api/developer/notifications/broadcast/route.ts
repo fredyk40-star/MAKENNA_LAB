@@ -6,6 +6,20 @@ import { requireDeveloperApi } from "@/lib/developer/context";
 import { developerFieldErrors } from "@/lib/validation/developer";
 import { readDeveloperJson } from "@/lib/developer/api";
 import { broadcastNotification } from "@/services/developer-admin";
+import { notificationAttachmentsSchema } from "@/lib/notifications/attachments";
+
+const ctaUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    if (value.startsWith("/") && !value.startsWith("//")) return true;
+    try {
+      return new URL(value).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Use an in-app path or secure HTTPS link.");
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +30,11 @@ const broadcastSchema = z.object({
   type: z.string().trim().min(1).max(40).optional(),
   userId: z.string().trim().min(1).max(80).optional(),
   audience: z.enum(["all_active_parents", "all_active_students", "all_families"]).optional(),
+  attachments: notificationAttachmentsSchema.optional(),
+  sendEmail: z.boolean().optional(),
+  includeLearnerFamilies: z.boolean().optional(),
+  ctaLabel: z.string().trim().min(1).max(40).optional(),
+  ctaUrl: ctaUrlSchema.optional(),
 });
 
 export async function POST(request: Request) {

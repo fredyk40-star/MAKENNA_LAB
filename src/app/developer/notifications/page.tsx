@@ -11,7 +11,7 @@ export default function DeveloperNotificationsPage() {
     <DeveloperPage
       eyebrow="Communication"
       title="Notifications"
-      description="Broadcast announcements and manage stored notification records."
+      description="Send branded announcements to family and learner inboxes, with email copies and attachments."
     >
       <NotificationManager />
     </DeveloperPage>

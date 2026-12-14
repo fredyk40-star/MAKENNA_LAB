@@ -3,6 +3,8 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { getEmailAppUrl } from "@/lib/auth/email-url";
+import { DEVELOPER_NOTIFICATION_SENDER } from "@/lib/notifications/brand";
+import type { NotificationAttachment } from "@/lib/notifications/attachments";
 
 /**
  * Transactional email for verification and password recovery.
@@ -213,6 +215,61 @@ export async function sendContactMessageEmail(input: {
     ),
     text: `From: ${input.name} <${input.email}>\nTopic: ${input.topic}\n\n${input.message}`,
     devLink: `${getEmailAppUrl()}/contact`,
+  });
+}
+
+export async function sendDeveloperBroadcastEmail(input: {
+  to: string;
+  title: string;
+  body: string;
+  attachments: NotificationAttachment[];
+  ctaLabel: string;
+  ctaUrl: string;
+}): Promise<SendResult> {
+  const appUrl = getEmailAppUrl();
+  const link = input.ctaUrl.startsWith("/") ? `${appUrl}${input.ctaUrl}` : input.ctaUrl;
+  const attachmentHtml = input.attachments.length
+    ? `<div style="margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12)">
+        <p style="font-size:13px;font-weight:700;">Attachments</p>
+        <ul style="padding-left:20px;line-height:1.9;">
+          ${input.attachments.map((file) => `<li><a href="${escapeHtml(file.url)}" style="color:#6ee7b7;">${escapeHtml(file.name)}</a></li>`).join("")}
+        </ul>
+      </div>`
+    : "";
+  const bodyHtml = escapeHtml(input.body).replace(/\r?\n/g, "<br />");
+  const subject = `${DEVELOPER_NOTIFICATION_SENDER}: ${input.title.replace(/[\r\n]+/g, " ")}`;
+  const html = `
+    <div style="background:#050816;padding:24px;font-family:system-ui,sans-serif;color:#f5f2ff;">
+      <div style="max-width:620px;margin:auto;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:clamp(20px,5vw,36px);background:#10162b;">
+        <p style="margin:0;color:#6ee7b7;font-size:13px;font-weight:700;letter-spacing:.08em;">${DEVELOPER_NOTIFICATION_SENDER}</p>
+        <p style="margin:8px 0 0;color:rgba(245,242,255,.55);font-size:12px;">MAKENNA LAB · Announcement</p>
+        <h1 style="font-size:25px;line-height:1.25;margin:24px 0 14px;">${escapeHtml(input.title)}</h1>
+        <div style="color:rgba(245,242,255,.8);line-height:1.7;overflow-wrap:anywhere;">${bodyHtml}</div>
+        ${attachmentHtml}
+        <p style="margin:28px 0 0;">
+          <a href="${escapeHtml(link)}" style="display:inline-block;border-radius:999px;background:linear-gradient(90deg,#10b981,#4f46e5);padding:13px 22px;color:#fff;text-decoration:none;font-weight:700;">${escapeHtml(input.ctaLabel)}</a>
+        </p>
+        <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:rgba(245,242,255,.5);">You received this message from ${DEVELOPER_NOTIFICATION_SENDER} through your MAKENNA LAB account.</p>
+      </div>
+    </div>`;
+  const text = [
+    DEVELOPER_NOTIFICATION_SENDER,
+    input.title,
+    "",
+    input.body,
+    ...(input.attachments.length
+      ? ["", "Attachments:", ...input.attachments.map((file) => `${file.name}: ${file.url}`)]
+      : []),
+    "",
+    `${input.ctaLabel}: ${link}`,
+  ].join("\n");
+
+  return send({
+    to: input.to,
+    subject,
+    html,
+    text,
+    devLink: link,
   });
 }
 

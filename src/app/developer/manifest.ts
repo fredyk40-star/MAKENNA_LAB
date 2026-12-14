@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "MAKENNA LAB Developer",
     short_name: "Makenna Dev",
     description: "Secure online workspace for MAKENNA LAB administrators.",
-    start_url: "/developer/dashboard",
+    start_url: "/developer/login",
     scope: "/developer/",
     display: "standalone",
     display_override: ["standalone"],

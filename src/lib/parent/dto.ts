@@ -1,4 +1,5 @@
 import type { AgeGroup } from "@/lib/parent/age";
+import type { NotificationAttachment } from "@/lib/notifications/attachments";
 
 /**
  * Parent-portal DTOs. PIN hashes, password hashes and token hashes are never
@@ -71,6 +72,10 @@ export type NotificationItem = {
   type: string;
   title: string;
   body: string | null;
+  senderName: string | null;
+  attachments: NotificationAttachment[] | null;
+  actionLabel: string | null;
+  actionUrl: string | null;
   read: boolean;
   createdAt: string;
 };

@@ -234,7 +234,7 @@ export function DeveloperPwaRuntime({ children }: { children: React.ReactNode })
             className="relative size-32 overflow-hidden shadow-[0_0_70px_rgba(212,175,55,0.2)]"
           >
             <Image
-              src="/developer/icons/icon-512.png"
+              src="/logo/developer.jpeg"
               alt="MAKENNA LAB Developer"
               fill
               priority

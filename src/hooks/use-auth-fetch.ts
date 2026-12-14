@@ -75,6 +75,32 @@ export function useAuthFetch() {
     [send],
   );
 
+  const upload = useCallback(
+    async (url: string, body: FormData): Promise<AuthResponse> => {
+      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+      const csrfData = (await csrfResponse.json()) as { csrfToken?: string };
+      if (!csrfData.csrfToken) {
+        return {
+          ok: false,
+          error: {
+            code: "csrf_unavailable",
+            message: "Could not initialise the security token. Refresh the page.",
+          },
+        };
+      }
+
+      const response = await fetch(url, {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRF-Token": csrfData.csrfToken },
+        body,
+      });
+      const data = (await response.json()) as AuthResponse;
+      return { ...data, ok: response.ok && data.ok !== false };
+    },
+    [],
+  );
+
   const put = useCallback(
     (url: string, body: Record<string, unknown>) => send(url, body, "PUT"),
     [send],
@@ -90,5 +116,5 @@ export function useAuthFetch() {
     [send],
   );
 
-  return { post, put, patch, del, csrfToken, ready: csrfToken !== null, csrfError };
+  return { post, put, patch, del, upload, csrfToken, ready: csrfToken !== null, csrfError };
 }

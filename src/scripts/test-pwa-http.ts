@@ -21,6 +21,24 @@ async function main() {
   assert.equal(parsed.start_url, "/student/login?pwa=1");
   assert.equal(parsed.display, "standalone");
 
+  const developerManifest = await fetchText({ path: "/developer/manifest.webmanifest" });
+  assert.match(
+    developerManifest.response.headers.get("content-type") ?? "",
+    /manifest\+json|json/i,
+  );
+  const developerApp = JSON.parse(developerManifest.body) as {
+    start_url: string;
+    scope: string;
+  };
+  assert.equal(developerApp.start_url, "/developer/login");
+  assert.equal(developerApp.scope, "/developer/");
+
+  const developerLogin = await fetchText({ path: "/developer/login" });
+  assert.match(
+    developerLogin.body,
+    /<link rel="manifest" href="\/developer\/manifest\.webmanifest"/,
+  );
+
   const worker = await fetchText({ path: "/sw.js" });
   assert.match(worker.response.headers.get("service-worker-allowed") ?? "", /^\/$/);
   assert.match(worker.response.headers.get("cache-control") ?? "", /must-revalidate|no-cache/i);

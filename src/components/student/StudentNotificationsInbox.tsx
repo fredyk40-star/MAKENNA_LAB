@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Bell, Check, CheckCheck } from "lucide-react";
 
 import { Alert } from "@/components/auth/AuthFields";
+import { NotificationAttachmentList } from "@/components/notifications/NotificationAttachmentList";
 import { EmptyState } from "@/components/student/StudentCard";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { playSound } from "@/lib/pwa/sound";
@@ -221,25 +222,29 @@ export function StudentNotificationsInbox({
             const focused = highlightId === item.id;
             return (
               <li key={item.id} ref={(el) => { itemRefs.current[item.id] = el; }}>
-                <button
-                  type="button"
-                  onClick={() => void markRead(item.id)}
-                  disabled={!ready || !unread || markingIds.has(item.id) || markingAll}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition ${
+                <div
+                  className={`flex items-start gap-3 rounded-xl border p-3 sm:p-4 transition ${
                     focused
                       ? "border-emerald-400/50 bg-emerald-400/10 ring-2 ring-emerald-400/30"
                       : unread
-                        ? "border-sky-400/20 bg-sky-400/5 hover:bg-sky-400/10"
+                        ? "border-sky-400/20 bg-sky-400/5"
                         : "border-foreground/8 bg-foreground/3"
-                  } ${unread ? "cursor-pointer" : "cursor-default"}`}
-                  aria-label={unread ? `Mark notification as read: ${item.title}` : item.title}
+                  }`}
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600">
                     <Bell className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
+                    {item.senderName && (
+                      <p className="mb-1 text-[11px] font-bold tracking-wide text-emerald-700">
+                        {item.senderName}
+                      </p>
+                    )}
                     <p className="text-sm font-medium text-foreground">{item.title}</p>
-                    {item.body && <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p>}
+                    {item.body && (
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground/65">{item.body}</p>
+                    )}
+                    <NotificationAttachmentList attachments={item.attachments} />
                     {item.contentId && (item.contentKind === "lesson" || item.contentKind === "quiz") && (
                       <Link
                         href={`/student/${item.contentKind === "quiz" ? "quizzes" : "lessons"}/${encodeURIComponent(item.contentId)}`}
@@ -249,19 +254,34 @@ export function StudentNotificationsInbox({
                         Open {item.contentKind}
                       </Link>
                     )}
+                    {item.actionUrl && (
+                      <a
+                        href={item.actionUrl}
+                        target={item.actionUrl.startsWith("https://") ? "_blank" : undefined}
+                        rel={item.actionUrl.startsWith("https://") ? "noreferrer" : undefined}
+                        className="mt-3 inline-flex min-h-9 items-center rounded-full bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600"
+                      >
+                        {item.actionLabel || "Open"}
+                      </a>
+                    )}
                     <p className="mt-1 text-xs text-foreground/35">{new Date(item.createdAt).toLocaleString()}</p>
                   </div>
-                  <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                      unread
-                        ? "border-emerald-400/30 text-emerald-600"
-                        : "border-foreground/10 text-foreground/40"
-                    }`}
-                  >
-                    <Check className="size-3.5" aria-hidden />
-                    {unread ? (markingIds.has(item.id) ? "Saving…" : "Mark read") : "Read"}
-                  </span>
-                </button>
+                  {unread ? (
+                    <button
+                      type="button"
+                      onClick={() => void markRead(item.id)}
+                      disabled={!ready || markingIds.has(item.id) || markingAll}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/30 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-400/10 disabled:opacity-50 sm:px-3 sm:text-xs"
+                    >
+                      <Check className="size-3.5" aria-hidden />
+                      {markingIds.has(item.id) ? "Saving…" : "Read"}
+                    </button>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-foreground/10 px-2.5 py-1.5 text-[11px] font-semibold text-foreground/40 sm:px-3 sm:text-xs">
+                      <Check className="size-3.5" aria-hidden /> Read
+                    </span>
+                  )}
+                </div>
               </li>
             );
           })}

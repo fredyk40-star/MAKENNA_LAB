@@ -1,5 +1,6 @@
 import type { CertificateDesign } from "@/lib/certificates/design";
 import type { AgeGroup } from "@/lib/parent/age";
+import type { NotificationAttachment } from "@/lib/notifications/attachments";
 
 /**
  * Student-portal DTOs. Queries never select PIN hashes, password hashes or
@@ -420,6 +421,10 @@ export type StudentNotificationItem = {
   type: string;
   title: string;
   body: string | null;
+  senderName?: string | null;
+  attachments?: NotificationAttachment[] | null;
+  actionLabel?: string | null;
+  actionUrl?: string | null;
   read: boolean;
   subjectId?: string | null;
   contentId?: string | null;

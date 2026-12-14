@@ -926,6 +926,10 @@ export async function listParentNotifications(userId: string, limit = 50): Promi
       type: notifications.type,
       title: notifications.title,
       body: notifications.body,
+      senderName: notifications.senderName,
+      attachments: notifications.attachments,
+      actionLabel: notifications.actionLabel,
+      actionUrl: notifications.actionUrl,
       read: notifications.read,
       createdAt: notifications.createdAt,
     })
@@ -938,6 +942,10 @@ export async function listParentNotifications(userId: string, limit = 50): Promi
     type: row.type,
     title: row.title,
     body: row.body,
+    senderName: row.senderName,
+    attachments: row.attachments,
+    actionLabel: row.actionLabel,
+    actionUrl: row.actionUrl,
     read: row.read,
     createdAt: row.createdAt.toISOString(),
   }));
@@ -1130,6 +1138,10 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
       type: notifications.type,
       title: notifications.title,
       body: notifications.body,
+      senderName: notifications.senderName,
+      attachments: notifications.attachments,
+      actionLabel: notifications.actionLabel,
+      actionUrl: notifications.actionUrl,
       read: notifications.read,
       createdAt: notifications.createdAt,
     })
@@ -1143,6 +1155,10 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
     type: row.type,
     title: row.title,
     body: row.body,
+    senderName: row.senderName,
+    attachments: row.attachments,
+    actionLabel: row.actionLabel,
+    actionUrl: row.actionUrl,
     read: row.read,
     createdAt: row.createdAt.toISOString(),
   }));

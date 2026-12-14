@@ -225,6 +225,13 @@
       "when": 1796973436492,
       "tag": "0031_lesson_exercise_type",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "5",
+      "when": 1797224641492,
+      "tag": "0032_notification_broadcast_attachments",
+      "breakpoints": true
     }
   ]
 }

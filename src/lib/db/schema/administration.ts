@@ -2,6 +2,7 @@ import { bigint, boolean, foreignKey, index, int, json, mysqlTable, text, timest
 
 import { children } from "./parent-child";
 import { users } from "./identity";
+import type { NotificationAttachment } from "@/lib/notifications/attachments";
 
 /**
  * ADMINISTRATION DOMAIN
@@ -18,6 +19,10 @@ export const notifications = mysqlTable(
     type: varchar("type", { length: 40 }).notNull(),
     title: varchar("title", { length: 150 }).notNull(),
     body: text("body"),
+    senderName: varchar("sender_name", { length: 80 }),
+    attachments: json("attachments").$type<NotificationAttachment[] | null>(),
+    actionLabel: varchar("action_label", { length: 40 }),
+    actionUrl: varchar("action_url", { length: 2048 }),
     read: boolean("read").notNull().default(false),
     readAt: timestamp("read_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
@@ -40,6 +45,10 @@ export const studentNotifications = mysqlTable(
     type: varchar("type", { length: 40 }).notNull(),
     title: varchar("title", { length: 150 }).notNull(),
     body: text("body"),
+    senderName: varchar("sender_name", { length: 80 }),
+    attachments: json("attachments").$type<NotificationAttachment[] | null>(),
+    actionLabel: varchar("action_label", { length: 40 }),
+    actionUrl: varchar("action_url", { length: 2048 }),
     read: boolean("read").notNull().default(false),
     readAt: timestamp("read_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),

@@ -13,6 +13,7 @@ import { publishEventKey } from "@/lib/notifications/idempotency";
 import { resolveAiProvider } from "@/services/ai-provider";
 import {
   getActiveChildIds,
+  getActiveChildParentUserIds,
   getActiveParentUserIds,
   getLessonAudienceRecipients,
   notifyPublishedContent,
@@ -65,8 +66,14 @@ import {
 } from "@/lib/db/schema";
 import { generateToken, hashPassword, hashToken, isCompromisedPassword } from "@/lib/security/password";
 import { sendAdminSetupEmail } from "@/services/email";
+import { sendDeveloperBroadcastEmail } from "@/services/email";
 import { recordAdminAudit } from "@/lib/developer/audit";
 import type { DeveloperContext, ListResult, Pagination } from "@/lib/developer/dto";
+import { DEVELOPER_NOTIFICATION_SENDER } from "@/lib/notifications/brand";
+import {
+  notificationAttachmentsSchema,
+  type NotificationAttachment,
+} from "@/lib/notifications/attachments";
 
 /**
  * Developer back-office service.
@@ -452,6 +459,11 @@ export type BroadcastNotificationInput = {
   body?: string;
   type?: string;
   userId?: string;
+  attachments?: NotificationAttachment[];
+  sendEmail?: boolean;
+  includeLearnerFamilies?: boolean;
+  ctaLabel?: string;
+  ctaUrl?: string;
   /** Defaults to parents only; ignored when a `userId` is supplied. */
   audience?: BroadcastAudience;
 };
@@ -464,6 +476,10 @@ export type BroadcastResult = {
   /** Accounts written to, split by inbox. */
   parentCount: number;
   childCount: number;
+  emailSent: number;
+  emailFailed: number;
+  emailSkipped: number;
+  emailRecipients: number;
 };
 
 function toNumber(value: unknown): number {
@@ -556,6 +572,21 @@ function notFound(entity: string): never {
 
 function invalid(message: string): never {
   throw new AuthError("invalid_input", message);
+}
+
+function broadcastCtaUrl(value: string | undefined, fallback: string): string {
+  const candidate = value?.trim();
+  if (!candidate) return fallback;
+  if (candidate.startsWith("/") && !candidate.startsWith("//") && !candidate.includes("\\")) {
+    return candidate;
+  }
+  try {
+    const url = new URL(candidate);
+    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
+  } catch {
+    invalid("The action link must be an in-app path or a secure HTTPS URL.");
+  }
+  invalid("The action link must be an in-app path or a secure HTTPS URL.");
 }
 
 async function requireLesson(lessonId: string): Promise<void> {
@@ -3302,6 +3333,26 @@ export async function broadcastNotification(
 ): Promise<BroadcastResult> {
   const type = input.type?.trim() || "announcement";
   const body = input.body?.trim() || null;
+  const attachments = notificationAttachmentsSchema.parse(input.attachments ?? []);
+  const sendEmail = input.sendEmail !== false;
+  const ctaLabel = input.ctaLabel?.trim().slice(0, 40) || "View notification";
+  const parentCtaUrl = broadcastCtaUrl(input.ctaUrl, "/parent/notifications");
+  const studentCtaUrl = broadcastCtaUrl(input.ctaUrl, "/student/notifications");
+  for (const attachment of attachments) {
+    let url: URL;
+    try {
+      url = new URL(attachment.url);
+    } catch {
+      invalid("One or more notification attachments are invalid.");
+    }
+    if (
+      url.protocol !== "https:" ||
+      !url.hostname.endsWith(".public.blob.vercel-storage.com") ||
+      !url.pathname.startsWith(`/makenna-lab/notification-broadcasts/${context.user.id}/`)
+    ) {
+      invalid("Only files uploaded for this notification can be attached.");
+    }
+  }
   let parentUserIds: string[] = [];
   let childIds: string[] = [];
   let audience: BroadcastResult["audience"];
@@ -3316,14 +3367,19 @@ export async function broadcastNotification(
     audience = input.audience ?? "all_active_parents";
     const wantsParents = audience === "all_active_parents" || audience === "all_families";
     const wantsStudents = audience === "all_active_students" || audience === "all_families";
-    [parentUserIds, childIds] = await Promise.all([
+    const [activeParents, activeChildren, learnerFamilies] = await Promise.all([
       wantsParents ? getActiveParentUserIds() : Promise.resolve([]),
       wantsStudents ? getActiveChildIds() : Promise.resolve([]),
+      wantsStudents && input.includeLearnerFamilies !== false && sendEmail
+        ? getActiveChildParentUserIds()
+        : Promise.resolve([]),
     ]);
+    parentUserIds = [...new Set([...activeParents, ...learnerFamilies])];
+    childIds = activeChildren;
   }
 
   // Parents read `notifications`; learners read their own `studentNotifications`
-  // inbox, so each audience gets rows in the table its portal actually queries.
+  // inbox, so both inboxes can show a broadcast from the same sender.
   for (let index = 0; index < parentUserIds.length; index += 100) {
     const batch = parentUserIds.slice(index, index + 100);
     await db.insert(notifications).values(
@@ -3332,6 +3388,10 @@ export async function broadcastNotification(
         type,
         title: input.title,
         body,
+        senderName: DEVELOPER_NOTIFICATION_SENDER,
+        attachments: attachments.length ? attachments : null,
+        actionLabel: ctaLabel,
+        actionUrl: parentCtaUrl,
         read: false,
       })),
     );
@@ -3344,6 +3404,10 @@ export async function broadcastNotification(
         type,
         title: input.title,
         body,
+        senderName: DEVELOPER_NOTIFICATION_SENDER,
+        attachments: attachments.length ? attachments : null,
+        actionLabel: ctaLabel,
+        actionUrl: studentCtaUrl,
         read: false,
       })),
     );
@@ -3351,7 +3415,7 @@ export async function broadcastNotification(
 
   if (parentUserIds.length > 0) {
     void sendPushToUsers(parentUserIds, {
-      title: input.title,
+      title: `${DEVELOPER_NOTIFICATION_SENDER}: ${input.title}`.slice(0, 120),
       body: body ?? undefined,
       url: "/parent/notifications",
       tag: "makenna-broadcast",
@@ -3360,12 +3424,52 @@ export async function broadcastNotification(
   }
   if (childIds.length > 0) {
     void sendPushToChildren(childIds, {
-      title: input.title,
+      title: `${DEVELOPER_NOTIFICATION_SENDER}: ${input.title}`.slice(0, 120),
       body: body ?? undefined,
       url: "/student/notifications",
       tag: "makenna-broadcast",
       eventType: type,
     }).catch(() => undefined);
+  }
+
+  let emailSent = 0;
+  let emailFailed = 0;
+  let emailSkipped = 0;
+  let emailRecipientsCount = 0;
+  if (sendEmail && parentUserIds.length > 0) {
+    const emailRecipients = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(and(inArray(users.id, parentUserIds), eq(users.status, "active")));
+    emailRecipientsCount = emailRecipients.length;
+    for (let index = 0; index < emailRecipients.length; index += 5) {
+      const batch = emailRecipients.slice(index, index + 5);
+      const results = await Promise.allSettled(
+        batch.map((recipient) =>
+          sendDeveloperBroadcastEmail({
+            to: recipient.email,
+            title: input.title,
+            body: body ?? "",
+            attachments,
+            ctaLabel,
+            ctaUrl: parentCtaUrl,
+          }),
+        ),
+      );
+      for (let resultIndex = 0; resultIndex < results.length; resultIndex += 1) {
+        const result = results[resultIndex];
+        if (result.status === "rejected") {
+          emailFailed += 1;
+          console.error("[developer-broadcast] email delivery failed", {
+            recipientId: batch[resultIndex].id,
+          });
+        } else if (result.value.delivered) {
+          emailSent += 1;
+        } else {
+          emailSkipped += 1;
+        }
+      }
+    }
   }
 
   await recordAdminAudit(context, "developer.notification.broadcast", "notification", input.userId ?? "all", {
@@ -3375,6 +3479,11 @@ export async function broadcastNotification(
     recipientCount: parentUserIds.length + childIds.length,
     parentCount: parentUserIds.length,
     childCount: childIds.length,
+    attachmentCount: attachments.length,
+    emailSent,
+    emailFailed,
+    emailSkipped,
+    emailRecipients: emailRecipientsCount,
     ...(input.userId ? { userId: input.userId } : {}),
   });
 
@@ -3384,6 +3493,10 @@ export async function broadcastNotification(
     audience,
     parentCount: parentUserIds.length,
     childCount: childIds.length,
+    emailSent,
+    emailFailed,
+    emailSkipped,
+    emailRecipients: emailRecipientsCount,
     ...(input.userId ? { userId: input.userId } : {}),
   };
 }

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { ParentCard } from "@/components/parent/ParentCard";
+import { NotificationAttachmentList } from "@/components/notifications/NotificationAttachmentList";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import type { DashboardData, NotificationItem } from "@/lib/parent/dto";
@@ -217,8 +218,22 @@ export function DashboardOverview({ data }: { data: DashboardData }) {
               <li key={item.id} className={`flex items-start gap-3 rounded-xl border p-3 ${item.read ? "border-foreground/8 bg-foreground/3" : "border-sky-400/20 bg-sky-400/5"}`}>
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-600"><BellRing className="size-4" aria-hidden /></span>
                 <div className="min-w-0 flex-1">
+                  {item.senderName && (
+                    <p className="mb-1 text-[11px] font-bold tracking-wide text-emerald-700">{item.senderName}</p>
+                  )}
                   <p className="text-sm font-medium text-foreground">{item.title}</p>
-                  {item.body && <p className="mt-0.5 text-sm text-foreground/55">{item.body}</p>}
+                  {item.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground/65">{item.body}</p>}
+                  <NotificationAttachmentList attachments={item.attachments} />
+                  {item.actionUrl && (
+                    <a
+                      href={item.actionUrl}
+                      target={item.actionUrl.startsWith("https://") ? "_blank" : undefined}
+                      rel={item.actionUrl.startsWith("https://") ? "noreferrer" : undefined}
+                      className="mt-3 inline-flex min-h-9 items-center rounded-full bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600"
+                    >
+                      {item.actionLabel || "Open"}
+                    </a>
+                  )}
                   <p className="mt-1 text-xs text-foreground/35">{formatDate(item.createdAt)}</p>
                 </div>
                 {!item.read && (
