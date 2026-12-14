@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { RobotMascot } from "@/components/shared/illustrations/RobotMascot";
 import { MagneticLink } from "@/components/shared/MagneticLink";
+import { reportMarketingEvent } from "@/lib/telemetry/client";
 
 const TRUST_POINTS = [
   { icon: Star, label: "Ages 5–15" },
@@ -49,6 +50,7 @@ export function Hero() {
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
             <Link
               href="/register"
+              onClick={() => reportMarketingEvent("cta_click", "parent_signup")}
               className="ripple-button liquid-fill inline-flex h-14 items-center justify-center gap-2 rounded-full bg-linear-to-r from-ember-coral to-ember-plum px-7 text-base font-semibold text-white shadow-lg shadow-ember-coral/25"
             >
               <span className="relative z-10 inline-flex items-center gap-2">
@@ -58,6 +60,7 @@ export function Hero() {
             </Link>
             <MagneticLink
               href="/sample-lesson"
+              onClick={() => reportMarketingEvent("cta_click", "sample_lesson")}
               className="h-14 rounded-full border border-ember-panel-border bg-ember-panel px-7 text-base font-semibold text-ember-ink shadow-sm hover:bg-ember-peach/10"
             >
               See a sample lesson

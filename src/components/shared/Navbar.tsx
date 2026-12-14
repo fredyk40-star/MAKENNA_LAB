@@ -11,10 +11,11 @@ import { PortalThemePicker } from "@/components/shared/PortalThemePicker";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "How it works", href: "#how" },
-  { label: "Explore", href: "#explore" },
-  { label: "For parents", href: "#parents" },
-  { label: "FAQ", href: "#faq" },
+  { label: "How it works", href: "/#how" },
+  { label: "Explore", href: "/#explore" },
+  { label: "For parents", href: "/#parents" },
+  { label: "FAQ", href: "/#faq" },
+  { label: "Contact", href: "/contact" },
 ];
 
 type AuthState = {
@@ -113,13 +114,13 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
 
         <div className="hidden items-center gap-7 lg:flex">
           {visibleLinks.map((link) => (
-            <a
+            <Link
               key={link.label}
               href={link.href}
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -166,14 +167,14 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
         >
           <div className="flex flex-col gap-1">
             {visibleLinks.map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 onClick={close}
                 className="rounded-xl px-4 py-3 text-base font-medium text-foreground/85 transition-colors hover:bg-ember-peach/10 hover:text-foreground"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </div>
           {themeRole ? (

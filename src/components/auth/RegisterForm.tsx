@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Alert, CheckboxField, Field, SubmitButton, TextInput } from "@/components/auth/AuthFields";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
 import { evaluatePasswordStrength } from "@/lib/security/password-strength";
+import { reportMarketingEvent } from "@/lib/telemetry/client";
 
 type Fields = Record<string, string>;
 type RegistrationForm = {
@@ -115,6 +116,7 @@ export function RegisterForm() {
     try {
       const data = await post("/api/auth/register", form);
       if (data.ok) {
+        reportMarketingEvent("signup_complete", "parent_signup");
         setCompleted(true);
         setMessage(
           data.emailDelivered

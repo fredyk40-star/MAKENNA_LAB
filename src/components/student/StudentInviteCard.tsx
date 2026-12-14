@@ -16,6 +16,17 @@ type ReferralStatus = {
   reward: null | { status: "pending" | "sent" | "cancelled"; phoneNumber: string; claimedAt: string };
 };
 
+function localDateStamp(): string {
+  const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function rewardDismissalKey(code: string): string {
+  return `makenna:student-invite-claim-dismissed:${code}`;
+}
+
 export function StudentInviteCard() {
   const [status, setStatus] = useState<ReferralStatus | null>(null);
   // Read the origin lazily: the invite link is only rendered once the
@@ -38,7 +49,19 @@ export function StudentInviteCard() {
         if (!active) return;
         if (res.ok && json.ok && json.referral) {
           setStatus(json.referral);
-          if (json.referral.enabled && json.referral.eligibleForReward && !json.referral.reward) {
+          let dismissedToday = false;
+          try {
+            dismissedToday =
+              window.localStorage.getItem(rewardDismissalKey(json.referral.code)) === localDateStamp();
+          } catch (storageError) {
+            console.warn("[student-referrals] Could not read reward dialog dismissal", storageError);
+          }
+          if (
+            json.referral.enabled &&
+            json.referral.eligibleForReward &&
+            !json.referral.reward &&
+            !dismissedToday
+          ) {
             setClaimOpen(true);
           }
         }
@@ -137,6 +160,17 @@ export function StudentInviteCard() {
     }
   }
 
+  function dismissClaimForToday() {
+    if (status) {
+      try {
+        window.localStorage.setItem(rewardDismissalKey(status.code), localDateStamp());
+      } catch (storageError) {
+        console.warn("[student-referrals] Could not save reward dialog dismissal", storageError);
+      }
+    }
+    setClaimOpen(false);
+  }
+
   return (
     <>
       <div className="rounded-2xl border border-foreground/10 bg-card p-5 text-foreground">
@@ -227,7 +261,7 @@ export function StudentInviteCard() {
 
       {claimOpen && status?.enabled && !status.reward && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Claim airtime reward">
-          <div className="w-full max-w-md rounded-2xl border border-foreground/10 bg-card p-6 text-foreground shadow-xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-foreground/10 bg-card p-6 text-foreground shadow-xl">
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
                 <Gift className="size-5" aria-hidden />
@@ -270,7 +304,7 @@ export function StudentInviteCard() {
                 <button type="submit" disabled={claiming || !isValidReferralPhone(phone)} className="inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60">
                   {claiming ? "Saving..." : "Claim my airtime"}
                 </button>
-                <button type="button" onClick={() => setClaimOpen(false)} className="inline-flex items-center rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-foreground/5">
+                <button type="button" onClick={dismissClaimForToday} className="inline-flex items-center rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-foreground/5">
                   Not now
                 </button>
               </div>

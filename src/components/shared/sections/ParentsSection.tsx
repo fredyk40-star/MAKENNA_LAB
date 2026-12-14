@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, Award, Check, Flame, LockKeyhole, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp } from "lucide-react";
+import { reportMarketingEvent } from "@/lib/telemetry/client";
 
 const BENEFITS = [
   {
@@ -65,6 +66,7 @@ export function ParentsSection() {
 
           <Link
             href="/register"
+            onClick={() => reportMarketingEvent("cta_click", "parent_signup")}
             className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-ember-coral px-6 text-sm font-semibold text-white shadow-lg shadow-ember-coral/25 transition-colors hover:bg-ember-plum"
           >
             Create a parent account
@@ -83,11 +85,11 @@ export function ParentsSection() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-ember-accent">Parent view</p>
-                <p className="mt-1 text-xl font-bold text-ember-ink">Amara’s week</p>
+                <p className="mt-1 text-xl font-bold text-ember-ink">Sample learner week</p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-ember-coral/10 px-2.5 py-1 text-xs font-semibold text-ember-accent">
                 <span className="size-1.5 rounded-full bg-ember-coral" />
-                Live
+                Preview
               </span>
             </div>
 

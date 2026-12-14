@@ -14,6 +14,7 @@ export const TELEMETRY_KINDS = [
   "csp_violation",
   "pwa_sync",
   "web_vital",
+  "marketing_event",
 ] as const;
 
 export type TelemetryKind = (typeof TELEMETRY_KINDS)[number];
@@ -33,6 +34,15 @@ const MAX_SOURCE = 500;
 const MAX_METADATA_KEYS = 8;
 const MAX_METADATA_VALUE = 200;
 const SENSITIVE_KEY = /pass(?:word)?|pin|token|secret|cookie|authorization|api.?key|e-?mail|session/i;
+const MARKETING_ACTIONS = ["cta_click", "signup_complete"] as const;
+const MARKETING_TARGETS = [
+  "parent_signup",
+  "student_signup",
+  "teacher_login",
+  "sample_lesson",
+  "sign_in",
+] as const;
+const MARKETING_PATHS = ["/", "/register", "/student/signup"] as const;
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -71,6 +81,38 @@ export function sanitizeTelemetry(input: unknown): TelemetryEvent | null {
     ? (raw.kind as TelemetryKind)
     : null;
   if (!kind) return null;
+
+  if (kind === "marketing_event") {
+    const metadata =
+      raw.metadata && typeof raw.metadata === "object" && !Array.isArray(raw.metadata)
+        ? (raw.metadata as Record<string, unknown>)
+        : {};
+    const event = MARKETING_ACTIONS.includes(metadata.event as (typeof MARKETING_ACTIONS)[number])
+      ? (metadata.event as (typeof MARKETING_ACTIONS)[number])
+      : null;
+    const target = MARKETING_TARGETS.includes(metadata.target as (typeof MARKETING_TARGETS)[number])
+      ? (metadata.target as (typeof MARKETING_TARGETS)[number])
+      : null;
+    const pageUrl = cleanText(raw.pageUrl, MAX_URL);
+    if (
+      !event ||
+      !target ||
+      !pageUrl ||
+      !MARKETING_PATHS.includes(pageUrl as (typeof MARKETING_PATHS)[number]) ||
+      (event === "signup_complete" && target !== "parent_signup" && target !== "student_signup")
+    ) {
+      return null;
+    }
+
+    return {
+      kind,
+      level: "info",
+      message: event,
+      source: target,
+      pageUrl,
+      metadata: { event, target },
+    };
+  }
 
   return {
     kind,

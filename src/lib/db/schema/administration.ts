@@ -173,9 +173,8 @@ export const announcements = mysqlTable(
 );
 
 /**
- * Client and edge telemetry (uncaught errors, CSP violations, PWA sync
- * failures). Deliberately coarse: no cookies, tokens, emails or free text from
- * learning activity are stored, so reports stay safe to keep for triage.
+ * Client and edge telemetry plus coarse public-site funnel events. No cookies,
+ * tokens, emails or free text from learning activity are stored.
  */
 export const clientEvents = mysqlTable(
   "client_events",

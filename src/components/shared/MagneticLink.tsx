@@ -1,16 +1,18 @@
 "use client";
 
 import { useMotionValue, useReducedMotion, useSpring, motion } from "motion/react";
-import type { ReactNode, PointerEvent } from "react";
+import type { MouseEvent, ReactNode, PointerEvent } from "react";
 
 export function MagneticLink({
   href,
   children,
   className,
+  onClick,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const reducedMotion = useReducedMotion();
   const pointerX = useMotionValue(0);
@@ -35,6 +37,7 @@ export function MagneticLink({
       href={href}
       className={`ripple-button inline-flex items-center justify-center gap-2 ${className ?? ""}`}
       style={{ x, y }}
+      onClick={onClick}
       onPointerMove={moveWithPointer}
       onPointerLeave={resetPosition}
     >

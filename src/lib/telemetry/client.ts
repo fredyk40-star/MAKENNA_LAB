@@ -11,7 +11,7 @@ const MAX_DUPLICATES = 3;
 const SESSION_KEY = "makenna:telemetry";
 
 type Report = {
-  kind: "error" | "unhandled_rejection" | "pwa_sync" | "web_vital";
+  kind: "error" | "unhandled_rejection" | "pwa_sync" | "web_vital" | "marketing_event";
   level?: "error" | "warn" | "info";
   message?: string;
   source?: string;
@@ -31,7 +31,7 @@ function shouldSend(key: string): boolean {
 
 export function reportTelemetry(report: Report): void {
   if (typeof window === "undefined") return;
-  if (!shouldSend(duplicateKey(report))) return;
+  if (report.kind !== "marketing_event" && !shouldSend(duplicateKey(report))) return;
 
   const payload = JSON.stringify({
     kind: report.kind,
@@ -61,6 +61,19 @@ export function reportTelemetry(report: Report): void {
   } catch {
     // Nothing else can be done from the browser.
   }
+}
+
+export function reportMarketingEvent(
+  event: "cta_click" | "signup_complete",
+  target: "parent_signup" | "student_signup" | "teacher_login" | "sample_lesson" | "sign_in",
+): void {
+  reportTelemetry({
+    kind: "marketing_event",
+    level: "info",
+    message: event,
+    source: target,
+    metadata: { event, target },
+  });
 }
 
 export function reportClientError(error: unknown, source: string): void {

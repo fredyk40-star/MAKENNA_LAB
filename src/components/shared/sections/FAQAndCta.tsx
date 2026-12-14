@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
 import { MagneticLink } from "@/components/shared/MagneticLink";
+import { reportMarketingEvent } from "@/lib/telemetry/client";
 
 const FAQS = [
   {
@@ -89,6 +90,7 @@ export function FAQAndCta() {
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/register"
+                onClick={() => reportMarketingEvent("cta_click", "parent_signup")}
                 className="ripple-button inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ember-plum shadow-lg"
               >
                 Create parent account
@@ -96,12 +98,14 @@ export function FAQAndCta() {
               </Link>
               <MagneticLink
                 href="/teacher/login"
+                onClick={() => reportMarketingEvent("cta_click", "teacher_login")}
                 className="h-12 rounded-full border border-white/40 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20"
               >
                 For schools & teachers
               </MagneticLink>
               <Link
                 href="/student/signup"
+                onClick={() => reportMarketingEvent("cta_click", "student_signup")}
                 className="inline-flex h-12 items-center gap-2 rounded-full border border-white/40 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
               >
                 Create a student account
@@ -110,7 +114,7 @@ export function FAQAndCta() {
             </div>
             <p className="mt-4 text-sm text-white/75">
               Already have an account?{" "}
-              <Link href="/login" className="font-semibold text-white underline-offset-4 hover:underline">
+              <Link href="/login" onClick={() => reportMarketingEvent("cta_click", "sign_in")} className="font-semibold text-white underline-offset-4 hover:underline">
                 Sign in
               </Link>
             </p>

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { desc, eq, lt } from "drizzle-orm";
+import { and, count, desc, eq, gte, lt } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { clientEvents } from "@/lib/db/schema";
@@ -27,9 +27,11 @@ export async function recordClientEvent(event: TelemetryEvent, request: Request)
       message: event.message,
       source: event.source,
       pageUrl: event.pageUrl,
-      userAgent: event.metadata?.userAgent
-        ? String(event.metadata.userAgent).slice(0, 300)
-        : request.headers.get("user-agent")?.slice(0, 300),
+      userAgent: event.kind === "marketing_event"
+        ? null
+        : event.metadata?.userAgent
+          ? String(event.metadata.userAgent).slice(0, 300)
+          : request.headers.get("user-agent")?.slice(0, 300),
       metadata: event.metadata ? { ...event.metadata, userAgent: undefined } : null,
     });
   } catch (error) {
@@ -59,6 +61,31 @@ export async function listClientEvents(input: {
   const rows = await query.orderBy(desc(clientEvents.createdAt)).limit(limit);
 
   return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+}
+
+export async function getMarketingEventSummary(days = 30): Promise<
+  Array<{ event: "cta_click" | "signup_complete"; target: string; count: number }>
+> {
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const rows = await db
+    .select({
+      event: clientEvents.message,
+      target: clientEvents.source,
+      count: count(),
+    })
+    .from(clientEvents)
+    .where(and(eq(clientEvents.kind, "marketing_event"), gte(clientEvents.createdAt, cutoff)))
+    .groupBy(clientEvents.message, clientEvents.source);
+
+  return rows.flatMap((row) => {
+    if (
+      (row.event !== "cta_click" && row.event !== "signup_complete") ||
+      !row.target
+    ) {
+      return [];
+    }
+    return [{ event: row.event, target: row.target, count: row.count }];
+  });
 }
 
 /** Removes reports older than the retention window. Called by the cron route. */

@@ -13,6 +13,7 @@ import {
 } from "@/components/auth/AuthFields";
 import { DateOfBirthPicker } from "@/components/student/DateOfBirthPicker";
 import { useAuthFetch } from "@/hooks/use-auth-fetch";
+import { reportMarketingEvent } from "@/lib/telemetry/client";
 import { LANGUAGE_OPTIONS } from "@/lib/learning/language";
 import { avatarLook } from "@/lib/parent/format";
 import { ageFromDateOfBirthInput, normalizeDateOfBirth } from "@/lib/student-signup/date";
@@ -231,6 +232,7 @@ export function StudentSignupForm({
         referralCode: referralCode ?? null,
       });
       if (data.ok) {
+        reportMarketingEvent("signup_complete", "student_signup");
         setCreated({
           username: typeof data.username === "string" ? data.username : "",
           email: typeof data.email === "string" ? data.email : form.email,

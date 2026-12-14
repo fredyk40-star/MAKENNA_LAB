@@ -35,6 +35,38 @@ describe("sanitizeTelemetry", () => {
     expect(Object.keys(event!.metadata!).length).toBeLessThanOrEqual(8);
   });
 
+  it("accepts coarse marketing funnel events without form data", () => {
+    const event = sanitizeTelemetry({
+      kind: "marketing_event",
+      level: "info",
+      message: "private@example.com",
+      source: "private@example.com",
+      pageUrl: "/register?next=/dashboard",
+      metadata: { event: "signup_complete", target: "parent_signup", email: "private@example.com" },
+    });
+
+    expect(event).toMatchObject({
+      kind: "marketing_event",
+      level: "info",
+      message: "signup_complete",
+      source: "parent_signup",
+      pageUrl: "/register",
+      metadata: { event: "signup_complete", target: "parent_signup" },
+    });
+  });
+
+  it("rejects marketing events with unrecognized values or page paths", () => {
+    expect(
+      sanitizeTelemetry({
+        kind: "marketing_event",
+        message: "private@example.com",
+        source: "private@example.com",
+        pageUrl: "/student/dashboard",
+        metadata: { event: "signup_complete", target: "parent_signup", email: "private@example.com" },
+      }),
+    ).toBeNull();
+  });
+
   it("rejects unknown kinds and non-objects", () => {
     expect(sanitizeTelemetry({ kind: "made_up" })).toBeNull();
     expect(sanitizeTelemetry("hello")).toBeNull();

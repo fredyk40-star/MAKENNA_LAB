@@ -20,14 +20,19 @@ export default function PrivacyPage() {
           We collect the information needed to operate learning accounts:
           parent account details, learner profiles created by parents,
           learning progress, quiz and game results, and AI tutor messages sent
-          during learning sessions.
+          during learning sessions. We also collect limited first-party
+          website events, such as landing-page call-to-action clicks and
+          successful registrations, with the page path and event label only.
+          These events do not include form details, a persistent visitor ID, or
+          learner activity.
         </p>
 
         <h2 className="mt-6 text-lg font-bold text-foreground">2. How we use data</h2>
         <p className="mt-2">
           Data is used to authenticate learners, deliver progress, personalize
           AI tutor responses within the platform, and keep an immutable XP
-          history for the learner.
+          history for the learner. Website events are used to understand
+          whether public pages and sign-up flows are working effectively.
         </p>
 
         <h2 className="mt-6 text-lg font-bold text-foreground">3. Parental consent</h2>
@@ -61,7 +66,8 @@ export default function PrivacyPage() {
           chats are purged, while other records such as audit logs may be kept
           longer for administration or legal obligations. Data is removed when
           accounts or learners are deleted, subject to those retention windows
-          and legal obligations. Parents may request deletion of child
+          and legal obligations. Website event records are retained for up to
+          30 days. Parents may request deletion of child
           profiles/data; requests are reviewed by an administrator before any
           data is removed.
         </p>
