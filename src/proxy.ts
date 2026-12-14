@@ -38,7 +38,10 @@ const PUBLIC_CHILD_PATHS = new Set(["/child/login"]);
 const PUBLIC_TEACHER_PATHS = new Set(["/teacher/login", "/api/teacher/login"]);
 const PUBLIC_DEVELOPER_PATHS = new Set([
   "/developer/login",
+  "/developer/mfa",
   "/api/developer/login",
+  "/developer/manifest.webmanifest",
+  "/developer/sw.js",
   "/admin-setup",
   "/mfa",
   "/api/auth/mfa/verify",
@@ -46,14 +49,18 @@ const PUBLIC_DEVELOPER_PATHS = new Set([
   "/api/auth/admin-setup/confirm",
 ]);
 
+function isPublicDeveloperPath(path: string): boolean {
+  return PUBLIC_DEVELOPER_PATHS.has(path) || path.startsWith("/developer/icons/");
+}
+
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   // Maintenance mode blocks parents, students and teachers (pages and APIs)
   // while leaving the developer portal reachable so an administrator can turn
-  // it back off. Public developer sign-in and MFA paths must stay open too.
+  // it back off. Public sign-in, MFA, and PWA assets must stay open too.
   const isDeveloperSurface = path.startsWith("/developer") || path.startsWith("/api/developer");
-  if (!isDeveloperSurface && !PUBLIC_DEVELOPER_PATHS.has(path)) {
+  if (!isDeveloperSurface && !isPublicDeveloperPath(path)) {
     const maintenance = await getMaintenanceState();
     if (maintenance.enabled) {
       if (path === "/maintenance") {
@@ -96,7 +103,7 @@ export async function proxy(request: NextRequest) {
 
   if (
     isPublicStudentPath(path) ||
-    PUBLIC_DEVELOPER_PATHS.has(path) ||
+    isPublicDeveloperPath(path) ||
     PUBLIC_TEACHER_PATHS.has(path)
   ) {
     return NextResponse.next();

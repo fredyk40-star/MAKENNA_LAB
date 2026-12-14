@@ -53,7 +53,7 @@ export function DeveloperLoginForm({ next }: { next?: string }) {
         next && next.startsWith("/developer") && !next.startsWith("//")
           ? next
           : "/developer/dashboard";
-      router.push(`/mfa?next=${encodeURIComponent(target)}`);
+      router.push(`/developer/mfa?next=${encodeURIComponent(target)}`);
     } finally {
       setBusy(false);
     }

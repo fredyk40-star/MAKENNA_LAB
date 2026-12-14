@@ -51,6 +51,7 @@
     "reset:rate-limits": "node --conditions=react-server --import tsx src/scripts/reset-rate-limits.ts",
     "test:pwa": "node --conditions=react-server --import tsx src/scripts/test-pwa.ts",
     "test:pwa:http": "node --conditions=react-server --import tsx src/scripts/test-pwa-http.ts",
+    "pwa:icons:developer": "tsx src/scripts/generate-developer-pwa-icons.ts",
     "test:pwa:lighthouse": "npx --yes lighthouse http://localhost:3100 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=reports/lighthouse-pwa.json --chrome-flags=\"--headless --no-sandbox\" --quiet"
   },
   "dependencies": {

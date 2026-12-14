@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CheckCircle2, CloudUpload, Download, RefreshCw, WifiOff, X } from "lucide-react";
 
 import { applyPwaUpdate, registerPwa } from "@/lib/pwa/register";
@@ -45,6 +46,8 @@ function kindLabel(kind: QueuedSubmission["kind"]): string {
 
 /** Registers the service worker and surfaces offline/sync/install/update state. */
 export function PwaRuntime() {
+  const pathname = usePathname();
+  const isDeveloperPortal = pathname.startsWith("/developer");
   const online = useSyncExternalStore(subscribeToConnectivity, getOnlineSnapshot, () => true);
   const [pending, setPending] = useState(0);
   const [pendingItems, setPendingItems] = useState<QueuedSubmission[]>([]);
@@ -231,14 +234,14 @@ export function PwaRuntime() {
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true);
 
   const showOffline = !online;
-  const showSynced = online && synced !== null && synced > 0;
-  const showPendingBanner = online && pendingItems.length > 0 && synced === null;
+  const showSynced = !isDeveloperPortal && online && synced !== null && synced > 0;
+  const showPendingBanner = !isDeveloperPortal && online && pendingItems.length > 0 && synced === null;
   const showInstall = Boolean(installEvent) && !installDismissed && !isStandalone && !showOffline;
   const hasBlocked = pendingItems.some((item) => item.blocked);
 
   return (
     <>
-      {updateReady && (
+      {updateReady && !isDeveloperPortal && (
         <div className="fixed inset-x-3 top-[calc(var(--makenna-safe-top)+4.5rem)] z-[85] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-sky-400/25 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl backdrop-blur-xl">
           <RefreshCw className="size-4 shrink-0 text-sky-300" aria-hidden />
           <span className="flex-1">A new version of Makenna Lab is ready.</span>
@@ -249,13 +252,17 @@ export function PwaRuntime() {
       {showInstall && (
         <div className="fixed inset-x-3 bottom-[calc(var(--makenna-safe-bottom)+5.25rem)] z-[80] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-foreground/15 bg-background/95 px-4 py-3 text-sm text-foreground shadow-2xl backdrop-blur-xl md:bottom-4">
           <Download className="size-4 shrink-0 text-emerald-300" aria-hidden />
-          <span className="flex-1 leading-snug">Install Makenna Lab for faster access and offline learning.</span>
+          <span className="flex-1 leading-snug">
+            {isDeveloperPortal
+              ? "Install Makenna Dev for secure access to your online admin workspace."
+              : "Install Makenna Lab for faster access and offline learning."}
+          </span>
           <button type="button" onClick={() => void installApp()} className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white">Install</button>
           <button type="button" onClick={() => setInstallDismissed(true)} aria-label="Dismiss install prompt" className="rounded-full p-1 text-foreground/60 hover:bg-foreground/10"><X className="size-4" aria-hidden /></button>
         </div>
       )}
 
-      {(showOffline || showSynced || showPendingBanner) && !showInstall && (
+      {(showOffline || showSynced || showPendingBanner) && !showInstall && !isDeveloperPortal && (
         <div
           role="status"
           aria-live="polite"
