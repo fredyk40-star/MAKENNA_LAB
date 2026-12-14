@@ -16,6 +16,7 @@ export default function TeacherLoginPage() {
       eyebrow="Teacher access"
       title="Classroom sign in"
       description="Teacher accounts are created by a MAKENNA LAB administrator and linked to specific school classes."
+      variant="liquid"
     >
       <TeacherLoginForm />
     </AuthShell>

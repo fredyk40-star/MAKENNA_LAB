@@ -108,15 +108,8 @@ export function ChildLoginForm({ initialError = null }: Props) {
   }
 
   return (
-    <section className="flex min-h-screen items-center justify-center bg-background p-4">
-      <form
-        ref={shakeRef}
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-2xl border border-card-border bg-card p-6 shadow"
-      >
-        <h1 className="mb-1 text-center text-2xl font-bold text-foreground">Child Login</h1>
-        <p className="mb-4 text-center text-sm text-foreground/50">ABC Learning World</p>
-
+    <section className="w-full">
+      <form ref={shakeRef} onSubmit={handleSubmit} className="w-full" noValidate>
         {error && (
           <p role="alert" className="mb-4 rounded border border-red-400/25 bg-red-400/10 p-2 text-center text-sm text-red-300">
             {error}
@@ -185,10 +178,13 @@ export function ChildLoginForm({ initialError = null }: Props) {
             aria-describedby={fieldErrors.pin ? "child-pin-error" : undefined}
             required
           />
+          {/* Inline position: the global ripple rule for buttons sets
+              `position: relative` and outranks Tailwind's `absolute`. */}
           <button
             type="button"
             onClick={() => setShowPin((visible) => !visible)}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-sm text-foreground/50 hover:text-foreground"
+            style={{ position: "absolute" }}
+            className="inset-y-0 right-0 flex items-center px-3 text-sm text-foreground/50 hover:text-foreground"
           >
             {showPin ? "Hide" : "Show"}
           </button>

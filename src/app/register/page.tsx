@@ -16,6 +16,7 @@ export default function RegisterPage() {
       title="Create your parent account"
       description="One secure account for the whole family. Verify your email to unlock child learning profiles."
       variant="liquid"
+      formSide="left"
       headerSlot={<AuthModeToggle />}
     >
       <RegisterForm />

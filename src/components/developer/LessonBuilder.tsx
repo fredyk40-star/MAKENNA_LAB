@@ -948,7 +948,7 @@ export function LessonBuilder() {
         <section className="space-y-4 rounded-2xl border border-foreground/10 bg-card p-5">
           <h2 className="text-lg font-semibold text-foreground">Lesson details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <span className={labelClass}>Subject</span>
               <SearchableSelect
                 id="lesson-subject"
@@ -960,22 +960,24 @@ export function LessonBuilder() {
               />
               {errorFields.subjectId && <span className="text-xs text-rose-600">{errorFields.subjectId}</span>}
             </div>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <span className={labelClass}>Code</span>
-              <div className="flex gap-2">
-                <SearchableSelect
-                  id="lesson-code-pattern"
-                  label="Recent lesson code patterns"
-                  value={codeMode === "custom" ? "__custom__" : code}
-                  onChange={chooseRecentCode}
-                  options={[
-                    ...recentCodes.map((recentCode) => ({ id: recentCode, label: recentCode })),
-                    { id: "__custom__", label: "Type a custom code…" },
-                  ]}
-                  placeholder={codesLoading ? "Loading codes…" : subjectId ? "Choose a recent code pattern" : "Select a subject first"}
-                  disabled={!subjectId || codesLoading}
-                  allowClear={false}
-                />
+              <div className="flex min-w-0 items-stretch gap-2">
+                <div className="min-w-0 flex-1">
+                  <SearchableSelect
+                    id="lesson-code-pattern"
+                    label="Recent lesson code patterns"
+                    value={codeMode === "custom" ? "__custom__" : code}
+                    onChange={chooseRecentCode}
+                    options={[
+                      ...recentCodes.map((recentCode) => ({ id: recentCode, label: recentCode })),
+                      { id: "__custom__", label: "Type a custom code…" },
+                    ]}
+                    placeholder={codesLoading ? "Loading codes…" : subjectId ? "Choose a recent code pattern" : "Select a subject first"}
+                    disabled={!subjectId || codesLoading}
+                    allowClear={false}
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => suggestCode()}

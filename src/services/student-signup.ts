@@ -482,6 +482,14 @@ export async function loginSelfSignupStudent(
     })
     .eq("id", row.id);
 
+  // Verification-time qualification is best-effort. Retry it on every successful
+  // login so a transient failure never permanently loses an invitee's credit.
+  try {
+    await qualifyReferralForInvitee(row.id);
+  } catch (error) {
+    console.error("[student-signup] referral qualify on login failed", error);
+  }
+
   // Every verified account should have a MySQL learning profile. If the
   // verification-time link failed, repair it now and issue the standard child
   // session so lessons, games, XP and teacher reports work immediately.

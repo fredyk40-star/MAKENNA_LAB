@@ -3,21 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Gift, Share2, Users } from "lucide-react";
 
+import { isValidReferralPhone } from "@/lib/student/referrals";
+
 type ReferralStatus = {
   code: string;
   invitePath: string;
+  enabled: boolean;
   qualifiedCount: number;
   goal: number;
   remaining: number;
   eligibleForReward: boolean;
   reward: null | { status: "pending" | "sent" | "cancelled"; phoneNumber: string; claimedAt: string };
 };
-
-function getCsrf(): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(/(?:^|; )makenna_csrf=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
 
 export function StudentInviteCard() {
   const [status, setStatus] = useState<ReferralStatus | null>(null);
@@ -32,7 +29,6 @@ export function StudentInviteCard() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-
   useEffect(() => {
     let active = true;
     (async () => {
@@ -42,7 +38,7 @@ export function StudentInviteCard() {
         if (!active) return;
         if (res.ok && json.ok && json.referral) {
           setStatus(json.referral);
-          if (json.referral.eligibleForReward && !json.referral.reward) {
+          if (json.referral.enabled && json.referral.eligibleForReward && !json.referral.reward) {
             setClaimOpen(true);
           }
         }
@@ -62,32 +58,41 @@ export function StudentInviteCard() {
     return origin ? `${origin}${status.invitePath}` : status.invitePath;
   }, [origin, status]);
 
-  const progressPct = status ? Math.min(100, Math.round((status.qualifiedCount / status.goal) * 100)) : 0;
+  const progressPct = status
+    ? Math.min(100, Math.round((status.qualifiedCount / Math.max(1, status.goal)) * 100))
+    : 0;
 
-  async function copyLink() {
-    if (!inviteUrl) return;
+  /** Returns true only when the link really reached the clipboard. */
+  async function copyLink(): Promise<boolean> {
+    if (!inviteUrl) return false;
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      setError(null);
       setTimeout(() => setCopied(false), 1800);
+      return true;
     } catch {
-      setError("Could not copy the link. You can select and copy it manually.");
+      setError("Could not copy automatically. Press and hold the link above to copy it.");
+      return false;
     }
   }
 
   async function shareLink() {
     if (!inviteUrl || !status) return;
-    const text = `Learn with me on MAKENNA LAB! Create your free student account here: ${inviteUrl}`;
+    // The URL is passed separately so share targets do not render it twice.
+    const text = "Learn with me on MAKENNA LAB! Create your free student account.";
     if (navigator.share) {
       try {
         await navigator.share({ title: "Join me on MAKENNA LAB", text, url: inviteUrl });
         return;
-      } catch {
-        // User cancelled or share unavailable; fall back to copy.
+      } catch (shareError) {
+        // Cancelling the share sheet is not a failure; do not copy behind their back.
+        if (shareError instanceof DOMException && shareError.name === "AbortError") return;
       }
     }
-    await copyLink();
-    setNotice("Link copied. Share it with your friends!");
+    if (await copyLink()) {
+      setNotice("Link copied. Share it with your friends!");
+    }
   }
 
   async function submitClaim(e: React.FormEvent) {
@@ -95,13 +100,25 @@ export function StudentInviteCard() {
     if (!status || claiming) return;
     setClaiming(true);
     setError(null);
+    setNotice(null);
     try {
-      const csrf = getCsrf();
+      // The CSRF cookie is HttpOnly, so always fetch a fresh token from the API.
+      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
+      const csrfData = csrfResponse.ok
+        ? ((await csrfResponse.json()) as { csrfToken?: string })
+        : null;
+      const csrf = csrfData?.csrfToken;
+      if (!csrf) {
+        setError("Could not start a secure session. Refresh the page and try again.");
+        return;
+      }
+
       const res = await fetch("/api/student/referrals", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          ...(csrf ? { "x-csrf-token": csrf } : {}),
+          "X-CSRF-Token": csrf,
         },
         body: JSON.stringify({ phoneNumber: phone }),
       });
@@ -130,14 +147,14 @@ export function StudentInviteCard() {
             </span>
             <div>
               <p className="text-sm font-bold text-foreground">Invite friends, get airtime</p>
-              <p className="text-xs text-foreground/60">Invite 10 friends who verify their accounts and get an airtime reward.</p>
+              <p className="text-xs text-foreground/60">Invite friends who verify their accounts and get an airtime reward.</p>
             </div>
           </div>
         </div>
 
         {loading ? (
           <p className="mt-4 text-sm text-foreground/60">Loading your invite link...</p>
-        ) : status ? (
+        ) : status?.enabled ? (
           <>
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs text-foreground/65">
@@ -151,9 +168,11 @@ export function StudentInviteCard() {
                 {status.reward
                   ? status.reward.status === "sent"
                     ? "Airtime reward sent. Enjoy!"
-                    : "Reward claimed - your airtime is being processed."
+                    : status.reward.status === "cancelled"
+                      ? "Your reward was cancelled. Contact support if you think this is a mistake."
+                      : "Reward claimed - your airtime is being processed."
                   : status.eligibleForReward
-                    ? "You reached 10 invites! Claim your airtime reward."
+                    ? `You reached ${status.goal} verified invites! Claim your airtime reward.`
                     : `${status.remaining} more verified friend${status.remaining === 1 ? "" : "s"} to go.`}
               </p>
             </div>
@@ -196,13 +215,17 @@ export function StudentInviteCard() {
             {error && !claimOpen && <p className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
           </>
         ) : (
-          <p className="mt-4 text-sm text-foreground/60">Your invite link is not available right now.</p>
+          <p className="mt-4 text-sm text-foreground/60">
+            Invite links are not available right now. Please check back soon.
+          </p>
         )}
 
-        <p className="mt-4 text-[11px] text-foreground/50">Only friends who create an account with your link and verify their email count.</p>
+        <p className="mt-4 text-[11px] text-foreground/50">
+          Only friends who create an account with your link and verify their email count. Each student can earn one airtime reward.
+        </p>
       </div>
 
-      {claimOpen && status && !status.reward && (
+      {claimOpen && status?.enabled && !status.reward && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Claim airtime reward">
           <div className="w-full max-w-md rounded-2xl border border-foreground/10 bg-card p-6 text-foreground shadow-xl">
             <div className="flex items-center gap-3">
@@ -211,13 +234,15 @@ export function StudentInviteCard() {
               </span>
               <div>
                 <p className="text-base font-bold text-foreground">You earned an airtime reward!</p>
-                <p className="text-sm text-foreground/60">10 friends joined using your invite link.</p>
+                <p className="text-sm text-foreground/60">
+                  {status.qualifiedCount} friend{status.qualifiedCount === 1 ? "" : "s"} verified their account{status.qualifiedCount === 1 ? "" : "s"} using your invite link.
+                </p>
               </div>
             </div>
 
             <p className="mt-4 text-sm text-foreground/70">
               Enter <span className="font-semibold">your</span> phone number (or a parent/guardian&apos;s number) so we can send your airtime.
-              Only you can see this reward.
+              We only use this number to send your reward.
             </p>
 
             <form className="mt-4 space-y-3" onSubmit={submitClaim}>
@@ -234,10 +259,15 @@ export function StudentInviteCard() {
                   required
                   maxLength={20}
                 />
+                {phone.trim().length > 0 && !isValidReferralPhone(phone) && (
+                  <span className="mt-1 block text-[11px] text-foreground/50">
+                    Use a number like 0241234567 or +233241234567.
+                  </span>
+                )}
               </label>
               {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
               <div className="flex flex-wrap gap-2 pt-1">
-                <button type="submit" disabled={claiming || phone.trim().length < 8} className="inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60">
+                <button type="submit" disabled={claiming || !isValidReferralPhone(phone)} className="inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60">
                   {claiming ? "Saving..." : "Claim my airtime"}
                 </button>
                 <button type="button" onClick={() => setClaimOpen(false)} className="inline-flex items-center rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-foreground/5">
@@ -252,4 +282,3 @@ export function StudentInviteCard() {
     </>
   );
 }
-

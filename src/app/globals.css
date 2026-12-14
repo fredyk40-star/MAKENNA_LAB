@@ -935,28 +935,28 @@ button:not(:disabled):active::after,
    win over the shared utility classes in AuthFields without editing every form.
 --------------------------------------------------------------------------- */
 .auth-liquid {
-  --background: #0e0b22;
-  --foreground: #fff8f6;
-  --muted: rgba(255, 248, 246, 0.74);
-  --muted-foreground: rgba(255, 248, 246, 0.72);
-  --card: rgba(255, 248, 246, 0.06);
-  --card-border: rgba(255, 248, 246, 0.14);
-  --surface: #1a1433;
-  --surface-border: rgba(255, 248, 246, 0.18);
-  --input: rgba(255, 248, 246, 0.06);
-  --primary: #fe9677;
-  --primary-foreground: #2a1220;
-  --ring: #fe9677;
+  --background: #04170f;
+  --foreground: #f2fbf6;
+  --muted: rgba(226, 248, 238, 0.76);
+  --muted-foreground: rgba(226, 248, 238, 0.74);
+  --card: rgba(255, 255, 255, 0.07);
+  --card-border: rgba(178, 240, 218, 0.18);
+  --surface: #08281e;
+  --surface-border: rgba(178, 240, 218, 0.2);
+  --input: rgba(255, 255, 255, 0.06);
+  --primary: #34d399;
+  --primary-foreground: #04231a;
+  --ring: #6ee7b7;
   color-scheme: dark;
   background:
-    radial-gradient(120% 80% at 12% 0%, #2a1546 0%, transparent 55%),
-    radial-gradient(95% 75% at 88% 8%, #4a1636 0%, transparent 60%),
-    linear-gradient(160deg, #0b0a1e 0%, #14102e 46%, #1d1230 100%);
+    radial-gradient(120% 82% at 10% -6%, #0d4634 0%, transparent 56%),
+    radial-gradient(95% 78% at 90% 4%, #0b3b2d 0%, transparent 62%),
+    linear-gradient(162deg, #03140e 0%, #06271d 48%, #08301f 100%);
 }
 
 /* Avoid a cream overscroll flash around the dark auth canvas. */
 body:has(.auth-liquid) {
-  background-color: #0b0a1e;
+  background-color: #03140e;
 }
 
 /* Mount transition for the card contents. CSS starts it on the first paint,
@@ -974,6 +974,68 @@ body:has(.auth-liquid) {
 
 .auth-panel-enter {
   animation: auth-panel-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The whole signed-in-free stage eases up once on first paint. CSS starts it
+   on the server-rendered markup, so the form is never invisible waiting for JS. */
+@keyframes auth-stage-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    /* `none`, not an identity transform: a lingering transform would make the
+       stage the containing block for the form's fixed drawers. */
+    transform: none;
+  }
+}
+
+.auth-stage {
+  animation: auth-stage-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The form panel slides in from its own side, which is opposite to the one it
+   occupied in the other auth mode. */
+@keyframes auth-form-enter-right {
+  from { opacity: 0; transform: translate3d(28px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes auth-form-enter-left {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.auth-form-enter-right {
+  animation: auth-form-enter-right 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-form-enter-left {
+  animation: auth-form-enter-left 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* One liquid blob travels across the form panel on mode changes and route
+   entry, revealing the fresh form behind it. It is decorative only. */
+@keyframes auth-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0) rotate(-7deg) scale(1.05);
+  }
+  18% { opacity: 0.95; }
+  52% { opacity: 0.95; }
+  100% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0) rotate(7deg) scale(1.05);
+  }
+}
+
+.auth-sweep-blob {
+  background:
+    radial-gradient(closest-side at 50% 45%, rgba(110, 231, 183, 0.55), rgba(16, 185, 129, 0.34) 62%, transparent 76%);
+  border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+  animation: auth-sweep 900ms cubic-bezier(0.33, 0.1, 0.22, 1) both;
+  will-change: transform, opacity;
 }
 
 /* Keep shared links and status text legible on the dark surface. */
@@ -999,13 +1061,14 @@ body:has(.auth-liquid) {
 }
 
 .auth-liquid input:not([type="checkbox"]):not([type="radio"]) {
-  background-color: rgba(255, 248, 246, 0.06);
-  border-color: rgba(255, 248, 246, 0.16);
+  background-color: rgba(255, 255, 255, 0.055);
+  border-color: rgba(178, 240, 218, 0.18);
+  color: #f2fbf6;
 }
 
 .auth-liquid input:not([type="checkbox"]):not([type="radio"]):focus {
-  border-color: rgba(254, 150, 119, 0.65);
-  box-shadow: 0 0 0 3px rgba(246, 70, 104, 0.22);
+  border-color: rgba(110, 231, 183, 0.7);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
   outline: none;
 }
 
@@ -1013,25 +1076,25 @@ body:has(.auth-liquid) {
 .auth-liquid input:-webkit-autofill,
 .auth-liquid input:-webkit-autofill:hover,
 .auth-liquid input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #fff8f6;
-  -webkit-box-shadow: 0 0 0 1000px #1a1433 inset;
-  caret-color: #fff8f6;
+  -webkit-text-fill-color: #f2fbf6;
+  -webkit-box-shadow: 0 0 0 1000px #08281e inset;
+  caret-color: #f2fbf6;
   transition: background-color 9999s ease-out 0s;
 }
 
 .auth-liquid input[type="checkbox"] {
-  accent-color: #fe9677;
+  accent-color: #34d399;
 }
 
 .auth-liquid select,
 .auth-liquid option {
-  background-color: #1a1433;
-  color: #fff8f6;
+  background-color: #08281e;
+  color: #f2fbf6;
 }
 
 .auth-liquid select:focus {
-  border-color: rgba(254, 150, 119, 0.65);
-  box-shadow: 0 0 0 3px rgba(246, 70, 104, 0.22);
+  border-color: rgba(110, 231, 183, 0.7);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
   outline: none;
 }
 
@@ -1052,27 +1115,42 @@ body:has(.auth-liquid) {
   color: #fda4af;
 }
 
-/* One Embers accent for every primary submit button inside the surface. */
+/* One mint accent for every primary submit button inside the surface.
+   Dark ink on the light mint gradient keeps the label readable (AA). */
 .auth-liquid button[type="submit"] {
-  background-image: linear-gradient(100deg, #f64668 0%, #b13f6d 55%, #984063 100%);
-  box-shadow: 0 20px 45px -20px rgba(246, 70, 104, 0.75);
-  color: #fff8f6;
+  background-image: linear-gradient(100deg, #6ee7b7 0%, #34d399 52%, #10b981 100%);
+  box-shadow: 0 20px 45px -20px rgba(52, 211, 153, 0.8);
+  color: #04231a;
 }
 
 .auth-liquid button[type="submit"]:hover:not(:disabled) {
-  background-image: linear-gradient(100deg, #ff5a7c 0%, #c04a79 55%, #a84b6c 100%);
+  background-image: linear-gradient(100deg, #a7f3d0 0%, #6ee7b7 55%, #34d399 100%);
 }
 
 /* The Parent / Child segmented control needs a visible selected state on dark. */
 .auth-liquid [role="tab"][aria-selected="true"] {
-  background-color: rgba(255, 248, 246, 0.12);
-  color: #fff8f6;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #f2fbf6;
+}
+
+/* Form panels inside the liquid shell sit on a darker inner surface. */
+.auth-liquid .bg-surface {
+  background-color: rgba(4, 32, 24, 0.62);
+  border-color: rgba(178, 240, 218, 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-panel-enter {
+  .auth-panel-enter,
+  .auth-stage,
+  .auth-form-enter-right,
+  .auth-form-enter-left {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  /* The sweep would otherwise freeze over the form, so remove it entirely. */
+  .auth-sweep {
+    display: none !important;
   }
 }

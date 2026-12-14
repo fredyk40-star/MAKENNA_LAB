@@ -111,7 +111,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
           <BrandLogo size={44} priority />
         </Link>
 
-        <div className="hidden items-center gap-7 md:flex">
+        <div className="hidden items-center gap-7 lg:flex">
           {visibleLinks.map((link) => (
             <a
               key={link.label}
@@ -123,7 +123,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
           ))}
         </div>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {themeRole ? <PortalThemePicker role={themeRole} /> : null}
           {actions.map((action) => (
             <Link
@@ -142,7 +142,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
 
         <button
           type="button"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-card-border bg-card text-foreground shadow-sm md:hidden"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-card-border bg-card text-foreground shadow-sm lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-navigation-menu"
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
@@ -159,7 +159,7 @@ export function Navbar({ mode = "default" }: { mode?: "default" | "portal" }) {
       {open ? (
         <motion.div
           id="mobile-navigation-menu"
-          className="border-t border-card-border bg-background/95 px-5 pb-[var(--makenna-safe-bottom)] pt-4 backdrop-blur-xl md:hidden"
+          className="border-t border-card-border bg-background/95 px-5 pb-[var(--makenna-safe-bottom)] pt-4 backdrop-blur-xl lg:hidden"
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
           transition={{ duration: 0.25, ease: "easeOut" }}

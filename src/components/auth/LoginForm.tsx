@@ -316,7 +316,10 @@ export function LoginForm({
       </div>
 
       {/* Teacher sliding panel */}
-      <div className={`fixed inset-0 z-50 ${showTeacher ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!showTeacher}>
+      {/* `invisible` matters: the glass stage has a backdrop-filter, which makes
+          it a containing block for fixed children, so a merely translated-off
+          drawer can still paint over the illustration. */}
+      <div className={`fixed inset-0 z-50 ${showTeacher ? "visible pointer-events-auto" : "invisible pointer-events-none"}`} aria-hidden={!showTeacher}>
         <button
           type="button"
           aria-label="Close teacher sign in"

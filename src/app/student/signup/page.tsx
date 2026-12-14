@@ -6,6 +6,7 @@ import { PwaSplash } from "@/components/pwa/PwaSplash";
 import { StudentSignupForm } from "@/components/student/StudentSignupForm";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSignupClassOptions, getTeacherClassOptions } from "@/services/student-signup-options";
+import { resolveReferralCode } from "@/services/student-referrals";
 
 export const metadata: Metadata = {
   title: "Create student account",
@@ -20,7 +21,18 @@ export default async function StudentSignupPage({
   searchParams: Promise<{ pwa?: string; ref?: string }>;
 }) {
   const { pwa, ref } = await searchParams;
-  const referralCode = typeof ref === "string" ? ref.trim().slice(0, 24) : "";
+  const rawReferralCode = typeof ref === "string" ? ref.trim().slice(0, 24) : "";
+
+  // Only promise credit for a code that actually exists. A stale or mistyped
+  // link should not show the "you were invited" banner and then silently fail.
+  let referralCode = "";
+  if (rawReferralCode) {
+    try {
+      referralCode = (await resolveReferralCode(rawReferralCode))?.code ?? "";
+    } catch {
+      referralCode = "";
+    }
+  }
 
   const [classes, teacherClasses] = await Promise.all([
     getSignupClassOptions(),

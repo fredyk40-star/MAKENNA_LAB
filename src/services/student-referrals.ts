@@ -3,15 +3,16 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import { AuthError } from "@/lib/auth/errors";
+import { REFERRAL_GOAL, normalizeReferralPhone } from "@/lib/student/referrals";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-
-export const REFERRAL_GOAL = 10;
 
 export type ReferralRewardStatus = "pending" | "sent" | "cancelled";
 
 export type ReferralStatus = {
   code: string;
   invitePath: string;
+  /** False when the referral tables are unavailable, so the UI can hide the link. */
+  enabled: boolean;
   qualifiedCount: number;
   goal: number;
   remaining: number;
@@ -47,26 +48,6 @@ type RewardRow = {
   claimed_at: string;
 };
 
-function normalizePhone(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const cleaned = trimmed.replace(/[^\d+]/g, "");
-  // Accept local Ghana numbers like 0XXXXXXXXX or intl +233XXXXXXXXX; keep simple & safe.
-  let digits = cleaned;
-  if (/^0\d{9}$/.test(cleaned)) {
-    digits = "+233" + cleaned.slice(1);
-  } else if (/^233\d{9}$/.test(cleaned)) {
-    digits = "+" + cleaned;
-  } else if (/^\+233\d{9}$/.test(cleaned)) {
-    digits = cleaned;
-  } else if (/^\+\d{8,15}$/.test(cleaned)) {
-    digits = cleaned;
-  } else {
-    return null;
-  }
-  return digits;
-}
-
 function makeCode(): string {
   // URL-safe, short, easy to share.
   return randomBytes(6).toString("base64url").slice(0, 10);
@@ -74,6 +55,26 @@ function makeCode(): string {
 
 function invitePath(code: string): string {
   return `/student/signup?ref=${encodeURIComponent(code)}`;
+}
+
+/**
+ * Self-signup learners are stored in `student_accounts` with their linked
+ * MySQL child id. Recording that account id on the referral code lets us
+ * reject the inviter using their own code.
+ */
+async function findInviterStudentAccountId(inviterChildId: string): Promise<string | null> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("student_accounts")
+      .select("id")
+      .eq("mysql_child_id", inviterChildId)
+      .maybeSingle<{ id: string }>();
+    if (error || !data?.id) return null;
+    return data.id;
+  } catch {
+    return null;
+  }
 }
 
 export async function getOrCreateReferralCode(
@@ -252,7 +253,8 @@ export async function getReferralStatus(inviterChildId: string): Promise<Referra
 
   let code: string;
   try {
-    code = await getOrCreateReferralCode(inviterChildId);
+    const inviterStudentAccountId = await findInviterStudentAccountId(inviterChildId);
+    code = await getOrCreateReferralCode(inviterChildId, inviterStudentAccountId);
   } catch (error) {
     // If the referral migration hasn't been applied, keep dashboard non-blocking.
     if (isMissingReferralSchema(error)) {
@@ -260,6 +262,7 @@ export async function getReferralStatus(inviterChildId: string): Promise<Referra
       return {
         code: fallback,
         invitePath: invitePath(fallback),
+        enabled: false,
         qualifiedCount: 0,
         goal: REFERRAL_GOAL,
         remaining: REFERRAL_GOAL,
@@ -281,6 +284,7 @@ export async function getReferralStatus(inviterChildId: string): Promise<Referra
       return {
         code,
         invitePath: invitePath(code),
+        enabled: false,
         qualifiedCount: 0,
         goal: REFERRAL_GOAL,
         remaining: REFERRAL_GOAL,
@@ -303,6 +307,7 @@ export async function getReferralStatus(inviterChildId: string): Promise<Referra
       return {
         code,
         invitePath: invitePath(code),
+        enabled: false,
         qualifiedCount,
         goal: REFERRAL_GOAL,
         remaining: Math.max(0, REFERRAL_GOAL - qualifiedCount),
@@ -319,6 +324,7 @@ export async function getReferralStatus(inviterChildId: string): Promise<Referra
   return {
     code,
     invitePath: invitePath(code),
+    enabled: true,
     qualifiedCount,
     goal: REFERRAL_GOAL,
     remaining: Math.max(0, REFERRAL_GOAL - qualifiedCount),
@@ -339,7 +345,7 @@ export async function claimAirtimeReward(args: {
   phoneNumber: string;
 }): Promise<ReferralStatus> {
   const supabase = getSupabaseAdmin();
-  const phone = normalizePhone(args.phoneNumber);
+  const phone = normalizeReferralPhone(args.phoneNumber);
   if (!phone) {
     throw new AuthError(
       "validation_error",
@@ -347,13 +353,16 @@ export async function claimAirtimeReward(args: {
     );
   }
 
+  const inviterStudentAccountId =
+    args.inviterStudentAccountId ?? (await findInviterStudentAccountId(args.inviterChildId));
+
   // Ensure code exists (and backfill inviter account id).
-  await getOrCreateReferralCode(args.inviterChildId, args.inviterStudentAccountId ?? null);
+  await getOrCreateReferralCode(args.inviterChildId, inviterStudentAccountId);
 
   // Atomic path (preferred): DB counts qualified rows + inserts claim in one transaction.
   const { data: claimed, error: rpcError } = await supabase.rpc("claim_student_airtime_reward", {
     p_inviter_child_id: args.inviterChildId,
-    p_inviter_student_account_id: args.inviterStudentAccountId ?? null,
+    p_inviter_student_account_id: inviterStudentAccountId,
     p_phone_number: phone,
     p_goal: REFERRAL_GOAL,
   });
@@ -393,7 +402,7 @@ export async function claimAirtimeReward(args: {
 
   const { error } = await supabase.from("student_airtime_rewards").insert({
     inviter_child_id: args.inviterChildId,
-    inviter_student_account_id: args.inviterStudentAccountId ?? null,
+    inviter_student_account_id: inviterStudentAccountId,
     qualified_count: status.qualifiedCount,
     phone_number: phone,
     status: "pending",
@@ -405,18 +414,6 @@ export async function claimAirtimeReward(args: {
   }
 
   return getReferralStatus(args.inviterChildId);
-}
-
-export async function markInviterStudentAccount(
-  inviterChildId: string,
-  inviterStudentAccountId: string,
-): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  await supabase
-    .from("student_referral_codes")
-    .update({ inviter_student_account_id: inviterStudentAccountId })
-    .eq("inviter_child_id", inviterChildId)
-    .is("inviter_student_account_id", null);
 }
 
 function maskPhone(phone: string): string {

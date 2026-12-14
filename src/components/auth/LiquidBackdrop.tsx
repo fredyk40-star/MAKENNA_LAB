@@ -35,7 +35,7 @@ const BLOBS: BlobConfig[] = [
   {
     className: "-left-28 -top-36 h-[24rem] w-[24rem] sm:h-[34rem] sm:w-[34rem]",
     backgroundImage:
-      "radial-gradient(circle at 32% 34%, rgba(152, 64, 99, 0.72), rgba(152, 64, 99, 0) 70%)",
+      "radial-gradient(circle at 32% 34%, rgba(13, 148, 110, 0.68), rgba(13, 148, 110, 0) 70%)",
     duration: 22,
     x: [0, 92, -36, 0],
     y: [0, 58, 118, 0],
@@ -46,7 +46,7 @@ const BLOBS: BlobConfig[] = [
   {
     className: "-right-24 top-10 h-[20rem] w-[20rem] sm:h-[30rem] sm:w-[30rem]",
     backgroundImage:
-      "radial-gradient(circle at 40% 40%, rgba(246, 70, 104, 0.42), rgba(246, 70, 104, 0) 72%)",
+      "radial-gradient(circle at 40% 40%, rgba(52, 211, 153, 0.34), rgba(52, 211, 153, 0) 72%)",
     duration: 26,
     delay: 1.4,
     x: [0, -74, 28, 0],
@@ -58,7 +58,7 @@ const BLOBS: BlobConfig[] = [
   {
     className: "-bottom-40 left-1/2 h-[26rem] w-[30rem] -translate-x-1/2 sm:h-[32rem] sm:w-[42rem]",
     backgroundImage:
-      "radial-gradient(circle at 50% 50%, rgba(65, 67, 106, 0.85), rgba(65, 67, 106, 0) 74%)",
+      "radial-gradient(circle at 50% 50%, rgba(6, 78, 59, 0.9), rgba(6, 78, 59, 0) 74%)",
     duration: 30,
     delay: 0.6,
     x: [0, 60, -60, 0],
@@ -70,7 +70,7 @@ const BLOBS: BlobConfig[] = [
   {
     className: "left-[18%] top-1/3 h-56 w-56 sm:h-72 sm:w-72",
     backgroundImage:
-      "radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.3), rgba(124, 58, 237, 0) 72%)",
+      "radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.26), rgba(45, 212, 191, 0) 72%)",
     duration: 18,
     delay: 2.2,
     x: [0, 46, -32, 0],
@@ -123,10 +123,10 @@ export function LiquidBackdrop() {
         />
       ))}
 
-      {/* Peach bloom at the top and a deep vignette at the bottom add depth
+      {/* Mint bloom at the top and a deep vignette at the bottom add depth
           without another blurred layer. */}
-      <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_-15%,rgba(254,150,119,0.16),transparent_58%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,10,30,0.22)_0%,transparent_32%,rgba(11,10,30,0.58)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_-15%,rgba(94,234,212,0.14),transparent_58%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,20,14,0.18)_0%,transparent_32%,rgba(3,20,14,0.62)_100%)]" />
     </div>
   );
 }

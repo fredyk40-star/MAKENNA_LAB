@@ -18,6 +18,7 @@ import { StudentHeroCarousel, type StudentSlide } from "@/components/student/Stu
 import { StudentInviteCard } from "@/components/student/StudentInviteCard";
 import type { StudentDashboardData } from "@/lib/student/dto";
 import { personalize } from "@/lib/student/personalization";
+import { REFERRAL_GOAL } from "@/lib/student/referrals";
 
 function StatTile({
   icon: Icon,
@@ -205,7 +206,7 @@ export function StudentDashboardOverview({
       <section className="space-y-4">
         <div>
           <h2 className="text-xl font-bold text-foreground">Invite friends</h2>
-          <p className="text-sm text-foreground/55">Share your personal link. When 10 friends verify their accounts, you get an airtime reward.</p>
+          <p className="text-sm text-foreground/55">{`Share your personal link. When ${REFERRAL_GOAL} friends verify their accounts, you get an airtime reward.`}</p>
         </div>
         <StudentInviteCard />
       </section>
