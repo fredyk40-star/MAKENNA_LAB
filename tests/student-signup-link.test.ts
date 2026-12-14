@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   SELF_SIGNUP_GUARDIAN_DOMAIN,
+  isSelfSignupGuardianEmail,
   selfSignupGuardianEmail,
   selfSignupLearningInterestsJson,
   selfSignupSchoolClass,
@@ -17,6 +18,19 @@ describe("selfSignupGuardianEmail", () => {
     expect(selfSignupGuardianEmail("  !!  ")).toBe(
       `self-signup+unknown@${SELF_SIGNUP_GUARDIAN_DOMAIN}`,
     );
+  });
+});
+
+describe("isSelfSignupGuardianEmail", () => {
+  it("recognizes the reserved guardian domain without case or whitespace sensitivity", () => {
+    expect(
+      isSelfSignupGuardianEmail(` SELF-SIGNUP@${SELF_SIGNUP_GUARDIAN_DOMAIN.toUpperCase()} `),
+    ).toBe(true);
+  });
+
+  it("does not match addresses on other domains or lookalike domains", () => {
+    expect(isSelfSignupGuardianEmail("parent@example.com")).toBe(false);
+    expect(isSelfSignupGuardianEmail("parent@students.makennalab.local.example.com")).toBe(false);
   });
 });
 

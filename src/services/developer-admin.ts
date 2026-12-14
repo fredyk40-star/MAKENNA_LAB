@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { invalidateMaintenanceCache, MAINTENANCE_MESSAGE_KEY, MAINTENANCE_MODE_KEY } from "@/lib/maintenance";
 import { publishedContentChildUrl } from "@/lib/notifications/publish";
 import { publishEventKey } from "@/lib/notifications/idempotency";
+import { isSelfSignupGuardianEmail } from "@/lib/student-signup/link";
 import { resolveAiProvider } from "@/services/ai-provider";
 import {
   getActiveChildIds,
@@ -3440,7 +3441,8 @@ export async function broadcastNotification(
     const emailRecipients = await db
       .select({ id: users.id, email: users.email })
       .from(users)
-      .where(and(inArray(users.id, parentUserIds), eq(users.status, "active")));
+      .where(and(inArray(users.id, parentUserIds), eq(users.status, "active")))
+      .then((recipients) => recipients.filter((recipient) => !isSelfSignupGuardianEmail(recipient.email)));
     emailRecipientsCount = emailRecipients.length;
     for (let index = 0; index < emailRecipients.length; index += 5) {
       const batch = emailRecipients.slice(index, index + 5);

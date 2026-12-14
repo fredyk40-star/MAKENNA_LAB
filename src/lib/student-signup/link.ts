@@ -6,6 +6,10 @@
 
 export const SELF_SIGNUP_GUARDIAN_DOMAIN = "students.makennalab.local";
 
+export function isSelfSignupGuardianEmail(email: string): boolean {
+  return email.trim().toLowerCase().endsWith(`@${SELF_SIGNUP_GUARDIAN_DOMAIN}`);
+}
+
 /** Child settings keys used to identify and trace a self-signup profile. */
 export const SELF_SIGNUP_SOURCE_KEY = "student_account_source";
 export const SELF_SIGNUP_ID_KEY = "student_supabase_id";
